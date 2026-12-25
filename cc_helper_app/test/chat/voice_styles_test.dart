@@ -155,7 +155,7 @@ void main() {
     final transcript = find.byKey(const Key('chat-voice-transcript-long'));
     expect(transcript, findsOneWidget);
     expect(find.text('这周日我们去露营，提醒我周六下午整理帐篷、头灯和药箱，出发前再检查一下电池。'), findsOneWidget);
-    expect(find.text('仅本次打开期间可回放'), findsOneWidget);
+    expect(find.text('本机没有这条语音的录音'), findsOneWidget);
   });
 
   testWidgets('长语音可播放、暂停续播，播放结束回到初始按钮', (tester) async {
@@ -199,7 +199,7 @@ void main() {
       find.byKey(const Key('chat-voice-play-cached')),
     );
     expect(button.onTap, isNull);
-    expect(find.text('仅本次打开期间可回放'), findsOneWidget);
+    expect(find.text('本机没有这条语音的录音'), findsOneWidget);
 
     await tester.longPress(
       find.byKey(const Key('chat-voice-playback-row-cached')),

@@ -421,11 +421,18 @@ void main() {
         find.byKey(const Key('chat-message-fade')),
       );
       expect(fadeRect.top, 0, reason: '渐隐绘制层从屏幕顶部覆盖状态栏');
-      expect(fadeRect, flowRect, reason: '渐隐遮罩包住整个消息视口，由 shader 控制顶部渐隐区');
+      expect(fadeRect, flowRect, reason: '渐隐遮罩包住整个消息视口');
+      final capsuleRect = tester.getRect(_capsule());
+      final listPadding =
+          tester.widget<ListView>(_flow()).padding! as EdgeInsets;
+      expect(flowRect.bottom - capsuleRect.top, 51);
+      expect(flowRect.left + listPadding.left, capsuleRect.left);
+      expect(flowRect.right - listPadding.right, capsuleRect.right);
+      expect(flowRect.bottom - listPadding.bottom, lessThan(capsuleRect.top));
       expect(
         scaffoldRect.bottom - flowRect.bottom,
         greaterThan(0),
-        reason: '消息流下方是输入区',
+        reason: '消息在 AI 提示上方淡出',
       );
       expect(find.byKey(const Key('chat-message-fade')), findsOneWidget);
       final fade = tester.widget<ShaderMask>(
@@ -458,9 +465,8 @@ void main() {
       final fadeRect = tester.getRect(
         find.byKey(const Key('chat-message-fade')),
       );
-      final composerRect = tester.getRect(find.byType(ChatComposer));
       final bannerRect = tester.getRect(find.byType(DegradationBanner));
-      expect(fadeRect.bottom, lessThanOrEqualTo(composerRect.top));
+      expect(fadeRect.bottom - tester.getRect(_capsule()).top, 51);
       expect(bannerRect.top, greaterThanOrEqualTo(44));
     });
 
@@ -544,9 +550,9 @@ void main() {
         reason: '键盘不影响消息列表从屏幕顶部绘制',
       );
       expect(
-        tester.getRect(_flow()).bottom,
-        lessThanOrEqualTo(capsuleRect.top),
-        reason: '消息流仍在输入区之上',
+        tester.getRect(_flow()).bottom - capsuleRect.top,
+        51,
+        reason: '键盘弹出时，渐隐区依然从胶囊上沿开始',
       );
     });
   });

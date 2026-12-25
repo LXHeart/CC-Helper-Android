@@ -1,9 +1,53 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cc_helper_app/ai/asr_client.dart' as asr;
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_secure_secret_store.dart';
+
 void main() {
+  test('先创建输入框的识别客户端，再加载和切换模型，使用当次选中的供应商', () async {
+    final secrets = FakeSecureSecretStore();
+    final container = ProviderContainer(
+      overrides: [
+        settingsPrefsProvider.overrideWith(
+          (ref) async => MemorySettingsPrefs(),
+        ),
+        secureSecretStoreProvider.overrideWithValue(secrets),
+      ],
+    );
+    addTearDown(container.dispose);
+    final client = container.read(asrClientProvider);
+    for (final id in ['a', 'b']) {
+      final config = ModelPoolConfig(
+        providers: [
+          PoolProvider(
+            id: id,
+            name: id,
+            baseUrl: 'https://asr.example/v1',
+            protocol: AiProtocol.chatCompletions,
+            models: const [PoolModel(id: 'voice')],
+          ),
+        ],
+        assignments: {AiCapability.asr: '$id::voice'},
+      );
+      expect(
+        await container.read(modelPoolProvider.notifier).save(config),
+        isTrue,
+      );
+      final request = asr.AsrRequest(audio: Uint8List(12), format: 'wav');
+      await expectLater(client.recognize(request), throwsA(isA<asr.NoKey>()));
+      expect(secrets.readLog.last, '$kModelPoolSecretPrefix$id');
+    }
+  });
+
   test('assignments distinguish equal model ids from different providers', () {
     const config = ModelPoolConfig(
       providers: [

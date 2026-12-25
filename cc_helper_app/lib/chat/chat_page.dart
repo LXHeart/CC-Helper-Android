@@ -130,6 +130,35 @@ class _FlowItem {
 ///   提示收回计数行后，本页这一行即可删除。
 const String _overLimitHint = '超出上限，请精简';
 
+/// 键盘、附件栏或多行草稿改变视口时，只有正在看最新消息的用户跟随底边。
+class _ChatScrollPhysics extends ScrollPhysics {
+  const _ChatScrollPhysics({super.parent});
+
+  @override
+  _ChatScrollPhysics applyTo(ScrollPhysics? ancestor) =>
+      _ChatScrollPhysics(parent: buildParent(ancestor));
+
+  @override
+  double adjustPositionForNewDimensions({
+    required ScrollMetrics oldPosition,
+    required ScrollMetrics newPosition,
+    required bool isScrolling,
+    required double velocity,
+  }) {
+    if (!isScrolling &&
+        oldPosition.viewportDimension != newPosition.viewportDimension &&
+        oldPosition.extentAfter < 0.5) {
+      return newPosition.maxScrollExtent;
+    }
+    return super.adjustPositionForNewDimensions(
+      oldPosition: oldPosition,
+      newPosition: newPosition,
+      isScrolling: isScrolling,
+      velocity: velocity,
+    );
+  }
+}
+
 /// 对话主界面。
 class ChatPage extends ConsumerStatefulWidget {
   /// 构造对话页。
@@ -498,76 +527,59 @@ class _ChatPageState extends ConsumerState<ChatPage>
             body: Stack(
               fit: StackFit.expand,
               children: <Widget>[
-                Column(
-                  children: <Widget>[
-                    Expanded(
-                      child: Stack(
-                        children: <Widget>[
-                          ShaderMask(
-                            key: const Key('chat-message-fade'),
-                            blendMode: BlendMode.dstIn,
-                            shaderCallback: (bounds) => const LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: <Color>[Colors.transparent, Colors.black],
-                              // Older messages scroll behind the status bar and
-                              // fade into the white page background through the
-                              // first content rows below the top inset.
-                              stops: <double>[0, 0.18],
-                            ).createShader(bounds),
-                            child: _buildFlow(state, availability, tokens),
-                          ),
-                          // 「回到最新」浮钮覆盖层：消息流一直铺到输入区上沿，
-                          // 浮钮只占圆钮本身、浮在消息内容上（不占位、不铺整行）。
-                          _buildFabOverlay(
-                            visible: !_nearBottom && state.entries.isNotEmpty,
-                            unread: state.unread,
-                            onPressed: _scrollToBottom,
-                          ),
-                        ],
+                ChatComposer(
+                  layoutBuilder: (composer, capsuleTopPadding) => Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: _buildMessageViewport(
+                          state,
+                          availability,
+                          tokens,
+                          capsuleTopPadding: overLimit
+                              ? null
+                              : capsuleTopPadding,
+                        ),
                       ),
-                    ),
-                    if (overLimit)
-                      Padding(
-                        key: const Key('chat-overlimit-hint'),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            _overLimitHint,
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('danger'),
+                      if (overLimit)
+                        Padding(
+                          key: const Key('chat-overlimit-hint'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sp4,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              _overLimitHint,
+                              style: TextStyle(
+                                fontSize: AppFontScale.bodySmall.size,
+                                color: tokens.color('danger'),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ChatComposer(
-                      initialText: state.draft,
-                      voiceAvailability: availability,
-                      onDraftChanged: (value, _) => ref
-                          .read(chatControllerProvider.notifier)
-                          .setDraft(value),
-                      onSend: (value, origin) =>
-                          _onSend(context, value, origin),
-                      onVoiceSubmitted: _onVoiceSubmitted,
-                      onTranscript: (text) => _liveTranscript.value = text,
-                      onRecordingChanged: (display) {
-                        if (!mounted || display == _recordingDisplay) return;
-                        if (display == VoiceRecordingDisplay.hidden) {
-                          _liveTranscript.value = '';
-                        }
-                        IslandLayer.of(context)?.setRecording(
-                          display != VoiceRecordingDisplay.hidden,
-                        );
-                        setState(() => _recordingDisplay = display);
-                      },
-                      onAttachmentChanged: (attachments) {
-                        if (!mounted) return;
-                        setState(() => _pendingAttachments = attachments);
-                      },
-                    ),
-                  ],
+                      composer,
+                    ],
+                  ),
+                  initialText: state.draft,
+                  voiceAvailability: availability,
+                  onDraftChanged: (value, _) =>
+                      ref.read(chatControllerProvider.notifier).setDraft(value),
+                  onSend: (value, origin) => _onSend(context, value, origin),
+                  onVoiceSubmitted: _onVoiceSubmitted,
+                  onTranscript: (text) => _liveTranscript.value = text,
+                  onRecordingChanged: (display) {
+                    if (!mounted || display == _recordingDisplay) return;
+                    if (display == VoiceRecordingDisplay.hidden) {
+                      _liveTranscript.value = '';
+                    }
+                    IslandLayer.of(context)
+                        ?.setRecording(display != VoiceRecordingDisplay.hidden);
+                    setState(() => _recordingDisplay = display);
+                  },
+                  onAttachmentChanged: (attachments) {
+                    if (!mounted) return;
+                    setState(() => _pendingAttachments = attachments);
+                  },
                 ),
                 if (showBanner)
                   Positioned(
@@ -728,6 +740,68 @@ class _ChatPageState extends ConsumerState<ChatPage>
         !state.entries.any((entry) => entry.role == ChatRole.user);
   }
 
+  Widget _buildMessageViewport(
+    ChatState state,
+    AgentAvailability availability,
+    AppTokenSet tokens, {
+    required double? capsuleTopPadding,
+  }) {
+    const fadeDepth = 51.0;
+    final overlap = capsuleTopPadding == null
+        ? 0.0
+        : capsuleTopPadding + fadeDepth;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewportHeight = constraints.maxHeight + overlap;
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            // 将列表绘制到胶囊的圆角后方，底部留白让最新一条停在输入区上方。
+            OverflowBox(
+              alignment: Alignment.topCenter,
+              minHeight: viewportHeight,
+              maxHeight: viewportHeight,
+              child: ShaderMask(
+                key: const Key('chat-message-fade'),
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) {
+                  final fadeStart = overlap == 0
+                      ? 1.0
+                      : 1 - fadeDepth / bounds.height;
+                  return LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const <Color>[
+                      Colors.transparent,
+                      Colors.black,
+                      Colors.black,
+                      Colors.transparent,
+                    ],
+                    stops: overlap == 0
+                        ? const <double>[0, 0.18, 1, 1]
+                        : <double>[0, fadeStart.clamp(0, 0.18), fadeStart, 1],
+                  ).createShader(bounds);
+                },
+                child: _buildFlow(
+                  state,
+                  availability,
+                  tokens,
+                  overlap: overlap,
+                ),
+              ),
+            ),
+            _buildFabOverlay(
+              visible: !_nearBottom && state.entries.isNotEmpty,
+              unread: state.unread,
+              onPressed: _scrollToBottom,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   /// 顶部为空态引导或历史提示，随后按天展示消息、简报和处理状态。
   ///
   /// ⚠️ **方向 C（AD-046 §四④）**：每条气泡不再带 micro 时间戳，时间呈
@@ -735,8 +809,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
   Widget _buildFlow(
     ChatState state,
     AgentAvailability availability,
-    AppTokenSet tokens,
-  ) {
+    AppTokenSet tokens, {
+    required double overlap,
+  }) {
     // ⚠️ **B05-3 / C03-4**：空流引导按可用性与读取状态分态——
     //   只在「条目为空 **且** 历史读取没有失败」时渲染引导；
     //   读失败只留错误行（§2.7「不说空会话」，错误行与引导同屏互相矛盾）。
@@ -763,7 +838,13 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return ListView.builder(
       key: const Key('chat-message-list'),
       controller: _scrollController,
-      padding: EdgeInsets.fromLTRB(16, 64 + bannerTopPadding, 16, 12),
+      physics: showGuide ? null : const _ChatScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.sp4,
+        64 + bannerTopPadding,
+        AppSpacing.sp4,
+        AppSpacing.sp3 + overlap,
+      ),
       itemCount: items.length + 1 + extra,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -966,10 +1047,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
 
   /// 「回到最新」浮钮的**覆盖层**（2026-12-07-c-5，用户参考图：单个浮动箭头）。
   ///
-  /// 位置 = 消息流 Stack 的次层：消息流与 ChatComposer 之间**不留占位带**，
-  /// 消息流一直铺到输入区上沿；浮钮作为单个圆钮浮在消息内容上（不参与
-  /// 滚动），水平居中，热区下沿距消息流底 20dp。可见与否都不改变消息流
-  /// 视口高度，钮两侧行内的消息照常可见、可点、可滚。
+  /// 浮钮在输入区上方居中，不随消息一起滚动或渐隐。
   Widget _buildFabOverlay({
     required bool visible,
     required int unread,

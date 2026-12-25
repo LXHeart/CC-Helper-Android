@@ -29,7 +29,7 @@ const String kClearChatTitle = '要清空对话历史吗？';
 
 /// 清空对话历史的强确认范围说明（**写清受影响与不受影响项**；OV-6）。
 const List<String> kClearChatScopeLines = <String>[
-  '会被清掉：当前对话、全部归档话题和附件缓存文件。',
+  '会被清掉：当前对话、全部归档话题、语音录音和附件缓存文件。',
   '不会被清掉：物品、记账、待办、体重记录、笔记、习惯、睡眠与模型密钥。',
   '此操作不可撤销。',
 ];
@@ -91,15 +91,14 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
   final attachmentsCleared = await clearAttachmentArtifacts(
     cacheDirectory: cacheDirectory,
   );
-  final outcome = attachmentsCleared
+  final voiceCleared = await voicePlayback.clear();
+  final outcome = attachmentsCleared && voiceCleared
       ? ChatHistoryClearOutcome.ok
       : ChatHistoryClearOutcome.attachmentCleanupFailed;
   // ⚠️ 附件缓存目录已删 → 输入区待发送附件的缓存文件已不存在：通知输入区同步
   //   移除（见 `attachmentCacheClearedProvider`）。同样只经事先取出的容器，且
   //   只在容器仍可安全使用时执行。
   if (attachmentsCleared) _notifyAttachmentCacheCleared(container);
-  // Stop playback and erase its non-persistent cache with the history entries.
-  await voicePlayback.clear();
   // ⚠️ **内存流同步重置**：分页游标（`hasMoreHistory`）+ 可见条目一起归零，
   //   空态如实回到「你好，我是 CC」。
   //   ⚠️ **草稿保留**：清对话**不等于**丢用户没发出去的输入 → 先记住再还原

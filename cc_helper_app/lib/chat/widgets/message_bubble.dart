@@ -55,7 +55,7 @@ class MessageBubble extends StatelessWidget {
   /// 放弃回调（仅失败态）。
   final VoidCallback? onAbandon;
 
-  /// Same-process, in-memory voice playback service.
+  /// 本机语音回放服务。
   final VoicePlaybackService? voicePlayback;
 
   @override
@@ -90,7 +90,9 @@ class MessageBubble extends StatelessWidget {
         final available = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : 300.0;
-        final maxWidth = math.min(available * 0.88, 360.0);
+        final maxWidth = isVoiceUser || entry.attachments.isNotEmpty
+            ? math.min(available * 0.88, 360.0)
+            : available;
         return Container(
           constraints: isUser ? BoxConstraints(maxWidth: maxWidth) : null,
           width: isUser ? null : double.infinity,
@@ -407,7 +409,17 @@ class _VoiceMessagePanelState extends State<_VoiceMessagePanel> {
         ),
       ],
     );
-    if (mounted && selected == true) setState(() => _showTranscript = true);
+    if (!mounted || selected != true || _showTranscript) return;
+    final position = Scrollable.maybeOf(context)?.position;
+    final atBottom = position != null && position.extentAfter < 0.5;
+    setState(() => _showTranscript = true);
+    // 展开转写会增高消息。只在原本贴底时跟随，避免打断历史阅读。
+    if (atBottom) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || position.isScrollingNotifier.value) return;
+        position.jumpTo(position.maxScrollExtent);
+      });
+    }
   }
 
   @override
@@ -454,7 +466,7 @@ class _VoiceMessagePanelState extends State<_VoiceMessagePanel> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      '仅本次打开期间可回放',
+                      '本机没有这条语音的录音',
                       key: Key('chat-voice-unavailable-${entry.id}'),
                       style: TextStyle(
                         fontSize: 12,

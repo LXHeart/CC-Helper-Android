@@ -32,6 +32,7 @@ import 'app.dart';
 import 'settings/auto_backup_controller.dart';
 import 'bootstrap.dart';
 import 'chat/chat_controller.dart';
+import 'chat/voice_playback_service.dart';
 import 'notify/alert_orchestrator.dart';
 import 'notify/notification_service.dart';
 import 'notify/notify_hooks.dart';
@@ -95,6 +96,9 @@ Future<void> main() async {
       //   「未配置」默认实现，横幅误报。根层覆盖对全部子容器生效。
       overrides: [
         storageSessionProvider.overrideWithValue(boot.session),
+        voicePlaybackDirectoryProvider.overrideWithValue(
+          getApplicationSupportDirectory,
+        ),
         keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
         // ⚠️ **主题初值同样走根层**（嵌套覆盖对依赖解析不可见，见上）：
         //   · 偏好实例 = 冷启动已装载的那一份 → 运行期写入与读取同一实例；

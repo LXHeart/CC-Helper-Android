@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// The local state of a submitted voice message; audio is never persisted.
+/// The local state of a submitted voice message.
 enum VoiceMessageStatus {
   /// Recognition or polishing has not finished yet.
   processing,
@@ -25,12 +25,12 @@ class VoiceSubmission {
 
   void Function(Uint8List audio)? _audioReceiver;
 
-  /// Registers the current-session playback cache receiver before capture stops.
+  /// Registers the playback receiver before capture stops.
   void registerAudioReceiver(void Function(Uint8List audio) receiver) {
     _audioReceiver = receiver;
   }
 
-  /// Delivers a transient owned copy to the in-memory playback cache.
+  /// Delivers a transient owned copy to the playback service.
   void capture(Uint8List audio) {
     final receiver = _audioReceiver;
     if (receiver == null) {

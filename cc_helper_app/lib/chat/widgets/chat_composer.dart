@@ -63,6 +63,7 @@ class ChatComposer extends ConsumerStatefulWidget {
     this.onVoiceSubmitted,
     this.onRecordingChanged,
     this.onTranscript,
+    this.layoutBuilder,
   });
 
   /// Initial draft restored from the chat controller.
@@ -106,6 +107,11 @@ class ChatComposer extends ConsumerStatefulWidget {
 
   /// 当前长按的实时听写全文，独立于输入草稿。
   final ValueChanged<String?>? onTranscript;
+
+  /// Lays out the input area alongside the message list on the chat page.
+  /// A null top padding means accessories sit above the capsule.
+  final Widget Function(Widget composer, double? capsuleTopPadding)?
+  layoutBuilder;
 
   @override
   ConsumerState<ChatComposer> createState() => _ChatComposerState();
@@ -1102,9 +1108,15 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         ? 0.0
         : MediaQuery.paddingOf(context).bottom;
 
-    return Padding(
+    const topPadding = AppSpacing.sp2;
+    final composer = Padding(
       key: const Key('chat-composer'),
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.sp4,
+        topPadding,
+        AppSpacing.sp4,
+        AppSpacing.sp2 + bottomInset,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1303,6 +1315,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         ],
       ),
     );
+    final hasAccessories =
+        _panelOpen || _attachments.isNotEmpty || _state.showCounter;
+    return widget.layoutBuilder?.call(
+          composer,
+          hasAccessories ? null : topPadding,
+        ) ??
+        composer;
   }
 
   Widget _capsuleAction({

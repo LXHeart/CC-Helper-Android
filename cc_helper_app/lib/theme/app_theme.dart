@@ -111,6 +111,7 @@ ThemeData buildTheme(AppTokenSet tokens) {
   final overlayShadow = tokens.shadow('sh3').first.color;
   final focus = accent.withValues(alpha: 0.12);
   final hover = accent.withValues(alpha: 0.08);
+  final pressed = hover;
 
   final scheme =
       ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
@@ -224,11 +225,20 @@ ThemeData buildTheme(AppTokenSet tokens) {
     shape: const WidgetStatePropertyAll<OutlinedBorder>(buttonShape),
     elevation: const WidgetStatePropertyAll<double>(0),
     textStyle: WidgetStatePropertyAll<TextStyle>(buttonTextStyle),
+    splashFactory: InkRipple.splashFactory,
+    overlayColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.pressed) ? pressed : null,
+    ),
   );
 
   final primaryButtonStyle = baseButtonStyle.copyWith(
     foregroundColor: stateColor(onPrimary, tokens.color('sub')),
     backgroundColor: stateColor(primary, tokens.color('block')),
+    overlayColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.pressed)
+          ? onPrimary.withValues(alpha: 0.08)
+          : null,
+    ),
     side: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
       if (states.contains(WidgetState.disabled)) return disabledButtonBorder;
       if (states.contains(WidgetState.focused)) return focusedButtonBorder;
@@ -263,7 +273,12 @@ ThemeData buildTheme(AppTokenSet tokens) {
       tokens.color('sub'),
       focused: accent,
     ),
-    overlayColor: WidgetStatePropertyAll<Color>(focus),
+    splashFactory: InkRipple.splashFactory,
+    overlayColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.pressed)) return pressed;
+      if (states.contains(WidgetState.focused)) return focus;
+      return states.contains(WidgetState.hovered) ? hover : null;
+    }),
   );
 
   final fieldFillColor = WidgetStateColor.resolveWith((
@@ -455,8 +470,9 @@ ThemeData buildTheme(AppTokenSet tokens) {
     focusColor: focus,
     hoverColor: hover,
     materialTapTargetSize: MaterialTapTargetSize.padded,
-    splashColor: tokens.mask('mask'),
-    highlightColor: tokens.mask('mask'),
+    splashFactory: NoSplash.splashFactory,
+    splashColor: pressed,
+    highlightColor: pressed,
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: accent,
       selectionColor: primary.withValues(alpha: 0.40),

@@ -783,15 +783,15 @@ void main() {
         viewportAtLatest,
         reason: '浮钮浮在消息流上，不挤占消息流视口（旧停靠带会让视口矮一截）',
       );
-      // ② 无整行底带：消息流下沿直接贴到输入区上沿。
+      // ② 消息流延伸到胶囊背后，浮钮仍停在输入区上方。
       final listRect = tester.getRect(listFinder);
       final composerRect = tester.getRect(composerFinder);
-      expect(listRect.bottom, composerRect.top, reason: '消息流紧贴输入区上沿');
-      // ③ 落点：在消息流内、输入区上方，热区下沿距消息流底 20dp。
+      expect(listRect.bottom, greaterThan(composerRect.top));
+      // ③ 浮钮热区下沿距输入区 20dp，独立于消息的渐隐区。
       expect(
         fabRect.bottom,
-        closeTo(listRect.bottom - 20, 0.01),
-        reason: '浮钮浮在消息流底部内容之上，热区下沿距消息流底 20dp',
+        closeTo(composerRect.top - 20, 0.01),
+        reason: '浮钮浮在渐隐区上方，热区下沿距输入区 20dp',
       );
       expect(fabRect.top, greaterThan(listRect.top));
       // ④ 该行两侧仍是消息流：与钮中心同高的左右两端命中消息列表、不命中浮钮。
@@ -850,6 +850,60 @@ void main() {
       expect(container.read(chatControllerProvider).unread, 2);
       notifier.markRead();
       expect(container.read(chatControllerProvider).unread, 0);
+    });
+
+    testWidgets('键盘弹出时最新回复跟随底边，翻看历史时保留滚动位置', (tester) async {
+      addTearDown(tester.view.resetViewInsets);
+      final history = _FakeHistorySource([
+        for (var i = 0; i < 60; i++)
+          ChatHistoryEntry(
+            id: 'k$i',
+            role: i.isEven ? 'user' : 'agent',
+            text: '回复$i',
+            voiceStatus: i == 58 ? 'ready' : null,
+            voiceDurationMs: i == 58 ? 3000 : null,
+            createdAt: DateTime(2026, 12, 1, 12, i),
+          ),
+      ]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('test')),
+            chatHistoryProvider.overrideWithValue(history),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final list = find.byKey(const Key('chat-message-list'));
+      final position = tester.widget<ListView>(list).controller!.position;
+      expect(position.extentAfter, lessThan(1));
+      await tester.longPress(find.byKey(const Key('chat-voice-play-k58')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-voice-transcribe-menu-k58')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-voice-transcript-k58')), findsOneWidget);
+      expect(position.extentAfter, lessThan(1));
+      final keyboard = FakeViewPadding(
+        bottom: 240 * tester.view.devicePixelRatio,
+      );
+      tester.view.viewInsets = keyboard;
+      await tester.pumpAndSettle();
+      expect(position.extentAfter, lessThan(1));
+      expect(
+        tester.getBottomLeft(find.text('回复59')).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('chat-capsule'))).dy),
+      );
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(position.extentAfter, lessThan(1));
+      position.jumpTo(position.maxScrollExtent - 400);
+      await tester.pumpAndSettle();
+      final previous = position.pixels;
+      tester.view.viewInsets = keyboard;
+      await tester.pumpAndSettle();
+      expect(position.pixels, closeTo(previous, 1));
     });
 
     testWidgets('键盘弹出：空稿时胶囊在键盘上沿之上；有稿时输入区与发送钮不被键盘遮挡（CHAT-AC-21）', (

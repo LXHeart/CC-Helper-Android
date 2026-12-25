@@ -840,37 +840,51 @@ class DataCenterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
+    final radius = BorderRadius.all(tokens.radius('r-pill'));
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       onTap: onTap,
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        focusNode: focusNode,
         onTap: onTap,
-        borderRadius: BorderRadius.all(tokens.radius('r-pill')),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Container(
             key: const Key('dc-chip-visual'),
             constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
               color: tokens.color(selected ? 'blue-bg' : 'card'),
               border: Border.all(
                 color: tokens.color(selected ? 'green' : 'line'),
               ),
-              borderRadius: BorderRadius.all(tokens.radius('r-pill')),
+              borderRadius: radius,
             ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.6,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                color: tokens.color(selected ? 'green' : 'sub'),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                excludeFromSemantics: true,
+                focusNode: focusNode,
+                onTap: onTap,
+                borderRadius: radius,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.6,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: tokens.color(selected ? 'green' : 'sub'),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

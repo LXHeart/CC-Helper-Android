@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cc_helper_app/chat/voice_playback_service.dart';
@@ -63,6 +64,72 @@ class _FakeAudioPlayer extends AudioPlayer {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('发送后清零输入，重启按需读原音，删除和清理缓存后不会复活', () async {
+    final root = await Directory.systemTemp.createTemp('cc_voice_');
+    addTearDown(() => root.delete(recursive: true));
+    final first = VoicePlaybackService(directory: () async => root);
+    final audio = Uint8List.fromList([1, 2, 3]);
+    final pending = first.save('m101', audio);
+    audio.fillRange(0, audio.length, 0);
+    await pending;
+    await first.save('m102', Uint8List.fromList([4, 5]));
+    await first.dispose();
+
+    final player = _FakeAudioPlayer();
+    final next = VoicePlaybackService(
+      player: player,
+      directory: () async => root,
+    );
+    await next.restore(['m101', 'm103', '../m101']);
+    expect(next.hasAudio('m101'), isTrue);
+    expect(next.hasAudio('m103'), isFalse);
+    expect(next.hasAudio('../m101'), isFalse);
+    expect(next.retainedBytes, 0);
+    await next.toggle('m101');
+    final file = File.fromUri((player.source! as UriAudioSource).uri);
+    expect(await file.readAsBytes(), [1, 2, 3]);
+    expect(player.isPlaying, isTrue);
+    expect(await next.remove('m101'), isTrue);
+    expect(player.isPlaying, isFalse);
+    expect(await file.exists(), isFalse);
+    await next.restore(['m102']);
+    expect(next.hasAudio('m102'), isTrue);
+    final writing = next.save('m104', Uint8List.fromList([6]));
+    expect(await next.clear(), isTrue);
+    await writing;
+    await next.restore(['m101', 'm102', 'm104']);
+    expect(next.hasAudio('m101'), isFalse);
+    expect(next.hasAudio('m102'), isFalse);
+    expect(next.hasAudio('m104'), isFalse);
+    await next.dispose();
+  });
+
+  test('设备提高采样率后，超过内存上限的录音仍可以从文件恢复', () async {
+    final root = await Directory.systemTemp.createTemp('cc_voice_large_');
+    addTearDown(() => root.delete(recursive: true));
+    final service = VoicePlaybackService(directory: () async => root);
+    await service.save('m201', Uint8List(kVoicePlaybackMaxBytes + 1));
+    await service.dispose();
+    final next = VoicePlaybackService(directory: () async => root);
+    await next.restore(['m201']);
+    expect(next.hasAudio('m201'), isTrue);
+    expect(next.retainedBytes, 0);
+    await next.dispose();
+  });
+
+  test('写入失败可临时回放，清理不会被迟到的写入覆盖', () async {
+    final service = VoicePlaybackService(
+      directory: () async => throw const FileSystemException(),
+    );
+    await service.save('m1', Uint8List.fromList([1, 2]));
+    expect(service.hasAudio('m1'), isTrue);
+    final writing = service.save('m2', Uint8List.fromList([3]));
+    expect(await service.clear(), isFalse);
+    await writing;
+    expect(service.hasAudio('m2'), isFalse);
+    await service.dispose();
+  });
+
   test(
     'AAC source responds with correct full and ranged byte windows',
     () async {
@@ -125,7 +192,7 @@ void main() {
     await service.dispose();
   });
 
-  test('toggle loads in-memory source, pauses current entry, and replay is session-only', () async {
+  test('toggle plays and pauses the retained audio', () async {
     final player = _FakeAudioPlayer();
     final service = VoicePlaybackService(player: player);
     service.retain(

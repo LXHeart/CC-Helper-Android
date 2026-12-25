@@ -431,7 +431,7 @@ void main() {
       await _openClearChatConfirm(tester);
 
       expect(find.text('要清空对话历史吗？'), findsOneWidget);
-      expect(find.textContaining('当前对话、全部归档话题和附件缓存文件'), findsOneWidget);
+      expect(find.textContaining('当前对话、全部归档话题、语音录音和附件缓存文件'), findsOneWidget);
       expect(
         find.textContaining('物品、记账、待办、体重记录、笔记、习惯、睡眠与模型密钥'),
         findsOneWidget,
@@ -495,7 +495,7 @@ void main() {
       // 取消 = 什么都不做：强确认已关，设置页不出任何成功 / 失败反馈。
       expect(find.text('要清空对话历史吗？'), findsNothing, reason: '强确认已关');
       expect(find.text('对话历史与附件缓存已清空。'), findsNothing);
-      expect(find.text('对话历史已清空，但附件缓存未能全部删除。'), findsNothing);
+      expect(find.text('对话历史已清空，但附件或语音缓存未能全部删除。'), findsNothing);
       expect(find.textContaining('没清掉'), findsNothing);
       // 回到对话页：可见流也不变。
       await _backToChat(tester);
@@ -670,7 +670,7 @@ void main() {
       );
       expect(find.text('对话历史与附件缓存已清空。'), findsNothing, reason: '不假报成功');
       expect(
-        find.text('对话历史已清空，但附件缓存未能全部删除。'),
+        find.text('对话历史已清空，但附件或语音缓存未能全部删除。'),
         findsNothing,
         reason: '保留原保存失败场景的既有断言口径',
       );
@@ -737,7 +737,7 @@ void main() {
         reason: '历史键已删（不是「保存失败」那一支）',
       );
       expect(
-        find.text('对话历史已清空，但附件缓存未能全部删除。'),
+        find.text('对话历史已清空，但附件或语音缓存未能全部删除。'),
         findsOneWidget,
         reason: '**附件缓存没清干净 → 如实区分反馈**（OV-2：不假报成功）',
       );

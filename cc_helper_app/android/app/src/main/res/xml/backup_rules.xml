@@ -56,6 +56,7 @@
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_aikey.json.tmp" />
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_clear_undo.json.tmp" />
     <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json.tmp" />
+    <exclude domain="file" path="voice_replay" />
     <exclude domain="sharedpref" path="cc_widget_instances.xml" />
     <!-- ⑦ P0-1：加密存储的 SharedPreferences（密文；防恢复后 Keystore 对不上） -->
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />

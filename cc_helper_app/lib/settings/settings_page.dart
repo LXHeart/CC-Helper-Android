@@ -2589,7 +2589,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _feedbackText = switch (outcome) {
         ChatHistoryClearOutcome.ok => '对话历史与附件缓存已清空。',
         ChatHistoryClearOutcome.attachmentCleanupFailed =>
-          '对话历史已清空，但附件缓存未能全部删除。',
+          '对话历史已清空，但附件或语音缓存未能全部删除。',
         ChatHistoryClearOutcome.failed => '对话历史没清掉（保存失败）；历史原样保留。',
       };
     });
@@ -2599,7 +2599,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final ok = await showStrongConfirm(
       context,
       title: '清理本机缓存？',
-      scopeLines: const ['将移除待发送的附件和本机语音回放缓存。', '保留对话、归档、记录图片与密钥。'],
+      scopeLines: const ['将移除待发送的附件和本机语音回放缓存。清理后，已发送的语音将无法回放。', '保留对话、归档、记录图片与密钥。'],
       confirmLabel: '清理缓存',
     );
     if (!mounted || !ok) return;
@@ -2616,9 +2616,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     });
     var cleared = false;
     try {
-      await playback.clear();
-      cleared = await clearAttachmentArtifacts(cacheDirectory: directory);
-      if (cleared) notifier.noteCleared();
+      final voiceCleared = await playback.clear();
+      final attachmentsCleared = await clearAttachmentArtifacts(
+        cacheDirectory: directory,
+      );
+      if (attachmentsCleared) notifier.noteCleared();
+      cleared = voiceCleared && attachmentsCleared;
     } finally {
       if (mounted) {
         setState(() {
@@ -2699,10 +2702,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _clearFeedback();
     });
     final outcome = await ops.clearAll();
+    var voiceCleared = true;
     if (outcome.ok) {
       registry.clear();
       resetChatStreamAfterHistoryChange(container);
-      await playback.clear();
+      voiceCleared = await playback.clear();
       if (mounted) {
         ref.invalidate(chatHistoryStatsProvider);
         ref.invalidate(chatArchivesProvider);
@@ -2735,9 +2739,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _busy = false;
       _feedbackAnchor = 'data.clearAll';
       _feedbackDanger =
-          !outcome.ok || !attachmentsCleared || outcome.reason != null;
+          !outcome.ok ||
+          !attachmentsCleared ||
+          !voiceCleared ||
+          outcome.reason != null;
       _feedbackText = !outcome.ok
           ? (outcome.reason ?? '清空没完成。')
+          : !voiceCleared
+          ? '数据及对话已清空，部分本机文件清理失败，请重试清理缓存。'
           : attachmentsCleared
           ? outcome.reason ?? '已清空全部数据（含对话与归档，保留密钥）。'
           : outcome.reason == null
@@ -2947,7 +2956,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             icon: 'mic',
             description:
                 '按住说话时，手机会实时将普通话转成文字。上滑取消会丢弃本次录音和文字。'
-                '默认在本机识别，只有选择云端识别时才上传录音。'
+                '已发送的录音保存在本机供回放，清理缓存会删除录音。默认在本机识别，只有选择云端识别时才上传录音。'
                 '识别出的文字会交给你配置的模型整理后发送，超长时回到输入框由你编辑。',
           ),
         ),

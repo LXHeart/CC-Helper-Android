@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
+
+import '../ai/voice_recorder.dart' show kVoiceMaxBufferBytes;
 
 /// Maximum number of recent voice messages kept for same-process replay.
 const int kVoicePlaybackMaxEntries = 10;
@@ -43,14 +46,82 @@ class MemoryVoiceAudioSource extends StreamAudioSource {
   }
 }
 
-/// Owns bounded, process-local copies of sent audio and one playback engine.
-/// Audio is never serialized, exported, logged, or written to disk.
+/// 最近录音保留在内存中，已发送的语音按消息 ID 在本机单独保存。
 class VoicePlaybackService {
-  /// Creates an in-memory playback owner (inject [player] in tests).
+  /// 测试可只注入播放器，跳过本机文件读写。
   ///
   /// The platform player is created lazily on first playback so ordinary chat
   /// submission and widget tests do not initialize audio platform channels.
-  VoicePlaybackService({this._player});
+  VoicePlaybackService({this._player, this.directory});
+
+  /// 应用私有目录。回放文件不进入聊天 JSON 或备份。
+  final Future<Directory> Function()? directory;
+  final _files = <String, File>{};
+  // 采样率由设备决定，完整 WAV 可能大于内存回放预算。
+  static const int _maxFileBytes = kVoiceMaxBufferBytes + 44;
+  static final _validId = RegExp(r'^m[0-9]{1,20}$');
+
+  Future<Directory> _folder() async {
+    final root = await directory!();
+    return Directory('${root.path}/voice_replay');
+  }
+
+  /// capture 返回后输入会被清零，异步写入使用独立副本。
+  Future<void> save(String id, Uint8List audio) async {
+    if (_disposed || audio.isEmpty || audio.length > _maxFileBytes) return;
+    if (directory == null || !_validId.hasMatch(id)) {
+      retain(id, audio);
+      return;
+    }
+    final copy = Uint8List.fromList(audio);
+    await _enqueuePlayerOperation(() async {
+      try {
+        final folder = await _folder();
+        await folder.create(recursive: true);
+        final file = File('${folder.path}/$id.wav');
+        final temporary = File('${file.path}.tmp');
+        try {
+          await temporary.writeAsBytes(copy, flush: true);
+          await temporary.rename(file.path);
+        } on FileSystemException {
+          if (await temporary.exists()) await temporary.delete();
+          rethrow;
+        }
+        if (!_disposed) _files[id] = file;
+        _notifyCacheChanged();
+      } on Object {
+        // 存储不可用时仍可在当前会话回放，识别和发送继续。
+        retain(id, copy);
+      } finally {
+        copy.fillRange(0, copy.length, 0);
+      }
+    });
+  }
+
+  /// 历史分页只检查文件，点播放时才由播放器读取音频。
+  Future<void> restore(Iterable<String> ids) async {
+    if (_disposed || directory == null) return;
+    await _enqueuePlayerOperation(() async {
+      try {
+        final folder = await _folder();
+        for (final id in ids.where(_validId.hasMatch)) {
+          final file = File('${folder.path}/$id.wav');
+          final stat = await file.stat();
+          if (_disposed) return;
+          if (stat.type == FileSystemEntityType.file &&
+              stat.size > 0 &&
+              stat.size <= _maxFileBytes) {
+            _files[id] = file;
+          } else {
+            _files.remove(id);
+          }
+        }
+        _notifyCacheChanged();
+      } on Object {
+        // 旧记录或目录不可读时仍然展示消息和转写。
+      }
+    });
+  }
 
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _playerSubscription;
@@ -81,8 +152,9 @@ class VoicePlaybackService {
   bool _disposed = false;
   bool _notifiersDisposed = false;
 
-  /// Whether this message has an in-memory replay copy.
-  bool hasAudio(String entryId) => _audio.containsKey(entryId);
+  /// 本机是否有可回放的原声。
+  bool hasAudio(String entryId) =>
+      _audio.containsKey(entryId) || _files.containsKey(entryId);
 
   /// 只在当前气泡可见且播放中读取播放器的真实进度。
   Stream<Duration>? positionsFor(String id) => playingEntryId.value == id
@@ -127,9 +199,9 @@ class VoicePlaybackService {
     }
 
     final bytes = _audio.remove(entryId);
-    if (bytes == null) return;
-    _audio[entryId] = bytes;
-    _notifyCacheChanged();
+    final file = _files[entryId];
+    if (bytes == null && file == null) return;
+    if (bytes != null) _audio[entryId] = bytes;
 
     try {
       if (_loadedEntryId == entryId) {
@@ -146,7 +218,11 @@ class VoicePlaybackService {
       // Set before source loading so concurrent eviction queues a stop before
       // the backing byte buffer can be zeroed.
       _loadedEntryId = entryId;
-      await player.setAudioSource(MemoryVoiceAudioSource(bytes));
+      await player.setAudioSource(
+        file == null
+            ? MemoryVoiceAudioSource(bytes!)
+            : AudioSource.file(file.path),
+      );
       await player.seek(Duration.zero);
       playingEntryId.value = entryId;
       _startPlayback(entryId);
@@ -159,63 +235,65 @@ class VoicePlaybackService {
       }
       playingEntryId.value = null;
       if (_loadedEntryId == entryId) _loadedEntryId = null;
+      if (file != null && !await file.exists()) {
+        _files.remove(entryId);
+        _notifyCacheChanged();
+      }
     }
   });
 
-  /// Removes one message's replay copy, stopping its source before wiping bytes.
-  Future<void> remove(String entryId) async {
-    final bytes = _audio.remove(entryId);
-    if (bytes == null) return;
-    _retainedBytes -= bytes.length;
-    _notifyCacheChanged();
-    if (_loadedEntryId == entryId || playingEntryId.value == entryId) {
-      if (playingEntryId.value == entryId) playingEntryId.value = null;
+  /// 导航指令和已删除归档不再保留录音，包括尚未加载的历史。
+  Future<bool> remove(String id) async {
+    var removed = true;
+    await _enqueuePlayerOperation(() async {
       try {
-        await _enqueuePlayerOperation(() async {
-          try {
-            final player = _player;
-            if (player != null) await player.stop();
-          } finally {
-            if (_loadedEntryId == entryId) _loadedEntryId = null;
-          }
-        });
-      } finally {
-        bytes.fillRange(0, bytes.length, 0);
+        if (_loadedEntryId == id) {
+          await _player?.stop();
+          _loadedEntryId = null;
+          playingEntryId.value = null;
+        }
+        _removeCachedEntry(id);
+        _files.remove(id);
+        if (directory != null && _validId.hasMatch(id)) {
+          final folder = await _folder();
+          final file = File('${folder.path}/$id.wav');
+          if (await file.exists()) await file.delete();
+        }
+      } on Object {
+        removed = false;
       }
-    } else {
-      bytes.fillRange(0, bytes.length, 0);
-    }
+      _notifyCacheChanged();
+    });
+    return removed;
   }
 
-  /// Stops playback and zeroes every retained audio buffer.
-  Future<void> clear() async {
-    if (_disposed) {
-      final disposal = _disposeFuture;
-      if (disposal != null) await disposal;
-      return;
-    }
-    final buffers = _audio.values.toList(growable: false);
-    _audio.clear();
-    _retainedBytes = 0;
-    _notifyCacheChanged();
-    playingEntryId.value = null;
+  /// 清空对话或明确清理回放缓存时才删除文件，释放播放器时保留。
+  Future<bool> clear() async {
+    if (_disposed) return false;
+    var cleared = true;
     await _enqueuePlayerOperation(() async {
-      final player = _player;
-      if (player == null) {
-        for (final bytes in buffers) {
-          bytes.fillRange(0, bytes.length, 0);
-        }
-        return;
-      }
+      final buffers = _audio.values.toList(growable: false);
+      _audio.clear();
+      _retainedBytes = 0;
       try {
-        await player.stop();
+        await _player?.stop();
+        if (directory != null) {
+          final folder = await _folder();
+          if (await folder.exists()) await folder.delete(recursive: true);
+        }
+      } on Object {
+        cleared = false;
       } finally {
+        _files.clear();
         _loadedEntryId = null;
+        playingEntryId.value = null;
         for (final bytes in buffers) {
           bytes.fillRange(0, bytes.length, 0);
         }
+        _notifyCacheChanged();
       }
     });
+    return cleared;
   }
 
   /// Releases audio buffers, playback resources and notifiers.
@@ -223,6 +301,7 @@ class VoicePlaybackService {
     final existing = _disposeFuture;
     if (existing != null) return existing;
     _disposed = true;
+    _files.clear();
     final buffers = _audio.values.toList(growable: false);
     _audio.clear();
     _retainedBytes = 0;
@@ -302,10 +381,17 @@ class VoicePlaybackService {
   }
 }
 
-/// App-scoped playback service. Its lifetime is the current process only.
+/// 文件后端由应用入口注入，内存会话不创建录音文件。
+final voicePlaybackDirectoryProvider = Provider<Future<Directory> Function()?>(
+  (ref) => null,
+);
+
+/// 应用共用一个播放器。
 final Provider<VoicePlaybackService> voicePlaybackServiceProvider =
     Provider<VoicePlaybackService>((ref) {
-      final service = VoicePlaybackService();
+      final service = VoicePlaybackService(
+        directory: ref.watch(voicePlaybackDirectoryProvider),
+      );
       ref.onDispose(() => service.dispose());
       return service;
     });

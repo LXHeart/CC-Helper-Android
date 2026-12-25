@@ -461,7 +461,7 @@ void main() {
         );
         expect(find.text('3″'), findsOneWidget);
         if (status != VoiceMessageStatus.processing) {
-          expect(find.text('仅本次打开期间可回放'), findsOneWidget);
+          expect(find.text('本机没有这条语音的录音'), findsOneWidget);
           expect(
             tester
                 .widget<GestureDetector>(

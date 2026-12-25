@@ -43,7 +43,7 @@ class ComposerCapsule extends StatelessWidget {
         boxShadow: tokens.shadow('sh1'),
       ),
       clipBehavior: Clip.antiAlias,
-      child: child,
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

@@ -84,11 +84,12 @@ class ModelPoolPage extends ConsumerWidget {
     WidgetRef ref,
     PoolProvider provider,
   ) {
+    final enabledCount = provider.models.where((model) => model.enabled).length;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       title: Text(provider.name),
       subtitle: Text(
-        '${provider.baseUrl}\n${provider.models.length} 个模型 · ${provider.protocol.label}',
+        '${provider.baseUrl}\n已启用 $enabledCount 个模型 · ${provider.protocol.label}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
@@ -148,6 +149,7 @@ class ModelPoolPage extends ConsumerWidget {
         width: 190,
         child: DropdownButton<String?>(
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyMedium,
           value: value,
           hint: Text(capability == AiCapability.asr ? '本机识别' : '未配置'),
           items: [
@@ -551,6 +553,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                 DropdownButtonFormField<AiProtocol>(
                   value: _protocol,
                   isExpanded: true,
+                  style: Theme.of(context).textTheme.bodyMedium,
                   decoration: const InputDecoration(labelText: '接口协议'),
                   items: [
                     for (final protocol in AiProtocol.values)

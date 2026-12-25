@@ -7,7 +7,7 @@
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
 桌面小组件；当前界面采用方向 C“留白极简”（AD-046/047），最新检查与验证见 [本轮报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-06-direction-c-check.md)。历史批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
-**当前应用版本为 `0.0.0003-alpha`**。
+**当前应用版本为 `0.0.0004-alpha`**。
 
 | 已落定 | 内容 |
 | --- | --- |
@@ -64,7 +64,7 @@ Android 覆盖升级要求包名和签名一致。正式版签名证书的 SHA-2
 
 在本机 `cc_helper_app/android/key.properties` 填写 `storeFile`（密钥库绝对路径）、`storePassword`、`keyAlias`、`keyPassword`，每行一项，格式为 `名称=值`。Git 已忽略此文件。缺少此文件时 release 构建直接失败，不会回退调试签名。
 
-1. 将 [pubspec.yaml](pubspec.yaml)、[kAppVersion](lib/settings/settings_models.dart) 和本文版本名统一递增为 `0.0.0003-alpha` 这类格式，提交并推送对应源代码。
+1. 将 [pubspec.yaml](pubspec.yaml)、[kAppVersion](lib/settings/settings_models.dart) 和本文版本名统一递增为 `0.0.0004-alpha` 这类格式，提交并推送对应源代码。
 2. 在仓库根目录执行 `npm run build:android:release`，产物在 `cc_helper_app/build/app/outputs/flutter-apk/app-release.apk`。用 `apksigner verify --print-certs` 核对签名，用 `aapt dump badging` 确认版本名与发布标签一致。
 3. 将通用包 `app-release.apk` 复制为 `CC-Android.apk`，供新版应用内更新和[固定下载链接](https://github.com/LXHeart/CC-Helper-Android/releases/latest/download/CC-Android.apk)使用。
 4. 打开 [新建 Release](https://github.com/LXHeart/CC-Helper-Android/releases/new)，选中对应提交，标签填 `v` 加完整版本，例如 `v0.0.0001-alpha`。填写更新说明，上传通用包并发布为最新版本。

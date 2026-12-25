@@ -45,7 +45,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/connectivity.dart';
-import '../ai/asr_client.dart' show AsrClient;
+import '../ai/asr_client.dart' show AsrClient, AsrRequest, AsrResult, AsrError;
 import '../ai/dio_asr_client.dart';
 import '../ai/dio_llm_client.dart';
 import '../ai/key_store.dart';
@@ -221,31 +221,39 @@ final llmClientProvider = Provider<LlmClient>((ref) {
   return ref.watch(poolLlmClientProvider);
 });
 
-/// ASR 客户端（批 5 默认 = dio 实装；测试用 mock 覆盖）。
-///
-/// ⚠️ **与 LLM 同一把 key**（AD-013 选型口径：同一把 key、同一出网面）。
-/// ⚠️ **provider 失败不抛异常**（批 3 裁定 #6）→ 构造失败时**不抛**，而是
-///   让 [DioAsrClient] 自己在请求时如实产出 [AsrError]。
-final asrClientProvider = Provider<AsrClient>((ref) {
-  final config = ref.watch(modelPoolProvider);
-  final provider = config.providerFor(AiCapability.asr);
-  if (provider == null) return DioAsrClient(keyProvider: () => null);
-  final secrets = ref.read(secureSecretStoreProvider);
-  return DioAsrClient(
-    baseUrl: provider.baseUrl,
-    model: config.modelFor(AiCapability.asr) ?? 'asr-1.0',
-    path:
-        provider.id == 'legacy' ||
-            provider.name.toLowerCase().contains('minimax')
-        ? '/speech_to_text'
-        : '/audio/transcriptions',
-    keyProvider: () => provider.id == 'legacy'
-        ? secrets.read(kSecureApiKey)
-        : secrets.read('$kModelPoolSecretPrefix${provider.id}'),
-  );
-});
+/// 输入框可能先于偏好加载，识别时再读取本次使用的模型和供应商。
+final asrClientProvider = Provider<AsrClient>(_PoolAsrClient.new);
 
-/// 单路 PCM 采集、本机流式转写及内存回放。
+class _PoolAsrClient implements AsrClient {
+  _PoolAsrClient(this.ref);
+  final Ref ref;
+
+  @override
+  Future<AsrResult> recognize(AsrRequest req) async {
+    final config = ref.read(modelPoolProvider);
+    final provider = config.providerFor(AiCapability.asr);
+    final secrets = ref.read(secureSecretStoreProvider);
+    if (provider == null) {
+      if (config.providers.isNotEmpty) throw AsrError.noKey;
+      return DioAsrClient(keyProvider: () => secrets.read(kSecureApiKey))
+          .recognize(req);
+    }
+    final legacy = provider.id == 'legacy';
+    final slot = legacy
+        ? kSecureApiKey
+        : '$kModelPoolSecretPrefix${provider.id}';
+    return DioAsrClient(
+      baseUrl: provider.baseUrl,
+      model: config.modelFor(AiCapability.asr)!,
+      path: legacy || provider.name.toLowerCase().contains('minimax')
+          ? '/speech_to_text'
+          : '/audio/transcriptions',
+      keyProvider: () => secrets.read(slot),
+    ).recognize(req);
+  }
+}
+
+/// 单路 PCM 采集与本机流式转写。
 ///
 /// ⚠️ **provider 失败不抛异常**（批 3 裁定 #6）→ 平台句柄**懒创建**
 ///   （见 `ai/voice_recorder.dart`）：拿不到平台通道时**如实降级**
@@ -864,7 +872,13 @@ class ChatController extends Notifier<ChatState> {
     _append(entry);
     _persistVoiceEntry(entry, append: true);
     final playback = ref.read(voicePlaybackServiceProvider);
-    submission.registerAudioReceiver((audio) => playback.retain(id, audio));
+    Future<void>? saving;
+    submission.registerAudioReceiver((audio) {
+      if (_disposed || generation != _voiceGeneration || pending.isCancelled) {
+        return;
+      }
+      saving = playback.save(id, audio);
+    });
     state = state.copyWith(draft: '');
 
     VoiceSubmissionResult result;
@@ -880,6 +894,7 @@ class ChatController extends Notifier<ChatState> {
     } on Object {
       result = const VoiceSubmissionResult.failure('语音识别失败，请重新说一次。');
     }
+    if (saving != null) await saving;
     if (_disposed || generation != _voiceGeneration || pending.isCancelled) {
       return null;
     }
@@ -993,6 +1008,7 @@ class ChatController extends Notifier<ChatState> {
             if (navigation != null) {
               _remove(entry.id);
               final history = ref.read(chatHistoryProvider);
+              await ref.read(voicePlaybackServiceProvider).remove(entry.id);
               if (history is ChatHistoryUpdater) {
                 await (history as ChatHistoryUpdater).remove(entry.id);
               }
@@ -1612,6 +1628,13 @@ class ChatController extends Notifier<ChatState> {
           .read(chatHistoryProvider)
           .loadOlder(beforeId: beforeId);
       if (!_isCurrentLifecycle(generation)) return;
+      final voices = page.entries.where((item) => item.voiceStatus != null);
+      if (voices.isNotEmpty) {
+        await ref
+            .read(voicePlaybackServiceProvider)
+            .restore(voices.map((item) => item.id));
+        if (!_isCurrentLifecycle(generation)) return;
+      }
       final known = state.entries.map((entry) => entry.id).toSet();
       final older = <ChatEntry>[];
       for (final item in page.entries) {

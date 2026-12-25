@@ -26,6 +26,7 @@ import '../settings/settings_widgets.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_archive_view_page.dart';
 import 'chat_controller.dart';
+import 'voice_playback_service.dart';
 
 /// 删除已归档话题的强确认标题（PA-0C-gap · Q3）。
 const String kDeleteArchiveTitle = '要删除这个已归档的话题吗？';
@@ -258,8 +259,26 @@ class _ChatArchivesPageState extends ConsumerState<ChatArchivesPage> {
     var feedbackDanger = false;
     try {
       if (source case final ChatHistoryArchiveDeleter deleter) {
+        final playback = ref.read(voicePlaybackServiceProvider);
+        final voices = <String>[];
+        if (source case final ChatHistoryArchiver archiver) {
+          try {
+            final entries = await archiver.loadArchive(summary.id);
+            voices.addAll(
+              entries
+                  .where((item) => item.voiceStatus != null)
+                  .map((item) => item.id),
+            );
+          } on ToolReadException {
+            // 损坏的归档仍允许删除，无法确定归属的录音可从设置清理。
+            feedbackDanger = true;
+          }
+        }
         await deleter.deleteArchive(summary.id);
-        feedbackText = '已删除归档话题。';
+        for (final id in voices) {
+          if (!await playback.remove(id)) feedbackDanger = true;
+        }
+        feedbackText = feedbackDanger ? '已删除归档话题，请在设置中清理残留的语音缓存。' : '已删除归档话题。';
       } else {
         throw const ToolReadException('归档删除不可用。');
       }

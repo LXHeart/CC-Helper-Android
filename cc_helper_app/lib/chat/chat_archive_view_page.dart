@@ -22,6 +22,7 @@ import '../settings/settings_widgets.dart';
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
 import 'chat_controller.dart';
+import 'voice_playback_service.dart';
 import 'chat_state.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/result_card.dart';
@@ -51,7 +52,13 @@ class _ChatArchiveViewPageState extends ConsumerState<ChatArchiveViewPage> {
   Future<List<ChatHistoryEntry>> _loadEntries() async {
     final source = ref.read(chatHistoryProvider);
     if (source case final ChatHistoryArchiver archiver) {
-      return archiver.loadArchive(widget.summary.id);
+      final playback = ref.read(voicePlaybackServiceProvider);
+      final entries = await archiver.loadArchive(widget.summary.id);
+      final voices = entries.where((item) => item.voiceStatus != null);
+      if (voices.isNotEmpty) {
+        await playback.restore(voices.map((item) => item.id));
+      }
+      return entries;
     }
     throw const ToolReadException('已归档的话题读不出来。');
   }
@@ -93,6 +100,7 @@ class _ChatArchiveViewPageState extends ConsumerState<ChatArchiveViewPage> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: MessageBubble(
                           entry: _toViewEntry(entries[index]),
+                          voicePlayback: ref.read(voicePlaybackServiceProvider),
                         ),
                       );
                     },
