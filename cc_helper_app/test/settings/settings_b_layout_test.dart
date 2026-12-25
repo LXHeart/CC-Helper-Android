@@ -110,7 +110,7 @@ void main() {
       expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.color, tokens.color('text'));
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
-      final description = tester.widget<Text>(find.text('配置 MiniMax，开启 AI 对话'));
+      final description = tester.widget<Text>(find.text('配置模型供应商，分配 AI 功能'));
       expect(description.style!.fontSize, AppFontScale.bodySmall.size);
       expect(description.style!.color, tokens.color('sub'));
       final value = tester.widget<Text>(find.text('未配置'));
