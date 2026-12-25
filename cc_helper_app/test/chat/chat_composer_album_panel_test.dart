@@ -476,7 +476,7 @@ void main() {
       await tester.tap(find.byKey(const Key('attachment-recent-photo-1')));
       await tester.pumpAndSettle();
       for (var i = 0; i < 6; i++) {
-        await tester.drag(grid, const Offset(0, 220));
+        await tester.drag(grid, const Offset(0, -220));
         await tester.pumpAndSettle();
       }
       expect(album.queryCalls, 3);
@@ -486,7 +486,7 @@ void main() {
         [1],
         [34],
       ]);
-      await tester.drag(grid, const Offset(0, -1800));
+      await tester.drag(grid, const Offset(0, 1800));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const Key('attachment-recent-order-1')),

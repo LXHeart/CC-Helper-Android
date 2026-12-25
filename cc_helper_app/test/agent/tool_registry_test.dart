@@ -6,11 +6,10 @@
 //       + 批 9 需求稿 §6.4 / §7.4（notes 5 项 / habit 7 项；工程设计 §2.6）
 //
 // 【覆盖】
-//   · 全量注册 77 项（expiry 11 / ledger 6 / ledger-budget 8 / todo 7 /
-//     weight 6 / kit 8 / notes 6 / habit 9 / alarm 1 / schedule 5 /
-//     sleep 5 / scheduled_task 5 = **77**；= PA-0D 后 71 + PA-0D-gap Q4 的 1 项
-//     + PA-2B 步骤 7 的定时任务 5 项）；
-//   · **kit.lunar / kit.kinship 在册**（批 8 补齐：TOOL-AC-20）；
+//   · 全量注册 73 项（expiry 11 / ledger 6 / ledger-budget 8 / todo 7 /
+//     weight 6 / kit 4 / notes 6 / habit 9 / alarm 1 / schedule 5 /
+//     sleep 5 / scheduled_task 5 = **73**）；
+//   · 29 个本地计算 / 查询动作收敛到 4 个 kit 合并入口；
 //   · **批 9 只增不改**：既有 37 个 id 一个不多一个不少，新增恰为 12 个
 //     notes.*/habit.*（§2.6「37 项 → +12 = 49 项」）；
 //   · 每项工具有可用的 description + jsonSchema（参数校验的输入面）；
@@ -24,7 +23,7 @@ import 'package:cc_helper_app/agent/tool_registry.dart';
 import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 批 8 结束时已注册的 37 个 id（**只增不改**：批 9 扩域后必须逐个仍在册）。
+/// 工具箱 AI 化后的基础工具 id；后续扩域工具逐个保留。
 const List<String> _idsBeforeBatch9 = <String>[
   // expiry（11）
   'expiry.query', 'expiry.add', 'expiry.update', 'expiry.delete',
@@ -39,9 +38,8 @@ const List<String> _idsBeforeBatch9 = <String>[
   // weight（6）
   'weight.query', 'weight.add', 'weight.update', 'weight.delete',
   'weight.stats', 'weight.settings',
-  // kit（8）
-  'kit.convert', 'kit.datediff', 'kit.bmi', 'kit.random_pick',
-  'kit.finance', 'kit.text', 'kit.lunar', 'kit.kinship',
+  // kit（4 个合并入口）
+  'kit.calc', 'kit.finance', 'kit.text', 'kit.life',
 ];
 
 /// 批 9 新增的 12 个 id（需求稿 §6.4 / §7.4 工具表）。
@@ -112,16 +110,15 @@ const List<String> _idsAddedInPA2B = <String>[
 
 void main() {
   group('工具注册表', () {
-    test('全量注册 77 项工具（批 9 +notes 5 / +habit 7；批 10 +todo.uncomplete；批 11 +alarm.set；P1-1 +schedule 5；P1-4 +sleep 5 / +habit 2；P1-6 +notes.attachSummary；P1-3 +ledger.budget 2 / +ledger.subscription 5；PA-0D-gap Q4 +ledger.subscription.setActive 1；PA-2B +scheduled_task 5）', () {
+    test('全量注册 73 项工具（工具箱由 8 个入口合并为 4 个）', () {
       final registry = buildDefaultToolRegistry();
       expect(
         registry.tools.length,
-        77,
+        73,
         reason:
-            'PA-0D 后 71 项 + PA-0D-gap Q4 方案 A 的 1 项'
-            '（ledger.subscription.setActive）+ PA-2B 步骤 7 的定时任务 5 项'
-            '（scheduled_task.add / query / pause / resume / run）；'
-            '口径四边：本钉子 / tool_registry_impl.dart 头注释 / 源码 / census.mjs',
+            '原 77 项减去 8 个 kit 入口，再加入 kit.calc / kit.finance / '
+            'kit.text / kit.life 4 个合并入口；'
+            '口径四边：本钉子 / tool_registry_impl.dart 头注释 / 源码 / census',
       );
     });
 
@@ -143,10 +140,8 @@ void main() {
         );
         expect(
           registry.tools.length,
-          77,
-          reason:
-              'PA-1B 开工 census 实测 72 + PA-2B 步骤 7 的定时任务 5 项；'
-              '内部 schema 不计入注册表',
+          73,
+          reason: '工具箱合并后正式注册 73 项；内部 schema 不计入注册表',
         );
       },
     );
@@ -159,13 +154,32 @@ void main() {
       }
     });
 
-    test('批 8 补齐：kinship / lunar **在册**（TOOL-AC-20 随之纳入验收）', () {
+    test('工具箱 4 个合并入口在册，29 个计算查询动作仍可调用', () {
       final ids = registeredToolIds();
-      expect(ids.contains('kit.kinship'), isTrue);
-      expect(ids.contains('kit.lunar'), isTrue);
+      expect(ids.where((id) => id.startsWith('kit.')).toList(), <String>[
+        'kit.calc',
+        'kit.finance',
+        'kit.text',
+        'kit.life',
+      ]);
+      final actionCounts = <String, int>{
+        'kit.calc': 6,
+        'kit.finance': 3,
+        'kit.text': 15,
+        'kit.life': 5,
+      };
+      var total = 0;
+      for (final entry in actionCounts.entries) {
+        final tool = buildDefaultToolRegistry().byId(entry.key)!;
+        final properties = tool.jsonSchema['properties']! as Map;
+        final action = properties['action']! as Map;
+        total += (action['enum']! as List).length;
+        expect((action['enum']! as List).length, entry.value);
+      }
+      expect(total, 29);
     });
 
-    test('批 9/10/11/P1-1/P1-4/P1-6/P1-3/PA-0D-gap/PA-2B 扩域**只增不改**：既有 37 个 id 一个不少，新增恰为批 9 的 12 个 '
+    test('第 4 批之后的工具仍完整保留，新增恰为批 9 的 12 个 '
         'notes/habit + 批 10 的 todo.uncomplete + 批 11 的 alarm.set + P1-1 的 schedule 5 项 + P1-4 的 7 个 '
         'sleep/habit + P1-6 的 notes.attachSummary + P1-3 的 7 个 ledger.budget / ledger.subscription '
         '+ PA-0D-gap 的 ledger.subscription.setActive + PA-2B 的 5 个 scheduled_task', () {
@@ -173,7 +187,7 @@ void main() {
       final missing = _idsBeforeBatch9
           .where((String id) => !ids.contains(id))
           .toList();
-      expect(missing, isEmpty, reason: '既有工具被误删：$missing');
+      expect(missing, isEmpty, reason: '工具箱 AI 化重构外的既有工具被误删：$missing');
       expect(
         ids.difference(_idsBeforeBatch9.toSet()),
         {

@@ -1686,9 +1686,9 @@ void main() {
           );
         } else {
           expect(
-            secure.vault.containsKey(kSecureApiKey),
-            isFalse,
-            reason: 'P0-1：前提：数据与密钥已清（加密槽已空），删附件缓存还没回',
+            secure.vault[kSecureApiKey],
+            'sk-secret',
+            reason: '清空全部数据保留加密存储中的密钥',
           );
           expect(
             cached.existsSync(),
@@ -1723,11 +1723,11 @@ void main() {
           isFalse,
           reason: '前提：清空确实走完——预置的附件缓存文件被删（不是卡在真实 IO 上的假通过）',
         );
-        expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（数据与密钥已清）');
+        expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（旧明文文件已迁移）');
         expect(
-          secure.vault.containsKey(kSecureApiKey),
-          isFalse,
-          reason: 'P0-1：前提：清空确实走完（加密槽里的密钥已清）',
+          secure.vault[kSecureApiKey],
+          'sk-secret',
+          reason: '清空全部数据保留加密存储中的密钥',
         );
       }
       expect(find.byType(SettingsPage), findsNothing, reason: '前提：已回到对话页');
@@ -1784,7 +1784,7 @@ void main() {
       await clearDropsPendingAttachment(
         tester,
         rowTitle: '清空全部数据',
-        doneText: '已清空全部数据（含密钥与附件缓存）。',
+        doneText: '已清空全部数据（含对话与归档，保留密钥）。',
       );
     });
 
@@ -1798,7 +1798,7 @@ void main() {
       await clearDropsPendingAttachment(
         tester,
         rowTitle: '清空全部数据',
-        doneText: '已清空全部数据（含密钥与附件缓存）。',
+        doneText: '已清空全部数据（含对话与归档，保留密钥）。',
         leave: _LeaveWindow.duringDataClear,
       );
     });
@@ -1809,7 +1809,7 @@ void main() {
       await clearDropsPendingAttachment(
         tester,
         rowTitle: '清空全部数据',
-        doneText: '已清空全部数据（含密钥与附件缓存）。',
+        doneText: '已清空全部数据（含对话与归档，保留密钥）。',
         leave: _LeaveWindow.duringAttachmentDelete,
       );
     });

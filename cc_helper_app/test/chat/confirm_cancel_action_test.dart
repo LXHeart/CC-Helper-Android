@@ -35,6 +35,8 @@ import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/data_center/data_center_controller.dart'
+    show expiryRepositoryProvider;
 import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +136,7 @@ void main() {
           llmClientProvider.overrideWithValue(llm),
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           toolServicesProvider.overrideWithValue(_services(expiry)),
+          expiryRepositoryProvider.overrideWithValue(expiry),
         ],
         child: const CcHelperApp(),
       ),
@@ -152,7 +155,7 @@ void main() {
 
     // ① 待确认卡 + 确认单已登记。
     expect(find.text('待确认'), findsOneWidget);
-    expect(find.text('此操作不可撤销。'), findsOneWidget);
+    expect(find.text('底部提示消失后不可撤销。'), findsOneWidget);
     expect(registry.pending.length, 1, reason: '确认门已登记一张待确认单');
     final confirmationId = registry.pending.single.confirmationId;
 
@@ -186,7 +189,7 @@ void main() {
       findsNothing,
       reason: '已取消 → 动作行清空（不再能点）',
     );
-    expect(find.text('此操作不可撤销。'), findsNothing, reason: '确认区随取消一并撤下');
+    expect(find.text('底部提示消失后不可撤销。'), findsNothing, reason: '确认区随取消一并撤下');
 
     final cancelled = container
         .read(chatControllerProvider)
@@ -204,6 +207,9 @@ void main() {
     // ⑤ 无任何数据变更（删除没执行）。
     expect(expiry.removeCount, 0, reason: '取消不执行原工具');
     expect((await expiry.list()).length, 1, reason: '未决 / 取消期间物品保持原样');
+    final log = await container.read(toolExecutorProvider).activity!.list();
+    expect(log.first['status'], ToolStatus.cancelled.name);
+    expect(log.first['confirmed'], isFalse);
   });
 
   testWidgets('待确认卡点「确认执行」→ 原工具只执行一次（确认通道回归不回退 / CHAT-AC-11）', (tester) async {
@@ -216,6 +222,7 @@ void main() {
           llmClientProvider.overrideWithValue(llm),
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           toolServicesProvider.overrideWithValue(_services(expiry)),
+          expiryRepositoryProvider.overrideWithValue(expiry),
         ],
         child: const CcHelperApp(),
       ),
@@ -248,5 +255,8 @@ void main() {
     expect(expiry.removeCount, 1, reason: '确认后原工具**只执行一次**');
     expect((await expiry.list()).length, 0, reason: '确认后才删');
     expect(registry.byId(confirmationId), isNull, reason: '确认单被消费');
+    final log = await container.read(toolExecutorProvider).activity!.list();
+    expect(log.first['status'], ToolStatus.ok.name);
+    expect(log.first['confirmed'], isTrue);
   });
 }

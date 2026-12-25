@@ -31,7 +31,7 @@
 //   ③ **读盘四态**（待办）/ **五态**（主库）：空 ≠ 损坏 ≠ 版本不认识 ≠ IO 错误；
 //   ④ **坏结构也是「数据损坏」** —— 留副本 + 提示，**不静默清空用户真实数据**；
 //   ⑤ **清空全部必须连 `_corrupted` 副本一起删**（隐私承诺）；
-//   ⑥ **备份当前为 24 键**（L1 的 11 键 + 13 个追加键）。**todo 读失败 → 整体导出失败**
+//   ⑥ **业务备份为 24 键，文件存储另有 settings**（L1 的 11 键 + 13 个追加键）。**todo 读失败 → 整体导出失败**
 //      （不得以空数组冒充完整备份）。
 //      ⚠️ **批 9（§2.6）**：12 键 → **14 键**（+ `notes` + `habits`，AD-020）；
 //        notes / habits 任一读失败 → **整体导出失败**（不以空数组冒充，AUX-AC-23）。
@@ -76,6 +76,7 @@ import '../memory/preference_store.dart';
 import '../memory/weekly_summary_store.dart';
 import 'change_signal.dart';
 import 'chat_backup.dart';
+import 'file_raw_store.dart';
 import 'cross_domain_link.dart';
 import 'daily_plan_store.dart';
 import 'device_id.dart';
@@ -86,6 +87,7 @@ import 'migrate.dart';
 import 'queue.dart';
 import 'raw_store.dart';
 import 'restore_snapshot.dart';
+import 'settings_backup.dart';
 import 'scheduled_task_store.dart';
 
 /// 存储追踪开关（**编译期常量**；`--dart-define=kStorageTrace=true` 才开）。
@@ -145,7 +147,7 @@ class StorageKeys2 {
   /// 待办独立键。
   static const String todo = StorageKeys.todo;
 
-  /// 密钥键（**清空全部的第 3 槽**；与 JS `ai.KEY_STORAGE` 逐字一致）。
+  /// 密钥键（**旧清空日志第 3 槽**；与 JS `ai.KEY_STORAGE` 逐字一致）。
   static const String aiKey = StorageKeys.aiKey;
 }
 
@@ -153,7 +155,7 @@ class StorageKeys2 {
 ///
 /// ⚠️ **顺序即语义**：先删主键、后删附属（**不得先删附属再删主键**）。
 /// ⚠️ **journal 键不属本表**（它是 undo 记录，不是被清的数据）。
-/// ⚠️ **对话键不属本表**（清空对话是独立动作，CHAT-AC-08）。
+/// v10 纳入当前对话与归档，密钥仅用于兼容旧日志。
 class ClearSlot {
   /// 构造槽位。
   const ClearSlot(this.slot, this.key);
@@ -165,7 +167,7 @@ class ClearSlot {
   final String key;
 }
 
-/// 清空全部的槽位表（当前十五槽，含个人记忆、日程、睡眠、偏好 / 周摘要、预算订阅、每日规划草稿与定时任务；逐槽核对键名）。
+/// 清空全部的 16 个固定槽，归档正文根据本机归档索引追加。
 ///
 /// ⚠️ **P1-2**：在尾部追加 `preferences` / `weeklySummaries` 两槽
 ///   （**顺序即语义**：先删主键、后删附属，新槽追加在尾部 → 旧槽的
@@ -195,7 +197,6 @@ class ClearSlot {
 const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('main', StorageKeys.main),
   ClearSlot('prefs', StorageKeys.prefsShadow),
-  ClearSlot('aiKey', StorageKeys.aiKey),
   ClearSlot('todo', StorageKeys.todo),
   ClearSlot('corrupted', StorageKeys.corrupted),
   ClearSlot('notes', StorageKeys.notes),
@@ -208,17 +209,20 @@ const List<ClearSlot> clearSlots = <ClearSlot>[
   ClearSlot('ledgerBudget', StorageKeys.ledgerBudget),
   ClearSlot('dailyPlan', StorageKeys.dailyPlan),
   ClearSlot('scheduledTasks', StorageKeys.scheduledTasks),
+  ClearSlot('chat', StorageKeys.chat),
+  ClearSlot('chatArchives', StorageKeys.chatArchiveIndex),
 ];
 
-/// 清空 journal 当前版本：v9 十五槽，新增定时任务。
-///
-/// ⚠️ **journal version 1 = 旧 5 槽表**（升级设备上在途的 v1 journal 仍可解码、
-///   仍可按其自身 entries 还原 → **在途清空跨升级不丢数据**）；
-///   journal v2 为旧七槽；v3 为旧八槽；v4 为旧九槽；v5 为旧十一槽；v6 为旧十二槽；
-///   v7 为旧十三槽；v8 为旧十四槽；v9 为当前十五槽，新清空写 v9。
-const int kClearJournalVersion = 9;
+/// v10 的固定槽后跟归档正文。旧版本只按各自的槽位表回滚。
+const int kClearJournalVersion = 10;
 
-/// 旧清空日志版本，只用于恢复在途操作。
+/// v9 最后一个槽为定时任务。
+const List<String> kClearJournalV9SlotNames = [
+  ...kClearJournalV8SlotNames,
+  'scheduledTasks',
+];
+
+/// 最早支持的清空记录。
 const int kClearJournalLegacyVersion = 1;
 
 /// 历史槽位必须逐一同序匹配。v6 在习惯与个人记忆之间插入了睡眠。
@@ -373,7 +377,7 @@ class StorageClearResult {
   final int? reportCount;
 }
 
-/// 备份结果（当前 24 键信封，含定时任务、联动记录和归档话题）。
+/// 备份结果（含可选 settings 信封，含定时任务、联动记录和归档话题）。
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
@@ -396,7 +400,7 @@ class StorageBackupResult {
   /// 是否成功。
   final bool ok;
 
-  /// 24 键 JSON 文本。
+  /// 业务与设置 JSON 文本。
   final String? json;
 
   /// 失败原因（`todoReadFailed` / `notesReadFailed` / `habitsReadFailed` /
@@ -1767,6 +1771,28 @@ class ScheduleStore {
   /// **变更回调**（真写成功才发；口径同 [TodoStore.onChanged]）。
   void Function()? onChanged;
 
+  /// 日程提醒的旧模式迁移；只改旧 `default` / `inherit`，当前格式原样保留。
+  ///
+  /// ⚠️ 不能对每条提醒做全量补字段：认领 / 恢复会用整条 Map 做并发校验，
+  ///   读侧擅自补字段会让旧记录的严格比较失配。
+  Map<String, dynamic>? _migrateLegacyScheduleReminder(Object? raw) {
+    if (raw is! Map) return null;
+    final mode = raw['mode'];
+    if (mode != 'default' && mode != 'inherit') {
+      return Map<String, dynamic>.from(raw);
+    }
+    final migrated = Map<String, dynamic>.from(raw)..['mode'] = 'atDeadline';
+    final sound = migrated['sound'];
+    if (sound == 'inherit' || sound == '' || sound == null) {
+      migrated['sound'] = 'silent';
+    }
+    final channel = migrated['channel'];
+    if (channel != 'notification' && channel != 'alarm') {
+      migrated['channel'] = 'notification';
+    }
+    return migrated;
+  }
+
   /// 单条归一化（**脏数据收敛**；身份字段不合法 → null = 该条损坏）。
   ///
   /// ⚠️ 身份字段 = id 非空 + 标题非空 + 开始日是真实日期；时间戳读不出来 →
@@ -1800,9 +1826,7 @@ class ScheduleStore {
       location: strOf(raw['location']),
       note: raw['note'] is String ? raw['note']! as String : '',
       repeat: repeat is String && repeats.contains(repeat) ? repeat : null,
-      reminder: raw['reminder'] is Map
-          ? Map<String, dynamic>.from(raw['reminder']! as Map)
-          : null,
+      reminder: _migrateLegacyScheduleReminder(raw['reminder']),
       linkedTodoId: strOf(raw['linkedTodoId']),
       linkedExpiryId: strOf(raw['linkedExpiryId']),
       createdAt: intOf(raw['createdAt']),
@@ -2701,6 +2725,10 @@ class StorageService {
         changeSignal.emit(StorageChangeScope.ledgerBudget);
   }
 
+  /// 整库清空或恢复后，先前的单条撤销不能再写回旧数据。
+  int get replacementGeneration => _replacementGeneration;
+  int _replacementGeneration = 0;
+
   /// 底层原始存储。
   final RawStore rawStore;
 
@@ -2727,7 +2755,7 @@ class StorageService {
 
   /// 定时任务存储层（**P1-C · PA-2B**；构造时未注入 → 就地构造）。
   ///
-  /// `scheduledTasks` 同时用于导出和应用内恢复，也是 [clearSlots] 的末槽（journal v9）。
+  /// `scheduledTasks` 同时用于导出和应用内恢复，在 journal v9 加入 [clearSlots]。
   /// ⚠️ `onChanged` 暂未接 `StorageChangeScope`（枚举没有定时任务域；
   ///   接线归 UI / 引擎步骤，不在本步扩枚举）。
   late final ScheduledTaskStore scheduledTaskStore;
@@ -3453,7 +3481,7 @@ class StorageService {
     favHintOff = favBefore;
   }
 
-  /// 清空全部（含密钥与临时态；undo journal 机制照搬）。
+  /// 清空全部业务数据、对话和归档，保留密钥与应用设置。
   ///
   /// ⚠️ **D-B4-01（批 5 · R3 串行化）**：清空会 **`setDB` 换库 + 重置
   ///   `readState`** → 原来**绕过写队列** → 与在途写交错 → 撕裂
@@ -3471,8 +3499,8 @@ class StorageService {
   /// 【D-221 · 持久 undo journal（批 7；逐条移植 `storage.js` 的 `clearAll`）】
   ///   ① **入口先读 journal 键** → prior 存在 → `recoverNow()`
   ///      （**恢复优先于一切用户操作**；恢复是**消费** journal，不重复弹确认）；
-  ///   ② 按 [clearSlots] 的顺序对全部 15 槽取快照，逐槽核对键名。
-  ///   ③ journal = `{version:9, kind:"clearAllUndo", operationId, createdAt, entries}`
+  ///   ② 按 [clearSlots] 的顺序对固定槽与归档正文取快照，逐槽核对键名。
+  ///   ③ journal = `{version:10, kind:"clearAllUndo", operationId, createdAt, entries}`
   ///      —— **不可变完整**；序列化往返校验失败 → `snapshotUnsupported`；
   ///   ④ **写 journal → 读回验证**：读回 ABSENT → `journalWriteFailed`；
   ///      读回不一致 → pending `recoveryRequired/journalVerifyFailed`；
@@ -3483,7 +3511,10 @@ class StorageService {
   ///
   /// ⚠️ **全程保持批 5 的队列纪律**：整个协议在**同一个队列临界体**里；
   ///   临界体内**不排队**（只做原始 IO 与 `setDB`）→ **不死锁**（纪律 ⑤）。
-  Future<StorageClearResult> clearAll() async {
+  Future<StorageClearResult> clearAll({
+    Future<StorageClearResult> Function(Future<StorageClearResult> Function())?
+    withHistoryLock,
+  }) async {
     if (!gate.isOpen) {
       return StorageClearResult(
         ok: false,
@@ -3498,17 +3529,23 @@ class StorageService {
     final result = await queue.submit<StorageClearResult>(() async {
       var entered = false;
       try {
-        return await rawStore.transaction<StorageClearResult>(() async {
-          entered = true;
-          // 入队前可能尚在恢复，出队时若仍有未提交快照，禁止开始清空协议。
-          if (_snapshotPending ||
-              (await rawStore.read(RestoreSnapshot.key)).state !=
-                  RawReadState.absent) {
-            _blockPendingSnapshot();
-            return _pending('recoveryRequired', 'snapshotPending', <String>[]);
-          }
-          return _clearAllInQueue();
-        });
+        Future<StorageClearResult> run() =>
+            rawStore.transaction<StorageClearResult>(() async {
+              entered = true;
+              // 入队前可能尚在恢复，出队时若仍有未提交快照，禁止开始清空协议。
+              if (_snapshotPending ||
+                  (await rawStore.read(RestoreSnapshot.key)).state !=
+                      RawReadState.absent) {
+                _blockPendingSnapshot();
+                return _pending(
+                  'recoveryRequired',
+                  'snapshotPending',
+                  <String>[],
+                );
+              }
+              return _clearAllInQueue();
+            });
+        return await (withHistoryLock == null ? run() : withHistoryLock(run));
       } on Object {
         if (!entered) {
           // 未获锁，清空协议尚未开始；不把暂时繁忙变成永久维护态。
@@ -3527,7 +3564,10 @@ class StorageService {
     });
     // ⚠️ **D-B7-02**：清空全部 = **四个域全变** → 发全域信号
     //   （**成功才发**；失败 / 待恢复 → 不发 → 读侧保持原值）。
-    if (result.ok) changeSignal.emit(StorageChangeScope.all);
+    if (result.ok) {
+      _replacementGeneration++;
+      changeSignal.emit(StorageChangeScope.all);
+    }
     return result;
   }
 
@@ -3537,6 +3577,108 @@ class StorageService {
   ///   → 换库，中间**不能让在途写插进来**（否则主键删完又被写回来 → 数据"复活"）。
   /// ⚠️ **临界体内不再排新任务**（队列纪律 ⑤）：本段只做原始 IO 与
   ///   `setDB`（都不排队）→ **不死锁**。
+  /// 对话和记忆各自跨多个文件，通过恢复快照保证中断后可以整体回滚。
+  Future<bool> clearPersonalData({
+    required bool conversations,
+    Future<bool> Function(Future<bool> Function())? withHistoryLock,
+  }) async {
+    if (!gate.isOpen) return false;
+    await gate.close(MaintenancePhase.preparing);
+    final cleared = await queue.submit<bool>(() async {
+      try {
+        Future<bool> run() => rawStore.transaction(() async {
+          if ((await rawStore.read(StorageKeys.clearUndo)).state !=
+              RawReadState.absent) {
+            return false;
+          }
+          final archives = conversations
+              ? await _archiveSlots()
+              : <ClearSlot>[];
+          final targets = conversations
+              ? {
+                  StorageKeys.chat,
+                  StorageKeys.chatArchiveIndex,
+                  for (final slot in archives) slot.key,
+                }
+              : {
+                  StorageKeys.personalMemory,
+                  StorageKeys.preferences,
+                  StorageKeys.weeklySummaries,
+                };
+          final snapshot = await RestoreSnapshot.snapshot(
+            rawStore,
+            targets: targets,
+            archiveIds: archives.map((s) => s.slot.substring(8)),
+          );
+          try {
+            for (final key in targets) {
+              if (await _removeForClear(key) != RawReadState.absent) {
+                throw StateError('deleteFailed');
+              }
+            }
+            final state = await snapshot.discard();
+            if (state == RawReadState.absent) return true;
+            if (state == RawReadState.ioError) {
+              _blockPendingSnapshot();
+              return false;
+            }
+          } on Object {
+            // 下方统一回滚。
+          }
+          if (!await snapshot.rollback(targets) ||
+              await snapshot.discard() != RawReadState.absent) {
+            _blockPendingSnapshot();
+          }
+          return false;
+        });
+        return await (withHistoryLock == null ? run() : withHistoryLock(run));
+      } on RestoreSnapshotException catch (error) {
+        if (error.reason == 'snapshotPending' ||
+            error.reason == 'snapshotCleanupFailed') {
+          _blockPendingSnapshot();
+        }
+        return false;
+      } on Object {
+        return false;
+      } finally {
+        if (gate.phase == MaintenancePhase.preparing) gate.open();
+      }
+    });
+    if (cleared) changeSignal.emit(StorageChangeScope.all);
+    return cleared;
+  }
+
+  Future<List<ClearSlot>> _archiveSlots() async {
+    final prefix = StorageKeys.chatArchiveKey('');
+    final store = rawStore;
+    final keys = switch (store) {
+      FileRawStore() => store.listKeys(),
+      MemoryRawStore() => store.disk.keys,
+      _ => const <String>[],
+    };
+    final ids = <String>{
+      for (final key in keys)
+        if (key.startsWith(prefix)) key.substring(prefix.length),
+    };
+    final index = await store.read(StorageKeys.chatArchiveIndex);
+    if (index.state == RawReadState.ioError) throw const FormatException();
+    if (index.state == RawReadState.present) {
+      final value = index.value;
+      final rows = parseChatArchiveIndex(
+        value is String ? jsonDecode(value) : value,
+      );
+      if (rows == null) throw const FormatException();
+      ids.addAll(rows.keys);
+    }
+    if (!ids.every(isChatArchiveId)) throw const FormatException();
+    return [
+      for (final id in ids)
+        ClearSlot('archive:$id', StorageKeys.chatArchiveKey(id)),
+    ];
+  }
+
+  List<ClearSlot> _pendingClearSlots = clearSlots;
+
   Future<StorageClearResult> _clearAllInQueue() async {
     // ── ① 入口先读 journal 键 → prior 存在 → 先恢复 ───────────────────
     // ⚠️ **JS 口径**：`prior.state !== ABSENT`（**含 IO_ERROR**）→ 一律走
@@ -3552,8 +3694,20 @@ class StorageService {
     }
 
     // ── ② 快照全部槽位（批 9 · 7 槽；**只删主键成功后才删附属**）──────────
+    try {
+      _pendingClearSlots = [...clearSlots, ...await _archiveSlots()];
+    } on Object {
+      gate.open();
+      return const StorageClearResult(
+        ok: false,
+        mainDeleted: false,
+        status: 'failed',
+        reason: 'snapshotReadFailed',
+        failures: ['chatArchives'],
+      );
+    }
     final entries = <Map<String, dynamic>>[];
-    for (final target in clearSlots) {
+    for (final target in _pendingClearSlots) {
       final read = await rawStore.read(target.key);
       if (read.state == RawReadState.ioError) {
         gate.open();
@@ -3632,7 +3786,7 @@ class StorageService {
 
     // ── ⑤ 先删主键 → 再删附属（任一失败 → 按 journal 回滚）──────────────
     gate.setPhase(MaintenancePhase.deleting);
-    for (final target in clearSlots) {
+    for (final target in _pendingClearSlots) {
       final state = await _removeForClear(target.key);
       if (state != RawReadState.absent) {
         // ⚠️ **failures 记的是键名**（照搬 JS 的 `restoreJournal(..., [target.key])`）；
@@ -3665,7 +3819,7 @@ class StorageService {
 
   /// 构造 journal（**不可变完整**；照搬 JS 的 journal 结构）。
   ///
-  /// 新清空写 journal v9，对应 [clearSlots] 的 15 槽。v1 至 v8 只读兼容。
+  /// 新清空写 v10，兼容 v1 至 v9。
   Map<String, dynamic> _buildClearJournal(List<Map<String, dynamic>> entries) {
     final now = DateTime.now().millisecondsSinceEpoch;
     return <String, dynamic>{
@@ -3696,7 +3850,7 @@ class StorageService {
   ///
   /// ⚠️ **不合格 = 不许猜**：宁可报「journal 无效」也不按半份快照还原。
   /// v1（五槽）、v2（七槽）、v3（八槽）、v4（九槽）、v5（十一槽）、v6（十二槽）、
-  /// v7（十三槽）、v8（十四槽）与 v9（十五槽，当前）均合法；
+  /// v7（十三槽）、v8（十四槽）、v9（十五槽）与 v10（十六槽加归档正文）均合法；
   /// entries 长度、槽位名及顺序必须与各自版本的槽位表逐一对齐。
   static Map<String, dynamic>? decodeClearJournal(Object? raw) {
     Object? journal;
@@ -3717,6 +3871,7 @@ class StorageService {
       6 => kClearJournalV6SlotNames,
       7 => kClearJournalV7SlotNames,
       8 => kClearJournalV8SlotNames,
+      9 => kClearJournalV9SlotNames,
       kClearJournalVersion => clearSlots.map((s) => s.slot).toList(),
       _ => null,
     };
@@ -3727,7 +3882,17 @@ class StorageService {
     final createdAt = journal['createdAt'];
     if (createdAt is! num || !createdAt.isFinite) return null;
     final entries = journal['entries'];
-    if (entries is! List || entries.length != slotNames.length) return null;
+    if (entries is! List) return null;
+    if (version == kClearJournalVersion) {
+      final seen = <String>{};
+      for (final entry in entries.skip(clearSlots.length)) {
+        if (entry is! Map || entry['slot'] is! String) return null;
+        final slot = entry['slot'] as String;
+        if (!_isArchiveSlot(slot) || !seen.add(slot)) return null;
+        slotNames.add(slot);
+      }
+    }
+    if (entries.length != slotNames.length) return null;
     for (var i = 0; i < slotNames.length; i++) {
       final entry = entries[i];
       if (entry is! Map) return null;
@@ -3747,7 +3912,15 @@ class StorageService {
   }
 
   /// journal 的 `slot` 名 → **当前槽位表的键**（不认识 → null，不猜）。
+  static bool _isArchiveSlot(String slot) =>
+      slot.startsWith('archive:') &&
+      isChatArchiveId(slot.substring('archive:'.length));
+
   static String? _clearSlotKeyByName(String slot) {
+    if (slot == 'aiKey') return StorageKeys.aiKey;
+    if (_isArchiveSlot(slot)) {
+      return StorageKeys.chatArchiveKey(slot.substring(8));
+    }
     for (final target in clearSlots) {
       if (target.slot == slot) return target.key;
     }
@@ -3840,7 +4013,7 @@ class StorageService {
       if (!_matchesClearEntry(read, Map<String, dynamic>.from(entry))) {
         gate.setPhase(MaintenancePhase.recoveryRequired);
         return _pending('recoveryRequired', 'restoreFailed', <String>[
-          clearSlots[i].slot,
+          entry['slot'] as String,
         ]);
       }
     }
@@ -3881,7 +4054,7 @@ class StorageService {
     }
     if (_unresolved == 'commit') {
       // 提交结果未知 → **逐槽核实**（只有槽位都真的没了才算清空完成）。
-      for (final target in clearSlots) {
+      for (final target in _pendingClearSlots) {
         final read = await rawStore.read(target.key);
         if (read.state != RawReadState.absent) {
           gate.setPhase(MaintenancePhase.outcomeUnknown);
@@ -3936,10 +4109,6 @@ class StorageService {
 
   /// 清空完成（照搬 JS 的 `finishCleared`）：换库 + 归零临时态 + 开放 gate。
   ///
-  /// ⚠️ **批 7 · F3 防御纵深**：清空全部时**顺带删掉旧键名的密钥文件**
-  ///   （旧键名不在 15 槽中）。这里尝试删除启动迁移可能留下的旧文件，
-  ///   删除失败不改变清空结果。
-  ///
   /// ⚠️ **D-B8-02（AD-014 · Android 有意语义 · 与 JS 不同）**：
   ///   JS 的 `finishCleared` 把偏好**重置为默认值**；Android **保留用户偏好**
   ///   （清数据 ≠ 恢复出厂）。槽位表里**含 `prefs` 影子** → 清空会把它删掉
@@ -3983,7 +4152,7 @@ class StorageService {
     favHintOff = false;
     _readState = 'empty';
     _moduleErrors = <String, String>{};
-    for (final target in clearSlots) {
+    for (final target in _pendingClearSlots) {
       gate.remember(target.key, <String, Object?>{'state': 'absent'});
     }
     // ⚠️ **D-B8-02（AD-014 · 跨重启面 · 批 9 S1 收口）**：槽位表里**含 `prefs`
@@ -4019,7 +4188,6 @@ class StorageService {
     }
     _unresolved = '';
     // ⚠️ 旧键名残留清理（best-effort；失败不改变清空结论）。
-    await rawStore.remove(StorageKeys.aiKeyLegacy);
     gate.open();
     return const StorageClearResult(
       ok: true,
@@ -4313,6 +4481,22 @@ class StorageService {
       );
       payload['crossDomainLinks'] = rawLinks;
       payload['chat.archives'] = archives.envelope;
+      final settings = await rawStore.read(SettingsBackup.key);
+      if (settings.state != RawReadState.absent) {
+        try {
+          final raw = settings.value;
+          final envelope = SettingsBackup.normalize(
+            raw is String ? jsonDecode(raw) : raw,
+          );
+          if (envelope == null) throw const FormatException();
+          payload['settings'] = envelope;
+        } on Object {
+          return const StorageBackupResult(
+            ok: false,
+            reason: 'settingsReadFailed',
+          );
+        }
+      }
       // 读侧仍容忍旧形态。交给手动导出或自动轮转前，按恢复规则检查最终信封。
       for (final entry in restoreStoreKeys.entries) {
         if (await _validateStoreKey(
@@ -4400,6 +4584,7 @@ class StorageService {
     );
     // 读侧重读最终结果，业务监听只处理真正提交的域。回滚后不触发重排。
     if (result.ok || result.rolledBack || result.reason == 'rollbackFailed') {
+      _replacementGeneration++;
       changeSignal.emitRestore([
         for (final entry in result.entries.entries)
           if (entry.value.status == RestoreStatus.restored) entry.key,
@@ -4416,6 +4601,7 @@ class StorageService {
     final keys = <String>{
       ..._restoreMainKeys,
       ...restoreStoreKeys.keys,
+      if (decoded is Map && decoded.containsKey('settings')) 'settings',
       if (injected.containsKey('crossDomainLinks')) 'crossDomainLinks',
       if (injected.containsKey('chat.archives') ||
           (decoded is Map && decoded.containsKey('chat.archives')))
@@ -4502,6 +4688,15 @@ class StorageService {
     Map<String, RestoreHandler> injected,
   ) => <String, RestoreHandler>{
     ...injected,
+    'settings': RestoreHandler(
+      validate: (raw) {
+        final data = SettingsBackup.normalize(raw);
+        return data == null
+            ? null
+            : RestoreValue(data, (data['values'] as Map).length);
+      },
+      write: (value) => rawStore.write(SettingsBackup.key, jsonEncode(value)),
+    ),
     for (final key in _restoreMainKeys)
       key: RestoreHandler(
         validate: (value) => _validateMainKey(key, value, data),
@@ -4850,6 +5045,7 @@ class StorageService {
         ...archiveIds.map(StorageKeys.chatArchiveKey),
       ],
       if (plan.present.contains('chat')) StorageKeys.chat,
+      if (plan.present.contains('settings')) SettingsBackup.key,
     };
     final RestoreSnapshot snapshot;
     try {
@@ -4892,7 +5088,9 @@ class StorageService {
       for (final key in plan.present) {
         if (_restoreMainKeys.contains(key)) continue;
         current = key;
-        if (key == 'crossDomainLinks') {
+        if (key == 'settings') {
+          attempted.add(SettingsBackup.key);
+        } else if (key == 'crossDomainLinks') {
           attempted.add(StorageKeys.main);
         } else if (key == 'chat.archives') {
           attempted.add(StorageKeys.chatArchiveIndex);

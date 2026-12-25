@@ -1717,7 +1717,6 @@ class ScheduledTaskEngine {
   ReminderGlobalSettings get _plannerSettings {
     final settings = deps.settings();
     return ReminderGlobalSettings(
-      defaultLead: settings.defaultLead,
       dndEnabled: false,
       dndStartMinute: settings.dndStartMinute,
       dndEndMinute: settings.dndEndMinute,

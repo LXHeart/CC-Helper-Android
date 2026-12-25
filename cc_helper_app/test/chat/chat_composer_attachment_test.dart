@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/settings/settings_store.dart'
+    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_composer_attachment_test.dart —— 输入区多附件（**界面层**）
 // ----------------------------------------------------------------------------
@@ -269,6 +271,7 @@ Widget _host(
 }) {
   return ProviderScope(
     overrides: [
+      cloudAsrProvider.overrideWithValue(true),
       voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
       attachmentChannelProvider.overrideWithValue(channel),
       attachmentAlbumProvider.overrideWithValue(album ?? _FakeAlbumChannel()),
@@ -684,10 +687,7 @@ void main() {
 
     testWidgets('重拍成功只保留新照片，旧候选不入草稿', (tester) async {
       final first = _image();
-      final second = _image(
-        name: 'IMG_2.jpg',
-        path: '$_missingDir/IMG_2.jpg',
-      );
+      final second = _image(name: 'IMG_2.jpg', path: '$_missingDir/IMG_2.jpg');
       channel.photos.addAll(<AttachmentPickResult>[
         _batch(<ChatAttachment>[first]),
         _batch(<ChatAttachment>[second]),
@@ -718,11 +718,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('camera-preview-retake')));
       await tester.pumpAndSettle();
-      expect(
-        channel.photoCalls,
-        2,
-        reason: '重拍会再调一次系统相机，取消由通道返回空结果',
-      );
+      expect(channel.photoCalls, 2, reason: '重拍会再调一次系统相机，取消由通道返回空结果');
       expect(find.byKey(const Key('camera-preview-dialog')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('camera-preview-use')));
@@ -1052,9 +1048,7 @@ void main() {
       expect(page.reported.last, hasLength(4));
     });
 
-    testWidgets('两文档补拍后混合选文件：按类型呈现配额失败与坏文件，移除归还配额', (
-      tester,
-    ) async {
+    testWidgets('两文档补拍后混合选文件：按类型呈现配额失败与坏文件，移除归还配额', (tester) async {
       final firstDoc = _text.copyWith(name: 'first.md');
       final secondDoc = _text.copyWith(name: 'second.md');
       final cameraPhoto = _image(name: 'camera.jpg');
@@ -1120,10 +1114,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        page.reported.last,
-        <ChatAttachment>[firstDoc, secondDoc, cameraPhoto, batchPhoto, thirdDoc],
-      );
+      expect(page.reported.last, <ChatAttachment>[
+        firstDoc,
+        secondDoc,
+        cameraPhoto,
+        batchPhoto,
+        thirdDoc,
+      ]);
 
       await tester.tap(find.byKey(const Key('chat-attachment-remove-a5')));
       await tester.pumpAndSettle();

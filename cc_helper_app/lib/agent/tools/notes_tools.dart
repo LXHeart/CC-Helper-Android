@@ -690,7 +690,7 @@ class NotesDeleteTool extends _NotesTool {
   const NotesDeleteTool()
     : super(
         id: 'notes.delete',
-        description: '删除一条笔记。不可撤销，必须先经用户确认。',
+        description: '删除一条笔记。必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -723,7 +723,7 @@ class NotesDeleteTool extends _NotesTool {
         confirmationId: confirmationId,
         question: '要删掉「${note.displayTitle}」这条笔记吗？',
         scope: '只删这一条笔记，其他笔记不受影响。',
-        irreversible: '此操作不可撤销。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

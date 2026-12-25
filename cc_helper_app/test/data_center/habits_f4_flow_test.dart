@@ -4,8 +4,7 @@ import 'package:cc_helper_app/agent/commands/habit_commands.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
-import 'package:cc_helper_app/core_logic/core/core.dart'
-    show coreNow, setDB;
+import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow, setDB;
 import 'package:cc_helper_app/data_center/data_center_models.dart';
 import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_form_page.dart';
@@ -101,9 +100,8 @@ void main() {
   testWidgets('habits-add：已有习惯时新增有效名称，列表正好多一条', (tester) async {
     final store = FakeRawStore()..seed(StorageKeys.main, _mainEnvelope());
     final session = await _buildSession(store);
-    final first = await HabitsCommands(
-      session.service.habitsStore,
-    ).create(name: '跑步');
+    final first = await HabitsCommands(session.service.habitsStore)
+        .create(name: '跑步');
     expect(first.ok, isTrue);
     await _pumpList(tester, session);
     expect(
@@ -120,10 +118,10 @@ void main() {
 
     final state = await session.service.habitsStore.loadState();
     expect(state.habits, hasLength(2));
-    expect(
-      state.habits.map((habit) => habit.name).toSet(),
-      <String>{'跑步', '冥想'},
-    );
+    expect(state.habits.map((habit) => habit.name).toSet(), <String>{
+      '跑步',
+      '冥想',
+    });
   });
 
   testWidgets('habits-edit：改名保留已有打卡日期，取消编辑保留旧名', (tester) async {
@@ -144,7 +142,7 @@ void main() {
     await _settle(tester);
     expect(find.byType(ModuleDetailPage), findsOneWidget);
 
-    await tester.tap(find.text('改名'));
+    await tester.tap(find.byKey(const Key('dc-detail-edit')));
     await _settle(tester);
     expect(find.byType(ModuleFormPage), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, '晨跑');
@@ -157,7 +155,7 @@ void main() {
     expect(state.habits.single.name, '晨跑');
     expect(state.checkins.map((checkIn) => checkIn.dateKey), <String>[today]);
 
-    await tester.tap(find.text('改名'));
+    await tester.tap(find.byKey(const Key('dc-detail-edit')));
     await _settle(tester);
     await tester.enterText(find.byType(TextField).first, '夜跑');
     await tester.pump();

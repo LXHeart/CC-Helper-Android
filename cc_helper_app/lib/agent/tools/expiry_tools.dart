@@ -767,7 +767,7 @@ class ExpiryDeleteTool extends _ExpiryTool {
   const ExpiryDeleteTool()
     : super(
         id: 'expiry.delete',
-        description: '删除一件物品。不可撤销，必须先经用户确认。',
+        description: '删除一件物品。必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -813,7 +813,7 @@ class ExpiryDeleteTool extends _ExpiryTool {
         confirmationId: confirmationId,
         question: '要删除「${record.name}」这件物品吗？',
         scope: '删除后不再出现在任何统计和提醒里，其他物品不受影响。',
-        irreversible: '此操作不可撤销。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

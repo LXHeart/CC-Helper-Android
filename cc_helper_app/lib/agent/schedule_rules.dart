@@ -352,8 +352,10 @@ DateTime _stepRepeat(DateTime cursor, String repeat) {
 
 /// 新建未显式指定提醒时的默认配置：**开始时刻准点提醒**（`atDeadline`）。
 ///
-/// ⚠️ 与待办默认（跟随全局提前量）不同：日程的语义是「到点参加」，默认
-/// 提醒点就是开始时刻本身；用户可在创建 / 编辑时改成提前档 / 自定义 / 关闭。
+/// 日程的语义是「到点参加」，默认提醒点就是开始时刻本身；用户可在创建 /
+/// 编辑时改成提前档 / 自定义 / 关闭。声音与提醒方式都写明，不留全局默认。
 const Map<String, dynamic> kScheduleDefaultReminder = <String, dynamic>{
   'mode': 'atDeadline',
+  'sound': 'silent',
+  'channel': 'notification',
 };

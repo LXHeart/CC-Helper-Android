@@ -72,12 +72,12 @@ class HealthSettingsPage extends StatelessWidget {
               ],
             ),
             SettingsGroup(
-              title: 'OPPO Watch 2',
+              title: '手表/手环（通过手机健康同步）',
               children: <Widget>[
                 const SettingsRow(
                   title: '数据接入方式',
                   icon: 'info',
-                  valueText: '欢太健康 → Health Connect',
+                  valueText: '手机健康应用 → Health Connect',
                   showChevron: false,
                 ),
                 SettingsRow(
@@ -99,7 +99,7 @@ class HealthSettingsPage extends StatelessWidget {
   }
 }
 
-/// Current OPPO Watch 2 integration boundary.
+/// Current 手表/手环（通过手机健康同步） integration boundary.
 class WearablesSettingsPage extends StatelessWidget {
   /// Opens the wearable integration explanation.
   const WearablesSettingsPage({super.key});
@@ -109,7 +109,7 @@ class WearablesSettingsPage extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: const SettingsTopBar(title: 'OPPO Watch 2 数据接入'),
+      appBar: const SettingsTopBar(title: '手表/手环（通过手机健康同步） 数据接入'),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -127,7 +127,7 @@ class WearablesSettingsPage extends StatelessWidget {
                 AppSpacing.sp3,
               ),
               child: Text(
-                'OPPO Watch 先通过欢太健康把睡眠和步数同步到手机，CC 再通过 Android Health Connect 读取。',
+                '1. 将手表或手环连接到手机健康应用，确认能看到睡眠或步数。',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   height: AppFontScale.bodySmall.lineHeight,
@@ -138,18 +138,18 @@ class WearablesSettingsPage extends StatelessWidget {
             ),
             const HealthConnectSection(),
             const SettingsGroup(
-              title: 'OPPO Watch 2',
+              title: '手表/手环（通过手机健康同步）',
               children: <Widget>[
                 SettingsRow(
                   title: '准备工作',
                   icon: 'flag',
-                  valueText: '在欢太健康中开启与手机健康数据的共享',
+                  valueText: '2. 在手机健康应用中开启与 Health Connect 的数据共享。',
                   showChevron: false,
                 ),
                 SettingsRow(
                   title: '支持范围',
                   icon: 'chart',
-                  valueText: '读取睡眠和步数，睡眠可同步到现有健康记录',
+                  valueText: '3. 在 CC 中分别授权步数或睡眠，睡眠将自动导入。',
                   showChevron: false,
                 ),
               ],

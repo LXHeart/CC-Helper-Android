@@ -59,10 +59,17 @@ void main() {
   );
 
   Future<ToolResult> run(String toolId, Map<String, Object> args) {
+    const legacyCalls = <String, (String, String)>{
+      'kit.lunar': ('kit.life', 'lunar'),
+      'kit.kinship': ('kit.life', 'kinship'),
+    };
+    final merged = legacyCalls[toolId];
     return executor.execute(
       ToolInvocation(
-        toolId: toolId,
-        args: args,
+        toolId: merged?.$1 ?? toolId,
+        args: merged == null
+            ? args
+            : <String, Object>{...args, 'action': merged.$2},
         ctx: ctx(),
         scope: ExecutionScope.message('k8'),
       ),
@@ -505,7 +512,7 @@ void main() {
   // ==========================================================================
   group('kit.kinship · description 的称呼可见面（C04-1 可见面）', () {
     String kinshipDescription() =>
-        buildDefaultToolRegistry().byId('kit.kinship')!.description;
+        buildDefaultToolRegistry().byId('kit.life')!.description;
 
     test('描述里出现「称呼」字样（用户/模型能看出可以直接说称呼）', () {
       expect(kinshipDescription(), contains('称呼'));

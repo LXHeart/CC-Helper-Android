@@ -422,6 +422,8 @@ Future<T?> showSettingsChoice<T>(
   required T selected,
   required String Function(T option) labelOf,
   String? description,
+  Set<T> disabled = const <Never>{},
+  String Function(T option)? disabledReasonOf,
 }) async {
   final tokens = AppTokens.of(Theme.of(context).brightness);
   final result = await showDialog<T>(
@@ -479,38 +481,74 @@ Future<T?> showSettingsChoice<T>(
                 const SizedBox(height: AppSpacing.sp2),
               ],
               for (final option in options)
-                InkWell(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  onTap: () => Navigator.of(dialogContext).pop(option),
-                  child: ConstrainedBox(
+                if (disabled.contains(option))
+                  ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 50),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sp2,
+                        vertical: AppSpacing.sp2,
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              labelOf(option),
+                          Text(
+                            labelOf(option),
+                            style: TextStyle(
+                              fontSize: AppFontScale.body.size,
+                              color: tokens.color('sub'),
+                              fontFamilyFallback: AppFontScale.sansStack,
+                            ),
+                          ),
+                          if (disabledReasonOf != null) ...<Widget>[
+                            const SizedBox(height: 2),
+                            Text(
+                              disabledReasonOf(option),
                               style: TextStyle(
-                                fontSize: AppFontScale.body.size,
-                                color: tokens.color('text'),
+                                fontSize: AppFontScale.micro.size,
+                                height: 1.45,
+                                color: tokens.color('sub'),
                                 fontFamilyFallback: AppFontScale.sansStack,
                               ),
                             ),
-                          ),
-                          if (option == selected)
-                            LineIcon(
-                              'check',
-                              size: 20,
-                              color: tokens.color('blue'),
-                            ),
+                          ],
                         ],
                       ),
                     ),
+                  )
+                else
+                  InkWell(
+                    borderRadius: BorderRadius.all(tokens.radius('r-md')),
+                    onTap: () => Navigator.of(dialogContext).pop(option),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 50),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sp2,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                labelOf(option),
+                                style: TextStyle(
+                                  fontSize: AppFontScale.body.size,
+                                  color: tokens.color('text'),
+                                  fontFamilyFallback: AppFontScale.sansStack,
+                                ),
+                              ),
+                            ),
+                            if (option == selected)
+                              LineIcon(
+                                'check',
+                                size: 20,
+                                color: tokens.color('blue'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
               const SizedBox(height: AppSpacing.sp3),
               Divider(height: 1, color: tokens.color('line')),
               SizedBox(

@@ -45,12 +45,25 @@ import 'theme/theme_preferences.dart';
 import 'tokens/app_tokens.dart';
 
 /// 应用根组件。
-class CcHelperApp extends ConsumerWidget {
+class CcHelperApp extends ConsumerStatefulWidget {
   /// 构造应用根组件。
   const CcHelperApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CcHelperApp> createState() => _CcHelperAppState();
+}
+
+class _CcHelperAppState extends ConsumerState<CcHelperApp> {
+  final _island = IslandObserver();
+
+  @override
+  void dispose() {
+    _island.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(appThemeModeProvider);
     // ⚠️ **D-B3-03 修正**：批 3 原在此用嵌套 ProviderScope 覆盖密钥口——实测
     //   该覆盖对 `connectivityProvider` 的依赖解析不可见（冷启动横幅误报无
@@ -78,7 +91,10 @@ class CcHelperApp extends ConsumerWidget {
         theme: buildTheme(AppTokens.light),
         darkTheme: buildTheme(AppTokens.dark),
         themeMode: themeMode.themeMode,
-        home: const ChatPage(),
+        navigatorObservers: [_island],
+        builder: (context, child) =>
+            IslandLayer(observer: _island, child: child!),
+        home: const ScaffoldMessenger(child: ChatPage()),
         onGenerateRoute: (settings) {
           final builder = _islandRoutes[settings.name];
           return builder == null

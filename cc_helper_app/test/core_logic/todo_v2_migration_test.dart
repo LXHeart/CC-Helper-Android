@@ -574,11 +574,12 @@ void main() {
         0,
       ).millisecondsSinceEpoch; // 本地 10:00
 
-      // PRO-AC-21：现在 10:00，新建明天日期-only 任务，默认提醒 → 基础点今天 07:00 已过。
+      // PRO-AC-21：现在 10:00，截止今天 09:00、提前 10 分钟 → 基础点 08:50 已过。
       final pastPlan = planTodoReminder(
         task: const ReminderTaskSpec(
-          dueDate: '2026-11-27',
-          reminder: ReminderConfigSpec(mode: 'default'),
+          dueDate: '2026-11-26',
+          dueTime: '09:00',
+          reminder: ReminderConfigSpec(mode: 'offset', offset: '10m'),
         ),
         settings: const ReminderGlobalSettings(),
         zone: zone,
@@ -597,7 +598,8 @@ void main() {
       final futurePlan = planTodoReminder(
         task: const ReminderTaskSpec(
           dueDate: '2026-12-27',
-          reminder: ReminderConfigSpec(mode: 'default'),
+          dueTime: '07:10',
+          reminder: ReminderConfigSpec(mode: 'offset', offset: '10m'),
         ),
         settings: const ReminderGlobalSettings(),
         zone: zone,

@@ -89,6 +89,11 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
     UncontrolledProviderScope(container: container, child: const CcHelperApp()),
   );
   await tester.pumpAndSettle();
+  final skip = find.byKey(const Key('connect-ai-skip'));
+  if (!hasKey && skip.evaluate().isNotEmpty) {
+    await tester.tap(skip);
+    await tester.pumpAndSettle();
+  }
   return (container, llm);
 }
 

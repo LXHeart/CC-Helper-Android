@@ -28,13 +28,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/commands/notes_commands.dart' show noteCodePoints;
-import '../agent/commands/todo_commands.dart' show kTodoNewTaskDefaultReminder;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
+import '../agent/tools/alarm_tools.dart' show launchSystemAlarmClock;
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/expiry/expiry_guard.dart' as expiry_fn;
 import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/weight/weight.dart' as weight_fn;
+import '../notify/reminder_alarm_policy.dart';
 import '../notify/reminder_planner.dart'
     show ReminderConfigSpec, ReminderTaskSpec;
 import '../notify/reminder_preview.dart';
@@ -118,6 +119,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   String? _errorText;
   String? _errorFieldKey;
 
+  /// 系统闹钟的执行结果说明（保存成功后当场提示一次；null = 不提示）。
+  String? _alarmNote;
+
   /// 笔记标签输入框（P1-6；**不在 `_text` 表里**——它是临时输入、不是
   /// 草稿字段，进 `_text` 会让「只敲了字还没添加」也被判成脏稿）。
   final TextEditingController _noteTagController = TextEditingController();
@@ -147,7 +151,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   /// 预览运行期输入（设置 / 时区 / 总开关；批 10 · S10-8）。
   ///
   /// ⚠️ **只读不写、不碰偏好库的写面**：读取走 `loadReminderPreviewInputs`
-  ///   （与发布门同一合并函数 → 全局默认时机 / DND 时段 / 总开关**同源**）。
+  ///   （与发布门同一合并函数 → DND 时段 / 总开关**同源**）。
   ///   读不出来 → 保持 null（预览不显示，绝不编数字）。
   ReminderPreviewInputs? _previewInputs;
 
@@ -196,29 +200,23 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   /// 当前草稿的提醒规格（**已解析形态**；只读投影，不落库）。
   ///
-  /// ⚠️ **新建未配置 → 按命令层落库形态算**（`kTodoNewTaskDefaultReminder`
-  ///   `mode:'default'`，AD-018 / B04-1）：表单里的「跟随全局」在新增路径实际
-  ///   会落默认配置 → 预览必须展示**保存后的真实形态**，不能拿 null 说
-  ///   「不提醒」（那会把默认路径误标成零追发）。
-  /// ⚠️ 编辑路径的「跟随全局」则会**清空**本条配置（`_reminderPayload` 返 null）
-  ///   → 按 null 算，如实写「不提醒」。
+  /// 待办表单的提醒草稿恒有明确模式（缺省提前 10 分钟，不再有「跟随全局」），
+  /// 预览与保存用同一份 payload，不会出现预览说不提醒、保存却落了提醒。
   ReminderTaskSpec _previewTaskSpec() {
     final reminder = _reminderPayload();
-    final effectiveReminder =
-        reminder ?? (widget.id == null ? kTodoNewTaskDefaultReminder : null);
     final dueDate = _draftText('due');
     final dueTime = _draftText('dueTime');
     final spec = reminderTaskSpecOfFields(
       dueDate: dueDate.isEmpty ? null : dueDate,
       dueTime: dueTime.isEmpty ? null : dueTime,
-      reminder: effectiveReminder,
+      reminder: reminder,
     );
     if (spec.reminder != null) return spec;
     // ⚠️ 草稿可能「选了自定义但日期 / 时刻还没填完」：归一化会把这种半组判成
     //   null（= 未配置）→ 预览就会谎称「不提醒」。这里按 planner 既有的
     //   `invalidInput` 挂起口径如实透传（planner 见 customAt 缺字段即挂起，
     //   不另立校验）；保存仍被表单 / 命令层拒绝（同一套规则）。
-    if (effectiveReminder?['mode'] == 'custom') {
+    if (reminder?['mode'] == 'custom') {
       return ReminderTaskSpec(
         dueDate: dueDate.isEmpty ? null : dueDate,
         dueTime: dueTime.isEmpty ? null : dueTime,
@@ -509,8 +507,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         break;
       case DataCenterModule.todo:
         _pickPut('repeat', '');
-        _pickPut('reminderMode', 'inherit');
-        _pickPut('sound', 'inherit');
+        _pickPut('reminderMode', '10m');
+        _pickPut('sound', 'silent');
+        _pickPut('channel', 'notification');
         break;
       case DataCenterModule.weight:
         _ctrl('date', today);
@@ -518,8 +517,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       case DataCenterModule.schedule:
         _ctrl('startDate', today);
         _pickPut('repeat', 'none');
-        _pickPut('reminderMode', 'inherit');
-        _pickPut('sound', 'inherit');
+        _pickPut('reminderMode', 'atDeadline');
+        _pickPut('sound', 'silent');
+        _pickPut('channel', 'notification');
         break;
       case DataCenterModule.sleep:
         _ctrl('date', today);
@@ -613,7 +613,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('customDate', custom['dateKey']?.toString() ?? '');
             _ctrl('customTime', custom['time']?.toString() ?? '');
           }
-          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'inherit');
+          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'silent');
+          _pickPut(
+            'channel',
+            record.reminder?['channel']?.toString() ?? 'notification',
+          );
           _ctrl(
             'estimatedMinutes',
             record.estimatedMinutes == null ? '' : '${record.estimatedMinutes}',
@@ -699,7 +703,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('customDate', custom['dateKey']?.toString() ?? '');
             _ctrl('customTime', custom['time']?.toString() ?? '');
           }
-          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'inherit');
+          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'silent');
+          _pickPut(
+            'channel',
+            record.reminder?['channel']?.toString() ?? 'notification',
+          );
           _ctrl(
             'estimatedMinutes',
             record.estimatedMinutes == null ? '' : '${record.estimatedMinutes}',
@@ -765,21 +773,20 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     return 'direct';
   }
 
-  /// 编辑时的提醒模式（null=未配置 → inherit；off → off；其余按 mode）。
+  /// 编辑时的提醒模式（null = 未配置 → off，保持零追发；其余按 mode）。
   String _reminderModeOf(Map<String, dynamic>? reminder) {
-    if (reminder == null) return 'inherit';
+    if (reminder == null) return 'off';
     switch (reminder['mode']) {
       case 'off':
         return 'off';
       case 'offset':
-        return reminder['offset']?.toString() ?? 'inherit';
+        return reminder['offset']?.toString() ?? '10m';
       case 'atDeadline':
         return 'atDeadline';
       case 'custom':
         return 'custom';
-      case 'default':
       default:
-        return 'default';
+        return '10m';
     }
   }
 
@@ -1020,7 +1027,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         if (dueTime.isNotEmpty && _ctrl('due').text.trim().isEmpty) {
           return '有截止时刻必须先有截止日期。';
         }
-        final mode = _pick('reminderMode') ?? 'inherit';
+        final mode = _reminderMode();
         if (mode == 'custom') {
           if (_ctrl('customDate').text.trim().isEmpty ||
               _ctrl('customTime').text.trim().isEmpty) {
@@ -1046,7 +1053,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('endDate').text.trim().isEmpty) {
           return '有结束时刻必须先有结束日期。';
         }
-        final mode = _pick('reminderMode') ?? 'inherit';
+        final mode = _reminderMode();
         if (mode == 'custom') {
           if (_ctrl('customDate').text.trim().isEmpty ||
               _ctrl('customTime').text.trim().isEmpty) {
@@ -1140,7 +1147,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('due').text.trim().isEmpty) {
           return 'due';
         }
-        final mode = _pick('reminderMode') ?? 'inherit';
+        final mode = _reminderMode();
         if (mode == 'custom' && _ctrl('customDate').text.trim().isEmpty) {
           return 'customDate';
         }
@@ -1160,7 +1167,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             _ctrl('endDate').text.trim().isEmpty) {
           return 'endDate';
         }
-        final mode = _pick('reminderMode') ?? 'inherit';
+        final mode = _reminderMode();
         if (mode == 'custom' && _ctrl('customDate').text.trim().isEmpty) {
           return 'customDate';
         }
@@ -1337,6 +1344,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       final fieldKey = _errorFieldKey;
       if (fieldKey != null) _revealAndFocusField(fieldKey);
       return;
+    }
+    final alarmNote = _alarmNote;
+    _alarmNote = null;
+    if (alarmNote != null) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(alarmNote)));
     }
     final savedImages = List<String>.of(_images);
     final retiredImages = <String>{..._initialImages, ..._addedImages}
@@ -1525,12 +1538,13 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final dueTimeText = _ctrl('dueTime').text.trim();
     final dueTime = dueTimeText.isEmpty ? null : dueTimeText;
     final estimated = _parseEstimatedMinutes();
+    final title = _ctrl('title').text.trim();
     if (estimated == _invalidEstimatedMinutes) {
       return '预估时长要是 5 到 480 分钟，按 5 分钟递增。';
     }
     if (widget.id == null) {
       final outcome = await commands.add(
-        title: _ctrl('title').text.trim(),
+        title: title,
         dueISO: _ctrl('due').text.trim(),
         repeat: _pick('repeat') ?? '',
         note: _ctrl('note').text.trim(),
@@ -1539,10 +1553,24 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         images: List<String>.of(_images),
         estimatedMinutes: estimated,
       );
-      return outcome.ok ? null : todoReasonText(outcome.reason);
+      if (!outcome.ok) return todoReasonText(outcome.reason);
+      final created =
+          (outcome.data as Map<String, dynamic>?)?['task']
+              as Map<String, dynamic>?;
+      if (created != null) {
+        await _syncSystemAlarm(
+          title: title,
+          reminder: reminder,
+          fallback: (next) async => (await commands.edit(
+            created['id']! as String,
+            {'reminder': next},
+          )).ok,
+        );
+      }
+      return null;
     }
     final outcome = await commands.edit(widget.id!, <String, dynamic>{
-      'title': _ctrl('title').text.trim(),
+      'title': title,
       'dueISO': _ctrl('due').text.trim(),
       'repeat': _pick('repeat') ?? '',
       'note': _ctrl('note').text.trim(),
@@ -1554,35 +1582,57 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       else
         'estimatedMinutes': estimated,
     });
-    return outcome.ok ? null : todoReasonText(outcome.reason);
+    if (!outcome.ok) return todoReasonText(outcome.reason);
+    await _syncSystemAlarm(
+      title: title,
+      reminder: reminder,
+      fallback: (next) async => (await commands.edit(
+        widget.id!,
+        <String, dynamic>{'reminder': next},
+      )).ok,
+    );
+    return null;
   }
 
-  /// 提醒模式选择 → 命令层 payload（inherit → null = 未配置，U16 区分保存）。
+  /// 当前草稿的提醒模式：待办缺省提前 10 分钟，日程缺省开始时提醒。
+  String _reminderMode() =>
+      _pick('reminderMode') ??
+      (widget.module == DataCenterModule.schedule ? 'atDeadline' : '10m');
+
+  /// 提醒模式选择 → 命令层 payload。
   ///
   /// ⚠️ 文本一律经 [_draftText]（**不创建控制器**）：本方法也会在 build 阶段被
   ///   预览调用，而 `_ctrl` 的 `putIfAbsent` 会先建出空控制器 → 随后
   ///   `_loadForEdit` 的回填见已存在就不再赋值（编辑表单丢值）。
   ///   字段不存在时 `_draftText` 返回空串，与「新建空控制器」等价。
+  ///
+  /// 默认值按模块给：待办提前 10 分钟，日程开始时提醒；提醒方式默认通知栏。
   Map<String, dynamic>? _reminderPayload() {
-    final sound = _pick('sound') ?? 'inherit';
-    switch (_pick('reminderMode') ?? 'inherit') {
-      case 'inherit':
-        return null;
+    final sound = _pick('sound') ?? 'silent';
+    final channel = _pick('channel') ?? 'notification';
+    switch (_reminderMode()) {
       case 'off':
-        return <String, dynamic>{'mode': 'off', 'sound': sound};
+        return <String, dynamic>{
+          'mode': 'off',
+          'sound': sound,
+          'channel': 'notification',
+        };
       case 'atDeadline':
-        return <String, dynamic>{'mode': 'atDeadline', 'sound': sound};
+        return <String, dynamic>{
+          'mode': 'atDeadline',
+          'sound': sound,
+          'channel': channel,
+        };
       case 'custom':
         return <String, dynamic>{
           'mode': 'custom',
           'sound': sound,
+          'channel': channel,
           'customAt': <String, dynamic>{
             'dateKey': _draftText('customDate'),
             'time': _draftText('customTime'),
           },
         };
-      case 'default':
-        return <String, dynamic>{'mode': 'default', 'sound': sound};
       case '10m':
       case '1h':
       case '1d':
@@ -1591,10 +1641,62 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           'mode': 'offset',
           'offset': _pick('reminderMode'),
           'sound': sound,
+          'channel': channel,
         };
       default:
         return null;
     }
+  }
+
+  /// 当前草稿算出来的提醒目标时刻（系统闹钟能不能选、几点响都看它）。
+  DateTime? _alarmTarget() {
+    final isSchedule = widget.module == DataCenterModule.schedule;
+    return reminderTargetDateTime(
+      dueDate: _draftText(isSchedule ? 'startDate' : 'due'),
+      dueTime: _draftText(isSchedule ? 'startTime' : 'dueTime'),
+      reminder: _reminderPayload(),
+    );
+  }
+
+  static String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+  /// 保存成功后设置系统闹钟；设不上就把这条记录改回通知栏提醒。
+  ///
+  /// 通知栏提醒一直都在排（提醒方式不参与排程判定），所以「选闹钟同时发
+  /// 通知兜底」不需要额外动作；这里只负责系统时钟那一条。
+  Future<void> _syncSystemAlarm({
+    required String title,
+    required Map<String, dynamic>? reminder,
+    required Future<bool> Function(Map<String, dynamic> reminder) fallback,
+  }) async {
+    if (reminder == null ||
+        reminder['mode'] == 'off' ||
+        reminder['channel'] != 'alarm') {
+      return;
+    }
+    final target = _alarmTarget();
+    final notificationOnly = <String, dynamic>{
+      ...reminder,
+      'channel': 'notification',
+    };
+    if (target == null || !systemAlarmEligible(target, DateTime.now())) {
+      final ok = await fallback(notificationOnly);
+      _alarmNote = ok ? '这个时间设不了系统闹钟，已改用通知栏提醒。' : '这个时间设不了系统闹钟，请改用通知栏提醒。';
+      return;
+    }
+    final launched = await launchSystemAlarmClock(
+      hour: target.hour,
+      minute: target.minute,
+      label: title,
+    );
+    if (launched) {
+      _alarmNote =
+          '已设置系统闹钟 ${_twoDigits(target.hour)}:${_twoDigits(target.minute)}，'
+          '通知栏提醒按所选的提醒规则另行安排。';
+      return;
+    }
+    final ok = await fallback(notificationOnly);
+    _alarmNote = ok ? '系统闹钟没设上，已改用通知栏提醒。' : '系统闹钟没设上，请到时钟里手动设置。';
   }
 
   Future<String?> _saveWeight() async {
@@ -1789,8 +1891,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   /// 日程保存（P1-1；命令层唯一落库入口；提醒沿用 todo 同形 `_reminderPayload`）。
   ///
-  /// ⚠️ `reminderMode == 'inherit'` → payload 为 null：新建时命令层落默认
-  ///   `{mode:'atDeadline'}`（开始时提醒）；编辑时保持原提醒不动。
+  /// 提醒模式缺省时日程用 `atDeadline`（开始时提醒），待办用提前 10 分钟；
+  /// 表单不再有「跟随全局」，payload 恒为明确配置。
   Future<String?> _saveSchedule() async {
     final commands = ref.read(scheduleCommandsProvider);
     final title = _ctrl('title').text;
@@ -1820,7 +1922,21 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         images: List<String>.of(_images),
         estimatedMinutes: estimated,
       );
-      return outcome.ok ? null : scheduleReasonText(outcome.reason);
+      if (!outcome.ok) return scheduleReasonText(outcome.reason);
+      final created =
+          (outcome.data as Map<String, dynamic>?)?['event']
+              as Map<String, dynamic>?;
+      if (created != null) {
+        await _syncSystemAlarm(
+          title: title,
+          reminder: reminder,
+          fallback: (next) async => (await commands.update(
+            created['id']! as String,
+            reminder: next,
+          )).ok,
+        );
+      }
+      return null;
     }
     final outcome = await commands.update(
       widget.id!,
@@ -1841,7 +1957,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       estimatedMinutes: estimated,
       clearEstimatedMinutes: estimated == null,
     );
-    return outcome.ok ? null : scheduleReasonText(outcome.reason);
+    if (!outcome.ok) return scheduleReasonText(outcome.reason);
+    await _syncSystemAlarm(
+      title: title,
+      reminder: reminder,
+      fallback: (next) async =>
+          (await commands.update(widget.id!, reminder: next)).ok,
+    );
+    return null;
   }
 
   // ── 界面 ──────────────────────────────────────────────────────────────
@@ -2250,6 +2373,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     required String key,
     required List<(String, String)> options, // (value, 显示名)
     String emptyText = '未选',
+    Set<String> disabledValues = const <String>{},
+    String Function(String value)? disabledReasonOf,
   }) {
     final current =
         _pick(key) ??
@@ -2294,6 +2419,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
                         orElse: () => ('', value),
                       )
                       .$2,
+                  disabled: disabledValues,
+                  disabledReasonOf: disabledReasonOf,
                 );
                 if (selected != null) _setChoice(key, selected);
               },
@@ -2650,7 +2777,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   // ── 待办 ──────────────────────────────────────────────────────────────
 
   List<Widget> _todoFields(BuildContext context, AppTokenSet tokens) {
-    final mode = _pick('reminderMode') ?? 'inherit';
+    final mode = _reminderMode();
+    final channel = _pick('channel') ?? 'notification';
+    final alarmTarget = _alarmTarget();
+    final alarmDisabled = !systemAlarmEligible(alarmTarget, DateTime.now());
     final fields = <Widget>[
       _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：领快递'),
       _dateField(
@@ -2687,8 +2817,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         label: '提醒',
         key: 'reminderMode',
         options: const <(String, String)>[
-          ('inherit', '跟随全局（未单独配置）'),
-          ('default', '按产品默认策略'),
           ('10m', '提前 10 分钟'),
           ('1h', '提前 1 小时'),
           ('1d', '提前 1 天'),
@@ -2698,6 +2826,46 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ('off', '关闭提醒'),
         ],
       ),
+      if (mode != 'off') ...<Widget>[
+        _choiceField(
+          context,
+          tokens,
+          label: '提醒方式',
+          key: 'channel',
+          options: const <(String, String)>[
+            ('notification', '通知栏通知'),
+            ('alarm', '自动设置系统闹钟'),
+          ],
+          disabledValues: alarmDisabled ? const <String>{'alarm'} : const {},
+          disabledReasonOf: alarmDisabled
+              ? (String _) =>
+                    systemAlarmDisabledReason(alarmTarget, DateTime.now())
+              : null,
+        ),
+        if (channel == 'alarm' && alarmTarget != null && !alarmDisabled)
+          _hintLine(
+            tokens,
+            '系统闹钟设为 ${_twoDigits(alarmTarget.hour)}:${_twoDigits(alarmTarget.minute)}；'
+            '通知栏提醒按下方预览时间另行安排。'
+            '闹钟建好后不能在本应用里取消或改期，改期请到时钟里调整。',
+          ),
+        if (channel == 'alarm' && alarmDisabled)
+          _hintLine(
+            tokens,
+            systemAlarmDisabledReason(alarmTarget, DateTime.now()),
+          ),
+        if (channel == 'notification')
+          _choiceField(
+            context,
+            tokens,
+            label: '提醒声音',
+            key: 'sound',
+            options: const <(String, String)>[
+              ('silent', '静默'),
+              ('sound', '有声'),
+            ],
+          ),
+      ],
     ];
     if (mode == 'custom') {
       fields
@@ -2712,19 +2880,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ),
         );
     }
-    fields.add(
-      _choiceField(
-        context,
-        tokens,
-        label: '提醒声音（受系统渠道与静音设置约束）',
-        key: 'sound',
-        options: const <(String, String)>[
-          ('inherit', '跟随全局'),
-          ('silent', '静默'),
-          ('sound', '有声'),
-        ],
-      ),
-    );
     // ⚠️ **批 10 · S10-8 / S03-2**：截止 / 提醒任一变化后**实时**展示同源
     //   三行预览（基础提醒点 / 免打扰后目标 / 当前状态），替换原先那条只有
     //   「计划是否建立由提醒引擎判定」的静态免责说明——用户能提前看到提醒
@@ -2737,7 +2892,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   // ── 日程（P1-1） ──────────────────────────────────────────────────────
 
   List<Widget> _scheduleFields(BuildContext context, AppTokenSet tokens) {
-    final mode = _pick('reminderMode') ?? 'inherit';
+    final mode = _reminderMode();
+    final channel = _pick('channel') ?? 'notification';
+    final alarmTarget = _alarmTarget();
+    final alarmDisabled = !systemAlarmEligible(alarmTarget, DateTime.now());
     final fields = <Widget>[
       _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：开会'),
       _dateField(context, tokens, label: '开始日期（必填）', key: 'startDate'),
@@ -2787,7 +2945,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         label: '提醒',
         key: 'reminderMode',
         options: const <(String, String)>[
-          ('inherit', '不单独配置'),
           ('atDeadline', '开始时提醒'),
           ('10m', '提前 10 分钟'),
           ('1h', '提前 1 小时'),
@@ -2797,6 +2954,46 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ('off', '关闭提醒'),
         ],
       ),
+      if (mode != 'off') ...<Widget>[
+        _choiceField(
+          context,
+          tokens,
+          label: '提醒方式',
+          key: 'channel',
+          options: const <(String, String)>[
+            ('notification', '通知栏通知'),
+            ('alarm', '自动设置系统闹钟'),
+          ],
+          disabledValues: alarmDisabled ? const <String>{'alarm'} : const {},
+          disabledReasonOf: alarmDisabled
+              ? (String _) =>
+                    systemAlarmDisabledReason(alarmTarget, DateTime.now())
+              : null,
+        ),
+        if (channel == 'alarm' && alarmTarget != null && !alarmDisabled)
+          _hintLine(
+            tokens,
+            '系统闹钟设为 ${_twoDigits(alarmTarget.hour)}:${_twoDigits(alarmTarget.minute)}；'
+            '通知栏提醒按日程的提醒规则另行安排，全天日程按 23:59 计算。'
+            '闹钟建好后不能在本应用里取消或改期，改期请到时钟里调整。',
+          ),
+        if (channel == 'alarm' && alarmDisabled)
+          _hintLine(
+            tokens,
+            systemAlarmDisabledReason(alarmTarget, DateTime.now()),
+          ),
+        if (channel == 'notification')
+          _choiceField(
+            context,
+            tokens,
+            label: '提醒声音',
+            key: 'sound',
+            options: const <(String, String)>[
+              ('silent', '静默'),
+              ('sound', '有声'),
+            ],
+          ),
+      ],
     ];
     if (mode == 'custom') {
       fields
@@ -2811,20 +3008,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           ),
         );
     }
-    fields.add(
-      _choiceField(
-        context,
-        tokens,
-        label: '提醒声音（受系统渠道与静音设置约束）',
-        key: 'sound',
-        options: const <(String, String)>[
-          ('inherit', '跟随全局'),
-          ('silent', '静默'),
-          ('sound', '有声'),
-        ],
-      ),
-    );
-    fields.add(_hintLine(tokens, '新建时不单独配置按开始时提醒；编辑时不改动原提醒。'));
     return <Widget>[...fields, ?_recordImageFields()];
   }
 

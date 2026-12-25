@@ -83,7 +83,7 @@ final FutureProvider<List<MissedReminder>> missedRemindersProvider =
 /// 与原型镜头 today（preview-c/index.html:75-85，shots-chat.js:145-165）——
 /// 每段一张无描边卡片（card / r-xl 22）、行间分隔线左缩进 54、
 /// 行图标 todo/box/flame 线性，列表结束保留底部留白。
-class TodayPage extends ConsumerStatefulWidget {
+class TodayPage extends StatelessWidget {
   /// Creates the today page without making any model request.
   const TodayPage({
     super.key,
@@ -98,10 +98,31 @@ class TodayPage extends ConsumerStatefulWidget {
   final ScheduleGrouping? groupingOverride;
 
   @override
-  ConsumerState<TodayPage> createState() => _TodayPageState();
+  Widget build(BuildContext context) {
+    // 撤销依赖当前页面的状态，离开后不能把操作带到下一个页面。
+    return ScaffoldMessenger(
+      child: _TodayContent(
+        initialRange: initialRange,
+        groupingOverride: groupingOverride,
+      ),
+    );
+  }
 }
 
-class _TodayPageState extends ConsumerState<TodayPage>
+class _TodayContent extends ConsumerStatefulWidget {
+  const _TodayContent({
+    required this.initialRange,
+    required this.groupingOverride,
+  });
+
+  final ScheduleRange initialRange;
+  final ScheduleGrouping? groupingOverride;
+
+  @override
+  ConsumerState<_TodayContent> createState() => _TodayPageState();
+}
+
+class _TodayPageState extends ConsumerState<_TodayContent>
     with WidgetsBindingObserver {
   late String _dateKey;
   Timer? _midnight;
@@ -129,6 +150,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   List<TodoRecord>? _cachedTimelineTodos;
   List<ScheduleEvent>? _cachedTimelineEvents;
   String? _cachedTimelineDateKey;
+  int? _cachedTimelineBuffer;
 
   @override
   void initState() {
@@ -297,7 +319,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   const SizedBox(height: 6),
                   Text(
                     _rangeLabel,
-                    style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+                    style: TextStyle(fontSize: 12, color: tokens.color('sub')),
                   ),
                 ],
               ),
@@ -579,20 +601,26 @@ class _TodayPageState extends ConsumerState<TodayPage>
     }
     final todos = todoRead.value ?? const <TodoRecord>[];
     final events = scheduleRead.value ?? const <ScheduleEvent>[];
-    // ⚠️ B3 的 15 分钟缓冲档在本批只到**参数能力**：页面固定用默认 0 分钟
-    //   （buildTodayTimeline / todayAlternativeSlots 都已支持 bufferMinutes）。
-    //   目前没有用户可选的缓冲档位（PA-1A 工单 §9.3）。
+    final bufferMinutes =
+        ref.watch(settingsProvider).value?.todayConflictBufferMinutes ?? 0;
     final sameSnapshot =
         identical(_cachedTimelineTodos, todos) &&
         identical(_cachedTimelineEvents, events) &&
-        _cachedTimelineDateKey == _dateKey;
+        _cachedTimelineDateKey == _dateKey &&
+        _cachedTimelineBuffer == bufferMinutes;
     final timeline = sameSnapshot && _cachedTimeline != null
         ? _cachedTimeline!
-        : buildTodayTimeline(dateKey: _dateKey, events: events, todos: todos);
+        : buildTodayTimeline(
+            dateKey: _dateKey,
+            events: events,
+            todos: todos,
+            bufferMinutes: bufferMinutes,
+          );
     if (!sameSnapshot) {
       _cachedTimelineTodos = todos;
       _cachedTimelineEvents = events;
       _cachedTimelineDateKey = _dateKey;
+      _cachedTimelineBuffer = bufferMinutes;
       _cachedTimeline = timeline;
     }
     if (timeline.blocks.isEmpty && timeline.conflicts.isEmpty) {
@@ -1078,6 +1106,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('已转待办「${item.title}」。'),
+          persist: false,
           duration: const Duration(seconds: 15),
           action: todoId == null || todoId.isEmpty
               ? null
@@ -1131,6 +1160,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(text),
+          persist: false,
           duration: const Duration(seconds: 15),
           action: result.ok && !undo
               ? SnackBarAction(
@@ -1169,6 +1199,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('已标记已读。'),
+          persist: false,
           action: SnackBarAction(
             label: '撤销',
             onPressed: () => _unackMissed(<String>{missed.ackKey}),
@@ -1227,6 +1258,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('已全部标记已读。'),
+          persist: false,
           action: SnackBarAction(
             label: '撤销',
             onPressed: () => _unackMissed(added),
@@ -1244,8 +1276,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     }
   }
 
-  /// 未送达提醒区（批 P0-3 · 提醒必达：置顶补推；点行进详情，点「知道了」认领；
-  /// 区头「全部标记已读」一键认领全部）。
+  /// 未送达提醒入口（批 P0-3 · 提醒必达：有未送达才出现；点开看列表）。
   Widget _missedSection(List<MissedReminder> items) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return _section(
@@ -1261,24 +1292,127 @@ class _TodayPageState extends ConsumerState<TodayPage>
           color: tokens.color('card'),
           borderRadius: BorderRadius.all(tokens.radius('r-xl')),
           clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (final (index, missed) in items.indexed) ...<Widget>[
-                  if (index > 0) _divider(tokens),
-                  _missedRow(missed, tokens),
+          child: InkWell(
+            key: const ValueKey<String>('missed-entry'),
+            onTap: _openMissedSheet,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 58),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sp4,
+                vertical: 10,
+              ),
+              child: Row(
+                children: <Widget>[
+                  LineIcon('alert', color: tokens.color('text')),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      '${items.length} 条提醒没送到，点开查看',
+                      style: TextStyle(
+                        fontSize: AppFontScale.rowTitle.size,
+                        fontWeight: AppFontScale.rowTitle.weight,
+                        height: AppFontScale.rowTitle.lineHeight,
+                        color: tokens.color('text'),
+                      ),
+                    ),
+                  ),
+                  RotatedBox(
+                    quarterTurns: 1,
+                    child: LineIcon(
+                      'chev',
+                      size: 18,
+                      color: tokens.color('sub'),
+                    ),
+                  ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ),
-      trailing: TextButton(
-        onPressed: _ackingAllMissed ? null : () => _ackAllMissed(items),
-        child: const Text('全部标记已读'),
+    );
+  }
+
+  /// 未送达提醒列表（底部弹层；「知道了」认领，区头可全部认领）。
+  void _openMissedSheet() {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: tokens.color('card'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: tokens.radius('r-xl')),
       ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Consumer(
+            builder: (BuildContext context, WidgetRef ref, Widget? _) {
+              final items =
+                  ref.watch(missedRemindersProvider).value ??
+                  const <MissedReminder>[];
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sp4,
+                      AppSpacing.sp3,
+                      AppSpacing.sp2,
+                      0,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            '未送达提醒',
+                            style: TextStyle(
+                              fontSize: AppFontScale.rowTitle.size,
+                              fontWeight: AppFontScale.rowTitle.weight,
+                              color: tokens.color('text'),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: items.isEmpty || _ackingAllMissed
+                              ? null
+                              : () => _ackAllMissed(items),
+                          child: const Text('全部标记已读'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.sp4,
+                        AppSpacing.sp3,
+                        AppSpacing.sp4,
+                        AppSpacing.sp5,
+                      ),
+                      child: Text(
+                        '没有未送达提醒了。',
+                        style: TextStyle(
+                          fontSize: AppFontScale.body.size,
+                          color: tokens.color('sub'),
+                        ),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sp3),
+                        itemCount: items.length,
+                        itemBuilder: (BuildContext context, int index) =>
+                            _missedRow(items[index], tokens),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -1677,7 +1811,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   Text(
                     item.reason,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.45,
                       color: tokens.color('sub'),
                     ),

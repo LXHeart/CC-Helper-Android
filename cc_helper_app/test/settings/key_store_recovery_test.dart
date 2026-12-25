@@ -50,7 +50,7 @@ Future<ProviderContainer> _container(FakeRawStore raw) async {
         (ref) async => MemorySettingsPrefs({
           SettingsPrefKeys.briefingEnabled: false,
           SettingsPrefKeys.todoReminderEnabled: false,
-          SettingsPrefKeys.todoSoundDefault: 'sound',
+          SettingsPrefKeys.todayConflictBufferMinutes: '15',
           SettingsPrefKeys.dndStart: '21:30',
           SettingsPrefKeys.dndEnd: '09:00',
         }),
@@ -124,7 +124,7 @@ void main() {
       final current = container.read(settingsProvider).value!;
       expect(current.briefingEnabled, isFalse);
       expect(current.todoReminderEnabled, isFalse);
-      expect(current.todoSoundDefault, 'sound');
+      expect(current.todayConflictBufferMinutes, 15);
       expect(current.dndStart, '21:30');
       expect(current.dndEnd, '09:00');
     }

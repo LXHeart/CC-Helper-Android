@@ -3,7 +3,7 @@
 // ----------------------------------------------------------------------------
 // 依据：docs/development/handoffs/2026-11-24-batch7/DISPATCH-data.md §三
 //       + requirements/aux-ui.md §7
-//         · AUX-AC-06（清空全部：四模块 + 密钥 + 临时态；各域空态如实）
+//         · AUX-AC-06（清空业务数据、对话和临时态，保留密钥）
 //         · AUX-AC-07（**取消 = 无任何数据变更**）
 //         · AUX-AC-14（模块级只清自己域；**取消则全保留**）
 //
@@ -13,7 +13,7 @@
 //   D2 清空全部 → **取消** → 磁盘**原样**（AUX-AC-07；范围文案随批 9 六类化）；
 //   D3 模块级清空 → **取消** → 磁盘**原样**（AUX-AC-14；「不会被清掉」清单
 //     含笔记 / 习惯）；
-//   D4 清空全部 → **确认** → 四模块 + 密钥 + 临时态全清（AUX-AC-06）+ 附件
+//   D4 清空全部 → 确认 → 清空业务数据、对话和临时态，保留密钥（AUX-AC-06）+ 附件
 //     缓存一并清（隔离缓存根 + 预置真实缓存文件 + 成功文案）；
 //   D4b 清空全部 → 附件缓存清理失败 → 就地如实区分反馈（不假报成功）；
 //   D4c 清空全部 → **确认后立刻返回离开设置页**（清空在途的两个时机：清数据
@@ -344,7 +344,7 @@ void main() {
     await tester.tap(find.text('清空全部数据'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
-    await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含密钥与附件缓存）。');
+    await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含对话与归档，保留密钥）。');
     expect(store.has(_lsKey), isFalse);
     expect(
       await tester.runAsync(
@@ -523,7 +523,7 @@ void main() {
     });
   });
 
-  group('D4 清空全部 → 确认 = 四模块 + 密钥 + 临时态全清（AUX-AC-06）', () {
+  group('D4 清空全部 → 确认后清空业务数据与临时态，保留密钥（AUX-AC-06）', () {
     testWidgets('清空全部先取消在途语音，迟到 ASR 不得重新写入账目', (tester) async {
       final store = _GatedClearStore(_seededStore().disk);
       final session = await _buildSession(store);
@@ -540,6 +540,7 @@ void main() {
       final chat = container.read(chatControllerProvider.notifier);
       final asr = FakeAsrClient(text: '记一笔午餐 35')..gate = Completer<void>();
       final voice = VoiceInputController(
+        useCloud: () => true,
         recorder: FakeVoiceRecorder(),
         asrClient: asr,
       );
@@ -574,8 +575,8 @@ void main() {
           .singleWhere((entry) => entry.id == voiceId)
           .status;
       store.release();
-      await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含密钥与附件缓存）。');
-      expect(find.text('已清空全部数据（含密钥与附件缓存）。'), findsOneWidget);
+      await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含对话与归档，保留密钥）。');
+      expect(find.text('已清空全部数据（含对话与归档，保留密钥）。'), findsOneWidget);
       expect(store.has(_lsKey), isFalse);
 
       // 默认无模型密钥，识别结果若逃过取消会走真实本地记账规则并重写主信封。
@@ -586,12 +587,13 @@ void main() {
       expect(statusDuringClear, ChatStatus.abandoned, reason: '取消必须早于清空 IO 完成');
       expect(await container.read(toolServicesProvider).ledger.list(), isEmpty);
       expect(store.has(_lsKey), isFalse, reason: '迟到 ASR 不得把清空后的账目重新写回');
-      final entry = container
-          .read(chatControllerProvider)
-          .entries
-          .singleWhere((entry) => entry.id == voiceId);
-      expect(entry.status, ChatStatus.abandoned);
-      expect(entry.text, isEmpty, reason: '清空保留历史，但不复活已取消的语音');
+      expect(
+        container
+            .read(chatControllerProvider)
+            .entries
+            .where((entry) => entry.id == voiceId),
+        isEmpty,
+      );
     });
 
     testWidgets('确认 → 主键 / 待办 / 密钥 / 损坏副本 / journal 全清（偏好按 AD-014 保留、临时态清零）', (
@@ -612,7 +614,7 @@ void main() {
         cacheRoot,
         'clear-all.jpg',
       );
-      // P0-1：断言密钥去向（清空后加密槽也空）。
+      // P0-1：断言密钥去向（清空后保留加密槽）。
       final secure = FakeSecureSecretStore();
       await _pumpSettings(
         tester,
@@ -625,15 +627,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
       // ⚠️ 清附件缓存是真实 IO（FakeAsync 下不返回）→ 必须经 runAsync 落定。
-      await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含密钥与附件缓存）。');
+      await _settleClearAllRealIo(tester, untilText: '已清空全部数据（含对话与归档，保留密钥）。');
 
       expect(store.has(_lsKey), isFalse, reason: '主键清空');
       expect(store.has(_todoKey), isFalse, reason: '待办清空');
-      expect(store.has(_aiKey), isFalse, reason: '**密钥清除**');
+      expect(store.has(_aiKey), isFalse, reason: '**旧明文文件已迁移**');
       expect(
         secure.vault.containsKey(kSecureApiKey),
-        isFalse,
-        reason: 'P0-1：清空全部 → 加密槽里的密钥也清除',
+        isTrue,
+        reason: '清空全部保留加密密钥',
       );
       expect(
         store.has('shelf-life-manager-v1_corrupted'),
@@ -660,12 +662,12 @@ void main() {
 
       // 「清空全部」的附件分支：预置的缓存文件确实被删 + 成功文案如实写明。
       expect(
-        find.text('已清空全部数据（含密钥与附件缓存）。'),
+        find.text('已清空全部数据（含对话与归档，保留密钥）。'),
         findsOneWidget,
-        reason: '附件缓存清干净 → 成功文案写明「含密钥与附件缓存」',
+        reason: '附件缓存清干净 → 成功文案写明「含对话与归档，保留密钥」',
       );
       expect(
-        find.text('业务数据与密钥已清空，但附件缓存未能全部删除。'),
+        find.text('数据及对话已清空，但附件缓存未能全部删除。'),
         findsNothing,
         reason: '附件缓存清干净了 → 不走「未能全部删除」那一支',
       );
@@ -676,7 +678,7 @@ void main() {
       );
     });
 
-    testWidgets('清空全部 → **密钥内存缓存也同步清掉**（F9 · 不留雷）', (tester) async {
+    testWidgets('清空全部 → **密钥内存缓存保留**（F9 · 不留雷）', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
       final secure = FakeSecureSecretStore();
@@ -690,23 +692,19 @@ void main() {
       expect(store.has(_aiKey), isFalse, reason: '盘上密钥已删');
       expect(
         secure.vault.containsKey(kSecureApiKey),
-        isFalse,
-        reason: 'P0-1：清空全部 → 加密槽里的密钥也清除',
+        isTrue,
+        reason: '清空全部保留加密密钥',
       );
-      expect(
-        keyStore.currentKey,
-        isNull,
-        reason: '**内存缓存也清掉**（否则界面还显示掩码 = 「清空了却还像配着」）',
-      );
+      expect(keyStore.currentKey, 'sk-secret', reason: '保留内存中的密钥');
     });
   });
 
   // =========================================================================
   group('D4b 清空全部 → 附件缓存清理失败 → 如实区分反馈（OV-2 不假报成功）', () {
-    testWidgets('业务数据与密钥已清、附件缓存清理失败 → 就地提示「已清空，但附件缓存未能全部删除」', (tester) async {
+    testWidgets('业务数据已清、密钥保留、附件缓存清理失败 → 就地提示部分完成', (tester) async {
       final store = _seededStore();
       final session = await _buildSession(store);
-      // P0-1：断言密钥去向（清空后加密槽也空）。
+      // P0-1：断言密钥去向（清空后保留加密槽）。
       final secure = FakeSecureSecretStore();
       // ⚠️ **注入附件缓存清理失败**：设置页只经
       //    `attachmentCacheDirectoryProvider` 这一个口触达附件清理 → 让缓存目录
@@ -725,22 +723,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '清空全部数据'));
       // 与成功路径同口径落定（统一走 helper，免得注入方式一改就挂死在 FakeAsync 上）。
-      await _settleClearAllRealIo(tester, untilText: '业务数据与密钥已清空，但附件缓存未能全部删除。');
+      await _settleClearAllRealIo(tester, untilText: '数据及对话已清空，但附件缓存未能全部删除。');
 
       expect(store.has(_lsKey), isFalse, reason: '业务数据照常清空（不是「清空没完成」）');
       expect(store.has(_aiKey), isFalse, reason: '密钥照常清除');
       expect(
         secure.vault.containsKey(kSecureApiKey),
-        isFalse,
-        reason: 'P0-1：清空全部 → 加密槽里的密钥也清除',
+        isTrue,
+        reason: '清空全部保留加密密钥',
       );
       expect(
-        find.text('业务数据与密钥已清空，但附件缓存未能全部删除。'),
+        find.text('数据及对话已清空，但附件缓存未能全部删除。'),
         findsOneWidget,
         reason: '**附件缓存没清干净 → 如实区分反馈**（OV-2：不假报成功）',
       );
       expect(
-        find.text('已清空全部数据（含密钥与附件缓存）。'),
+        find.text('已清空全部数据（含对话与归档，保留密钥）。'),
         findsNothing,
         reason: '附件缓存没清干净 → 不假报「全部清空」',
       );
@@ -837,7 +835,7 @@ void main() {
           tester,
           session,
           cacheRoot,
-          // P0-1：断言密钥去向（清空前后密钥都在加密存储里 / 被清除）。
+          // 清空前后密钥都在加密存储里。
           secureStore: secure,
         );
         expect(
@@ -869,8 +867,8 @@ void main() {
         } else {
           expect(
             secure.vault.containsKey(kSecureApiKey),
-            isFalse,
-            reason: 'P0-1：前提：数据与密钥已清（加密槽已空），删附件缓存还没回',
+            isTrue,
+            reason: '清空全部保留加密密钥',
           );
           expect(
             cacheFile.existsSync(),
@@ -888,7 +886,7 @@ void main() {
         gated?.release();
         await _settleClearAllRealIo(
           tester,
-          untilText: '已清空全部数据（含密钥与附件缓存）。',
+          untilText: '已清空全部数据（含对话与归档，保留密钥）。',
           // 设置页已卸载、就地反馈无处可出 → 以「输入区通知已发」为落定信号。
           isDone: () => container.read(attachmentCacheClearedProvider) > 0,
         );
@@ -900,11 +898,11 @@ void main() {
         );
         expect(store.has(_lsKey), isFalse, reason: '前提：清空确实走完（主键清空）');
         expect(store.has(_todoKey), isFalse, reason: '前提：清空确实走完（待办清空）');
-        expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（密钥清除）');
+        expect(store.has(_aiKey), isFalse, reason: '前提：清空确实走完（旧明文文件已迁移）');
         expect(
           secure.vault.containsKey(kSecureApiKey),
-          isFalse,
-          reason: 'P0-1：前提：清空确实走完（加密槽里的密钥清除）',
+          isTrue,
+          reason: '清空全部保留加密密钥',
         );
         expect(
           await _cacheFileExists(tester, cacheFile),
@@ -917,7 +915,7 @@ void main() {
           reason: '**输入区通知照发**：设置页已卸载，仍要让输入区摘掉待发送附件',
         );
         expect(
-          find.text('已清空全部数据（含密钥与附件缓存）。'),
+          find.text('已清空全部数据（含对话与归档，保留密钥）。'),
           findsNothing,
           reason: '就地反馈归设置页：已卸载就不出',
         );
@@ -956,7 +954,7 @@ void main() {
       store.release();
       await _settleClearAllRealIo(
         tester,
-        untilText: '已清空全部数据（含密钥与附件缓存）。',
+        untilText: '已清空全部数据（含对话与归档，保留密钥）。',
         isDone: () => !cacheFile.existsSync(),
       );
 

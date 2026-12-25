@@ -1584,6 +1584,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         //   读不到设置 / 时区 / 账 → 不示预览（不编数字、不猜状态）。
         ..._reminderPreviewFields(record, done),
         DataCenterField(
+          label: '提醒方式',
+          value: reminderChannelLabel(record.reminder),
+        ),
+        DataCenterField(
           label: '提醒声音',
           value: reminderSoundLabel(record.reminder),
         ),
@@ -1818,6 +1822,14 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         ),
         DataCenterField(label: '重复', value: scheduleRepeatLabel(record.repeat)),
         DataCenterField(label: '提醒', value: reminderLabel(record.reminder)),
+        DataCenterField(
+          label: '提醒方式',
+          value: reminderChannelLabel(record.reminder),
+        ),
+        DataCenterField(
+          label: '提醒声音',
+          value: reminderSoundLabel(record.reminder),
+        ),
         DataCenterField(
           label: '关联待办',
           value: record.linkedTodoId != null && record.linkedTodoId!.isNotEmpty

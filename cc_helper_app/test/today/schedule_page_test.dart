@@ -640,7 +640,7 @@ void main() {
       coreNow = () => DateTime(2026, 12, 7, 12);
       addTearDown(() => coreNow = savedClock);
       final f = await fixture(tester);
-      await f.container
+      final task = await f.container
           .read(todoRepositoryProvider)
           .add(const TodoRecord(id: '', title: '取快递', dueDate: '2026-12-07'));
       await tester.pumpWidget(
@@ -675,9 +675,14 @@ void main() {
       expect(find.text('取快递'), findsOneWidget);
       expect(find.byKey(const Key('schedule-grouping-setting')), findsNothing);
       expect(find.byTooltip('Back'), findsNothing);
+      await tester.tap(find.byKey(Key('schedule-complete-${task.id}')));
+      await tester.pumpAndSettle();
+      expect(find.text('撤销'), findsOneWidget);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(TodayPage), findsNothing);
+      expect(find.text('撤销'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

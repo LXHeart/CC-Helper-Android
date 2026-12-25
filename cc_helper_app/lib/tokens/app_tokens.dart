@@ -397,7 +397,7 @@ class AppFontScale {
 
   /// Body-S 说明文字 —— 11px / 400 / 行高 1.70。
   static const FontLevel bodySmall = FontLevel(
-    size: 11,
+    size: 12,
     weight: FontWeight.w400,
     lineHeight: 1.70,
     letterSpacing: 0,

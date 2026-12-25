@@ -107,9 +107,9 @@ class TodoCommands {
   /// 它只作为空闲计算的输入（B7）。
   ///
   /// ⚠️ **AD-018 新任务默认提醒**：未显式指定 `reminder` 时写入
-  ///   [kTodoNewTaskDefaultReminder]（`mode:'default'` → planner 按全局设置
-  ///   展开：有时刻默认提前 1 天；仅日期默认 D−1 07:00）。迁移存量 null 的
-  ///   零追发语义不受影响（AD-029② 只约束**存量**，不约束新建）。
+  ///   [kTodoNewTaskDefaultReminder]（明确的提前 10 分钟 + 静默 + 通知栏，
+  ///   不再有全局默认可跟随）。迁移存量 null 的零追发语义不受影响
+  ///   （AD-029② 只约束**存量**，不约束新建）。
   Future<CommandOutcome> add({
     required String title,
     String dueISO = '',
@@ -665,13 +665,15 @@ const String _errNotDone = 'todo_not_done';
 /// 原因码：超过 15 秒撤销硬窗口（AD-032 立规、AD-034 修订数值；只回退本条的语义不变）。
 const String errUndoWindowExpired = 'undo_window_expired';
 
-/// **AD-018 新任务默认提醒配置**（B04-1）：`mode:'default'` → planner 按全局
-/// 设置展开——有时刻任务默认提前 1 天；仅日期任务默认 D−1 07:00。
+/// **新任务默认提醒配置**：明确的「提前 10 分钟 + 静默 + 通知栏」。
 ///
-/// ⚠️ 只用于**新建**路径的缺省（add 未显式给提醒时）；迁移存量 null 保持
-///   不提醒（零追发，AD-029②），完成生成的下一期按 AD-031 继承父代（不另配）。
+/// ⚠️ 不再有「跟随全局」：新建未显式给提醒时就落这份具体配置，编辑时看到
+///   的也是同一份；迁移存量 null 仍保持不提醒（零追发，AD-029②）。
 const Map<String, dynamic> kTodoNewTaskDefaultReminder = <String, dynamic>{
-  'mode': 'default',
+  'mode': 'offset',
+  'offset': '10m',
+  'sound': 'silent',
+  'channel': 'notification',
 };
 
 /// 预估时长的**写侧形状**（PA-1A · B6）：`null` = 清空 / 未填（合法）；

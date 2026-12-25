@@ -23,7 +23,7 @@ void main() {
         SettingsPrefKeys.autoBackupRetentionCount,
         'cc_helper.auto_backup_retention_count',
       );
-      expect(kAutoBackupCycleOptions, <String>['daily', 'weekly', 'monthly']);
+      expect(kAutoBackupCycleOptions, <String>['daily', 'weekly', 'monthly', 'manual']);
       expect(kDefaultAutoBackupCycle, 'weekly');
       expect(kAutoBackupRetentionCountOptions, <int>[2, 4, 8]);
       expect(kDefaultAutoBackupRetentionCount, 4);
@@ -55,7 +55,7 @@ void main() {
         expect(readAutoBackupCycle(prefs), cycle);
       }
       expect(await writeAutoBackupCycle(prefs, 'quarterly'), isFalse);
-      expect(readAutoBackupCycle(prefs), 'monthly');
+      expect(readAutoBackupCycle(prefs), 'manual');
 
       for (final count in kAutoBackupRetentionCountOptions) {
         expect(await writeAutoBackupRetentionCount(prefs, count), isTrue);

@@ -99,8 +99,12 @@ void main() {
       expect(event.startDate, '2026-11-27');
       expect(event.startTime, '15:00');
       expect(event.location, '三楼会议室');
-      // 未显式指定提醒 → 默认开始时刻准点（与待办默认跟随全局不同）。
-      expect(event.reminder, <String, dynamic>{'mode': 'atDeadline'});
+      // 未显式指定提醒 → 默认开始时刻准点 + 静默 + 通知栏。
+      expect(event.reminder, <String, dynamic>{
+        'mode': 'atDeadline',
+        'sound': 'silent',
+        'channel': 'notification',
+      });
     });
 
     test('空标题 → 追问一次；超长标题 / 结束早于开始 / 非法时刻 → 失败卡且不落库', () async {
@@ -162,7 +166,11 @@ void main() {
       final event = state.events.single;
       expect(event.startDate, '2026-11-27');
       expect(event.startTime, '15:00');
-      expect(event.reminder, <String, dynamic>{'mode': 'atDeadline'});
+      expect(event.reminder, <String, dynamic>{
+        'mode': 'atDeadline',
+        'sound': 'silent',
+        'channel': 'notification',
+      });
       final fields = <String, String>{
         for (final item in result.card.fields) item.label: item.value,
       };

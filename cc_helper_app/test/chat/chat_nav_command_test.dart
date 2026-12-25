@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/settings/settings_store.dart'
+    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_nav_command_test.dart —— 对话页导航命令的**界面层**断言
 // ----------------------------------------------------------------------------
@@ -194,9 +196,9 @@ void main() {
         tester.element(find.byType(ChatPage)),
       );
       expect(
-        find.textContaining('本地规则模式（能力受限）'),
+        find.byKey(const Key('connect-ai-card')),
         findsOneWidget,
-        reason: '前提：无密钥降级态',
+        reason: '前提：无密钥首屏连接引导',
       );
       final before = _snapshotEntries(container);
       final historyBefore = history.length;
@@ -390,6 +392,7 @@ void main() {
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           chatHistoryProvider.overrideWithValue(history),
           voiceRecorderProvider.overrideWithValue(recorder),
+          cloudAsrProvider.overrideWithValue(true),
           asrClientProvider.overrideWithValue(asr),
           voicePolisherProvider.overrideWithValue(polisher),
         ]),

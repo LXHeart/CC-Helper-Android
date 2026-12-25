@@ -89,45 +89,20 @@ void main() {
         .toList();
   }
 
-  group('渠道路由（AD-018：单条显式 → 全局默认 → 静默；PRO-AC-24）', () {
-    test('单条显式优先于全局默认', () {
-      expect(
-        todoChannelIdFor(sound: 'silent', globalDefault: 'sound'),
-        kTodoSilentChannelId,
-      );
-      expect(
-        todoChannelIdFor(sound: 'sound', globalDefault: 'silent'),
-        kTodoSoundChannelId,
-      );
-    });
-    test('inherit → 全局默认；未设置 → 产品默认静默（U12）', () {
-      expect(
-        todoChannelIdFor(sound: 'inherit', globalDefault: 'sound'),
-        kTodoSoundChannelId,
-      );
-      expect(
-        todoChannelIdFor(sound: 'inherit', globalDefault: null),
-        kTodoSilentChannelId,
-      );
-      expect(
-        todoChannelIdFor(sound: 'inherit', globalDefault: 'silent'),
-        kTodoSilentChannelId,
-      );
+  group('渠道路由（单条显式；不再有全局默认）', () {
+    test('silent / sound 各走各的渠道', () {
+      expect(todoChannelIdFor(sound: 'silent'), kTodoSilentChannelId);
+      expect(todoChannelIdFor(sound: 'sound'), kTodoSoundChannelId);
     });
     test('闭集外脏值回落静默（不猜）', () {
-      expect(
-        todoChannelIdFor(sound: 'loud', globalDefault: 'sound'),
-        kTodoSilentChannelId,
-      );
+      expect(todoChannelIdFor(sound: 'loud'), kTodoSilentChannelId);
     });
   });
 
   group('publish · 子通知（mock 平台通道）', () {
     test('silent 显式 → 静默渠道、无声、入组、带「完成」动作、payload 往返', () async {
       final publisher = GroupedTodoReminderPublisher(
-        prefs: MemorySettingsPrefs(<String, Object>{
-          SettingsPrefKeys.todoSoundDefault: 'sound', // 全局有声；单条显式静默要赢。
-        }),
+        prefs: MemorySettingsPrefs(),
       );
       final ok = await publisher.publish(
         const TodoReminderPublishRequest(
@@ -189,23 +164,6 @@ void main() {
       expect(details['channelId'], kTodoSoundChannelId);
       expect(details['playSound'], isTrue);
       expect(details['importance'], Importance.defaultImportance.value);
-    });
-
-    test('inherit → 全局默认（设置页 todo 行；PRO-AC-24 默认路由无声）', () async {
-      final publisher = GroupedTodoReminderPublisher(
-        prefs: MemorySettingsPrefs(<String, Object>{
-          SettingsPrefKeys.todoSoundDefault: 'sound',
-        }),
-      );
-      await publisher.publish(
-        const TodoReminderPublishRequest(
-          todoId: 't-3',
-          deadlineRevision: 1,
-          generation: 1,
-          title: '取快递',
-        ),
-      );
-      expect(showDetails(0)['channelId'], kTodoSoundChannelId);
     });
 
     test('发布失败 → 台账回滚、摘要不计未发出的子项（诚实计数）', () async {

@@ -6,6 +6,7 @@ import '../chat/chat_controller.dart';
 import '../chat/daily_briefings.dart';
 import '../chat/widgets/briefing_card.dart';
 import '../notify/reminder_preview.dart';
+import '../theme/app_theme.dart' show choiceLabelStyle;
 import '../tokens/app_tokens.dart';
 import 'briefing_preferences.dart';
 import 'settings_widgets.dart';
@@ -44,6 +45,7 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error),
+          persist: false,
           action: SnackBarAction(
             label: '重试',
             onPressed: () {
@@ -58,6 +60,12 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
   void _toggle(BriefingConfig config, String key, bool value) {
     final enabled = config.enabled.toSet();
     if (value) {
+      if (enabled.length >= 6) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('每份简报最多显示 6 项，请先取消其他项。')));
+        return;
+      }
       enabled.add(key);
     } else {
       enabled.remove(key);
@@ -128,7 +136,7 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
                   label: Text(period.label),
                   selected: _period == period,
                   showCheckmark: false,
-                  selectedColor: tokens.color('mint'),
+                  labelStyle: choiceLabelStyle(tokens, _period == period),
                   onSelected: (_) => setState(() => _period = period),
                 ),
             ],

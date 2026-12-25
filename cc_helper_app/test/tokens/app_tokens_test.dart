@@ -120,7 +120,7 @@ void main() {
       expect(AppFontScale.cardTitle.size, 13);
       expect(AppFontScale.body.size, 14);
       expect(AppFontScale.body.lineHeight, 1.75);
-      expect(AppFontScale.bodySmall.size, 11);
+      expect(AppFontScale.bodySmall.size, 12);
       expect(AppFontScale.field.size, 13);
       expect(AppFontScale.action.size, 12);
       expect(AppFontScale.h1.letterSpacing, closeTo(-0.03, 1e-9));

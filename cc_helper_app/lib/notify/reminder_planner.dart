@@ -64,7 +64,7 @@ class ReminderConfigSpec {
     this.offset,
     this.customDateKey,
     this.customTime,
-    this.sound = 'inherit',
+    this.sound = 'silent',
   });
 
   /// 模式（[todoReminderModes] 闭集之一）。
@@ -87,14 +87,10 @@ class ReminderConfigSpec {
 class ReminderGlobalSettings {
   /// 构造全局设置。
   const ReminderGlobalSettings({
-    this.defaultLead = '1d',
     this.dndEnabled = true,
     this.dndStartMinute = kDefaultDndStartMinute,
     this.dndEndMinute = kDefaultDndEndMinute,
   });
-
-  /// 有时刻任务的**全局默认提前量**（AD-018「默认提前 1 天」；集外收敛 1d）。
-  final String defaultLead;
 
   /// 免打扰开关（应用内判定，U10）。
   final bool dndEnabled;
@@ -244,7 +240,7 @@ class ReminderPlan {
   ///     （仅该条挂起，U22 / PRO-AC-67~72）。
   final String state;
 
-  /// 已解析的有效模式（`default` 已按全局设置展开；`none` 态为原值）。
+  /// 已解析的有效模式（`none` 态为原值）。
   final String mode;
 
   /// 基础点（计划点；epoch 毫秒）。`none` / 挂起态可为 null。
@@ -361,8 +357,8 @@ ReminderPlan planTodoReminder({
   }
   final deadlineEpoch = deadlineValid.epochMs;
 
-  // ── ④ 已解析有效模式（`default` 在这里展开，编辑时按全局设置现算）──────
-  final effectiveMode = _effectiveMode(config, isDateOnly, settings);
+  // ── ④ 有效模式（归一化后不再有 default / inherit）───────────────────
+  final effectiveMode = config.mode;
 
   // ── ⑤ 派生提醒墙钟（日历回退 / 实际时长回退），**再次**过 gap/overlap ──
   int? baseEpoch;
@@ -401,8 +397,14 @@ ReminderPlan planTodoReminder({
     // `offset`（含 default 展开后的提前量）：
     //   · `1d` / `7d` → **日历日回退**（按截止墙钟的 HH:mm，PRO-AC-46）；
     //   · `10m` / `1h` → **实际时长回退**（从已解析截止的瞬间减，PRO-AC-72）。
-    final offset = _effectiveOffset(config.offset);
-    final lead = offset ?? _normalizedDefaultLead(settings.defaultLead);
+    final lead = _effectiveOffset(config.offset);
+    if (lead == null) {
+      return ReminderPlan(
+        state: 'none',
+        mode: config.mode,
+        unresolvedReason: 'invalidInput',
+      );
+    }
     final seg = deadlineWallTime.split(':');
     if (lead == '1d' || lead == '7d') {
       final days = lead == '1d' ? 1 : 7;
@@ -429,29 +431,6 @@ ReminderPlan planTodoReminder({
       final wall = zone.decompose(baseEpoch);
       baseDateKey = wall.dateKey;
       baseTime = '${seg[0]}:${seg[1]}';
-    }
-    // 日期-only + 显式偏移：基础点从**隐含截止 D 23:59** 回退
-    //   （10m → D 23:49、1h → D 22:59、1d → (D-1) 23:59，PRO-AC-45）——
-    //   上面统一按 deadlineWallTime 回退，无需特判（默认模式除外，见下）。
-    if (config.mode == 'default' && isDateOnly) {
-      // ⚠️ **默认模式不由 23:59 推导**：基础点 = **D-1 07:00**（AD-018 / U16）。
-      final derivedKey = todoAddDaysIso(dueDate, -1);
-      const derivedTime = '07:00';
-      final derived = zone.resolve(
-        derivedKey,
-        derivedTime,
-        occurrence: task.occurrence,
-      );
-      final picked = _acceptDerived(derived, task.occurrence);
-      if (picked == null) {
-        return _suspended(config.mode, _suspendReasonOf(derived), (
-          derivedKey,
-          derivedTime,
-        ));
-      }
-      baseEpoch = picked;
-      baseDateKey = derivedKey;
-      baseTime = derivedTime;
     }
   }
 
@@ -551,25 +530,9 @@ String _suspendReasonOf(ReminderWallClock clock) {
   return 'invalidInput';
 }
 
-/// 已解析有效模式（`default` 展开；§2.3 / AD-018）：
-///   · 仅日期任务 → **产品固定默认** D-1 07:00（在主流程特判，不经偏移推导）；
-///   · 有时刻任务 → 全局默认提前量（集外收敛 `1d`）。
-String _effectiveMode(
-  ReminderConfigSpec config,
-  bool isDateOnly,
-  ReminderGlobalSettings settings,
-) {
-  if (config.mode != 'default') return config.mode;
-  return isDateOnly ? 'default' : 'offset';
-}
-
 /// 显式提前量归一化（集外 → null = 不认识，不猜）。
 String? _effectiveOffset(String? offset) =>
     todoReminderOffsets.contains(offset) ? offset : null;
-
-/// 全局默认提前量归一化（集外收敛 `1d`；AD-018 产品默认）。
-String _normalizedDefaultLead(String lead) =>
-    todoReminderOffsets.contains(lead) ? lead : '1d';
 
 /// DND 顺延目标（落窗返回目标瞬间；不落窗返回 null）。
 ///

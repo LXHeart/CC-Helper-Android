@@ -61,7 +61,10 @@ ReminderPlan planScheduleReminder({
 }) {
   final todayKey = zone.decompose(nowMs).dateKey;
   final occurrence = _nextOccurrence(event, todayKey);
-  final normalized = todoNormalizeReminder(event.reminder);
+  final normalized = todoNormalizeReminder(
+    event.reminder,
+    legacyDefaultMode: 'atDeadline',
+  );
   final config = normalized == null ? null : _configSpecOf(normalized);
   return planTodoReminder(
     task: ReminderTaskSpec(

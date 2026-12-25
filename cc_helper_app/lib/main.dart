@@ -29,6 +29,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'settings/auto_backup_controller.dart';
 import 'bootstrap.dart';
 import 'chat/chat_controller.dart';
 import 'notify/alert_orchestrator.dart';
@@ -46,12 +47,9 @@ import 'widgets/widget_projection_engine.dart' show startWidgetProjectionEngine;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 轻偏好加载（**主题档**）：读不出来 → 默认跟随系统，不阻断启动。
-  // ⚠️ 语言 / 简报频控日仍在设置页按需补载（批 7 落），此处只管主题档。
-  final themeBoot = await bootstrapTheme();
-
-  // 存储装载（**文件后端**；含迁移 / 损坏态判别；超时 → 如实降级）。
+  // 先处理上次中断的恢复，再加载主题，避免使用回滚前的设置。
   final boot = await bootstrapStorage();
+  final themeBoot = await bootstrapTheme();
 
   // ⚠️ **批 6 / client-notify-b6**：通知能力初始化（建渠道 / 注册点击与动作回调 /
   //   读冷启动落点）+ 后台两路周期任务（每日定时点 / 周期兜底）。
@@ -106,7 +104,46 @@ Future<void> main() async {
           () => AppThemeModeNotifier(initialMode: themeBoot.mode),
         ),
       ],
-      child: const CcHelperApp(),
+      child: const _BackupLifecycle(),
     ),
   );
+}
+
+class _BackupLifecycle extends ConsumerStatefulWidget {
+  const _BackupLifecycle();
+  @override
+  ConsumerState<_BackupLifecycle> createState() => _BackupLifecycleState();
+}
+
+class _BackupLifecycleState extends ConsumerState<_BackupLifecycle> {
+  late final AppLifecycleListener _listener;
+  @override
+  void initState() {
+    super.initState();
+    _listener = AppLifecycleListener(onResume: _check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (!mounted) return;
+    unawaited(
+      ref
+          .read(autoBackupControllerProvider.notifier)
+          .checkDue(
+            isForeground: () =>
+                mounted &&
+                WidgetsBinding.instance.lifecycleState ==
+                    AppLifecycleState.resumed,
+          ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const CcHelperApp();
 }

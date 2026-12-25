@@ -6,10 +6,10 @@
 //       + requirements/overview.md OV-6（不可逆操作必须显式确认，确认文案写清范围）
 //
 // 【归属说明（批 7 · client-data-b7）】
-//   · 导出 = `StorageService.exportBackup()` 的 **24 键信封**（**不含密钥**），
+//   · 导出 = `StorageService.exportBackup()` 的 业务及设置信封（**不含密钥**），
 //     通道由 **C-8 `BackupExporter` 实装**（剪贴板 / `share_plus` 系统分享 /
 //     SAF 文件保存），通道选择与执行都在本层，导出本体由存储层统一生成。
-//   · 清空全部 = `StorageService.clearAll()`（含密钥与临时态；
+//   · 清空全部 = `StorageService.clearAll()`（含对话与归档、保留密钥；
 //     **持久 undo journal**，D-221 协议已落 storage 层）；
 //   · 模块级清空按 `ModuleKey` 的九个值分派，由 storage 层执行。
 //   · ⚠️ **模块级清空不写 clearAll 的 journal**（JS 无模块级 journal；
@@ -59,13 +59,14 @@ class ClearOutcome {
   final int? removed;
 }
 
-/// 导出结果（**24 键信封**；todo 读失败 → 整体导出失败，C-1）。
+/// 导出结果（业务及设置信封；todo 读失败 → 整体导出失败，C-1）。
 class ExportOutcome {
   /// 构造导出结果。
   const ExportOutcome({
     required this.ok,
     this.json,
     this.reason,
+    this.reasonCode,
     this.chatTruncated = false,
     this.chatTextTruncated = false,
     this.chatListTruncated = false,
@@ -80,6 +81,9 @@ class ExportOutcome {
 
   /// 失败原因（成功时为 null）。
   final String? reason;
+
+  /// 供用户展开查看的故障码。
+  final String? reasonCode;
 
   /// 本次导出的对话是否因正文、条数或体积上限被截断。
   final bool chatTruncated;
@@ -180,6 +184,7 @@ class RestoreOutcome {
     'crossDomainLinks' => '联动记录',
     'chat.archives' => '归档话题',
     'chat' => '对话历史',
+    'settings' => '应用设置',
     _ => '备份数据',
   };
 
@@ -291,7 +296,7 @@ final Provider<DataOps> restoreDataOpsProvider = Provider<DataOps>((ref) {
 
 /// 设置页「数据」组的动作通道。
 class DataOps {
-  /// 构造动作通道。导出和清空不依赖 [chatHistory]。
+  /// 构造动作通道。恢复和清空在 [chatHistory] 上串行处理。
   DataOps({
     required this.session,
     required this.keyStore,
@@ -308,7 +313,7 @@ class DataOps {
   /// 存储会话。
   final StorageSession session;
 
-  /// 密钥实现（**清空全部时一并清除**）。
+  /// 密钥实现，独立于数据清空。
   final FileKeyStore keyStore;
 
   /// 存储编排层。
@@ -320,19 +325,19 @@ class DataOps {
   /// 导出器（**C-8 三通道实装**；剪贴板 / 系统分享 / SAF 文件保存）。
   StorageBackupExporter get exporter => StorageBackupExporter(service: storage);
 
-  /// 清空器（C-8 `DataClear` 实装，含九项模块级清空和清空全部）。
-  ///
-  /// ⚠️ **批 7 · F9**：注入 [keyStore.clear] 作回调 → **清空全部后同步密钥内存缓存**
-  ///   （盘上删了密钥、内存里还留着明文 → 界面仍显示掩码 = 「清空了却还像配着」）。
-  StorageDataClear get clearer =>
-      StorageDataClear(service: storage, onCleared: keyStore.clear);
+  /// 数据清除与密钥管理独立。
+  StorageDataClear get clearer => StorageDataClear(service: storage);
 
-  /// 导出 24 键备份（**不含密钥**；todo / 日程 / 睡眠 / 对话历史 / 偏好 / 周摘要 /
+  /// 导出备份（**不含密钥**；todo / 日程 / 睡眠 / 对话历史 / 偏好 / 周摘要 /
   /// 预算与订阅 / 定时任务 / 联动记录 / 归档话题读失败 → 整体失败）。
   Future<ExportOutcome> exportBackup() async {
     final result = await storage.exportBackup();
     if (!result.ok || result.json == null) {
-      return ExportOutcome(ok: false, reason: _exportReason(result.reason));
+      return ExportOutcome(
+        ok: false,
+        reason: _exportReason(result.reason),
+        reasonCode: result.reason,
+      );
     }
     return ExportOutcome(
       ok: true,
@@ -415,14 +420,16 @@ class DataOps {
     );
   }
 
-  /// 清空全部数据（**含密钥与临时态**；AUX-AC-06）。
-  ///
-  /// ⚠️ **走 C-8 适配器**（`clearer.clearAll()`）→ 密钥内存缓存的同步在适配器里
-  ///   （F9）→ **不再有绕过缓存同步的路径**。
+  /// 清空业务数据、对话及归档，保留密钥与应用配置。
   Future<ClearOutcome> clearAll() async {
     final cleanup = _cleanup;
     final prepared = await cleanup?.prepare() ?? true;
-    final result = await clearer.clearAllDetailed();
+    final history = chatHistory;
+    final result = await clearer.clearAllDetailed(
+      withHistoryLock: history == null
+          ? null
+          : history.withRestoreLock<StorageClearResult>,
+    );
     if (!result.ok) {
       return ClearOutcome(
         ok: false,
@@ -471,6 +478,8 @@ class DataOps {
   /// 导出失败原因（**可读中文，不回显内部报文**）。
   static String _exportReason(String? reason) {
     switch (reason) {
+      case 'settingsReadFailed':
+        return '应用设置读取失败，导出没完成。';
       case 'todoReadFailed':
         return '待办数据读不出来，导出没完成（没有拿空数据冒充完整备份）。';
       case 'personalMemoryReadFailed':
@@ -508,7 +517,7 @@ class DataOps {
       case null:
         return '导出没完成。';
       default:
-        return '导出没完成（$reason）。';
+        return '导出没完成，请检查存储空间后重试。';
     }
   }
 

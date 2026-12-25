@@ -17,8 +17,8 @@
 //   · **零副作用**：不写库、不排程、不消费；`now` 由调用方注入（受控时钟）。
 //
 // 【与 S10-2 / S10-6 的衔接】
-//   · 全局默认时机（AD-030 `todoDefaultTiming`）经 [buildTodoReminderSettings]
-//     读取——与发布门 / 指挥器**同一个合并函数**，本文件不另接第二套偏好读取；
+//   · 免打扰等设置经 [buildTodoReminderSettings] 读取——与发布门 / 指挥器
+//     **同一个合并函数**，本文件不另接第二套偏好读取；
 //   · 任务未显式配置提醒（`reminder == null`）时**不替它编计划**：planner 判
 //     `none`（迁移零追发，AD-029②），预览如实写「不提醒」；新建默认值由命令层
 //     落库（`kTodoNewTaskDefaultReminder`），表单预览按落库后的形态算；
@@ -152,7 +152,7 @@ class ReminderPreviewInputs {
     this.reminderSwitchOn = true,
   });
 
-  /// 全局提醒设置（DND 窗 + 全局默认时机，AD-030 / AD-018）。
+  /// 全局提醒设置（DND 窗 + 总开关，AD-030）。
   final ReminderGlobalSettings settings;
 
   /// 时区（墙钟解析 / 分解的唯一出口）。
@@ -219,10 +219,8 @@ ReminderPlanPreview buildReminderPreview({
         '重新开启后按当前计划重排。';
   } else if (config == null) {
     kind = 'notConfigured';
-    status = draft
-        ? '保存后本条不会单独配置提醒（编辑时选「跟随全局」= 清空本条配置）。'
-        : '不提醒：本条没有单独配置提醒（迁移存量保持不提醒）。';
-    notes.add('「跟随全局（未单独配置）」不等于「按全局提醒」——没有配置就没有提醒计划。');
+    status = draft ? '保存后本条不会配置提醒（不排提醒计划）。' : '不提醒：本条没有配置提醒（迁移存量保持不提醒）。';
+    notes.add('没有配置就没有提醒计划，不会按任何默认值补发。');
   } else if (config.mode == 'off') {
     kind = 'off';
     status = '已关闭提醒：不排这次提醒，任务照常保存。';
@@ -310,12 +308,6 @@ ReminderPlanPreview buildReminderPreview({
   }
   if (config != null && config.mode == 'atDeadline') {
     notes.add('截止时模式只在截止后三分钟内尝试（[截止, 截止+3 分钟)），系统可能错过。');
-  } else if (config != null && config.mode == 'default') {
-    if (task.dueTime == null) {
-      notes.add('按产品默认：仅日期任务在 D−1 07:00 提醒。');
-    } else {
-      notes.add('按全局默认（当前：${_leadLabel(settings.defaultLead)}）。');
-    }
   } else if (config != null && config.mode == 'offset') {
     notes.add('按${_leadLabel(config.offset)}的显式提前量。');
   } else if (config != null && config.mode == 'custom' && !suspended) {

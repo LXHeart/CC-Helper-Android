@@ -55,9 +55,13 @@ void main() {
     expect(saved.hidden, contains(IslandDestination.tools));
     expect(saved.order.take(3), [
       IslandDestination.today,
-      IslandDestination.tasks,
-      IslandDestination.plan,
+      IslandDestination.todo,
+      IslandDestination.ledger,
     ]);
+    expect(
+      saved.configurable.indexOf(IslandDestination.tasks),
+      lessThan(saved.configurable.indexOf(IslandDestination.plan)),
+    );
   });
 
   testWidgets('reset restores the default order and visibility', (
@@ -96,7 +100,7 @@ void main() {
         findsOneWidget,
       );
 
-      await _tapControl(tester, 'island-module-visible-tools');
+      await _tapControl(tester, 'island-module-visible-plan');
       await _tapControl(tester, 'island-module-visible-tasks');
 
       await tester.ensureVisible(
@@ -104,7 +108,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final drag = await tester.startGesture(
-        tester.getCenter(find.byKey(const Key('island-module-drag-tools'))),
+        tester.getCenter(find.byKey(const Key('island-module-drag-tasks'))),
       );
       await tester.pump();
       for (var step = 0; step < 5; step++) {
@@ -115,12 +119,12 @@ void main() {
       await tester.pumpAndSettle();
       final saved = first.read(islandPreferencesProvider).requireValue;
       expect(
-        saved.configurable.indexOf(IslandDestination.tools),
-        lessThan(saved.configurable.indexOf(IslandDestination.tasks)),
+        saved.configurable.indexOf(IslandDestination.tasks),
+        lessThan(saved.configurable.indexOf(IslandDestination.plan)),
       );
       expect(saved.visible, <IslandDestination>[
-        IslandDestination.tools,
         IslandDestination.tasks,
+        IslandDestination.plan,
         IslandDestination.settings,
       ]);
       final encoded = saved.encode();
@@ -143,23 +147,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('island-menu-tools')), findsOneWidget);
       expect(find.byKey(const Key('island-menu-tasks')), findsOneWidget);
+      expect(find.byKey(const Key('island-menu-plan')), findsOneWidget);
       expect(find.byKey(const Key('island-menu-settings')), findsOneWidget);
       expect(find.byKey(const Key('island-menu-today')), findsNothing);
-      expect(find.byKey(const Key('island-menu-plan')), findsNothing);
+      expect(find.byKey(const Key('island-menu-tools')), findsNothing);
       expect(find.byKey(const Key('island-menu-data')), findsNothing);
-      final toolsLeft = tester.getTopLeft(
-        find.byKey(const Key('island-menu-tools')),
-      );
       final tasksLeft = tester.getTopLeft(
         find.byKey(const Key('island-menu-tasks')),
+      );
+      final planLeft = tester.getTopLeft(
+        find.byKey(const Key('island-menu-plan')),
       );
       final settingsLeft = tester.getTopLeft(
         find.byKey(const Key('island-menu-settings')),
       );
-      expect(toolsLeft.dx, lessThan(tasksLeft.dx));
-      expect(tasksLeft.dx, lessThan(settingsLeft.dx));
+      expect(tasksLeft.dx, lessThan(planLeft.dx));
+      expect(planLeft.dx, lessThan(settingsLeft.dx));
     },
   );
 

@@ -126,7 +126,7 @@ void main() {
       expect(find.text('删除「支出 · ¥35.00」？'), findsOneWidget);
       expect(find.text('将删除记账「支出 · ¥35.00」，相关统计将随之更新。'), findsOneWidget);
       expect(find.text('只删这一笔，其他记账不受影响。'), findsOneWidget);
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('删除后可在底部提示消失前撤销。'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -148,7 +148,7 @@ void main() {
   );
 
   testWidgets(
-    'confirming a swipe deletes only the target and cleans unreferenced image',
+    'confirming a swipe deletes only the target and undo restores the original images',
     (tester) async {
       _useTallView(tester);
       final session = await _buildSession(FakeRawStore());
@@ -205,7 +205,12 @@ void main() {
       expect(remaining.map((record) => record.id), <String>[other.id]);
       expect(find.text('晚餐'), findsOneWidget);
       expect(find.text('午餐'), findsNothing);
-      expect(imageStore.deleted, <String>['ri_a.jpg']);
+      expect(imageStore.deleted, isEmpty);
+      await tester.tap(find.text('撤销'));
+      await tester.pumpAndSettle();
+      expect((await repository.find(target.id))?.images, target.images);
+      expect(find.text('午餐'), findsOneWidget);
+      expect(imageStore.deleted, isEmpty);
     },
   );
 

@@ -23,6 +23,8 @@ import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/kit_service.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
+import 'package:cc_helper_app/data_center/data_center_controller.dart'
+    show expiryRepositoryProvider;
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:flutter/widgets.dart' show Key;
@@ -125,6 +127,7 @@ void main() {
           llmClientProvider.overrideWithValue(llm),
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           toolServicesProvider.overrideWithValue(services),
+          expiryRepositoryProvider.overrideWithValue(expiry),
         ],
         child: const CcHelperApp(),
       ),
@@ -147,6 +150,9 @@ void main() {
     expect(find.text('已删除一件物品 · 牛奶'), findsOneWidget);
     expect(find.text('待确认'), findsNothing, reason: '确认卡原地迁移，不另发一条');
     expect((await expiry.list()).length, 0, reason: '确认后才删');
+    await tester.tap(find.text('撤销'));
+    await tester.pumpAndSettle();
+    expect((await expiry.list()).single.id, 'E1');
   });
 
   testWidgets('多候选：列出候选让用户选，不猜（TOOL-AC-01）', (tester) async {
@@ -194,6 +200,7 @@ void main() {
           llmClientProvider.overrideWithValue(llm),
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           toolServicesProvider.overrideWithValue(services),
+          expiryRepositoryProvider.overrideWithValue(expiry),
         ],
         child: const CcHelperApp(),
       ),

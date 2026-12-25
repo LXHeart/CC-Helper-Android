@@ -75,6 +75,7 @@ void main() {
     'mode': 'offset',
     'offset': '1h',
     'sound': 'silent',
+    'channel': 'notification',
   };
 
   /// 播种一条**每周重复**任务（seedTask 不带 repeat → 播后补挂）。

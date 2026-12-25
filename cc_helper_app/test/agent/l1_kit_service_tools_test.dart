@@ -125,13 +125,16 @@ void main() {
       );
     });
 
-    test('fromBase / toBase 缺失 → 如实报错，不按缺省 10/16 「成功」', () async {
+    test('fromBase / toBase 缺失 → 追问一次，不按缺省 10/16 「成功」', () async {
       final result = await run('kit.text', <String, Object>{
         'action': 'radix',
         'value': '1010',
       }, scope: 'k-rd-2');
-      expect(result.status, ToolStatus.failed);
-      expect(result.card.failureReason, contains('进制只支持 2/8/10/16/32/36'));
+      expect(result.status, ToolStatus.needsInput);
+      expect(
+        (result.followUp! as MissingFieldFollowUp).question,
+        contains('2、8、10、16、32、36'),
+      );
     });
 
     test('支持集内的转换照常可用（16→10、10→32、10→2）', () async {

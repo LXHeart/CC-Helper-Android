@@ -180,7 +180,7 @@ void main() {
   });
 
   group('D-221 journal 协议（期望值 = Node 基线实跑输出）', () {
-    test('S1 正常清空 → cleared；**数据键**都不剩（只剩偏好影子 · AD-014）', () async {
+    test('S1 正常清空 → cleared；**数据键**都不剩（保留偏好影子和密钥 · v10）', () async {
       final store = _seedDisk(withExtras: true);
       final service = await _newService(store);
 
@@ -192,14 +192,14 @@ void main() {
         'reason': '',
         'failures': <String>[],
         'recoveryRequired': false,
-        'remainingKeys': <String>[],
+        'remainingKeys': <String>[_aiKey],
       });
 
       // ⚠️ **AD-014 的 Dart 侧补强**（Node 基线**覆盖不到**这一面）：
       //   成功清空后 Android **保留偏好影子**（只含偏好、**不含数据**）→
       //   冷启动才不会把用户偏好回落成默认（D-B8-02）。
       expect(store.has(_lsKey), isFalse, reason: '主键真的删了');
-      expect(store.has(_aiKey), isFalse, reason: '密钥槽删了');
+      expect(store.disk[_aiKey], 'sk-secret', reason: 'v10 清空保留密钥');
       expect(store.has(_todoKey), isFalse, reason: '待办槽删了');
       expect(store.has(_corruptedKey), isFalse, reason: '损坏副本槽删了');
       expect(store.has(_undoKey), isFalse, reason: 'journal 键删了');

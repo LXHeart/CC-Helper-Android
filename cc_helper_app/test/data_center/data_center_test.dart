@@ -1197,7 +1197,7 @@ void main() {
         reason: '强确认标题 = 对象名（AUX-AC-34 / §2.5）',
       );
       expect(find.text('将删除物品「牛奶」，它的到期提醒一并停止。'), findsOneWidget);
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('删除后可在底部提示消失前撤销。'), findsOneWidget);
       expect(find.text('取消'), findsOneWidget);
       expect(find.text('删除这件物品'), findsOneWidget, reason: '危险按钮文案写明对象，不是泛「确定」');
 

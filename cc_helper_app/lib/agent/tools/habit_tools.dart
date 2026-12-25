@@ -684,7 +684,7 @@ class HabitDeleteTool extends _HabitTool {
     : super(
         id: 'habit.delete',
         description:
-            '删除一个习惯，连同它的全部打卡记录一起删。不可撤销，'
+            '删除一个习惯，连同它的全部打卡记录一起删。'
             '必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
@@ -716,7 +716,7 @@ class HabitDeleteTool extends _HabitTool {
         confirmationId: confirmationId,
         question: '要删掉「${habit.name}」这个习惯吗？',
         scope: '范围 = 这个习惯和它的全部打卡记录，一起删除；其他习惯不受影响。',
-        irreversible: '此操作不可撤销。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

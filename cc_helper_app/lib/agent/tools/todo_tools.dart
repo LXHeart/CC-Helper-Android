@@ -44,6 +44,7 @@ import '../tool_registry.dart';
 import '../../core_logic/todo/todo.dart'
     show
         todoNormalizeEstimatedMinutes,
+        todoReminderChannels,
         todoReminderModes,
         todoReminderOffsets,
         todoReminderSounds;
@@ -60,38 +61,39 @@ const List<String> kTodoRepeats = <String>[
 
 /// 提醒模式的中文标签（卡片渲染；与命令层闭集一一对应）。
 ///
-/// ⚠️ **B04-1 文案如实**：`null` = 未配置（迁移存量）→ planner 判 none
-///   **永不排程**（AD-029② 零追发）→ 标签必须写「不提醒」，不再写
-///   「跟随全局设置」（那是 `mode:'default'` 的语义，新建路径已由命令层
-///   落默认配置，见 [kTodoNewTaskDefaultReminder]）。
+/// ⚠️ `null` = 未配置（迁移存量）→ planner 判 none **永不排程**
+///   （AD-029② 零追发）→ 标签写「不提醒」。新建路径已由命令层落明确配置
+///   （[kTodoNewTaskDefaultReminder]），不存在「跟随全局」。
 String todoReminderLabel(Map<String, dynamic>? reminder) {
   if (reminder == null) return '不提醒';
+  final String base;
   switch (reminder['mode'] as String? ?? '') {
-    case 'default':
-      return '默认（跟随全局设置）';
     case 'offset':
       final offset = reminder['offset'] as String? ?? '';
-      return '提前 ${switch (offset) {
-        '10m' => '10 分钟',
-        '1h' => '1 小时',
-        '1d' => '1 天',
-        '7d' => '7 天',
-        _ => offset,
-      }}';
+      base =
+          '提前 ${switch (offset) {
+            '10m' => '10 分钟',
+            '1h' => '1 小时',
+            '1d' => '1 天',
+            '7d' => '7 天',
+            _ => offset,
+          }}';
+      break;
     case 'atDeadline':
-      return '截止时';
+      base = '截止时';
+      break;
     case 'custom':
       final at = reminder['customAt'];
-      if (at is Map) {
-        return '自定义 ${at['dateKey']} ${at['time']}';
-      }
-      return '自定义';
+      base = at is Map ? '自定义 ${at['dateKey']} ${at['time']}' : '自定义';
+      break;
     case 'off':
-      return '已关闭';
+      base = '已关闭';
+      break;
     default:
-      // 集外形状不该出现（命令层闭集收敛）；如实标注，不再冒称「跟随全局」。
-      return '提醒配置未识别';
+      // 集外形状不该出现（命令层闭集收敛）；如实标注。
+      base = '提醒配置未识别';
   }
+  return reminder['channel'] == 'alarm' ? '$base · 系统闹钟' : base;
 }
 
 /// 提前档的中文标签。
@@ -253,7 +255,7 @@ class TodoAddTool extends _TodoTool {
             '这类中文时刻，客户端解析；给了时刻就必须同时有到期日）；预估时长可选'
             '（分钟，5–480、步进 5）；重复可选'
             '（每天/每周/每月/每年/不重复，选了重复就'
-            '必须有到期日）；提醒可选（默认 / 提前档 / 截止时 / 自定义日期时刻 / 关'
+            '必须有到期日）；提醒可选（提前档 / 截止时 / 自定义日期时刻 / 关'
             '闭，另有静默或有声覆盖）。',
         jsonSchema: _schema,
         isWrite: true,
@@ -288,10 +290,10 @@ class TodoAddTool extends _TodoTool {
       },
       'reminderMode': <String, Object>{
         'type': 'string',
-        'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
+        'enum': <String>['offset', 'atDeadline', 'custom', 'off'],
         'description':
-            '提醒模式：default 跟随全局默认 / offset 提前档 / atDeadline 截止时 / '
-            'custom 自定义日期时刻 / off 关闭。',
+            '提醒模式：offset 提前档 / atDeadline 截止时 / custom 自定义日期时刻 / '
+            'off 关闭。不给 = 提前 10 分钟。',
       },
       'reminderOffset': <String, Object>{
         'type': 'string',
@@ -308,8 +310,15 @@ class TodoAddTool extends _TodoTool {
       },
       'reminderSound': <String, Object>{
         'type': 'string',
-        'enum': <String>['inherit', 'silent', 'sound'],
-        'description': '单条声音覆盖：inherit 沿全局 / silent 静默 / sound 有声。默认 inherit。',
+        'enum': <String>['silent', 'sound'],
+        'description': '单条声音：silent 静默 / sound 有声。默认静默。',
+      },
+      'reminderChannel': <String, Object>{
+        'type': 'string',
+        'enum': <String>['notification', 'alarm'],
+        'description':
+            '提醒方式：notification 通知栏（默认）/ alarm 系统时钟闹钟。'
+            '系统闹钟只能设今天或明天，远期请用通知栏。',
       },
     },
     'required': <String>['title'],
@@ -350,7 +359,7 @@ class TodoAddTool extends _TodoTool {
     final reminderArg = buildReminderArg(args);
     if (reminderArg is ArgCard) return reminderArg.result;
     // ⚠️ B04-1（AD-018）：未显式指定提醒 → 按新任务默认配置落库
-    //   （`mode:'default'`；过渡期内存仓储同样带上，卡片与落库一致）。
+    //   （提前 10 分钟 + 静默 + 通知栏；内存仓储同样带上，卡片与落库一致）。
     final reminder =
         (reminderArg as ArgValue).reminder ?? kTodoNewTaskDefaultReminder;
     // ⚠️ PA-1A · C1 / T2：预估时长从工具参数直达命令层（生产经
@@ -748,15 +757,22 @@ TodoArgResolution buildReminderArg(Map<String, Object> args) {
   final mode = asString(args['reminderMode']);
   if (mode == null || mode.isEmpty) return const ArgValue();
   if (!todoReminderModes.contains(mode)) {
-    return ArgCard(fail('提醒模式只能是 默认 / 提前档 / 截止时 / 自定义 / 关闭。'));
+    return ArgCard(fail('提醒模式只能是 提前档 / 截止时 / 自定义 / 关闭。'));
   }
   final reminder = <String, dynamic>{'mode': mode};
   final sound = asString(args['reminderSound']);
   if (sound != null && sound.isNotEmpty) {
     if (!todoReminderSounds.contains(sound)) {
-      return ArgCard(fail('提醒声音只能是 跟随全局 / 静默 / 有声。'));
+      return ArgCard(fail('提醒声音只能是 静默 / 有声。'));
     }
     reminder['sound'] = sound;
+  }
+  final channel = asString(args['reminderChannel']);
+  if (channel != null && channel.isNotEmpty) {
+    if (!todoReminderChannels.contains(channel)) {
+      return ArgCard(fail('提醒方式只能是 通知栏 / 系统闹钟。'));
+    }
+    reminder['channel'] = channel;
   }
   if (mode == 'offset') {
     final offset = asString(args['reminderOffset']) ?? '';
@@ -920,7 +936,7 @@ class TodoUpdateTool extends _TodoTool {
       },
       'reminderMode': <String, Object>{
         'type': 'string',
-        'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
+        'enum': <String>['offset', 'atDeadline', 'custom', 'off'],
         'description': '提醒模式（只改提醒不动截止时，提醒次数不增加）。',
       },
       'reminderOffset': <String, Object>{
@@ -938,8 +954,13 @@ class TodoUpdateTool extends _TodoTool {
       },
       'reminderSound': <String, Object>{
         'type': 'string',
-        'enum': <String>['inherit', 'silent', 'sound'],
-        'description': '单条声音覆盖。',
+        'enum': <String>['silent', 'sound'],
+        'description': '单条声音：silent 静默 / sound 有声。',
+      },
+      'reminderChannel': <String, Object>{
+        'type': 'string',
+        'enum': <String>['notification', 'alarm'],
+        'description': '提醒方式：notification 通知栏 / alarm 系统时钟闹钟（仅今天或明天）。',
       },
     },
   };

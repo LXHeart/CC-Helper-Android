@@ -189,7 +189,8 @@ void main() {
       expect(reminder, isNotNull, reason: 'AD-031：典型重复任务必须继承父代提醒配置');
       expect(reminder!['mode'], 'offset');
       expect(reminder['offset'], '1h');
-      expect(reminder['sound'], 'inherit');
+      expect(reminder['sound'], 'silent', reason: '旧 inherit 归一成静默');
+      expect(reminder['channel'], 'notification');
 
       // ⚠️ 落盘核对（不只是返回值）：下一期在盘上同配置。
       final onDisk = _diskTask(store, created.id);

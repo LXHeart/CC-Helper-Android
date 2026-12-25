@@ -128,7 +128,7 @@ class ToolSchema {
     required this.jsonSchema,
   });
 
-  /// 需求级稳定工具 id（如 `expiry.query` / `ledger.add` / `kit.convert`）。
+  /// 需求级稳定工具 id（如 `expiry.query` / `ledger.add` / `kit.calc`）。
   final String id;
 
   /// 工具说明（进 LLM 提示词）。

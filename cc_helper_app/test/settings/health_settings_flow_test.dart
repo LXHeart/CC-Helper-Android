@@ -6,6 +6,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/settings/health_settings_page.dart';
+import 'package:cc_helper_app/settings/health_connect.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -14,6 +15,7 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/theme/theme_preferences.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,9 +73,54 @@ Future<void> _scrollTo(WidgetTester tester, Finder target, double delta) async {
 }
 
 void main() {
+  const healthChannel = MethodChannel('cc_helper/health_connect');
   setUp(() {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(healthChannel, (call) async {
+          if (call.method == 'status') {
+            return <String, Object?>{'status': 'unavailable'};
+          }
+          return null;
+        });
+  });
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(healthChannel, null);
+  });
+
+  test('睡眠与步数分别授权，跨来源相同时段只同步一次', () async {
+    final (_, session) = await _session();
+    final service = HealthConnectService();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(healthChannel, (call) async {
+          expect(call.method, 'requestPermissions');
+          final type = (call.arguments as Map)['type'];
+          return {'sleep': type == 'sleep', 'steps': type == 'steps'};
+        });
+    final steps = await service.requestPermissions(type: 'steps');
+    expect((steps.canRead, steps.steps, steps.sleep), (true, true, false));
+    final sleep = await service.requestPermissions(type: 'sleep');
+    expect((sleep.canRead, sleep.steps, sleep.sleep), (true, false, true));
+    final start = DateTime(2025, 1, 1, 23);
+    HealthConnectSleepSession entry(String source) => HealthConnectSleepSession(
+      id: source,
+      startMs: start.millisecondsSinceEpoch,
+      endMs: start.add(const Duration(hours: 8)).millisecondsSinceEpoch,
+      source: source,
+      deviceType: 'watch',
+      manufacturer: null,
+      model: null,
+    );
+    final store = session.service.sleepStore;
+    final imported = await importHealthConnectSleep([
+      entry('one'),
+      entry('two'),
+    ], store);
+    expect((imported.added, imported.skipped), (1, 1));
+    expect((await importHealthConnectSleep([entry('other')], store)).added, 0);
+    expect((await store.loadState()).records.single.source, 'health_connect');
   });
 
   testWidgets('健康设置进入真实记录并说明 Health Connect 接入方式', (tester) async {
@@ -95,7 +142,7 @@ void main() {
 
     final healthEntry = find.text('健康记录与设备');
     await _scrollTo(tester, healthEntry, 300);
-    expect(find.text('体重、睡眠与 OPPO Watch 2 接入状态'), findsOneWidget);
+    expect(find.text('体重、睡眠与手表和手环的同步状态'), findsOneWidget);
     await tester.tap(healthEntry);
     await tester.pumpAndSettle();
 
@@ -104,7 +151,7 @@ void main() {
     expect(find.text('管理手动健康记录，并通过 Health Connect 读取设备睡眠与步数。'), findsOneWidget);
     expect(find.text('手动记录'), findsOneWidget);
     expect(find.text('数据接入方式'), findsOneWidget);
-    expect(find.text('欢太健康 → Health Connect'), findsOneWidget);
+    expect(find.text('手机健康应用 → Health Connect'), findsOneWidget);
     expect(find.text('手机暂不支持'), findsOneWidget);
 
     await tester.tap(find.text('体重记录'));
@@ -151,7 +198,7 @@ void main() {
     expect(find.text('65.0 公斤'), findsNothing);
   });
 
-  testWidgets('OPPO Watch 2 说明页展示接入路径，不伪造授权或读数', (tester) async {
+  testWidgets('手表/手环（通过手机健康同步） 说明页展示接入路径，不伪造授权或读数', (tester) async {
     final (_, session) = await _session();
     await _pumpSettings(tester, session);
 
@@ -163,21 +210,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WearablesSettingsPage), findsOneWidget);
-    expect(find.text('OPPO Watch 2 数据接入'), findsOneWidget);
-    expect(
-      find.text(
-        'OPPO Watch 先通过欢太健康把睡眠和步数同步到手机，CC 再通过 Android Health Connect 读取。',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('手表/手环（通过手机健康同步） 数据接入'), findsOneWidget);
+    expect(find.text('1. 将手表或手环连接到手机健康应用，确认能看到睡眠或步数。'), findsOneWidget);
     expect(find.text('设备数据 · Health Connect'), findsOneWidget);
     expect(find.text('接入状态'), findsOneWidget);
     expect(find.text('手机暂不支持'), findsOneWidget);
     expect(find.text('当前手机没有可用的 Health Connect'), findsOneWidget);
     expect(find.text('准备工作'), findsOneWidget);
-    expect(find.text('在欢太健康中开启与手机健康数据的共享'), findsOneWidget);
+    expect(find.text('2. 在手机健康应用中开启与 Health Connect 的数据共享。'), findsOneWidget);
     expect(find.text('支持范围'), findsOneWidget);
-    expect(find.text('读取睡眠和步数，睡眠可同步到现有健康记录'), findsOneWidget);
+    expect(find.text('3. 在 CC 中分别授权步数或睡眠，睡眠将自动导入。'), findsOneWidget);
     expect(find.textContaining('上次同步'), findsNothing);
     expect(find.textContaining('步数：'), findsNothing);
     expect(find.textContaining('心率：'), findsNothing);

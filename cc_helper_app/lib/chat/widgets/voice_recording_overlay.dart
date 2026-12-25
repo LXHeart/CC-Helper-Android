@@ -78,7 +78,7 @@ class _VoiceRecordingOverlayState extends State<VoiceRecordingOverlay>
         MediaQuery.viewInsetsOf(context).bottom;
     final bg = tokens.color('bg-chat');
     final accent = tokens.color(widget.cancelArmed ? 'danger' : 'green');
-    final caption = TextStyle(fontSize: 11, color: tokens.color('sub'));
+    final caption = TextStyle(fontSize: 12, color: tokens.color('sub'));
     final text = widget.transcript ?? '实时转写暂不可用';
     final maxHeight = math.max(
       65.0,

@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'envelope.dart';
 import 'raw_store.dart';
+import 'settings_backup.dart';
 
 /// 导入负载键 → 独立存储键。主信封、对话与动态归档键另行处理。
 const Map<String, String> restoreStoreKeys = <String, String>{
@@ -81,6 +82,7 @@ class RestoreSnapshot {
       final prefix = StorageKeys.chatArchiveKey('');
       bool validName(String name) =>
           fixed.contains(name) ||
+          name == SettingsBackup.key ||
           (name.startsWith(prefix) &&
               RegExp(r'^[A-Za-z0-9_-]+$')
                   .hasMatch(name.substring(prefix.length)));
@@ -132,6 +134,9 @@ class RestoreSnapshot {
       }
       for (final name in [..._fixedKeys, ...restoreStoreKeys.values]) {
         await capture(name);
+      }
+      if (targets.contains(SettingsBackup.key)) {
+        await capture(SettingsBackup.key);
       }
       final ids = archiveIds.toSet();
       final index = before[StorageKeys.chatArchiveIndex];

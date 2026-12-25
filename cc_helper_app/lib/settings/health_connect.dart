@@ -30,7 +30,7 @@ class HealthConnectPermissions {
   final bool steps;
 
   /// 睡眠和步数是否都已获准读取。
-  bool get canRead => sleep && steps;
+  bool get canRead => sleep || steps;
 }
 
 /// 一个本地自然日的步数。
@@ -162,8 +162,8 @@ class HealthConnectService {
       return _parseStatus(raw?['status']);
     } on MissingPluginException {
       return HealthConnectStatus.unavailable;
-    } on PlatformException catch (error) {
-      throw HealthConnectException(error.message ?? '无法读取健康服务状态。');
+    } on PlatformException {
+      throw const HealthConnectException('无法读取健康服务状态，请检查系统健康服务版本。');
     }
   }
 
@@ -177,8 +177,11 @@ class HealthConnectService {
   }
 
   /// 请求读取睡眠和步数，并返回授权后的权限状态。
-  Future<HealthConnectPermissions> requestPermissions() async {
-    final raw = await _invoke('requestPermissions');
+  Future<HealthConnectPermissions> requestPermissions({String? type}) async {
+    final raw = await _invoke(
+      'requestPermissions',
+      type == null ? null : {'type': type},
+    );
     return HealthConnectPermissions(
       sleep: raw['sleep'] == true,
       steps: raw['steps'] == true,
@@ -232,17 +235,20 @@ class HealthConnectService {
     }
   }
 
-  Future<Map<dynamic, dynamic>> _invoke(String method) async {
+  Future<Map<dynamic, dynamic>> _invoke(String method, [Object? args]) async {
     try {
-      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(method);
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        method,
+        args,
+      );
       if (raw == null) {
         throw const HealthConnectException('健康数据服务没有返回结果。');
       }
       return raw;
     } on MissingPluginException {
       throw const HealthConnectException('当前设备无法连接 Health Connect。');
-    } on PlatformException catch (error) {
-      throw HealthConnectException(error.message ?? '健康数据操作失败，请重试。');
+    } on PlatformException {
+      throw const HealthConnectException('健康数据操作失败，请检查系统授权和健康服务版本后重试。');
     }
   }
 
@@ -266,6 +272,9 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
     throw const HealthConnectException('现有睡眠记录读不出来，本次未同步。');
   }
 
+  final existingTimes = initial.records
+      .map((r) => (r.date, r.bedtime, r.wakeTime))
+      .toSet();
   final existingIds = initial.records.map((record) => record.id).toSet();
   final today = coreNow();
   final todayKey = _healthDateKey(today);
@@ -291,7 +300,10 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
     final id = session.id.isEmpty
         ? 'hc_${session.source}_${session.startMs}_${session.endMs}'
         : 'hc_${session.id}';
-    if (existingIds.contains(id)) continue;
+    if (existingIds.contains(id) ||
+        !existingTimes.add((dateKey, bedtime, wakeTime))) {
+      continue;
+    }
     final device = session.deviceLabel;
     final note = device == '未知设备' ? 'Health Connect 同步' : '设备同步：$device';
     candidates.add(
@@ -315,8 +327,13 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
   var added = 0;
   final result = await store.mutate((records) {
     final ids = records.map((record) => record.id).toSet();
+    final times = records.map((r) => (r.date, r.bedtime, r.wakeTime)).toSet();
     final missing = candidates
-        .where((record) => !ids.contains(record.id))
+        .where(
+          (record) =>
+              !ids.contains(record.id) &&
+              times.add((record.date, record.bedtime, record.wakeTime)),
+        )
         .toList();
     added = missing.length;
     return missing.isEmpty ? records : [...records, ...missing];

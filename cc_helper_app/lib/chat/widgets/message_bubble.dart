@@ -457,7 +457,7 @@ class _VoiceMessagePanelState extends State<_VoiceMessagePanel> {
                       '仅本次打开期间可回放',
                       key: Key('chat-voice-unavailable-${entry.id}'),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: tokens.color('sub'),
                       ),
                     ),

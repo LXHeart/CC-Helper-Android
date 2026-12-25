@@ -321,8 +321,7 @@ void main() {
       await rig.addTodo('买菜', dueISO: '2026-12-13'),
       await rig.addTodo('复盘', dueISO: '2026-12-13'),
     ];
-    // 新建待办默认落 `mode:'default'`（AD-018）：确认后应改为 atDeadline
-    // （M1），这个变化本身就是「CTA 真的写了」的证据，不需要先清空。
+    // 新建待办默认落明确的提前 10 分钟；确认时原样保留（不覆盖）。
 
     await rig.controller.deliverMorningRitualIfNeeded(clock: _fixedClock);
     final card = rig.ritualEntries.single.card!;
@@ -343,8 +342,10 @@ void main() {
     for (final id in ids) {
       final task = tasks.firstWhere((item) => item['id'] == id);
       expect(task['reminder'], <String, dynamic>{
-        'mode': 'atDeadline',
-        'sound': 'inherit',
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'silent',
+        'channel': 'notification',
       }, reason: '卡片确认应为主 CTA 真实落提醒（不再是静默死按钮）');
     }
     final replies = rig.entries

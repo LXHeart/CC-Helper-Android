@@ -100,7 +100,7 @@ class _AutoBackupProbe extends AutoBackupController {
   @override
   Future<void> checkDue({
     required bool Function() isForeground,
-    required Future<bool> Function(int keep) confirm,
+    bool force = false,
   }) async {
     checks++;
   }
@@ -143,7 +143,7 @@ class _ImportChatController extends ChatController {
 }
 
 const _saf = MethodChannel(kSafDocumentChannel);
-const _keyNotice = '密钥不在备份中，恢复后需重新配置';
+const _keyNotice = '密钥不在备份中，本机密钥已保留';
 const _oldMessage = '将被替换的本机消息';
 
 class _ImportStore extends FakeRawStore {
@@ -325,7 +325,7 @@ void main() {
           )
           .toList();
       expect(rows.take(2).map((row) => row.title), ['导出数据', '导入备份恢复']);
-      expect(rows[1].description, startsWith('恢复会覆盖本机对应数据，请先导出一份当前数据再操作'));
+      expect(rows[1].description, startsWith('恢复将覆盖下列对应数据。写入前自动保存回滚快照'));
       expect(rows[1].onTap, isNotNull);
       expect(f.calls, isEmpty);
     });

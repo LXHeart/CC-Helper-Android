@@ -192,7 +192,7 @@ void main() {
     await tester.ensureVisible(historyCell);
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: historyCell, matching: find.byType(InkWell)),
+      find.ancestor(of: historyCell, matching: find.byType(InkWell)),
       findsOneWidget,
     );
     store.writeLog.clear();
@@ -219,7 +219,14 @@ void main() {
       (await session.service.habitsStore.loadState()).checkins.map(
         (c) => c.dateKey,
       ),
-      containsAll(<String>['2026-12-06', '2026-12-07', '2026-12-08']),
+      containsAll(<String>['2026-12-06', '2026-12-08']),
+    );
+    expect(
+      (await session.service.habitsStore.loadState()).checkins.map(
+        (c) => c.dateKey,
+      ),
+      isNot(contains('2026-12-07')),
+      reason: '已撤销的历史打卡不会被今日打卡复活',
     );
     expect(find.text('连续 3 天'), findsNothing);
 

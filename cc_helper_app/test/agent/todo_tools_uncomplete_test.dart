@@ -225,13 +225,20 @@ void main() {
   test('B04-1 文案如实：null（迁移存量）标签 = 「不提醒」', () {
     expect(todoReminderLabel(null), '不提醒');
     expect(
-      todoReminderLabel(<String, dynamic>{'mode': 'default'}),
-      '默认（跟随全局设置）',
-      reason: 'mode default 仍按全局默认展开（新建默认配置）',
+      todoReminderLabel(<String, dynamic>{'mode': 'offset', 'offset': '10m'}),
+      '提前 10 分钟',
+    );
+    expect(
+      todoReminderLabel(<String, dynamic>{
+        'mode': 'offset',
+        'offset': '10m',
+        'channel': 'alarm',
+      }),
+      '提前 10 分钟 · 系统闹钟',
     );
   });
 
-  test('B04-1 数据面（persisted 绑定）：新建未指定提醒 → 落 AD-018 默认配置', () async {
+  test('数据面（persisted 绑定）：新建未指定提醒 → 落明确默认配置', () async {
     final (executor, services, todoRepo) = await rig();
     await executor.execute(
       invoke('todo.add', <String, Object>{
@@ -240,6 +247,9 @@ void main() {
       }, services),
     );
     final record = (await todoRepo.list()).single;
-    expect(record.reminder?['mode'], 'default', reason: '命令层写默认配置（不再是 null）');
+    expect(record.reminder?['mode'], 'offset');
+    expect(record.reminder?['offset'], '10m');
+    expect(record.reminder?['sound'], 'silent');
+    expect(record.reminder?['channel'], 'notification');
   });
 }

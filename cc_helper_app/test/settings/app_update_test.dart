@@ -62,7 +62,7 @@ class _Updates extends AppUpdates {
   int installs = 0;
 
   @override
-  Future<String> installedVersion() async => '0.2.0+99';
+  Future<String> installedVersion() async => '0.0.0001-alpha+20';
 
   @override
   Future<AndroidRelease?> check(String current) async {
@@ -200,7 +200,8 @@ void main() {
     expect(checks.single.method, 'verify');
     expect(checks.single.arguments, {
       'sha256': _hash,
-      'version': release.version,
+      'version': '0.2.1',
+      'versionCode': 100,
     });
     final calls = github.requests.length;
     valid = false;
@@ -227,7 +228,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('0.2.0+99'), findsOneWidget);
+      expect(find.text('0.0.0001-alpha'), findsOneWidget);
       expect(updates.checks, 0);
       await tester.tap(find.text('检查更新'));
       await tester.pumpAndSettle();

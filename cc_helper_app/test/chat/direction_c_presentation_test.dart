@@ -99,7 +99,7 @@ void main() {
                 scenarios: const [StarterScenario('one', '记一笔花销', '记一笔午餐 35')],
                 onSelected: (_) {},
               ),
-              const DegradationBanner(availability: AgentAvailability.noKey),
+              const DegradationBanner(availability: AgentAvailability.offline),
             ],
           ),
         ),
@@ -135,7 +135,7 @@ void main() {
         (banner.decoration! as BoxDecoration).borderRadius,
         BorderRadius.all(tokens.radius('r-sm')),
       );
-      final text = tester.widget<Text>(find.textContaining('本地规则模式').first);
+      final text = tester.widget<Text>(find.textContaining('连接不上服务').first);
       expect(text.style!.color, tokens.color('text-2'));
     });
   }

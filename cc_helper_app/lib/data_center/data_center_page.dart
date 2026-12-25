@@ -174,7 +174,7 @@ class DataCenterPage extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     module.subtitle,
-                    style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+                    style: TextStyle(fontSize: 12, color: tokens.color('sub')),
                   ),
                 ],
               ),
@@ -190,7 +190,7 @@ class DataCenterPage extends ConsumerWidget {
             else if (count.count != null)
               Text(
                 '${count.count}',
-                style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+                style: TextStyle(fontSize: 12, color: tokens.color('sub')),
               ),
             const SizedBox(width: 2),
             LineIcon('chev', size: 14, color: tokens.color('faint')),

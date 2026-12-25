@@ -448,7 +448,7 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
                       child: Text(
                         '${order + 1}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: tokens.color('chart-text'),
                         ),

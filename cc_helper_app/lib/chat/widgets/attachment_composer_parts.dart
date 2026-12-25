@@ -806,7 +806,7 @@ class AttachmentPanel extends StatelessWidget {
                       child: Text(
                         '${order + 1}',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: tokens.color('chart-text'),
                         ),

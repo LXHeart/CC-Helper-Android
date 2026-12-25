@@ -5,15 +5,14 @@
 //       NotificationService.show；成功 → publishState=ok；失败 → publishFailed）
 //       + §3.5 补偿序（权限拒绝**不认领**——受阻如实记录，保留提醒资格，
 //       PRO-AC-29）+ §4.1（三渠道 + 分条分组 + 摘要静默）+ §4.2（动作与
-//       深链载荷）+ AD-018（全局默认+单条覆盖、未指定默认静默状态栏）+
+//       深链载荷）+ AD-018（单条显式声音，未指定默认静默状态栏）+
 //       AD-025（分条通知系统分组、通知直接完成、无稍后提醒）。
 //
 // 【S5 交付面】（替换 S4 的最小静默实现；端口 [TodoReminderPublishPort] 不变，
 //   门与账不动——S4 交付面的「单点替换位」就此兑现）
 //   · 三渠道：`todo_reminder_silent`（Importance.low 无声）/ `todo_reminder_sound`
 //     （Importance.default 默认声）/ `todo_group_summary`（永远静默）；
-//   · 渠道路由：单条显式(sound/silent) → 全局默认（设置页 todo 行）→ 产品默认静默
-//     （U12；PRO-AC-24 / PRO-AC-61）；
+//   · 渠道路由：单条显式(sound/silent)；缺省静默（U12；PRO-AC-24 / PRO-AC-61）；
 //   · 分条入组：每条待办独立通知（id = `todoNotificationIdFor(todoId)` 稳定，
 //     与 expiry `notificationIdFor` 命名空间隔离），统一 `groupKey`，子通知
 //     `groupAlertBehavior=children`（发声资格全部来自子通知自身渠道）；
@@ -67,7 +66,7 @@ class TodoReminderPublishRequest {
     required this.generation,
     required this.title,
     this.body = '',
-    this.sound = 'inherit',
+    this.sound = 'silent',
   });
 
   /// 待办 id。
@@ -102,19 +101,15 @@ abstract class TodoReminderPublishPort {
 }
 
 // ---------------------------------------------------------------------------
-// 渠道路由（AD-018：全局默认 + 单条覆盖；产品默认静默 U12）
+// 渠道路由（单条显式 sound/silent；缺省静默 U12）
 // ---------------------------------------------------------------------------
 
-/// 解析**有效渠道**：单条显式(sound/silent) → 全局默认 → 静默（PRO-AC-24）。
+/// 解析**有效渠道**：单条 `sound` → 有声渠道；其余（`silent` / 缺省 / 脏值）
+/// → 静默渠道（不再有全局默认声音可跟随）。
 ///
-/// ⚠️ 纯函数；`inherit` 与显式值字段区分（可行性 §4.2 第 1 条），闭集外的
-///   脏值一律回落静默（不猜）。
-String todoChannelIdFor({required String sound, String? globalDefault}) {
-  var effective = sound;
-  if (effective == 'inherit') {
-    effective = globalDefault ?? 'silent';
-  }
-  return effective == 'sound' ? kTodoSoundChannelId : kTodoSilentChannelId;
+/// ⚠️ 纯函数；闭集外的脏值一律回落静默（不猜）。
+String todoChannelIdFor({required String sound}) {
+  return sound == 'sound' ? kTodoSoundChannelId : kTodoSilentChannelId;
 }
 
 /// 静默渠道 id（§4.1：Importance.low、无声、无震动；状态栏仍在）。
@@ -356,17 +351,6 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
   /// 摘要渠道名。
   static const String summaryChannelName = '待办提醒（组摘要）';
 
-  String? _globalDefault() {
-    try {
-      final raw = _registry._prefs?.getString(
-        SettingsPrefKeys.todoSoundDefault,
-      );
-      return raw == 'sound' ? 'sound' : 'silent';
-    } on Object {
-      return 'silent';
-    }
-  }
-
   @override
   Future<bool> ensureReady() async {
     if (_ready) return true;
@@ -394,7 +378,7 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
         const AndroidNotificationChannel(
           kTodoSoundChannelId,
           soundChannelName,
-          description: '明确有声偏好的待办到期提醒（单条配置或全局默认有声）。',
+          description: '单条选了「有声」的待办到期提醒。',
           importance: Importance.defaultImportance,
         ),
       );
@@ -434,10 +418,7 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
   Future<bool> publish(TodoReminderPublishRequest request) async {
     if (!await ensureReady()) return false;
     try {
-      final channelId = todoChannelIdFor(
-        sound: request.sound,
-        globalDefault: _globalDefault(),
-      );
+      final channelId = todoChannelIdFor(sound: request.sound);
       // ⚠️ **先登记台账再发**：发不出去会回滚（下同），反过来「先发后登记」
       //   中间崩溃会留下摘要计数与可见条目不一致的窗口。
       final entries = await _registry.upsert(
@@ -477,7 +458,7 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
       silent ? silentChannelName : soundChannelName,
       channelDescription: silent
           ? '默认静默的待办到期提醒；状态栏可见，不出声。'
-          : '明确有声偏好的待办到期提醒（单条配置或全局默认有声）。',
+          : '单条选了「有声」的待办到期提醒。',
       importance: silent ? Importance.low : Importance.defaultImportance,
       priority: Priority.defaultPriority,
       icon: 'ic_notification',

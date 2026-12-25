@@ -96,7 +96,7 @@ void main() {
     await _mount(tester, fixture.container, home: const SettingsPage());
     expect(find.text('AI 服务'), findsOneWidget);
     expect(find.text('待检查'), findsOneWidget);
-    expect(find.text('移除密钥'), findsNothing);
+    expect(find.text('删除密钥'), findsNothing);
     await tester.tap(find.text('AI 服务'));
     await tester.pumpAndSettle();
     expect(find.text('MiniMax-M2.7'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     expect(fixture.checker.calls, 0);
   });
 
-  testWidgets('检查通过仅标记文字基础连接和操作格式，其他三项仍待验证', (tester) async {
+  testWidgets('检查通过仅标记文字基础连接和操作格式，图片和文档仍待验证，语音默认本机', (tester) async {
     tester.view.physicalSize = const Size(500, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -126,7 +126,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('检查已通过'), findsOneWidget);
     expect(find.text('基础连接已验证'), findsOneWidget);
-    expect(find.text('待验证'), findsNWidgets(3));
+    expect(find.text('待验证'), findsNWidgets(2));
+    expect(
+      tester
+          .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, '云端语音识别'))
+          .value,
+      isFalse,
+    );
     fixture.checker.result = const AiCheckResult.failure(AiCheckFailure.auth);
     await tester.tap(find.text('检查连接'));
     await tester.pumpAndSettle();
@@ -167,7 +173,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('移除密钥直排行：强确认取消保留，确认才移除（方向 C）', (tester) async {
+  testWidgets('删除密钥直排行：强确认取消保留，确认才移除（方向 C）', (tester) async {
     tester.view.physicalSize = const Size(500, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -176,7 +182,7 @@ void main() {
     await _mount(tester, fixture.container);
     for (final confirm in <bool>[false, true]) {
       // 直排危险行触发既有强确认（与原「管理 → 移除」同一契约）。
-      await tester.tap(find.text('移除密钥'));
+      await tester.tap(find.text('删除密钥'));
       await tester.pumpAndSettle();
       expect(find.text('要移除 API 密钥吗？'), findsOneWidget);
       expect(
@@ -187,7 +193,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(AlertDialog),
-          matching: find.text(confirm ? '移除密钥' : '取消'),
+          matching: find.text(confirm ? '删除密钥' : '取消'),
         ),
       );
       await tester.pumpAndSettle();

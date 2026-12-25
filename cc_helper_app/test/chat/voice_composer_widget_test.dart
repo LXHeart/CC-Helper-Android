@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/settings/settings_store.dart'
+    show cloudAsrProvider;
 // ============================================================================
 // test/chat/voice_composer_widget_test.dart —— 语音输入的**界面层**断言
 // ----------------------------------------------------------------------------
@@ -63,6 +65,7 @@ Widget _host(
 }) {
   return ProviderScope(
     overrides: [
+      cloudAsrProvider.overrideWithValue(true),
       voicePolisherProvider.overrideWithValue(polisher ?? FakeVoicePolisher()),
       if (attachmentChannel != null)
         attachmentChannelProvider.overrideWithValue(attachmentChannel),
@@ -178,7 +181,10 @@ Future<void> _settle() async {
 void main() {
   test('无密钥时 polisher provider 可安全构造且不发起请求', () {
     final container = ProviderContainer(
-      overrides: [keyStoreProvider.overrideWithValue(FakeKeyStore(null))],
+      overrides: [
+        cloudAsrProvider.overrideWithValue(true),
+        keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+      ],
     );
     addTearDown(container.dispose);
 
@@ -242,7 +248,7 @@ void main() {
       expect(find.byKey(const Key('chat-voice-button')), findsOneWidget);
     });
 
-    testWidgets('空输入框长按 500ms 启动录音', (tester) async {
+    testWidgets('空输入框长按 300ms 启动录音', (tester) async {
       final recorder = FakeVoiceRecorder();
       await tester.pumpWidget(
         _host(
@@ -261,7 +267,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('chat-input'))),
       );
-      await tester.pump(const Duration(milliseconds: 499));
+      await tester.pump(kEmptyVoiceHoldDelay - const Duration(milliseconds: 1));
       expect(recorder.startCalls, 0);
       await tester.pump(const Duration(milliseconds: 1));
       await tester.pump();
@@ -300,9 +306,7 @@ void main() {
       expect(_inputText(tester), isEmpty);
     });
 
-    testWidgets('未配置 key → 长按 500ms 就地提示原因且不录音、不识别（CHAT-AC-25）', (
-      tester,
-    ) async {
+    testWidgets('无密钥时即使偏好是云端，也只能使用本机语音', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient();
       await tester.pumpWidget(
@@ -324,11 +328,12 @@ void main() {
       );
       await tester.pump(kVoiceHoldDelay);
       await tester.pump();
-      expect(recorder.startCalls, 0);
+      expect(recorder.startCalls, 1);
       expect(asr.callCount, 0);
-      expect(find.text(ChatCopy.voiceBlockedNoKey), findsOneWidget);
+      expect(find.text(ChatCopy.voiceBlockedNoKey), findsNothing);
       await gesture.up();
       await tester.pumpAndSettle();
+      expect(asr.callCount, 0);
     });
 
     testWidgets('断网 → 长按 500ms 就地提示原因且不录音、不识别（CHAT-AC-26）', (tester) async {
@@ -1152,6 +1157,7 @@ void main() {
       expect(recorder.startCalls, 0, reason: '未授权**不碰麦克风**');
       expect(asr.callCount, 0, reason: '未授权不发任何识别请求');
       expect(find.text(ChatCopy.voiceBlockedPermission), findsOneWidget);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
       // 就地引导可点 → 跳系统设置。
       await tester.tap(find.text('去设置'));
@@ -1307,6 +1313,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            cloudAsrProvider.overrideWithValue(true),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1379,6 +1386,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            cloudAsrProvider.overrideWithValue(true),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1431,6 +1439,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            cloudAsrProvider.overrideWithValue(true),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1489,6 +1498,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            cloudAsrProvider.overrideWithValue(true),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1530,6 +1540,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          cloudAsrProvider.overrideWithValue(true),
           // 规则模式（零网络）：语音路径与键盘路径走**同一条**工具链。
           keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
           toolServicesProvider.overrideWithValue(services),
@@ -1562,6 +1573,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            cloudAsrProvider.overrideWithValue(true),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1638,6 +1650,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            cloudAsrProvider.overrideWithValue(true),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             chatHistoryProvider.overrideWithValue(history),

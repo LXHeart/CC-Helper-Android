@@ -97,7 +97,7 @@ class _NoBackupPrompt extends AutoBackupController {
   @override
   Future<void> checkDue({
     required bool Function() isForeground,
-    required Future<bool> Function(int keep) confirm,
+    bool force = false,
   }) async {}
 }
 
@@ -180,6 +180,25 @@ void main() {
       );
     }
   }
+
+  test('v10 归档正文删除失败回滚，重试后删除当前对话与全部归档', () async {
+    seed([
+      _topic('one', [_entry(100)]),
+      _topic('two', [_entry(200)]),
+    ]);
+    raw.seed(StorageKeys.chat, 'conversation');
+    final before = Map.of(raw.disk);
+    final body = StorageKeys.chatArchiveKey('two');
+    raw.failRemoveKeys.add(body);
+    expect((await service.clearAll()).ok, isFalse);
+    expect(raw.disk, before);
+    raw.failRemoveKeys.clear();
+    expect((await service.clearAll()).ok, isTrue);
+    expect(raw.has(StorageKeys.chat), isFalse);
+    expect(raw.has(StorageKeys.chatArchiveIndex), isFalse);
+    expect(raw.has(StorageKeys.chatArchiveKey('one')), isFalse);
+    expect(raw.has(body), isFalse);
+  });
 
   group('归档恢复', () {
     test('同 id 覆盖，保留本机独有行和索引外文件，正文先写，索引只写一次，重复恢复幂等', () async {
@@ -652,27 +671,26 @@ void main() {
     });
   }
 
-  test('Q9 清空全部保留归档索引与文件，仍可从列表查看并再次导出', () async {
+  test('Q9 清空全部删除归档索引和正文，导出为空', () async {
     final local = [
       _topic('a', [_entry(5)]),
       _topic('b', [_entry(3)]),
     ];
     seed(local);
-    final before = raw.disk;
     final result = await ops.clearAll();
     expect(result.ok, isTrue, reason: result.reason);
     for (final key in [
       StorageKeys.chatArchiveIndex,
       ...['a', 'b'].map(StorageKeys.chatArchiveKey),
     ]) {
-      expect(raw.disk[key], before[key]);
-      expect(raw.removeLog, isNot(contains(key)));
+      expect(raw.disk.containsKey(key), isFalse);
+      expect(raw.removeLog, contains(key));
     }
-    await expectTopics(local);
-    expect(_archives(await service.exportBackup()), _archiveBackup(local));
+    expect(await history.listArchives(), isEmpty);
+    expect(_archives(await service.exportBackup())['archives'], isEmpty);
   });
 
-  testWidgets('设置和归档页同步备份范围，清空全部确认单明示保留归档话题', (tester) async {
+  testWidgets('设置和归档页同步备份范围，清空全部确认单明示保留密钥', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     tester.view.physicalSize = const Size(900, 6000);
     tester.view.devicePixelRatio = 1;
@@ -724,12 +742,7 @@ void main() {
     await tester.tap(find.text('清空全部数据'));
     await tester.pumpAndSettle();
     expect(find.text('不会被清掉：本机自动备份，可能仍含清空前的个人记忆、笔记等数据。'), findsOneWidget);
-    expect(
-      find.text(
-        '不会被清掉：应用本身与对话历史（对话历史要单独在本页「数据」组的「清空对话历史」里清），还有归档话题（在「已归档的话题」里逐个删除）。',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('保留应用和模型密钥。如需删除密钥，请进入 AI 连接。'), findsOneWidget);
     await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('已归档的话题'));

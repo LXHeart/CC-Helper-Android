@@ -5,7 +5,7 @@
 // 本批（批 2 · client-tools-b2）落**实现级契约**（签名 + 语义补齐）。
 //
 // 【口径要点】
-//   · `ToolSpec.id` 是**需求级稳定 ID**（`expiry.query` / `ledger.add` / `kit.convert` …，
+//   · `ToolSpec.id` 是**需求级稳定 ID**（`expiry.query` / `ledger.add` / `kit.calc` …，
 //     全表见 agent-tools §3~§7）；
 //   · [CardPayload] 是**唯一卡片模型**（定义在 `agent/cards.dart`，本文件转出）；
 //   · `ToolResult.data` 供数据中心「查看」深链消费；

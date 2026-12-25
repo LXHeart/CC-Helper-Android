@@ -31,10 +31,8 @@ class HealthConnectNative(private val activity: Activity) {
         const val CHANNEL = "cc_helper/health_connect"
         private const val REQUEST_HEALTH_PERMISSIONS = 0x5AF9
 
-        private val REQUIRED_PERMISSIONS = setOf(
-            HealthPermission.getReadPermission(SleepSessionRecord::class),
-            HealthPermission.getReadPermission(StepsRecord::class)
-        )
+        private val sleepPermission = HealthPermission.getReadPermission(SleepSessionRecord::class)
+        private val stepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -51,7 +49,7 @@ class HealthConnectNative(private val activity: Activity) {
         when (call.method) {
             "status" -> result.success(mapOf("status" to sdkStatus()))
             "permissions" -> readPermissions(result)
-            "requestPermissions" -> requestPermissions(result)
+            "requestPermissions" -> requestPermissions(call.argument<String>("type"), result)
             "read" -> readHealthData(result)
             "openSettings" -> result.success(openSettings())
             else -> result.notImplemented()
@@ -101,7 +99,7 @@ class HealthConnectNative(private val activity: Activity) {
         }
     }
 
-    private fun requestPermissions(result: MethodChannel.Result) {
+    private fun requestPermissions(type: String?, result: MethodChannel.Result) {
         if (pendingPermissionResult != null) {
             result.error("health_connect_busy", "授权请求正在进行。", null)
             return
@@ -116,7 +114,12 @@ class HealthConnectNative(private val activity: Activity) {
         }
         pendingPermissionResult = result
         try {
-            val intent = permissionContract.createIntent(activity, REQUIRED_PERMISSIONS)
+            val permissions = when (type) {
+                "sleep" -> setOf(sleepPermission)
+                "steps" -> setOf(stepsPermission)
+                else -> setOf(sleepPermission, stepsPermission)
+            }
+            val intent = permissionContract.createIntent(activity, permissions)
             activity.startActivityForResult(intent, REQUEST_HEALTH_PERMISSIONS)
         } catch (error: Exception) {
             pendingPermissionResult = null
@@ -129,8 +132,8 @@ class HealthConnectNative(private val activity: Activity) {
         val pending = pendingPermissionResult ?: return true
         pendingPermissionResult = null
         try {
-            val granted = permissionContract.parseResult(resultCode, data)
-            pending.success(permissionState(granted))
+            permissionContract.parseResult(resultCode, data)
+            readPermissions(pending)
         } catch (error: Exception) {
             pending.error("health_connect_request_failed", error.message, null)
         }
@@ -150,7 +153,7 @@ class HealthConnectNative(private val activity: Activity) {
                     return@launch
                 }
                 val granted = client.permissionController.getGrantedPermissions()
-                if (!granted.containsAll(REQUIRED_PERMISSIONS)) {
+                if (sleepPermission !in granted && stepsPermission !in granted) {
                     result.success(mapOf("permissionRequired" to true))
                     return@launch
                 }
@@ -161,30 +164,35 @@ class HealthConnectNative(private val activity: Activity) {
                     .toInstant()
                 val timeRange = TimeRangeFilter.between(start, now)
                 val sleepRecords = mutableListOf<SleepSessionRecord>()
-                var pageToken: String? = null
-                do {
-                    val response = client.readRecords(
-                        ReadRecordsRequest<SleepSessionRecord>(
-                            SleepSessionRecord::class,
-                            timeRange,
-                            emptySet<DataOrigin>(),
-                            false,
-                            1000,
-                            pageToken
+                if (sleepPermission in granted) {
+                    var pageToken: String? = null
+                    do {
+                        val response = client.readRecords(
+                            ReadRecordsRequest<SleepSessionRecord>(
+                                SleepSessionRecord::class,
+                                timeRange,
+                                emptySet<DataOrigin>(),
+                                false,
+                                1000,
+                                pageToken
+                            )
                         )
-                    )
-                    sleepRecords.addAll(response.records)
-                    pageToken = response.pageToken
-                } while (pageToken != null && sleepRecords.size < 5000)
+                        sleepRecords.addAll(response.records)
+                        pageToken = response.pageToken
+                    } while (pageToken != null && sleepRecords.size < 5000)
 
-                val stepsByDay = client.aggregateGroupByPeriod(
+                }
+                val stepsByDay = if (stepsPermission in granted) client.aggregateGroupByPeriod(
                     AggregateGroupByPeriodRequest(
                         metrics = setOf(StepsRecord.COUNT_TOTAL),
-                        timeRangeFilter = timeRange,
+                        timeRangeFilter = TimeRangeFilter.between(
+                            start.atZone(ZoneId.systemDefault()).toLocalDateTime(),
+                            now.atZone(ZoneId.systemDefault()).toLocalDateTime()
+                        ),
                         timeRangeSlicer = Period.ofDays(1),
                         dataOriginFilter = emptySet()
                     )
-                )
+                ) else emptyList()
                 val dailySteps = stepsByDay.map { group ->
                     mapOf(
                         "date" to group.startTime.toLocalDate().toString(),

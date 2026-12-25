@@ -144,15 +144,18 @@ void main() {
   test('工具 schema 投影到 LLM 请求（注册表是单一注册源）', () {
     final schemas = AgentLoop.toolSchemas(buildDefaultToolRegistry());
     // ⚠️ 批 9 扩域：37 + notes 5 + habit 7 = 49；批 10 +todo.uncomplete = 50；
-    //   批 11 +alarm.set = 51；P1-1 +schedule 5 = 56；P1-4 +sleep 5 + habit.water_log / exercise_log 2 = 63；P1-6 +notes.attachSummary = 64；P1-3 + ledger.budget 2 / ledger.subscription 5 = 71；PA-0D-gap Q4 + ledger.subscription.setActive 1 = **72**；PA-2B + scheduled_task 5 = **77**
+    //   批 11 +alarm.set = 51；P1-1 +schedule 5 = 56；P1-4 +sleep 5 + habit.water_log / exercise_log 2 = 63；P1-6 +notes.attachSummary = 64；P1-3 + ledger.budget 2 / ledger.subscription 5 = 71；PA-0D-gap Q4 + ledger.subscription.setActive 1 = **72**；PA-2B + scheduled_task 5 = **77**；
+    //   TOOL-AC：工具箱 8 入口合并为 4 个（kit.calc / kit.finance / kit.text / kit.life）→ **73**
     //   （工程设计 §2.6 + 批 11 AD-036；月度预算 + 订阅/固定支出是中性事实功能，
     //   仍排除消费评价与消费建议；设计见 docs/android/requirements/ledger/p1-3-budget-subscription.md——
     //   其 §0「需用户裁决」已按主设计文档第六章 §2.0 裁决选 A 改写纳入，2026-12-10）。
-    expect(schemas.length, 77);
+    expect(schemas.length, 73);
     expect(schemas.any((s) => s.id == 'ledger.add'), isTrue);
-    // ⚠️ 批 8 补齐：`kit.lunar` / `kit.kinship` 也要进 LLM 请求面。
-    expect(schemas.any((s) => s.id == 'kit.lunar'), isTrue);
-    expect(schemas.any((s) => s.id == 'kit.kinship'), isTrue);
+    // 工具箱 AI 化：4 个合并工具进 LLM 请求面，覆盖农历 / 亲戚称呼等 29 个动作。
+    expect(schemas.any((s) => s.id == 'kit.calc'), isTrue);
+    expect(schemas.any((s) => s.id == 'kit.finance'), isTrue);
+    expect(schemas.any((s) => s.id == 'kit.text'), isTrue);
+    expect(schemas.any((s) => s.id == 'kit.life'), isTrue);
     // ⚠️ 批 9 新域：notes.* / habit.* 进 LLM 请求面。
     expect(schemas.any((s) => s.id == 'notes.add'), isTrue);
     // ⚠️ P1-6：notes.attachSummary 也要进 LLM 请求面。
@@ -173,9 +176,9 @@ void main() {
       calls: <ToolCallRequest>[
         const ToolCallRequest(
           callId: 'c1',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-23'},
-          rawArgs: '{"date":"2026-11-23"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-23'},
+          rawArgs: '{"action":"lunar","date":"2026-11-23"}',
         ),
         const ToolCallRequest(
           callId: 'c2',
@@ -215,9 +218,9 @@ void main() {
       calls: <ToolCallRequest>[
         const ToolCallRequest(
           callId: 'c1',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-23'},
-          rawArgs: '{"date":"2026-11-23"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-23'},
+          rawArgs: '{"action":"lunar","date":"2026-11-23"}',
         ),
       ],
       ctx: ctx(),
@@ -241,15 +244,15 @@ void main() {
       calls: const <ToolCallRequest>[
         ToolCallRequest(
           callId: 'c1',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-22'},
-          rawArgs: '{"date":"2026-11-22"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-22'},
+          rawArgs: '{"action":"lunar","date":"2026-11-22"}',
         ),
         ToolCallRequest(
           callId: 'c2',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-22'},
-          rawArgs: '{"date":"2026-11-22"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-22'},
+          rawArgs: '{"action":"lunar","date":"2026-11-22"}',
         ),
       ],
       ctx: ctx(),
@@ -443,9 +446,9 @@ void main() {
       calls: const <ToolCallRequest>[
         ToolCallRequest(
           callId: 'c1',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-22'},
-          rawArgs: '{"date":"2026-11-22"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-22'},
+          rawArgs: '{"action":"lunar","date":"2026-11-22"}',
         ),
       ],
       ctx: ctx(),
@@ -457,9 +460,9 @@ void main() {
       calls: const <ToolCallRequest>[
         ToolCallRequest(
           callId: 'c2',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-22'},
-          rawArgs: '{"date":"2026-11-22"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-22'},
+          rawArgs: '{"action":"lunar","date":"2026-11-22"}',
         ),
       ],
       ctx: ctx(),
@@ -476,9 +479,9 @@ void main() {
       calls: const <ToolCallRequest>[
         ToolCallRequest(
           callId: 'c3',
-          toolId: 'kit.lunar',
-          args: <String, Object>{'date': '2026-11-23'},
-          rawArgs: '{"date":"2026-11-23"}',
+          toolId: 'kit.life',
+          args: <String, Object>{'action': 'lunar', 'date': '2026-11-23'},
+          rawArgs: '{"action":"lunar","date":"2026-11-23"}',
         ),
       ],
       ctx: ctx(),

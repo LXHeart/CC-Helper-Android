@@ -985,7 +985,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
           children: [
             Text(
               label,
-              style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+              style: TextStyle(fontSize: 12, color: tokens.color('sub')),
             ),
             const SizedBox(height: 6),
             Container(
@@ -1197,7 +1197,7 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
     for (final item in part.schedule.items) {
       final reminder = item.reminder == null
           ? '未配置（本页不落日程提醒）'
-          : ritualReminderLabel(item.reminder);
+          : ritualReminderLabel(item.reminder, kind: RitualItemKind.schedule);
       final when = item.allDay
           ? '全天'
           : (item.startMinute == null || item.endMinute == null)
@@ -1560,7 +1560,8 @@ class _DailyPlanPageState extends ConsumerState<DailyPlanPage> {
       if (failed.isEmpty) {
         // C3：确认结果如实说明最终落下的提醒配置（逐件没改过 = 沿用原配置）。
         final labels = <String>{
-          for (final result in results) ritualReminderLabel(result.reminder),
+          for (final result in results)
+            ritualReminderLabel(result.reminder, kind: result.item.kind),
         };
         final note = labels.length == 1 ? '（${labels.single}）' : '';
         _snack('已为 ${results.length} 件落好提醒$note。');

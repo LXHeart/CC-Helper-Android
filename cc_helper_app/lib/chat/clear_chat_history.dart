@@ -29,11 +29,8 @@ const String kClearChatTitle = '要清空对话历史吗？';
 
 /// 清空对话历史的强确认范围说明（**写清受影响与不受影响项**；OV-6）。
 const List<String> kClearChatScopeLines = <String>[
-  '会被清掉：这段对话的全部消息记录和附件缓存文件。',
+  '会被清掉：当前对话、全部归档话题和附件缓存文件。',
   '不会被清掉：物品、记账、待办、体重记录、笔记、习惯、睡眠与模型密钥。',
-  // ⚠️ P1-8 · 多会话：清空**只清当前会话**（活动键）；已归档的话题在
-  //   归档键里，不受影响，仍可在设置页「已归档的话题」里查看。
-  '不会被清掉：已归档的话题（仍可在设置页「已归档的话题」里查看）。',
   '此操作不可撤销。',
 ];
 
@@ -54,7 +51,7 @@ enum ChatHistoryClearOutcome {
 
 /// 清空对话历史（CHAT-AC-08/09；**调用方须先过强确认**，AD-007 确认门）。
 ///
-/// ⚠️ **只删对话那一个键**（`StorageKeys.chat`）→ 业务数据与密钥**完全不受影响**。
+/// ⚠️ 清理当前会话、归档索引和正文→ 业务数据与密钥**完全不受影响**。
 /// ⚠️ **失败如实上报**（OV-2：不假报成功）：返回 [ChatHistoryClearOutcome.failed]
 ///    时保留待确认登记与既有历史；在途语音已取消，不再继续。
 /// ⚠️ **第一个 `await` 之后不再碰 `ref`**：`ref` 绑定在调用方（设置页）的
@@ -76,7 +73,13 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
       .read(chatControllerProvider.notifier)
       .cancelPendingVoiceSubmissions();
   var ok = false;
-  if (source case final ChatHistoryClearer clearer) {
+  if (source is PersistedChatHistorySource) {
+    final storage = ref.read(storageSessionProvider).service;
+    ok = await storage.clearPersonalData(
+      conversations: true,
+      withHistoryLock: source.withRestoreLock<bool>,
+    );
+  } else if (source case final ChatHistoryClearer clearer) {
     ok = await clearer.clear();
   }
   if (!ok) return ChatHistoryClearOutcome.failed;

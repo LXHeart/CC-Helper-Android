@@ -252,7 +252,9 @@ void main() {
     await tester.pumpAndSettle();
     final tasks = await _tasksOf(h.session);
     for (final task in tasks) {
-      expect((task['reminder'] as Map)['mode'], 'atDeadline');
+      final reminder = task['reminder'] as Map;
+      expect(reminder['mode'], 'offset');
+      expect(reminder['offset'], '10m');
     }
   });
 
@@ -713,68 +715,82 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('确认今日计划：3 件各落一条提醒；显式保留、缺省落准点（T2 / C3 / M1）', (tester) async {
-    final harness = await _harness(tester);
-    await _seedTask(
-      harness.session,
-      id: 't1',
-      title: '交周报',
-      dueISO: _today,
-      // 新建待办的缺省配置（AD-018）：确认时应落 atDeadline（M1）。
-      reminder: <String, dynamic>{'mode': 'default'},
-    );
-    await _seedTask(
-      harness.session,
-      id: 't2',
-      title: '买菜',
-      dueISO: _today,
-      reminder: <String, dynamic>{'mode': 'offset', 'offset': '10m'},
-    );
-    await _seedTask(harness.session, id: 't3', title: '复盘', dueISO: _today);
-    final before = <String, TodoTask>{
-      for (final task in await _tasksOf(harness.session))
-        task['id']! as String: task,
-    };
-    await _mount(tester, harness.container);
-
-    // C3：确认前逐件显示当前提醒与「未配置 → 确认后设为截止准点」；
-    // M1：`mode:'default'` 也说明确认后会改为截止准点。
-    expect(find.textContaining('提醒：提前 10 分钟'), findsOneWidget);
-    expect(find.textContaining('提醒：按全局默认提前量（确认后设为截止时刻准点）'), findsOneWidget);
-    expect(find.textContaining('提醒：未配置（确认后设为截止时刻准点）'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey<String>('daily-plan-confirm')));
-    await tester.pumpAndSettle();
-
-    // 成功提示如实说明最终提醒（3 件里 t2 保留原配置 → 文案不写单一配置）。
-    expect(find.textContaining('已为 3 件落好提醒'), findsOneWidget);
-
-    final tasks = await _tasksOf(harness.session);
-    expect(_task(tasks, 't1')['reminder'], <String, dynamic>{
-      'mode': 'atDeadline',
-      'sound': 'inherit',
-    });
-    expect(_task(tasks, 't2')['reminder'], <String, dynamic>{
-      'mode': 'offset',
-      'offset': '10m',
-      'sound': 'inherit',
-    }, reason: '用户没在卡片上改过 → 保留原有显式提醒（C3）');
-    expect(_task(tasks, 't3')['reminder'], <String, dynamic>{
-      'mode': 'atDeadline',
-      'sound': 'inherit',
-    }, reason: '未配置的 t3 也应落默认提醒（T9）');
-    for (final id in <String>['t1', 't2', 't3']) {
-      final after = _task(tasks, id);
-      expect(after['dueISO'], before[id]!['dueISO']);
-      expect(after['deadlineRevision'], before[id]!['deadlineRevision']);
-      expect(
-        after['postponeCount'],
-        before[id]!['postponeCount'],
-        reason: '确认只落提醒，不动截止 / 版本 / 顺延计数',
+  testWidgets(
+    '确认今日计划：3 件各落一条提醒；旧 default 迁成提前 10 分钟并保留、未配置落提前 10 分钟（T2 / C3 / M1）',
+    (tester) async {
+      final harness = await _harness(tester);
+      await _seedTask(
+        harness.session,
+        id: 't1',
+        title: '交周报',
+        dueISO: _today,
+        // 旧版 `default` 读出来即迁成明确的提前 10 分钟（不再有全局依赖），
+        // 确认时按已有配置原样保留。
+        reminder: <String, dynamic>{'mode': 'default'},
       );
-    }
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      await _seedTask(
+        harness.session,
+        id: 't2',
+        title: '买菜',
+        dueISO: _today,
+        reminder: <String, dynamic>{'mode': 'offset', 'offset': '10m'},
+      );
+      await _seedTask(harness.session, id: 't3', title: '复盘', dueISO: _today);
+      final before = <String, TodoTask>{
+        for (final task in await _tasksOf(harness.session))
+          task['id']! as String: task,
+      };
+      await _mount(tester, harness.container);
+
+      // C3：确认前逐件显示当前提醒与「未配置 → 确认后设为提前 10 分钟」。
+      expect(
+        find.textContaining('提醒：提前 10 分钟'),
+        findsNWidgets(2),
+        reason: '旧 default 已迁成提前 10 分钟，与 t2 的显式配置同文案',
+      );
+      expect(find.textContaining('按全局默认提前量'), findsNothing);
+      expect(find.textContaining('提醒：未配置（确认后设为提前 10 分钟）'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('daily-plan-confirm')),
+      );
+      await tester.pumpAndSettle();
+
+      // 成功提示如实说明最终提醒（3 件里 t2 保留原配置 → 文案不写单一配置）。
+      expect(find.textContaining('已为 3 件落好提醒'), findsOneWidget);
+
+      final tasks = await _tasksOf(harness.session);
+      expect(_task(tasks, 't1')['reminder'], <String, dynamic>{
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'silent',
+        'channel': 'notification',
+      }, reason: '旧 default 迁成明确配置后不再被确认覆盖（不留隐藏全局依赖）');
+      expect(_task(tasks, 't2')['reminder'], <String, dynamic>{
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'silent',
+        'channel': 'notification',
+      }, reason: '用户没在卡片上改过 → 保留原有显式提醒（C3）');
+      expect(_task(tasks, 't3')['reminder'], <String, dynamic>{
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'silent',
+        'channel': 'notification',
+      }, reason: '未配置的 t3 落待办默认提前 10 分钟提醒（T9）');
+      for (final id in <String>['t1', 't2', 't3']) {
+        final after = _task(tasks, id);
+        expect(after['dueISO'], before[id]!['dueISO']);
+        expect(after['deadlineRevision'], before[id]!['deadlineRevision']);
+        expect(
+          after['postponeCount'],
+          before[id]!['postponeCount'],
+          reason: '确认只落提醒，不动截止 / 版本 / 顺延计数',
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('待办读失败：晚间列表标「读取失败」，不说「今天没有」（C2）', (tester) async {
     final harness = await _harness(tester);

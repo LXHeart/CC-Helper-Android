@@ -168,6 +168,27 @@ void main() {
       expect(r.state, 'ok');
       expect(r.events.first.reminder, <String, dynamic>{'mode': 'nonsense'});
     });
+
+    test('旧 reminder.default / inherit → 日程开始时提醒，保留明示声音与方式', () async {
+      for (final legacyMode in <String>['default', 'inherit']) {
+        final store = FakeRawStore();
+        store.seed(
+          _scheduleKey,
+          _envelope(<Map<String, dynamic>>[
+            _event(
+              's1',
+              reminder: <String, dynamic>{'mode': legacyMode, 'sound': 'sound'},
+            ),
+          ]),
+        );
+        final r = await _newService(store).scheduleStore.loadState();
+        expect(r.events.single.reminder, <String, dynamic>{
+          'mode': 'atDeadline',
+          'sound': 'sound',
+          'channel': 'notification',
+        });
+      }
+    });
   });
 
   group('S3 mutate + 变更信号', () {

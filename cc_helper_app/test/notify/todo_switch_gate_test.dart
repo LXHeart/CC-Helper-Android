@@ -22,8 +22,6 @@ import 'package:cc_helper_app/notify/recovery_reconciler.dart';
 import 'package:cc_helper_app/notify/reminder_commander.dart' show ledgerOf;
 import 'package:cc_helper_app/notify/reminder_planner.dart';
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
-import 'package:cc_helper_app/settings/settings_models.dart'
-    show resolveTodoDefaultTiming;
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -268,15 +266,10 @@ void main() {
 
   // ── 与物品链分键 ───────────────────────────────────────────────────────
   group('与物品链分键（AD-030 语义收窄）', () {
-    test('待办开关是轻偏好键，不是信封 db[notify]；两套闭集不互认', () {
+    test('待办开关是轻偏好键，不是信封 db[notify]', () {
       expect(
         SettingsPrefKeys.todoReminderEnabled.startsWith('cc_helper.'),
         isTrue,
-      );
-      expect(
-        resolveTodoDefaultTiming('15'),
-        '1d',
-        reason: '物品链阈值（天数）不是待办提前量，不互认',
       );
     });
   });

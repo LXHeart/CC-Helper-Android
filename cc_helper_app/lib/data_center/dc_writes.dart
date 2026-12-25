@@ -20,10 +20,7 @@
 
 import '../agent/commands/command_outcome.dart';
 import '../agent/commands/habit_commands.dart'
-    show
-        errHabitNameEmpty,
-        errHabitNameMultiline,
-        errHabitNameTooLong;
+    show errHabitNameEmpty, errHabitNameMultiline, errHabitNameTooLong;
 import '../agent/commands/notes_commands.dart'
     show
         errNoteBodyEmpty,
@@ -255,7 +252,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
     case DataCenterModule.expiry:
       return DeleteConfirmCopy(
         title: '删除「$name」？',
-        scopeLines: <String>['将删除物品「$name」，它的到期提醒一并停止。', '此操作不可撤销。'],
+        scopeLines: <String>['将删除物品「$name」，它的到期提醒一并停止。', '删除后可在底部提示消失前撤销。'],
         confirmLabel: '删除这件物品',
       );
     case DataCenterModule.ledger:
@@ -264,7 +261,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         scopeLines: <String>[
           '将删除记账「$name」，相关统计将随之更新。',
           '只删这一笔，其他记账不受影响。',
-          '此操作不可撤销。',
+          '删除后可在底部提示消失前撤销。',
         ],
         confirmLabel: '删除这笔记账',
       );
@@ -276,7 +273,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         scopeLines: <String>[
           '将删除待办「$name」，它的提醒安排一并取消。',
           '不影响其他待办；重复任务生成的下一期与历史记录不会被删除。',
-          '此操作不可撤销。',
+          '删除后可在底部提示消失前撤销。',
         ],
         confirmLabel: '删除这条待办',
       );
@@ -286,14 +283,14 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         scopeLines: <String>[
           '将删除体重记录「$name」，相关统计将随之更新。',
           '只删这一条，其他记录与体重设置不受影响。',
-          '此操作不可撤销。',
+          '删除后可在底部提示消失前撤销。',
         ],
         confirmLabel: '删除这条体重记录',
       );
     case DataCenterModule.notes:
       return DeleteConfirmCopy(
         title: '删除「$name」？',
-        scopeLines: <String>['将删除笔记「$name」。', '笔记删除后没有回收站，找不回来。', '此操作不可撤销。'],
+        scopeLines: <String>['将删除笔记「$name」。', '笔记没有回收站。', '删除后可在底部提示消失前撤销。'],
         confirmLabel: '删除这条笔记',
       );
     case DataCenterModule.habits:
@@ -302,8 +299,8 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         title: '删除「$name」？',
         scopeLines: <String>[
           '将删除习惯「$name」及其全部打卡记录（$checkinCount 条）。',
-          '打卡历史无法恢复；其他习惯不受影响。',
-          '此操作不可撤销。',
+          '撤销时会一并恢复打卡历史。',
+          '删除后可在底部提示消失前撤销。',
         ],
         confirmLabel: '删除这个习惯',
       );
@@ -313,7 +310,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         scopeLines: <String>[
           '将删除日程「$name」，它的提醒安排一并取消。',
           '关联的待办不会一起删；其他日程不受影响。',
-          '此操作不可撤销。',
+          '删除后可在底部提示消失前撤销。',
         ],
         confirmLabel: '删除这场日程',
       );
@@ -323,7 +320,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         scopeLines: <String>[
           '将删除睡眠记录「$name」，相关统计将随之更新。',
           '只删这一条，其他记录不受影响。',
-          '此操作不可撤销。',
+          '删除后可在底部提示消失前撤销。',
         ],
         confirmLabel: '删除这条睡眠记录',
       );

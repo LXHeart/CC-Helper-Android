@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/persisted_data.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/tools/ledger_tools.dart';
@@ -20,12 +23,16 @@ class RecordDeletionTarget {
   /// Creates deletion metadata for one record.
   const RecordDeletionTarget({
     required this.name,
+    this.restore,
     this.imageNames = const <String>[],
     this.checkinCount = 0,
   });
 
   /// User-visible record name used in confirmation copy.
   final String name;
+
+  /// 只插回本条，不回写删除前的整个列表。
+  final Future<bool> Function()? restore;
 
   /// Attached image names eligible for reference-checked cleanup.
   final List<String> imageNames;
@@ -77,7 +84,17 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         if (read.failed) return null;
         final record = _find(read.value!.records, id, (ExpiryRecord r) => r.id);
         if (record == null) return null;
+        final repository = ref.read(expiryRepositoryProvider);
         return RecordDeletionTarget(
+          restore: repository is PersistedExpiryRepository
+              ? repository.captureRow('items', id)
+              : () async {
+                  if ((await repository.list()).any((row) => row.id == id)) {
+                    return false;
+                  }
+                  final saved = await repository.add(record);
+                  return saved.id == id;
+                },
           name: record.name,
           imageNames: record.images,
         );
@@ -86,7 +103,17 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         if (read.failed) return null;
         final record = _find(read.value!.records, id, (LedgerRecord r) => r.id);
         if (record == null) return null;
+        final repository = ref.read(ledgerRepositoryProvider);
         return RecordDeletionTarget(
+          restore: repository is PersistedLedgerRepository
+              ? repository.captureRow('ledgerEntries', id)
+              : () async {
+                  if ((await repository.list()).any((row) => row.id == id)) {
+                    return false;
+                  }
+                  final saved = await repository.add(record);
+                  return saved.id == id;
+                },
           name:
               '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
           imageNames: record.images,
@@ -96,7 +123,20 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         if (read.failed) return null;
         final record = _find(read.value!, id, (TodoRecord r) => r.id);
         if (record == null) return null;
+        final store = ref.read(todoCommandsProvider).store;
+        final task = (await store.loadState()).tasks
+            .where((row) => row['id'] == id)
+            .firstOrNull;
         return RecordDeletionTarget(
+          restore: task == null
+              ? null
+              : () async =>
+                    (await store.mutate(
+                      (rows) => rows.any((row) => row['id'] == id)
+                          ? null
+                          : [...rows, task],
+                    ))['ok'] ==
+                    true,
           name: record.title,
           imageNames: record.images,
         );
@@ -111,13 +151,35 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
             ? record.dateKey
             : '${value.toStringAsFixed(data.unit == 'lb' ? 2 : 1)} '
                   '${_unitShort(data.unit)}';
-        return RecordDeletionTarget(name: name);
+        final repository = ref.read(weightRepositoryProvider);
+        return RecordDeletionTarget(
+          restore: repository is PersistedWeightRepository
+              ? repository.captureRow('weights', id)
+              : () async {
+                  if ((await repository.list()).any((row) => row.id == id)) {
+                    return false;
+                  }
+                  final saved = await repository.add(record);
+                  return saved.id == id;
+                },
+          name: name,
+        );
       case DataCenterModule.notes:
         final read = await ref.read(notesListProvider.future);
         if (read.failed) return null;
         final record = _find(read.value!, id, (Note n) => n.id);
         if (record == null) return null;
-        return RecordDeletionTarget(name: noteDisplayTitle(record));
+        final commands = ref.read(notesCommandsProvider);
+        return RecordDeletionTarget(
+          name: noteDisplayTitle(record),
+          restore: () async =>
+              (await commands.store.mutate(
+                (rows) =>
+                    rows.any((row) => row.id == id) ? null : [...rows, record],
+                historyLimit: commands.historyLimit,
+              ))['ok'] ==
+              true,
+        );
       case DataCenterModule.habits:
         final read = await ref.read(habitsListProvider.future);
         if (read.failed) return null;
@@ -128,7 +190,19 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         for (final checkin in data.checkins) {
           if (checkin.habitId == id) checkinCount += 1;
         }
+        final store = ref.read(habitsCommandsProvider).store;
+        final checks = data.checkins.where((row) => row.habitId == id).toList();
         return RecordDeletionTarget(
+          restore: () async =>
+              (await store.mutate(
+                (rows, logs) => rows.any((row) => row.id == id)
+                    ? null
+                    : (
+                        habits: [...rows, record],
+                        checkins: [...logs, ...checks],
+                      ),
+              ))['ok'] ==
+              true,
           name: record.name,
           checkinCount: checkinCount,
         );
@@ -137,7 +211,14 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         if (read.failed) return null;
         final record = _find(read.value!, id, (ScheduleEvent e) => e.id);
         if (record == null) return null;
+        final store = ref.read(scheduleCommandsProvider).store;
         return RecordDeletionTarget(
+          restore: () async =>
+              (await store.mutate(
+                (rows) =>
+                    rows.any((row) => row.id == id) ? null : [...rows, record],
+              ))['ok'] ==
+              true,
           name: record.title,
           imageNames: record.images,
         );
@@ -146,7 +227,31 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         if (read.failed) return null;
         final record = _find(read.value!.entries, id, (SleepEntry e) => e.id);
         if (record == null) return null;
+        final repository = ref.read(sleepRepositoryProvider);
+        if (repository is PersistedSleepRepository) {
+          final store = repository.storage.sleepStore;
+          final raw = (await store.loadState()).records
+              .where((row) => row.id == id)
+              .firstOrNull;
+          if (raw == null) return null;
+          return RecordDeletionTarget(
+            name: '${sleepFormatDuration(record.minutes)}（${record.dateKey}）',
+            restore: () async =>
+                (await store.mutate(
+                  (rows) =>
+                      rows.any((row) => row.id == id) ? null : [...rows, raw],
+                ))['ok'] ==
+                true,
+          );
+        }
         return RecordDeletionTarget(
+          restore: () async {
+            if ((await repository.list()).any((row) => row.id == id)) {
+              return false;
+            }
+            final saved = await repository.add(record);
+            return saved.id == id;
+          },
           name: '${sleepFormatDuration(record.minutes)}（${record.dateKey}）',
         );
     }
@@ -205,6 +310,8 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
   required WidgetRef ref,
   required DataCenterModule module,
   required String id,
+  VoidCallback? onRestored,
+  Future<bool> Function()? executeConfirmedTool,
 }) async {
   final target = await readRecordDeletionTarget(ref, module, id);
   if (target == null) {
@@ -213,19 +320,21 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
   if (!context.mounted) {
     return const RecordDeleteOutcome(RecordDeleteOutcomeKind.cancelled);
   }
-  final copy = deleteConfirmCopyOf(
-    module,
-    name: target.name,
-    checkinCount: target.checkinCount,
-  );
-  final confirmed = await showStrongConfirm(
-    context,
-    title: copy.title,
-    scopeLines: copy.scopeLines,
-    confirmLabel: copy.confirmLabel,
-  );
-  if (!context.mounted || !confirmed) {
-    return const RecordDeleteOutcome(RecordDeleteOutcomeKind.cancelled);
+  if (executeConfirmedTool == null) {
+    final copy = deleteConfirmCopyOf(
+      module,
+      name: target.name,
+      checkinCount: target.checkinCount,
+    );
+    final confirmed = await showStrongConfirm(
+      context,
+      title: copy.title,
+      scopeLines: copy.scopeLines,
+      confirmLabel: copy.confirmLabel,
+    );
+    if (!context.mounted || !confirmed) {
+      return const RecordDeleteOutcome(RecordDeleteOutcomeKind.cancelled);
+    }
   }
   final cleanup = target.imageNames.isEmpty
       ? null
@@ -242,13 +351,72 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
   if (!context.mounted) {
     return const RecordDeleteOutcome(RecordDeleteOutcomeKind.cancelled);
   }
-  final failure = await deleteDataCenterRecord(ref, module, id);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final service = ref.read(storageSessionProvider).service;
+  final generation = service.replacementGeneration;
+  final release = cleanup?.retain(target.imageNames);
+  String? failure;
+  if (executeConfirmedTool == null) {
+    failure = await deleteDataCenterRecord(ref, module, id);
+  } else if (!await executeConfirmedTool()) {
+    failure = '操作未完成，请查看确认卡。';
+  }
   if (failure != null) {
+    release?.call();
     return RecordDeleteOutcome(RecordDeleteOutcomeKind.failed, failure);
   }
-  if (cleanup != null && !await cleanup.finish() && context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('记录已删除，部分图片将在下次启动时重试清理。')));
+  final restore = target.restore;
+  if (restore != null && messenger != null && messenger.mounted) {
+    Future<bool>? restoring;
+    Future<bool> undo() async {
+      try {
+        if (generation == service.replacementGeneration && await restore()) {
+          onRestored?.call();
+          return true;
+        }
+      } on Object {
+        /* 通过页面反馈写入失败。 */
+      }
+      if (messenger.mounted) {
+        messenger.showSnackBar(const SnackBar(content: Text('无法撤销，请检查当前记录。')));
+      }
+      return false;
+    }
+
+    final notice = messenger.showSnackBar(
+      SnackBar(
+        persist: false,
+        content: Text(
+          '已删除「${target.name}」',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        action: SnackBarAction(
+          label: '撤销',
+          onPressed: () {
+            restoring ??= undo();
+          },
+        ),
+      ),
+    );
+    unawaited(
+      notice.closed.then((_) async {
+        await restoring;
+        release?.call();
+        if (cleanup != null && !await cleanup.finish() && messenger.mounted) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('部分图片将在下次启动时重试清理。')),
+          );
+        }
+      }),
+    );
+  } else {
+    release?.call();
+    if (cleanup != null && !await cleanup.finish() && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('记录已删除，部分图片将在下次启动时重试清理。')));
+    }
   }
   return const RecordDeleteOutcome(RecordDeleteOutcomeKind.deleted);
 }

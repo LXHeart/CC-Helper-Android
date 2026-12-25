@@ -148,7 +148,7 @@ class ClearResult {
 
 /// 备份导出接口（三通道）。
 abstract class BackupExporter {
-  /// 导出 24 键信封 JSON（PA-3A 追加 `crossDomainLinks` 与 `chat.archives`）。
+  /// 导出业务数据与可用的设置 JSON（PA-3A 追加 `crossDomainLinks` 与 `chat.archives`）。
   ///
   /// 不含密钥。todo / notes / habits / schedule / personalMemory / chat /
   /// preferences / weeklySummaries / sleep / ledgerBudget / scheduledTasks /
@@ -170,7 +170,7 @@ abstract class DataClear {
   /// 清空单个模块（九项操作之一，各自强确认）。
   Future<ClearResult> clearModule(ModuleKey m);
 
-  /// 清空全部（含密钥与临时态；undo journal 机制照搬）。
+  /// 清空全部（保留密钥；undo journal 机制照搬）。
   Future<ClearResult> clearAll();
 }
 
@@ -396,21 +396,17 @@ Future<StorageClearResult> dispatchModuleClear(
 ///   失败即**原样保留** + 如实报错。
 /// ⚠️ **清空全部** = `StorageService.clearAll()`（**持久 undo journal**，D-221）。
 ///
-/// ⚠️ **批 7 · F9（密钥内存缓存同步）**：清空全部会在盘上删掉密钥文件，
-///   但**密钥实现（`FileKeyStore`）的内存缓存**里还留着明文 → 界面仍显示掩码
-///   （「清空了却还像配着」）。本类因此提供 [onCleared] 回调：
-///   由调用方（设置层 `DataOps`）注入「同步清掉密钥缓存」的动作
-///   → **任何走本适配器的清空路径都不会绕过缓存同步**（不留雷）。
+/// v10 清空当前对话和归档，密钥仅在 AI 连接页单独删除。
 class StorageDataClear implements DataClear {
   /// 构造清空器。
   ///
-  /// [onCleared] = 清空**成功后**执行的回调（用于同步密钥实现的内存缓存）。
+  /// [onCleared] = 清空**成功后**执行的回调。
   StorageDataClear({required this.service, this.onCleared});
 
   /// 存储编排层。
   final StorageService service;
 
-  /// 清空成功后的回调（**密钥缓存同步**；失败不改变清空结论）。
+  /// 清空成功后的回调（失败不改变清空结论）。
   final Future<void> Function()? onCleared;
 
   /// 清空单个模块（**只清自己那一个域**；AUX-AC-14）。
@@ -423,7 +419,7 @@ class StorageDataClear implements DataClear {
     return const ClearResult(ok: true);
   }
 
-  /// 清空全部（含密钥与临时态；**持久 undo journal**）。
+  /// 清空全部（保留密钥；**持久 undo journal**）。
   @override
   Future<ClearResult> clearAll() async {
     final result = await clearAllDetailed();
@@ -439,8 +435,11 @@ class StorageDataClear implements DataClear {
   ///   而设置层要按 `status`（`busy` / `recoveryRequired` / `outcomeUnknown` /
   ///   `failed`）给**可读中文文案** → 这里补一个**带完整结果**的口，
   ///   契约方法 [clearAll] 仍按冻结形态返回。
-  Future<StorageClearResult> clearAllDetailed() async {
-    final result = await service.clearAll();
+  Future<StorageClearResult> clearAllDetailed({
+    Future<StorageClearResult> Function(Future<StorageClearResult> Function())?
+    withHistoryLock,
+  }) async {
+    final result = await service.clearAll(withHistoryLock: withHistoryLock);
     if (result.ok) {
       // ⚠️ **密钥内存缓存同步**（F9）：盘上已删 → 缓存也要清（否则界面还显示掩码）。
       await onCleared?.call();

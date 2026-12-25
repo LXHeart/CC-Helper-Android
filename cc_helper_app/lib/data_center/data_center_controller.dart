@@ -45,6 +45,7 @@ import '../agent/tools/ledger_tools.dart';
 import '../chat/chat_controller.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/habit/habit.dart' as habit_fn;
+import '../core_logic/todo/todo.dart';
 import '../core_logic/ledger/budget.dart'
     show
         budgetPeriodTypeMonth,
@@ -1012,20 +1013,18 @@ String _millisLabel(int millis) {
 
 /// 待办的提醒配置 → 可读标签（**null ≠ off 分开**；U16 / design-spec §4.7）。
 ///
-/// ⚠️ **B04-1 文案如实**：`null` = 未配置（迁移存量）→ planner 判 none
-///   **永不排程**（AD-029② 零追发）→ 如实写「不提醒」，不再写「跟随全局
-///   默认」（新建路径已由命令层落默认配置 `mode:'default'`，见
-///   `TodoCommands.add` / kTodoNewTaskDefaultReminder）。
+/// ⚠️ `null` = 未配置（迁移存量）→ planner 判 none **永不排程**（AD-029②
+///   零追发）→ 如实写「不提醒」。旧 `default` / `inherit` 经
+///   [todoNormalizeReminder] 归一成明确配置，这里兼容直接吃原始 Map 的调用方。
 String reminderLabel(Map<String, dynamic>? reminder) {
-  if (reminder == null) return '不提醒（未单独配置）';
-  final mode = reminder['mode'];
-  final offset = reminder['offset'];
-  final customAt = reminder['customAt'];
+  final normalized = todoNormalizeReminder(reminder);
+  if (normalized == null) return '不提醒（未配置）';
+  final mode = normalized['mode'];
+  final offset = normalized['offset'];
+  final customAt = normalized['customAt'];
   switch (mode) {
     case 'off':
       return '已关闭';
-    case 'default':
-      return '按全局默认策略';
     case 'offset':
       switch (offset) {
         case '10m':
@@ -1051,17 +1050,15 @@ String reminderLabel(Map<String, dynamic>? reminder) {
   }
 }
 
-/// 待办提醒声音 → 可读标签。
+/// 提醒方式 → 可读标签（通知栏通知 / 系统闹钟）。
+String reminderChannelLabel(Map<String, dynamic>? reminder) {
+  final normalized = todoNormalizeReminder(reminder);
+  return normalized?['channel'] == 'alarm' ? '系统闹钟' : '通知栏通知';
+}
+
+/// 提醒声音 → 可读标签（仅通知方式下有意义；选闹钟时作为兜底通知的声音）。
 String reminderSoundLabel(Map<String, dynamic>? reminder) {
-  final sound = reminder?['sound'];
-  switch (sound) {
-    case 'silent':
-      return '静默';
-    case 'sound':
-      return '有声';
-    default:
-      return '跟随全局';
-  }
+  return todoNormalizeReminder(reminder)?['sound'] == 'sound' ? '有声' : '静默';
 }
 
 /// 某个模块的计数（**读取失败时 count 为 null**，界面显示「读取失败」，不造数）。
@@ -1463,14 +1460,14 @@ DataCenterRow ledgerRow(LedgerRecord record) {
 
 /// 待办提醒配置 → 副行短标签（dc-list-todo：「提醒：提前 30 分钟」/「无提醒」）。
 String _todoReminderShort(Map<String, dynamic>? reminder) {
-  if (reminder == null) return '无提醒';
-  switch (reminder['mode']) {
+  final normalized = todoNormalizeReminder(reminder);
+  if (normalized == null) return '无提醒';
+  switch (normalized['mode']) {
     case 'off':
       return '不提醒';
-    case 'default':
-      return '按全局默认';
     default:
-      return '提醒：${reminderLabel(reminder)}';
+      final channel = normalized['channel'] == 'alarm' ? ' · 系统闹钟' : '';
+      return '提醒：${reminderLabel(normalized)}$channel';
   }
 }
 

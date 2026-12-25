@@ -24,7 +24,11 @@
 // ============================================================================
 
 import '../../core_logic/todo/todo.dart'
-    show todoReminderModes, todoReminderOffsets, todoReminderSounds;
+    show
+        todoReminderChannels,
+        todoReminderModes,
+        todoReminderOffsets,
+        todoReminderSounds;
 import '../../storage/envelope.dart' show ScheduleEvent;
 import '../../storage/storage_service.dart' show ScheduleStore;
 import '../card_helpers.dart';
@@ -595,15 +599,22 @@ ScheduleArgResolution buildScheduleReminderArg(Map<String, Object> args) {
   final mode = asString(args['reminderMode']);
   if (mode == null || mode.isEmpty) return const ScheduleArgValue();
   if (!todoReminderModes.contains(mode)) {
-    return ScheduleArgCard(fail('提醒模式只能是 默认 / 提前档 / 截止时 / 自定义 / 关闭。'));
+    return ScheduleArgCard(fail('提醒模式只能是 提前档 / 截止时 / 自定义 / 关闭。'));
   }
   final reminder = <String, dynamic>{'mode': mode};
   final sound = asString(args['reminderSound']);
   if (sound != null && sound.isNotEmpty) {
     if (!todoReminderSounds.contains(sound)) {
-      return ScheduleArgCard(fail('提醒声音只能是 跟随全局 / 静默 / 有声。'));
+      return ScheduleArgCard(fail('提醒声音只能是 静默 / 有声。'));
     }
     reminder['sound'] = sound;
+  }
+  final channel = asString(args['reminderChannel']);
+  if (channel != null && channel.isNotEmpty) {
+    if (!todoReminderChannels.contains(channel)) {
+      return ScheduleArgCard(fail('提醒方式只能是 通知栏 / 系统闹钟。'));
+    }
+    reminder['channel'] = channel;
   }
   if (mode == 'offset') {
     final offset = asString(args['reminderOffset']) ?? '';
@@ -716,10 +727,10 @@ class ScheduleAddTool extends _ScheduleTool {
       },
       'reminderMode': <String, Object>{
         'type': 'string',
-        'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
+        'enum': <String>['offset', 'atDeadline', 'custom', 'off'],
         'description':
-            '提醒模式：default 跟随全局默认 / offset 提前档 / atDeadline 开始时 / '
-            'custom 自定义日期时刻 / off 关闭。不给 = 开始时刻准点提醒。',
+            '提醒模式：offset 提前档 / atDeadline 开始时 / custom 自定义日期时刻 / '
+            'off 关闭。不给 = 开始时刻准点提醒。',
       },
       'reminderOffset': <String, Object>{
         'type': 'string',
@@ -736,8 +747,15 @@ class ScheduleAddTool extends _ScheduleTool {
       },
       'reminderSound': <String, Object>{
         'type': 'string',
-        'enum': <String>['inherit', 'silent', 'sound'],
-        'description': '单条声音覆盖：inherit 沿全局 / silent 静默 / sound 有声。默认 inherit。',
+        'enum': <String>['silent', 'sound'],
+        'description': '单条声音：silent 静默 / sound 有声。默认静默。',
+      },
+      'reminderChannel': <String, Object>{
+        'type': 'string',
+        'enum': <String>['notification', 'alarm'],
+        'description':
+            '提醒方式：notification 通知栏（默认）/ alarm 系统时钟闹钟。'
+            '系统闹钟只能设今天或明天，远期请用通知栏。',
       },
     },
     'required': <String>['title', 'startDate'],
@@ -1038,7 +1056,7 @@ class ScheduleUpdateTool extends _ScheduleTool {
       },
       'reminderMode': <String, Object>{
         'type': 'string',
-        'enum': <String>['default', 'offset', 'atDeadline', 'custom', 'off'],
+        'enum': <String>['offset', 'atDeadline', 'custom', 'off'],
         'description': '提醒模式（空串 = 清掉提醒配置，不再提醒）。',
       },
       'reminderOffset': <String, Object>{
@@ -1056,8 +1074,13 @@ class ScheduleUpdateTool extends _ScheduleTool {
       },
       'reminderSound': <String, Object>{
         'type': 'string',
-        'enum': <String>['inherit', 'silent', 'sound'],
-        'description': '单条声音覆盖。',
+        'enum': <String>['silent', 'sound'],
+        'description': '单条声音：silent 静默 / sound 有声。',
+      },
+      'reminderChannel': <String, Object>{
+        'type': 'string',
+        'enum': <String>['notification', 'alarm'],
+        'description': '提醒方式：notification 通知栏 / alarm 系统时钟闹钟（仅今天或明天）。',
       },
     },
   };
@@ -1231,7 +1254,7 @@ class ScheduleDeleteTool extends _ScheduleTool {
   const ScheduleDeleteTool()
     : super(
         id: 'schedule.delete',
-        description: '删除一场日程。不可撤销，必须先经用户确认。关联的待办不会一起删。',
+        description: '删除一场日程。必须先经用户确认。关联的待办不会一起删。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -1262,7 +1285,7 @@ class ScheduleDeleteTool extends _ScheduleTool {
         confirmationId: confirmationId,
         question: '要删掉「${event.title}」这场日程吗？',
         scope: '只删这一场日程；关联的待办不会一起删，其他日程不受影响。',
-        irreversible: '此操作不可撤销。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

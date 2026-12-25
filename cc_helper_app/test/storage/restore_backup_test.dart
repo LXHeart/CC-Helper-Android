@@ -1394,7 +1394,7 @@ void main() {
         reconciler: reconciler,
       )..install();
       addTearDown(handle.dispose);
-      expect(service.changeSignal.listenerCount, 2);
+      expect(service.changeSignal.listenerCount, 3);
     });
 
     Future<void> settle({bool Function()? ready}) async {
@@ -3833,6 +3833,59 @@ void main() {
     setUp(() async {
       directory = await Directory.systemTemp.createTemp('cc-restore-');
       addTearDown(() => directory.delete(recursive: true));
+    });
+
+    test('设置按白名单导出，v0 迁移，旧包缺设置时保留本机值', () async {
+      const theme = 'cc_helper.theme_mode';
+      const island = 'cc.island.preferences.v1';
+      const notifications = 'cc_helper.todo_notify_children';
+      SharedPreferences.setMockInitialValues({
+        theme: 'dark',
+        island: '{}',
+        notifications: '[{"id":123}]',
+        'private': 'local',
+        'cc_helper.cloud_asr': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final service = _service(FileRawStore(directory));
+      await service.load();
+      final exported = await service.exportBackup();
+      expect(exported.ok, isTrue, reason: exported.reason);
+      final payload = jsonDecode(exported.json!) as Map<String, dynamic>;
+      expect(payload['settings'], {
+        'version': 1,
+        'values': {theme: 'dark', island: '{}'},
+      });
+      Future<StorageRestoreResult> apply(Map<String, dynamic> values) => service
+          .restoreBackup(<String, dynamic>{'schemaVersion': 5, ...values}, {});
+      expect(
+        (await apply({
+          'settings': {
+            'version': 0,
+            'prefs': {theme: 'light'},
+          },
+        })).ok,
+        isTrue,
+      );
+      expect(prefs.getString(theme), 'light');
+      expect(prefs.containsKey(island), isFalse);
+      expect(prefs.getString('private'), 'local');
+      expect(
+        (await apply({
+          'settings': {
+            'version': 1,
+            'values': {'private': 'remote'},
+          },
+        })).ok,
+        isFalse,
+      );
+      expect((await apply({'threshold': 15})).ok, isTrue);
+      expect(prefs.getString(theme), 'light');
+      expect((await apply({'settings': payload['settings']})).ok, isTrue);
+      expect(prefs.getString(theme), 'dark');
+      expect(prefs.getString(island), '{}');
+      expect(prefs.getString(notifications), '[{"id":123}]');
+      expect(prefs.getBool('cc_helper.cloud_asr'), isTrue);
     });
 
     for (final outcome in ['ok', 'failed', 'exit']) {

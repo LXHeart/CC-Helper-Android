@@ -35,15 +35,12 @@ import '../agent/domain_models.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/todo/todo.dart';
 import '../data_center/data_center_models.dart';
+import '../data_center/data_center_record_deletion.dart';
 import '../data_center/data_center_controller.dart' show habitsCommandsProvider;
 import '../data_center/dc_writes.dart' show todoUndoExpiredCopy;
 import '../data_center/module_detail_page.dart';
 import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
-import '../brand/brand_models.dart' show BrandImageRole;
-import '../island/island_capsule.dart';
-import '../island/island_menu.dart';
-import '../island/island_preferences.dart';
 import '../notify/notification_service.dart';
 import '../notify/habit_reminder.dart'
     show
@@ -51,18 +48,19 @@ import '../notify/habit_reminder.dart'
         habitReminderNotificationIdFor,
         kHabitReminderActionId,
         parseHabitReminderNotification;
+import '../settings/ai_service_page.dart';
 import '../today/daily_plan_page.dart' show DailyPlanPage;
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
 import '../settings/briefing_preferences.dart';
 import 'chat_controller.dart';
 import 'composer_rules.dart';
-import 'prompts.dart';
 import 'chat_state.dart';
 import 'starter_scenarios.dart';
 import 'voice_playback_service.dart';
 import 'voice_submission.dart';
 import 'widgets/chat_composer.dart';
+import 'widgets/connect_ai_card.dart';
 import 'widgets/degradation_banner.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/processing_indicator.dart';
@@ -145,7 +143,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
     with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
-  bool _islandExpanded = false;
   VoiceRecordingDisplay _recordingDisplay = VoiceRecordingDisplay.hidden;
   final _liveTranscript = ValueNotifier<String?>('');
   double? _historyAnchor;
@@ -173,6 +170,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
   bool _historyReady = false;
   Timer? _briefingTimer;
   bool _foreground = true;
+  bool _connectCardDismissed = false;
+  bool _showConnectedCard = false;
 
   void _scheduleBriefing() {
     _briefingTimer?.cancel();
@@ -406,10 +405,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final state = ref.watch(chatControllerProvider);
     final availability = ref.watch(connectivityProvider);
-    final islandPreferences =
-        ref.watch(islandPreferencesProvider).asData?.value ??
-        IslandPreferences();
-
+    final showBanner =
+        availability != AgentAvailability.normal &&
+        availability != AgentAvailability.noKey;
     ref.listen(briefingPreferencesProvider, (previous, next) {
       _scheduleBriefing();
       if (previous?.hasValue == true &&
@@ -488,94 +486,90 @@ class _ChatPageState extends ConsumerState<ChatPage>
     ).overLimit;
     final safeTop = MediaQuery.paddingOf(context).top;
     final islandTop = safeTop + 8;
-    return PopScope(
-      canPop: !_islandExpanded,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _closeIsland();
-      },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: _statusBarStyle(context),
-        child: Stack(
-          key: const Key('chat-page-layers'),
-          fit: StackFit.expand,
-          children: <Widget>[
-            Scaffold(
-              // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
-              backgroundColor: tokens.color('bg-chat'),
-              body: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  Column(
-                    children: <Widget>[
-                      Expanded(
-                        child: Stack(
-                          children: <Widget>[
-                            ShaderMask(
-                              key: const Key('chat-message-fade'),
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (bounds) => const LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: <Color>[
-                                  Colors.transparent,
-                                  Colors.black,
-                                ],
-                                // Older messages scroll behind the status bar and
-                                // fade into the white page background through the
-                                // first content rows below the top inset.
-                                stops: <double>[0, 0.18],
-                              ).createShader(bounds),
-                              child: _buildFlow(state, availability, tokens),
-                            ),
-                            // 「回到最新」浮钮覆盖层：消息流一直铺到输入区上沿，
-                            // 浮钮只占圆钮本身、浮在消息内容上（不占位、不铺整行）。
-                            _buildFabOverlay(
-                              visible: !_nearBottom && state.entries.isNotEmpty,
-                              unread: state.unread,
-                              onPressed: _scrollToBottom,
-                            ),
-                          ],
-                        ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _statusBarStyle(context),
+      child: Stack(
+        key: const Key('chat-page-layers'),
+        fit: StackFit.expand,
+        children: <Widget>[
+          Scaffold(
+            // 方向 C（C1）：对话页底 = 独立 bg-chat 令牌（原型 .chat 纯白）。
+            backgroundColor: tokens.color('bg-chat'),
+            body: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Column(
+                  children: <Widget>[
+                    Expanded(
+                      child: Stack(
+                        children: <Widget>[
+                          ShaderMask(
+                            key: const Key('chat-message-fade'),
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (bounds) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[Colors.transparent, Colors.black],
+                              // Older messages scroll behind the status bar and
+                              // fade into the white page background through the
+                              // first content rows below the top inset.
+                              stops: <double>[0, 0.18],
+                            ).createShader(bounds),
+                            child: _buildFlow(state, availability, tokens),
+                          ),
+                          // 「回到最新」浮钮覆盖层：消息流一直铺到输入区上沿，
+                          // 浮钮只占圆钮本身、浮在消息内容上（不占位、不铺整行）。
+                          _buildFabOverlay(
+                            visible: !_nearBottom && state.entries.isNotEmpty,
+                            unread: state.unread,
+                            onPressed: _scrollToBottom,
+                          ),
+                        ],
                       ),
-                      if (overLimit)
-                        Padding(
-                          key: const Key('chat-overlimit-hint'),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              _overLimitHint,
-                              style: TextStyle(
-                                fontSize: AppFontScale.bodySmall.size,
-                                color: tokens.color('danger'),
-                              ),
+                    ),
+                    if (overLimit)
+                      Padding(
+                        key: const Key('chat-overlimit-hint'),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            _overLimitHint,
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('danger'),
                             ),
                           ),
                         ),
-                      ChatComposer(
-                        initialText: state.draft,
-                        voiceAvailability: availability,
-                        onDraftChanged: (value, _) => ref
-                            .read(chatControllerProvider.notifier)
-                            .setDraft(value),
-                        onSend: (value, origin) =>
-                            _onSend(context, value, origin),
-                        onVoiceSubmitted: _onVoiceSubmitted,
-                        onTranscript: (text) => _liveTranscript.value = text,
-                        onRecordingChanged: (display) {
-                          if (!mounted || display == _recordingDisplay) return;
-                          if (display == VoiceRecordingDisplay.hidden) {
-                            _liveTranscript.value = '';
-                          }
-                          setState(() => _recordingDisplay = display);
-                        },
-                        onAttachmentChanged: (attachments) {
-                          if (!mounted) return;
-                          setState(() => _pendingAttachments = attachments);
-                        },
                       ),
-                    ],
-                  ),
+                    ChatComposer(
+                      initialText: state.draft,
+                      voiceAvailability: availability,
+                      onDraftChanged: (value, _) => ref
+                          .read(chatControllerProvider.notifier)
+                          .setDraft(value),
+                      onSend: (value, origin) =>
+                          _onSend(context, value, origin),
+                      onVoiceSubmitted: _onVoiceSubmitted,
+                      onTranscript: (text) => _liveTranscript.value = text,
+                      onRecordingChanged: (display) {
+                        if (!mounted || display == _recordingDisplay) return;
+                        if (display == VoiceRecordingDisplay.hidden) {
+                          _liveTranscript.value = '';
+                        }
+                        IslandLayer.of(context)?.setRecording(
+                          display != VoiceRecordingDisplay.hidden,
+                        );
+                        setState(() => _recordingDisplay = display);
+                      },
+                      onAttachmentChanged: (attachments) {
+                        if (!mounted) return;
+                        setState(() => _pendingAttachments = attachments);
+                      },
+                    ),
+                  ],
+                ),
+                if (showBanner)
                   Positioned(
                     top: islandTop + 54,
                     left: 0,
@@ -586,64 +580,36 @@ class _ChatPageState extends ConsumerState<ChatPage>
                       onAction: () => _onBannerAction(context, availability),
                     ),
                   ),
-                  if (_islandExpanded)
-                    Positioned.fill(
-                      child: GestureDetector(
-                        key: const Key('island-dismiss-layer'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _closeIsland,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
+                if (IslandLayer.of(context) == null &&
+                    ModalRoute.of(context) != null)
                   Positioned(
-                    key: const Key('island-anchor'),
                     top: islandTop,
                     left: 0,
                     right: 0,
                     child: Align(
-                      key: const Key('island-dock'),
                       alignment: Alignment.topCenter,
-                      child: IslandCapsule(
-                        expanded: _islandExpanded,
-                        imageRole: BrandImageRole.chatIcon,
-                        onTap: _toggleIsland,
-                      ),
+                      child: IslandDock(route: ModalRoute.of(context)!),
                     ),
                   ),
-                  if (_islandExpanded)
-                    Positioned(
-                      top: islandTop + 54,
-                      left: 0,
-                      right: 0,
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: IslandMenu(
-                          preferences: islandPreferences,
-                          onSelected: _onIslandSelected,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
-            if (_recordingDisplay != VoiceRecordingDisplay.hidden)
-              Positioned.fill(
-                // 浮层位于 Scaffold 外，显式提供主题文字基线，避免继承诊断下划线。
-                child: DefaultTextStyle(
-                  style: Theme.of(context).textTheme.bodyMedium!,
-                  child: ValueListenableBuilder<String?>(
-                    valueListenable: _liveTranscript,
-                    builder: (context, text, _) => VoiceRecordingOverlay(
-                      transcript: text,
-                      cancelArmed:
-                          _recordingDisplay ==
-                          VoiceRecordingDisplay.cancelArmed,
-                    ),
+          ),
+          if (_recordingDisplay != VoiceRecordingDisplay.hidden)
+            Positioned.fill(
+              // 浮层位于 Scaffold 外，显式提供主题文字基线，避免继承诊断下划线。
+              child: DefaultTextStyle(
+                style: Theme.of(context).textTheme.bodyMedium!,
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: _liveTranscript,
+                  builder: (context, text, _) => VoiceRecordingOverlay(
+                    transcript: text,
+                    cancelArmed:
+                        _recordingDisplay == VoiceRecordingDisplay.cancelArmed,
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -680,6 +646,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// ⚠️ 带附件时控制器**不识别导航指令**（按普通消息发送）；附件随发送交给
   ///   控制器后即清（手打与语音直发同一条路径）。
   void _onSend(BuildContext context, String value, DraftOrigin origin) {
+    if (_showConnectedCard) _showConnectedCard = false;
     final attachments = _pendingAttachments;
     _pendingAttachments = const <ChatAttachment>[];
     final target = ref
@@ -697,6 +664,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// Release commits the message immediately; recognition updates that same
   /// entry later. Snapshot the attachment before the composer clears its UI.
   void _onVoiceSubmitted(VoiceSubmission submission) {
+    if (_showConnectedCard) _showConnectedCard = false;
     final attachments = _pendingAttachments;
     _pendingAttachments = const <ChatAttachment>[];
     final completion = ref
@@ -719,18 +687,18 @@ class _ChatPageState extends ConsumerState<ChatPage>
     Navigator.of(context).pushNamed(route);
   }
 
-  void _toggleIsland() {
-    if (!_islandExpanded) FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _islandExpanded = !_islandExpanded);
-  }
-
-  void _closeIsland() {
-    if (_islandExpanded) setState(() => _islandExpanded = false);
-  }
-
-  void _onIslandSelected(IslandDestination destination) {
-    _closeIsland();
-    _open(context, destination.route);
+  /// 打开 AI 服务配置；返回后只在已配密钥时把卡片切到「已连接」。
+  Future<void> _openConnectAi() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.of(context)
+        .push<void>(IslandRoute<void>(builder: (_) => const AiServicePage()));
+    if (!mounted) return;
+    if (ref.read(connectivityProvider) != AgentAvailability.noKey) {
+      setState(() {
+        _connectCardDismissed = false;
+        _showConnectedCard = true;
+      });
+    }
   }
 
   /// 横幅动作：无 key → 去设置；断网 / 降级 → **重发最近一条失败消息**。
@@ -786,11 +754,12 @@ class _ChatPageState extends ConsumerState<ChatPage>
     );
     final extra = waitingForVoice || (state.processing && !replying) ? 1 : 0;
     final items = _flowItems(state);
+    final showBanner =
+        availability != AgentAvailability.normal &&
+        availability != AgentAvailability.noKey;
     final bannerTopPadding =
         MediaQuery.paddingOf(context).top +
-        (availability == AgentAvailability.normal
-            ? 0.0
-            : _degradedBannerReserve);
+        (showBanner ? _degradedBannerReserve : 0.0);
     return ListView.builder(
       key: const Key('chat-message-list'),
       controller: _scrollController,
@@ -1023,6 +992,22 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// 导航前清除输入框焦点，避免返回时系统恢复输入法。
   void _onCardAction(ChatEntry entry, CardAction action) {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (action.id == 'confirm_accept') {
+      final key = action.payload['confirmationId']?.toString() ?? '';
+      final pending = ref.read(confirmationRegistryProvider).byId(key);
+      final tool = pending?.toolId.split('.');
+      final id = pending?.targetId;
+      if (tool != null &&
+          tool.length == 2 &&
+          tool.last == 'delete' &&
+          id != null) {
+        final module = _moduleOf(tool.first);
+        if (module != null) {
+          unawaited(_confirmDeletion(module, id, key));
+          return;
+        }
+      }
+    }
     if (action.id == 'open_today') {
       _open(context, '/today');
       return;
@@ -1074,9 +1059,31 @@ class _ChatPageState extends ConsumerState<ChatPage>
     ref.read(chatControllerProvider.notifier).onCardAction(action);
   }
 
-  /// Editing stays bound to the card's exact record and works without a key.
-  /// A successful save opens the current record; the original receipt remains
-  /// a historical account of the earlier operation.
+  /// 用确认单绑定的记录准备撤销，实际删除仍由原工具执行。
+  Future<void> _confirmDeletion(
+    DataCenterModule module,
+    String id,
+    String confirmation,
+  ) async {
+    final outcome = await confirmAndDeleteDataCenterRecord(
+      context: context,
+      ref: ref,
+      module: module,
+      id: id,
+      executeConfirmedTool: () =>
+          ref.read(chatControllerProvider.notifier).confirmAndRun(confirmation),
+    );
+    if (!mounted ||
+        outcome.deleted ||
+        outcome.kind == RecordDeleteOutcomeKind.cancelled) {
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(outcome.message ?? '未找到原记录，请重新查询。')));
+  }
+
+  /// 按原记录 ID 编辑，成功后打开详情，保留对话中的原始回执。
   Future<void> _editRecord(DataCenterModule module, String id) async {
     if (ModalRoute.of(context)?.isCurrent == false) return;
     final saved = await Navigator.of(context).push<bool>(
@@ -1136,7 +1143,30 @@ class _ChatPageState extends ConsumerState<ChatPage>
   }
 
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
-    final noKey = availability == AgentAvailability.noKey;
+    if (availability == AgentAvailability.noKey && !_connectCardDismissed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: ConnectAiCard(
+          connected: false,
+          onPrimary: _openConnectAi,
+          onSkip: () => setState(() => _connectCardDismissed = true),
+        ),
+      );
+    }
+    if (availability != AgentAvailability.noKey &&
+        _showConnectedCard &&
+        !_connectCardDismissed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: ConnectAiCard(
+          connected: true,
+          onPrimary: () => setState(() {
+            _showConnectedCard = false;
+            _connectCardDismissed = true;
+          }),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -1165,18 +1195,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
               color: tokens.color('sub'),
             ),
           ),
-          if (noKey) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              ChatCopy.noKeyGuide,
-              textAlign: TextAlign.start,
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                height: AppFontScale.bodySmall.lineHeight,
-                color: tokens.color('sub'),
-              ),
-            ),
-          ],
           const SizedBox(height: AppSpacing.sp4),
           StarterScenarios(
             scenarios: starterScenarios(
@@ -1195,27 +1213,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
               controller.setDraft(scenario.draft);
             },
           ),
-          if (noKey) ...<Widget>[
-            const SizedBox(height: 4),
-            Text(
-              ChatCopy.noKeyPrivacy,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: AppFontScale.body.size,
-                color: tokens.color('sub'),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextButton(
-              key: const Key('chat-no-key-settings'),
-              onPressed: () => _open(context, '/settings'),
-              style: TextButton.styleFrom(
-                foregroundColor: tokens.color('blue-d'),
-                minimumSize: const Size(44, 44),
-              ),
-              child: const Text('去设置'),
-            ),
-          ],
         ],
       ),
     );
@@ -1238,6 +1235,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
         return DataCenterModule.weight;
       case 'notes':
         return DataCenterModule.notes;
+      case 'habit':
       case 'habits':
         return DataCenterModule.habits;
       case 'schedule':

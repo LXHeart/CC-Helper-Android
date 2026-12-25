@@ -10,38 +10,38 @@ enum IslandDestination {
   /// Cross-domain daily schedule.
   today('日常安排'),
 
+  /// 待办事项。
+  todo.record(DataCenterModule.todo, '待办'),
+
+  /// 记账。
+  ledger.record(DataCenterModule.ledger, '记账'),
+
+  /// 日程安排。
+  schedule.record(DataCenterModule.schedule, '日程'),
+
   /// Daily planning and evening review.
   plan('每日规划'),
 
   /// Scheduled task center.
   tasks('定时任务'),
 
-  /// Local toolbox.
-  tools('工具箱'),
-
   /// 数据中心的直达入口。
-  expiry.record(DataCenterModule.expiry),
-
-  /// 记账。
-  ledger.record(DataCenterModule.ledger, '记账'),
-
-  /// 待办事项。
-  todo.record(DataCenterModule.todo),
-
-  /// 体重记录。
-  weight.record(DataCenterModule.weight),
-
-  /// 笔记。
-  notes.record(DataCenterModule.notes),
+  expiry.record(DataCenterModule.expiry, '物品'),
 
   /// 习惯打卡。
-  habits.record(DataCenterModule.habits),
+  habits.record(DataCenterModule.habits, '习惯'),
 
-  /// 日程安排。
-  schedule.record(DataCenterModule.schedule),
+  /// 笔记。
+  notes.record(DataCenterModule.notes, '笔记'),
 
   /// 睡眠记录。
-  sleep.record(DataCenterModule.sleep),
+  sleep.record(DataCenterModule.sleep, '睡眠'),
+
+  /// 体重记录。
+  weight.record(DataCenterModule.weight, '体重'),
+
+  /// Local toolbox.
+  tools('工具箱'),
 
   /// 始终显示在最后。
   settings('设置');

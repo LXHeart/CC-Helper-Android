@@ -3,11 +3,11 @@ import 'package:cc_helper_app/widgets/line_icons.dart';
 // test/chat/chat_widget_test.dart —— 对话页 widget 测试
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-chat.md §7
-//       · CHAT-AC-01（无 key → 规则模式标识 + 去设置入口 + 不白屏）
+//       · CHAT-AC-01（无 key → 首屏连接 AI 卡 + 先逛逛 + 不白屏）
 //       · CHAT-AC-03（纯空白不可发送）
 //       · CHAT-AC-04（>2000 禁发 + 就地提示）
 //       · CHAT-AC-06（失败就地标记 + 重试 / 放弃）
-//       + design-spec §2.8（降级横幅三态）
+//       + design-spec §2.8（降级横幅两态）
 // ============================================================================
 
 import 'package:cc_helper_app/ai/llm_client.dart';
@@ -65,14 +65,14 @@ Widget _themed(Widget child) {
 }
 
 void main() {
-  group('降级横幅三态', () {
-    testWidgets('无 key：显示规则模式标识 + 「去设置」', (tester) async {
+  group('降级横幅两态', () {
+    testWidgets('无 key：横幅不显示，由首屏连接 AI 卡引导', (tester) async {
       await tester.pumpWidget(
         _themed(const DegradationBanner(availability: AgentAvailability.noKey)),
       );
-      expect(find.textContaining('本地规则模式（能力受限）'), findsOneWidget);
-      expect(find.text('去设置'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsNothing, reason: '降级横幅不提供关闭叉');
+      expect(find.textContaining('本地规则模式（能力受限）'), findsNothing);
+      expect(find.text('去设置'), findsNothing);
+      expect(tester.getSize(find.byType(DegradationBanner)).height, 0);
     });
 
     testWidgets('断网横幅具有 16dp 页边距、令牌圆角且动作热区不缩小', (tester) async {
@@ -162,11 +162,7 @@ void main() {
         // ① 无顶栏：数据中心 / 设置 / 「更多」三个入口与溢出菜单整体移除；
         //    AD-042 修订（AD-046 §一）后品牌字随方向 C 空态 hero 回归。
         expect(find.byType(AppBar), findsNothing, reason: '对话页不再有 AppBar');
-        expect(
-          find.text('你好，今天想先处理什么？'),
-          findsOneWidget,
-          reason: '空态 hero 标题在场',
-        );
+        expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
         expect(find.text('CC'), findsNothing, reason: '不再有孤立的顶栏品牌字，入口统一收进灵动岛');
         for (final tooltip in <String>['数据中心', '设置', '更多']) {
           expect(
@@ -249,12 +245,11 @@ void main() {
             .decoration!;
         expect(inputDecoration.filled, isFalse, reason: '底色由胶囊承担，输入框不再 filled');
         expect(inputDecoration.fillColor, isNull);
-        // 输入区外层：聊天画布底色、无描边（Container.color，不是 decoration）。
-        final composer = tester.widget<Container>(
+        // 输入区外层改为无底色 Padding，聊天画布底色直接透出。
+        final composer = tester.widget<Padding>(
           find.byKey(const Key('chat-composer')),
         );
-        expect(composer.color, tokens.color('bg'));
-        expect(composer.decoration, isNull);
+        expect(composer.child, isA<Column>());
         expect(
           tester.getRect(find.byKey(const Key('chat-camera-button'))).right,
           lessThanOrEqualTo(320),
@@ -340,7 +335,7 @@ void main() {
       }
     });
 
-    testWidgets('无 key：进入对话页即见规则模式标识与去设置入口（CHAT-AC-01）', (tester) async {
+    testWidgets('无 key：进入对话页即见连接 AI 卡，可跳过进入本地规则模式（CHAT-AC-01）', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -351,12 +346,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('本地规则模式（能力受限）'), findsOneWidget);
-      // 横幅动作 + 空流引导各有一个「去设置」入口（互达）。
-      expect(find.text('去设置'), findsNWidgets(2));
-      expect(find.text('你好，今天想先处理什么？'), findsOneWidget, reason: '空态 hero 在场');
-      // noKey 分态保留规则模式引导（原型未画该分支，不得删成单一形态）。
-      expect(find.textContaining('按固定句式'), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-title')), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-button')), findsOneWidget);
+      expect(find.text('先逛逛'), findsOneWidget);
+      expect(find.textContaining('本地规则模式（能力受限）'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('connect-ai-skip')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('connect-ai-card')), findsNothing);
+      expect(find.text('你好，今天想先处理什么？'), findsOneWidget);
+      expect(find.byKey(const Key('island-capsule')), findsOneWidget);
     });
 
     testWidgets('纯空白不可发送（CHAT-AC-03）', (tester) async {
@@ -923,18 +923,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('chat-input')), '没发出去的草稿');
       await tester.pumpAndSettle();
-      // 点「去设置」。
-      await tester.tap(
-        find.descendant(
-          of: find.byType(DegradationBanner),
-          matching: find.text('去设置'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('设置'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('connect-ai-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('AI 服务'), findsOneWidget);
       // 返回。
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('chat-input')))

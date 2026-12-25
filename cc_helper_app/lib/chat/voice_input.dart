@@ -7,7 +7,7 @@
 //
 // 【职责分层】
 //   · 本文件只管**流程**（按下 / 松手 / 计时 / 权限 / 识别 / 失败口径）；
-//   · 采集与本机听写由录音器负责，云端识别仅在本机未取得结果时使用；
+//   · 采集与本机听写由录音器负责，云端识别仅在用户主动选择时使用；
 //   · **界面**在 `chat/widgets/chat_composer.dart`（本文件不含控件）。
 //
 // 【关键口径】
@@ -115,6 +115,7 @@ class VoiceInputController extends ChangeNotifier {
   VoiceInputController({
     required this.recorder,
     required this.asrClient,
+    this.useCloud,
     this.polisher,
     this.maxDuration = const Duration(seconds: kVoiceMaxDurationSec),
     VoiceTimerFactory? timerFactory,
@@ -125,6 +126,10 @@ class VoiceInputController extends ChangeNotifier {
 
   /// 识别客户端。
   final AsrClient asrClient;
+
+  /// 按下时锁定本次识别方式，中途切换设置不会上传本机录音。
+  final bool Function()? useCloud;
+  bool _cloud = false;
 
   /// 可选语音整理器；未注入时只做本地清理。
   final VoicePolisher? polisher;
@@ -225,12 +230,15 @@ class VoiceInputController extends ChangeNotifier {
       try {
         final id = ++_recordingId;
         _liveText = null;
+        _cloud = useCloud?.call() ?? false;
         await recorder.start(
-          onTranscript: (text) {
-            if (_disposed || id != _recordingId) return;
-            _liveText = text;
-            if (_pressed) onTranscript?.call(text);
-          },
+          onTranscript: _cloud
+              ? null
+              : (text) {
+                  if (_disposed || id != _recordingId) return;
+                  _liveText = text;
+                  if (_pressed) onTranscript?.call(text);
+                },
         );
       } on Object {
         _pressed = false;
@@ -374,7 +382,16 @@ class VoiceInputController extends ChangeNotifier {
     try {
       _activeSubmission?.capture(Uint8List.fromList(audio));
       if (_disposed) return;
-      if (transcript.isEmpty) {
+      if (!_cloud && transcript.isEmpty) {
+        _emit(
+          const VoiceInputState(
+            phase: VoiceInputPhase.failed,
+            message: '本机识别未成功，请重新说一次或直接打字。',
+          ),
+        );
+        return;
+      }
+      if (_cloud) {
         _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
         if (_disposed) return;
         final result = await asrClient.recognize(

@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/settings/settings_store.dart'
+    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_page_attachment_test.dart —— 对话页**接缝**的附件用例
 // ----------------------------------------------------------------------------
@@ -138,11 +140,7 @@ class _FakePayloadLoader extends AttachmentPayloadLoader {
       notes.addAll(payload.notes);
     }
     return AttachmentLoadResult.loaded(
-      AttachmentPayload(
-        text: texts.join('\n\n'),
-        images: images,
-        notes: notes,
-      ),
+      AttachmentPayload(text: texts.join('\n\n'), images: images, notes: notes),
     );
   }
 
@@ -205,6 +203,7 @@ Future<_Rig> _pumpApp(WidgetTester tester, {bool voice = false}) async {
     recorder = FakeVoiceRecorder();
     overrides.addAll(<Override>[
       voiceRecorderProvider.overrideWithValue(recorder),
+      cloudAsrProvider.overrideWithValue(true),
       asrClientProvider.overrideWithValue(FakeAsrClient(text: _voiceText)),
       voicePolisherProvider.overrideWithValue(
         FakeVoicePolisher(text: _voiceText),

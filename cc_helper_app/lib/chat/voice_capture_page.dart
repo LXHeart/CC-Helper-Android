@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../settings/settings_store.dart' show cloudAsrProvider;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +37,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     super.initState();
     _voice = VoiceInputController(
       recorder: ref.read(voiceRecorderProvider),
+      useCloud: () => _useCloud,
       asrClient: ref.read(asrClientProvider),
       polisher: ref.read(voicePolisherProvider),
     )..addListener(_onVoiceChanged);
@@ -81,6 +84,9 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     if (mounted) setState(() {});
   }
 
+  bool get _useCloud =>
+      ref.read(cloudAsrProvider) &&
+      ref.read(connectivityProvider) != AgentAvailability.noKey;
   void _startRecording({bool userInitiated = false}) {
     if (!mounted || _submitting || _sent) return;
     if (_voice.state.phase != VoiceInputPhase.idle &&
@@ -90,7 +96,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     if (_voice.state.permissionDenied && !userInitiated) return;
     final availability = ref.read(connectivityProvider);
     final block = resolveVoiceBlock(
-      availability: availability,
+      availability: _useCloud ? availability : AgentAvailability.normal,
       origin: DraftOrigin.none,
       permissionDenied: _voice.state.permissionDenied,
     );

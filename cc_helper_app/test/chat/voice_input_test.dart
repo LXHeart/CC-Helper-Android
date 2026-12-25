@@ -32,6 +32,7 @@ void main() {
       final recorder = FakeVoiceRecorder(granted: false);
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -51,6 +52,7 @@ void main() {
       final recorder = FakeVoiceRecorder(granted: true);
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -67,6 +69,7 @@ void main() {
       final recorder = FakeVoiceRecorder()..startError = StateError('boom');
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -85,6 +88,7 @@ void main() {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: FakeAsrClient(),
         timerFactory: clock.factory,
@@ -102,6 +106,7 @@ void main() {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         maxDuration: const Duration(milliseconds: 59900),
@@ -120,6 +125,7 @@ void main() {
       final asr = FakeAsrClient();
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         polisher: polisher,
@@ -147,6 +153,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         timerFactory: clock.factory,
@@ -168,6 +175,7 @@ void main() {
       final asr = FakeAsrClient(text: '嗯，寄一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         polisher: polisher,
@@ -188,6 +196,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient(text: '   ');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -207,6 +216,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: Uint8List(0));
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -227,6 +237,7 @@ void main() {
       final asr = FakeAsrClient(text: '嗯，记一笔午餐 35');
       final polisher = FakeVoicePolisher()..error = StateError('offline');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         polisher: polisher,
@@ -248,6 +259,7 @@ void main() {
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35')
         ..gate = Completer<void>();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         polisher: polisher,
@@ -270,6 +282,7 @@ void main() {
     test('只含标点和语气词 → 没听清', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: FakeAsrClient(text: '嗯，啊……。'),
       );
@@ -287,6 +300,7 @@ void main() {
     test('整理稿破坏金额小数 → 拒绝模型稿并交付保留金额的本地稿', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: FakeAsrClient(text: '记一笔午饭 52.5 元'),
         polisher: FakeVoicePolisher(text: '记一笔午饭 52 元'),
@@ -304,6 +318,7 @@ void main() {
     test('整理稿丢失否定词 → 拒绝模型稿并交付本地清理稿', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: FakeAsrClient(text: '不要删除物品'),
         polisher: FakeVoicePolisher(text: '删除物品'),
@@ -328,6 +343,7 @@ void main() {
       for (final (source, polished) in samples) {
         final polisher = FakeVoicePolisher(text: polished);
         final controller = VoiceInputController(
+          useCloud: () => true,
           recorder: FakeVoiceRecorder(audio: _audio()),
           asrClient: FakeAsrClient(text: source),
           polisher: polisher,
@@ -346,6 +362,7 @@ void main() {
     test('整理结果超过 2000 字 → 标记为超限草稿并交付', () async {
       final longText = '请记录${'物品' * 1000}';
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: FakeVoiceRecorder(audio: _audio()),
         asrClient: FakeAsrClient(text: longText),
         polisher: FakeVoicePolisher(text: longText),
@@ -369,6 +386,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient()..error = error;
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -438,6 +456,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient()..error = StateError('boom');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -458,6 +477,7 @@ void main() {
       // 挂起识别 → 复现「识别在途」窗口（D-B5-01 的触发面）。
       asr.gate = Completer<void>();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -481,6 +501,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: retained);
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -505,6 +526,7 @@ void main() {
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       asr.gate = Completer<void>();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -530,6 +552,7 @@ void main() {
       final asr = FakeAsrClient();
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         polisher: polisher,
@@ -556,6 +579,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -576,6 +600,7 @@ void main() {
       final asr = FakeAsrClient(text: '记一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
         polisher: polisher,
@@ -607,6 +632,7 @@ void main() {
       final recorder = FakeVoiceRecorder(audio: _audio());
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );
@@ -627,6 +653,7 @@ void main() {
       final recorder = FakeVoiceRecorder(granted: true);
       final asr = FakeAsrClient();
       final controller = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: asr,
       );

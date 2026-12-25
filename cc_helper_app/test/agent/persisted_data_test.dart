@@ -10,7 +10,7 @@
 //   · 待办：新增 / 完成（重复生成下一条）/ 撤销（连带回滚下一条）/ 清空已完成；
 //   · 体重：新增 / 查询 / 最新一条 / 设置读写；
 //   · **写盘失败 → 如实失败且内存态回滚**（不谎报成功、不少数据）；
-//   · 会话历史：本机持久化 + 分页 + **进导出备份（P0-5：第 16 键）/ 不归 clearAll 管**。
+//   · 会话历史：本机持久化 + 分页 + **进导出备份（P0-5：第 16 键）/ 清空全部时删除**。
 //
 // 【纪律】
 //   · 用 `test/support/fake_raw_store.dart` 的内存 RawStore（可注入写失败）；
@@ -550,7 +550,7 @@ void main() {
       expect((entries.single as Map<String, dynamic>)['text'], '记一笔午餐 35');
     });
 
-    test('**不归 clearAll 管**（清空全部不动对话历史）', () async {
+    test('**清空全部时删除**（清空全部包含对话历史）', () async {
       final history = PersistedChatHistorySource(rawStore: store);
       await history.append(
         ChatHistoryEntry(
@@ -562,7 +562,7 @@ void main() {
       );
       final cleared = await service.clearAll();
       expect(cleared.ok, isTrue);
-      expect(store.disk.containsKey(StorageKeys.chat), isTrue);
+      expect(store.disk.containsKey(StorageKeys.chat), isFalse);
     });
 
     test('内容损坏 → **如实报错**（不伪装成空会话）', () async {

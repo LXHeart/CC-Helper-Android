@@ -5,6 +5,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
 import 'package:cc_helper_app/island/island_preferences.dart';
+import 'package:cc_helper_app/island/island_page.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -226,8 +227,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('island-menu-panel')), findsNothing);
       final island = find.byKey(const Key('island-capsule'));
+      expect(island, findsOneWidget);
       expect(
-        ModalRoute.of(tester.element(island))?.settings.name,
+        tester.widget<IslandDock>(find.byType(IslandDock)).route.settings.name,
         _routeOf(destination),
       );
     }
@@ -249,6 +251,44 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('周五取快递'), findsOneWidget);
+  });
+
+  testWidgets('业务页进出 150ms 期间保留同一个胶囊，弹窗取得输入', (tester) async {
+    await tester.pumpWidget(_app(null));
+    await tester.pumpAndSettle();
+    final capsule = find.byKey(
+      const Key('island-capsule'),
+      skipOffstage: false,
+    );
+    final original = tester.element(capsule);
+    final bounds = tester.getRect(capsule);
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    navigator.pushNamed('/settings');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(tester.element(capsule), same(original));
+    expect(tester.getRect(capsule), bounds);
+    final route =
+        tester.widget<IslandDock>(find.byType(IslandDock)).route as IslandRoute;
+    expect(route.transitionDuration, const Duration(milliseconds: 150));
+    expect(route.animation!.value, closeTo(0.5, 0.01));
+    await tester.pumpAndSettle();
+    showDialog<void>(
+      context: tester.element(find.text('智能助手')),
+      builder: (_) => const AlertDialog(title: Text('确认')),
+    );
+    await tester.pumpAndSettle();
+    expect(capsule, findsNothing);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(tester.getRect(capsule), bounds);
+    expect(route.animation!.value, closeTo(0.5, 0.01));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('island stays above the degradation banner', (tester) async {

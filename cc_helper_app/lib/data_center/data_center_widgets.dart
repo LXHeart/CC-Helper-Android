@@ -28,7 +28,7 @@ ButtonStyle recordActionStyle(
         ? BorderSide.none
         : BorderSide(color: tokens.color('line')),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-    minimumSize: const Size(0, 36),
+    minimumSize: const Size(44, 44),
     padding: const EdgeInsets.symmetric(horizontal: 12),
     textStyle: TextStyle(
       fontSize: 12,
@@ -496,7 +496,7 @@ class _DataCenterSwipeDeleteRowState extends State<DataCenterSwipeDeleteRow> {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: tokens.color(color),
                     ),
@@ -867,7 +867,7 @@ class DataCenterChip extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 height: 1.6,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 color: tokens.color(selected ? 'green' : 'sub'),

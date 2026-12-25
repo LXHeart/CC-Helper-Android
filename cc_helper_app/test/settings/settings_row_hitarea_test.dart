@@ -517,8 +517,8 @@ void main() {
 
     testWidgets('圆角卡片：末行外沿与 r-xl 色阶卡边界一致', (tester) async {
       await pumpSettings(tester);
-      // 显示组末行为「日常安排分组」，验证其行盒与卡片底角相接。
-      final row = _rowOf(tester, '日常安排分组');
+      // 显示组末行为「冲突判定缓冲」，验证其行盒与卡片底角相接。
+      final row = _rowOf(tester, '冲突判定缓冲');
       const radius = 16.0;
       final groupCard = find.byKey(
         const ValueKey<String>('settings-group-card-显示'),

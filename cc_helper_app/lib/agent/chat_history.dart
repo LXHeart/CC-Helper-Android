@@ -343,6 +343,8 @@ class InMemoryChatHistorySource
   @override
   Future<bool> clear() async {
     _log.clear();
+    _archives.clear();
+    _archiveEntries.clear();
     return true;
   }
 

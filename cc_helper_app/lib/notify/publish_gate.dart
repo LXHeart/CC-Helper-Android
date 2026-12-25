@@ -39,10 +39,18 @@ import '../settings/settings_store.dart' show SettingsPrefKeys;
 import '../storage/envelope.dart' show ScheduleEvent;
 import '../storage/file_raw_store.dart' show StoreOperationOwner;
 import '../storage/raw_store.dart' show sameRaw;
-import '../storage/storage_service.dart' show ScheduleStore, TodoDelivery, TodoStore;
+import '../storage/storage_service.dart'
+    show ScheduleStore, TodoDelivery, TodoStore;
 import 'recovery_reconciler.dart';
 import 'reminder_commander.dart'
-    show ReminderCommander, ledgerOf, ledgerGenerationOf, mergeLedgerPatch, mutateTaskLedger, reminderTaskSpecOf, sameReminderTask;
+    show
+        ReminderCommander,
+        ledgerOf,
+        ledgerGenerationOf,
+        mergeLedgerPatch,
+        mutateTaskLedger,
+        reminderTaskSpecOf,
+        sameReminderTask;
 import 'reminder_planner.dart';
 import 'schedule_reminder.dart';
 import 'todo_alarm_bridge.dart';
@@ -289,9 +297,12 @@ class TodoPublishGate {
       ),
     );
     // 过期原生回调也可能落在歧义时区、免打扰或超窗分支，不允许它改写终局。
-    if (outcome.verdict != 'drop' && const {'consumed', 'skipped', 'canceled'}.contains(ledger?['state'])) {
-      return GateOutcome(verdict: 'drop', reason: ledger?['state'] == 'consumed'
-          ? 'alreadyConsumed' : 'terminal');
+    if (outcome.verdict != 'drop' &&
+        const {'consumed', 'skipped', 'canceled'}.contains(ledger?['state'])) {
+      return GateOutcome(
+        verdict: 'drop',
+        reason: ledger?['state'] == 'consumed' ? 'alreadyConsumed' : 'terminal',
+      );
     }
     await _apply(todoId: todoId, task: task, ledger: ledger, outcome: outcome);
     return outcome;
@@ -335,7 +346,8 @@ class TodoPublishGate {
         done: false,
         reminderConfigured: event != null && event.reminder != null,
         revisionCurrent:
-            event != null && event.updatedAt == (payload.deadlineRevision ?? -1),
+            event != null &&
+            event.updatedAt == (payload.deadlineRevision ?? -1),
         plan: plan,
         nowMs: nowMs,
         notificationAllowed: notificationAllowed,
@@ -379,11 +391,17 @@ class TodoPublishGate {
         return outcome;
       case 'defer':
         final target = outcome.deferredToEpoch;
-        if (target == null || event == null ||
+        if (target == null ||
+            event == null ||
             !await const ScheduleReminderSync().scheduleDeferral(
-              deps: _deps, expected: event, target: target,
+              deps: _deps,
+              expected: event,
+              target: target,
             )) {
-          return const GateOutcome(verdict: 'drop', reason: 'deferNotScheduled');
+          return const GateOutcome(
+            verdict: 'drop',
+            reason: 'deferNotScheduled',
+          );
         }
         return outcome;
       case 'claimAndPublish':
@@ -404,11 +422,17 @@ class TodoPublishGate {
   }) async {
     final basePoint = plan.basePointEpoch!;
     final commands = ScheduleCommands(_deps.session.service.scheduleStore);
-    final claim = await commands.markReminded(event.id, basePoint,
-        expectedEvent: event,
-        currentBasePoint: (live) => planScheduleReminder(
-          event: live, settings: _deps.settings(), zone: _deps.zone, nowMs: _deps.nowMs(),
-        ).basePointEpoch);
+    final claim = await commands.markReminded(
+      event.id,
+      basePoint,
+      expectedEvent: event,
+      currentBasePoint: (live) => planScheduleReminder(
+        event: live,
+        settings: _deps.settings(),
+        zone: _deps.zone,
+        nowMs: _deps.nowMs(),
+      ).basePointEpoch,
+    );
     if (!claim.ok) return; // 竞态已认领 / 写盘失败 → 丢弃，不发布。
     final read = await _deps.session.service.scheduleStore.loadState();
     final current = ScheduleStore.isReadError(read.state)
@@ -429,7 +453,11 @@ class TodoPublishGate {
     );
     if (!ok) {
       // 发布失败 → 回滚认领（补投走下次对账重排；不留「已消费未发布」残留）。
-      await commands.unmarkReminded(event.id, basePoint, expectedClaim: claimed);
+      await commands.unmarkReminded(
+        event.id,
+        basePoint,
+        expectedClaim: claimed,
+      );
     }
   }
 
@@ -486,18 +514,21 @@ class TodoPublishGate {
         if (saved['ok'] != true) return;
         // 排一条顺延 alarm（精确到顺延目标；§3.2）。排程失败不回滚挂起态——
         // deferred 账仍在，周期扫描的 todo 对账段会再评估（不假报已排即可）。
-        await ReminderCommander(_deps).guardedBridge(todoId,
-            saved['observedTask'] as Map<String, dynamic>, () => _deps.bridge.schedule(
-          TodoAlarmPayload(
-            source: 'alarm',
-            todoId: todoId,
-            deadlineRevision: task == null
-                ? null
-                : todoNormalizeDeadlineRevision(task['deadlineRevision']),
-            generation: _generationOf(ledger ?? const <String, dynamic>{}),
+        await ReminderCommander(_deps).guardedBridge(
+          todoId,
+          saved['observedTask'] as Map<String, dynamic>,
+          () => _deps.bridge.schedule(
+            TodoAlarmPayload(
+              source: 'alarm',
+              todoId: todoId,
+              deadlineRevision: task == null
+                  ? null
+                  : todoNormalizeDeadlineRevision(task['deadlineRevision']),
+              generation: _generationOf(ledger ?? const <String, dynamic>{}),
+            ),
+            target,
           ),
-          target,
-        ));
+        );
         return;
       case 'claimAndPublish':
         if (task != null) await _claimAndPublish(todoId, task);
@@ -508,31 +539,49 @@ class TodoPublishGate {
   }
 
   /// 端口与投递同寿命。持有者退出后首发可补投，已领过补投资格的仍不能再领。
-  static bool inFlight(TodoDelivery? delivery) => delivery != null && delivery.pending &&
+  static bool inFlight(TodoDelivery? delivery) =>
+      delivery != null &&
+      delivery.pending &&
       StoreOperationOwner.active(delivery.process, delivery.port);
 
   /// 首发和补投前的资格复核。已完成任务不再发出通知。
-  static bool sameClaim(Map<String, dynamic>? task, Map<String, dynamic> claimed) {
-    if (task == null || task['id'] != claimed['id'] || task['done'] == true ||
+  static bool sameClaim(
+    Map<String, dynamic>? task,
+    Map<String, dynamic> claimed,
+  ) {
+    if (task == null ||
+        task['id'] != claimed['id'] ||
+        task['done'] == true ||
         todoNormalizeDeadlineRevision(task['deadlineRevision']) !=
             todoNormalizeDeadlineRevision(claimed['deadlineRevision'])) {
       return false;
     }
     final current = ledgerOf(task);
     final expected = ledgerOf(claimed);
-    return current?['state'] == 'consumed' && current?['publishState'] != 'ok' &&
+    return current?['state'] == 'consumed' &&
+        current?['publishState'] != 'ok' &&
         ledgerGenerationOf(current) == ledgerGenerationOf(expected) &&
         current?['consumedAtEpoch'] == expected?['consumedAtEpoch'];
   }
 
   /// 首发和补投共用认领、重读和结果回写。补投只领取一次投递权，保留原消费时刻。
   Future<bool> retryClaim(Map<String, dynamic> task, TodoDelivery? observed) =>
-      _claimAndPublish(task['id'] as String, task, retry: true, observed: observed);
+      _claimAndPublish(
+        task['id'] as String,
+        task,
+        retry: true,
+        observed: observed,
+      );
 
-  Future<bool> _claimAndPublish(String todoId, Map<String, dynamic> expected, {
-    bool retry = false, TodoDelivery? observed,
+  Future<bool> _claimAndPublish(
+    String todoId,
+    Map<String, dynamic> expected, {
+    bool retry = false,
+    TodoDelivery? observed,
   }) async {
-    final revision = todoNormalizeDeadlineRevision(expected['deadlineRevision']);
+    final revision = todoNormalizeDeadlineRevision(
+      expected['deadlineRevision'],
+    );
     final generation = ledgerGenerationOf(ledgerOf(expected));
     final owner = StoreOperationOwner();
     try {
@@ -544,54 +593,81 @@ class TodoPublishGate {
         final current = ledgerOf(tasks[index]);
         if (retry) {
           final live = deliveries[todoId];
-          if (!sameClaim(tasks[index], expected) || live != observed ||
-              live?.retry == true || inFlight(live)) {
+          if (!sameClaim(tasks[index], expected) ||
+              live != observed ||
+              live?.retry == true ||
+              inFlight(live)) {
             return null;
           }
         } else {
           if (current?['state'] == 'consumed') return null;
-          tasks[index] = {...tasks[index], 'ledger': mergeLedgerPatch(current, {
-            'state': 'consumed', 'consumedAtEpoch': _deps.nowMs(), 'publishState': 'publishFailed',
-          })};
+          tasks[index] = {
+            ...tasks[index],
+            'ledger': mergeLedgerPatch(current, {
+              'state': 'consumed',
+              'consumedAtEpoch': _deps.nowMs(),
+              'publishState': 'publishFailed',
+            }),
+          };
         }
         claimed = tasks[index];
-        delivery = (revision: revision, generation: generation,
-            consumedAt: ledgerOf(claimed)?['consumedAtEpoch'] as int?,
-            process: owner.process, port: owner.port, retry: retry, pending: true);
+        delivery = (
+          revision: revision,
+          generation: generation,
+          consumedAt: ledgerOf(claimed)?['consumedAtEpoch'] as int?,
+          process: owner.process,
+          port: owner.port,
+          retry: retry,
+          pending: true,
+        );
         deliveries[todoId] = delivery;
         return tasks;
       });
       if (result['ok'] != true) return false;
       final read = await _store.loadState();
       final task = _taskOf(read.tasks, todoId);
-      if (TodoStore.isReadError(read.state) || read.deliveries[todoId] != delivery ||
-          task == null || !sameClaim(task, claimed)) {
+      if (TodoStore.isReadError(read.state) ||
+          read.deliveries[todoId] != delivery ||
+          task == null ||
+          !sameClaim(task, claimed)) {
         return false;
       }
-      final ok = await _deps.publisher.publish(TodoReminderPublishRequest(
-        todoId: todoId,
-        deadlineRevision: revision,
-        generation: generation,
-        title: task['title'] is String ? task['title'] as String : '',
-        body: _deadlineCopyOf(task),
-        sound: _soundOf(task),
-      ));
+      final ok = await _deps.publisher.publish(
+        TodoReminderPublishRequest(
+          todoId: todoId,
+          deadlineRevision: revision,
+          generation: generation,
+          title: task['title'] is String ? task['title'] as String : '',
+          body: _deadlineCopyOf(task),
+          sound: _soundOf(task),
+        ),
+      );
       await _store.mutateWithDeliveries((tasks, deliveries) {
         final index = tasks.indexWhere((row) => row['id'] == todoId);
         // 发布已发生，只看结果是否仍属于这笔投递。完成任务不撤销已经发出的通知事实。
         if (index < 0 || deliveries[todoId] != delivery) return null;
         final ledger = ledgerOf(tasks[index]);
-        if (ledger == null || ledgerGenerationOf(ledger) != delivery.generation ||
+        if (ledger == null ||
+            ledgerGenerationOf(ledger) != delivery.generation ||
             ledger['consumedAtEpoch'] != delivery.consumedAt) {
           return null;
         }
         if (ok) {
-          tasks[index] = {...tasks[index], 'ledger': mergeLedgerPatch(ledger, {'publishState': 'ok'})};
+          tasks[index] = {
+            ...tasks[index],
+            'ledger': mergeLedgerPatch(ledger, {'publishState': 'ok'}),
+          };
           deliveries.remove(todoId);
         } else {
-          deliveries[todoId] = (revision: revision, generation: generation,
-              consumedAt: delivery.consumedAt, process: delivery.process, port: delivery.port,
-              retry: retry, pending: false);
+          deliveries[todoId] = (
+            revision: revision,
+            generation: generation,
+            consumedAt: delivery.consumedAt,
+            process: delivery.process,
+            port: delivery.port,
+            retry: retry,
+            pending: false,
+          );
         }
         return tasks;
       });
@@ -624,8 +700,7 @@ String _deadlineCopyOf(Map<String, dynamic>? task) {
 
 /// 日程提醒文案（P1-1：开始时间 + 地点；标题不进正文）。
 String _scheduleCopyOf(ScheduleEvent event) {
-  final when =
-      '${event.startDate} ${scheduleDisplayTime(event)}';
+  final when = '${event.startDate} ${scheduleDisplayTime(event)}';
   final location = event.location;
   if (location == null || location.isEmpty) return '日程 $when';
   return '日程 $when · $location';
@@ -637,7 +712,7 @@ String _scheduleSoundOf(ScheduleEvent event) {
   if (reminder != null && reminder['sound'] is String) {
     return reminder['sound']! as String;
   }
-  return 'inherit';
+  return 'silent';
 }
 
 /// 单条声音覆盖（透传给 S5 的渠道路由）。
@@ -646,7 +721,7 @@ String _soundOf(Map<String, dynamic>? task) {
   if (reminder is Map && reminder['sound'] is String) {
     return reminder['sound']! as String;
   }
-  return 'inherit';
+  return 'silent';
 }
 
 int _generationOf(Map<String, dynamic> ledger) {

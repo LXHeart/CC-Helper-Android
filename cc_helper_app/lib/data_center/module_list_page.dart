@@ -1723,7 +1723,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
                       ],
                     ),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.55,
                       color: tokens.color('sub'),
                     ),
@@ -1833,7 +1833,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
                         ? '第 ${pageIndex + 1}/$totalPages 页 · 共 ${rows.length} 条'
                         : '共 ${rows.length} 条',
                     key: const Key('dc-list-count'),
-                    style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+                    style: TextStyle(fontSize: 12, color: tokens.color('sub')),
                   ),
                 ),
               ],

@@ -58,10 +58,33 @@ void main() {
   );
 
   Future<ToolResult> run(String toolId, Map<String, Object> args) {
+    const legacyCalls = <String, (String, String)>{
+      'kit.convert': ('kit.calc', 'convert'),
+      'kit.datediff': ('kit.calc', 'date_diff'),
+      'kit.bmi': ('kit.calc', 'bmi'),
+      'kit.random_pick': ('kit.life', 'random_pick'),
+    };
+    final merged = legacyCalls[toolId];
+    final effectiveArgs = <String, Object>{...args};
+    switch (effectiveArgs['action']) {
+      case 'base64_encode':
+        effectiveArgs['action'] = 'base64';
+        effectiveArgs['direction'] = 'encode';
+      case 'base64_decode':
+        effectiveArgs['action'] = 'base64';
+        effectiveArgs['direction'] = 'decode';
+      case 'url_encode':
+        effectiveArgs['action'] = 'urlcode';
+        effectiveArgs['direction'] = 'encode';
+      case 'url_decode':
+        effectiveArgs['action'] = 'urlcode';
+        effectiveArgs['direction'] = 'decode';
+    }
+    if (merged != null) effectiveArgs['action'] = merged.$2;
     return executor.execute(
       ToolInvocation(
-        toolId: toolId,
-        args: args,
+        toolId: merged?.$1 ?? toolId,
+        args: effectiveArgs,
         ctx: ctx(),
         scope: ExecutionScope.message('k1'),
       ),

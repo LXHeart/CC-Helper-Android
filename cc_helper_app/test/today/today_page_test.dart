@@ -271,7 +271,7 @@ void main() {
       final subStyle = tester
           .widget<Text>(find.text('待办 · 已逾期 · $yesterday'))
           .style!;
-      expect(subStyle.fontSize, 11);
+      expect(subStyle.fontSize, 12);
       expect(subStyle.color, tokens.color('sub'));
       expect(find.text('查看并处理'), findsNothing);
 

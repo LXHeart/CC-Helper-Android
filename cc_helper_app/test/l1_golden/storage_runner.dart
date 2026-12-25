@@ -182,6 +182,8 @@ List<String> _remainingKeys(FakeRawStore store, StorageClearResult r) {
   final keys = store.disk.keys.toList()..sort();
   if (r.ok && r.status == 'cleared') {
     keys.remove(_prefsKey);
+    // Android v10 已把密钥移出清空范围，留存原值由 journal 基线独立断言。
+    keys.remove(_aiKey);
   }
   return keys;
 }

@@ -27,6 +27,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'raw_store.dart';
+import 'settings_backup.dart';
 
 // flock 绑定每次 open 得到的文件描述，即使同一进程的不同引擎也互斥。
 // 对目录自身上锁，不创建可被删掉重建的锁文件。进程退出时内核释放锁。
@@ -281,6 +282,7 @@ class FileRawStore implements RawStore {
 
   @override
   Future<RawRead> read(String key) async {
+    if (key == SettingsBackup.key) return SettingsBackup.read();
     final file = fileFor(key);
     try {
       if (!file.existsSync()) {
@@ -410,6 +412,7 @@ class FileRawStore implements RawStore {
 
   @override
   Future<bool> write(String key, Object value) async {
+    if (key == SettingsBackup.key) return SettingsBackup.write(value);
     final file = fileFor(key);
     File? temp;
     try {

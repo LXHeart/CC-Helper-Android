@@ -43,32 +43,22 @@
 //     `RitualDomain.failed()`，**不传空列表**。
 //
 // 【确认与提醒】
-//   · 默认提醒配置 = [kRitualDefaultReminder]（`mode:'atDeadline'`：待办 /
-//     日程的截止 / 开始时刻准点提醒），形状与 `kScheduleDefaultReminder`
-//     同形；**不沿用**待办新建默认 `kTodoNewTaskDefaultReminder`
-//     （`mode:'default'`，全局提前量）。
+//   · 默认提醒配置按类型统一：待办用
+//     [kTodoNewTaskDefaultReminder]（提前 10 分钟），日程用
+//     [kScheduleDefaultReminder]（开始时提醒）。
 //   · 逐件落库、逐件回码，**不做跨件事务**（待办与日程是两个存储键，无法
 //     原子）：一件失败不回滚其余件，结果里每件如实带 `CommandOutcome`。
 //   · 用户没在卡片上改提醒时：该件原有 `reminder`（含用户显式配过的）**原样
-//     保留**；「未显式配置」= `null` **或** `mode:'default'`（新建待办的缺省
-//     配置，AD-018 由 `TodoCommands.add` / 待办工具恒写）——这两种落到
-//     [kRitualDefaultReminder]，但**只替换 `mode`、其余键（`sound` /
-//     `occurrence`）原样保留**（评审 M4）。确认结果逐件带回最终使用的提醒
+//     保留**；「未配置」= `null` / 形状不合法 —— 落到
+//     对应类型的默认配置。确认结果逐件带回最终使用的提醒
 //     配置（[RitualConfirmResult.reminder]），页面上也逐件显示当前提醒与
-//     来源（「未配置 → 确认后设为截止准点」）。
+//     来源（待办「未配置 → 确认后设为提前 10 分钟」、日程
+//     「未配置 → 确认后设为开始时提醒」）。
 //     ⚠️ 设计 :289 还写「用户可在卡片上改」：本批卡片没有改提醒入口，
 //     属未交付项，需产品拍板是补入口还是保留「显式配置不覆盖」。
 //     ⚠️ 2026-12-14 产品裁决：本批不做卡片编辑入口；已有数据通路
 //     （`confirmPlan(reminder:)` / `RitualPlanItem.reminder`）保留，将来补
 //     UI 不需要改存储与命令层；「显式配置不覆盖」按上面口径执行。
-//     ⚠️ 把 `mode:'default'` 一律视为「未显式配置」，是**主会话按工单步骤 5
-//     （「不沿用 `kTodoNewTaskDefaultReminder`」）的读法，用户尚未确认**：
-//     数据中心表单的「按产品默认策略」是与「跟随全局（未单独配置）」并列的
-//     **显式选项**（`data_center/module_form_page.dart` 的提醒选项），payload =
-//     `{mode:'default', sound:<用户选>}`；按本口径确认后这条显式选择也落
-//     atDeadline——**但只改 `mode`、声音不重置**（`sound` 原样保留，评审 M4）。
-//     要彻底区分「命令层自动写入的 default」与「用户显式选的 default」需要
-//     新增来源字段，本批不做。
 //
 // 【顺延 / 改期】只走命令层，本文件不碰 store 的写口：
 //   · 顺延 = `TodoCommands.edit(id, {'dueISO': 明天})`（明天 = 今天 + 1）。
@@ -90,11 +80,7 @@
 //     继续」，已逾期多日的任务顺延后应落到明天，而不是仍落在过去。
 //   · 确认落提醒**不覆盖用户显式配置**：用户在卡片上改过（
 //     [RitualPlanItem.reminder] / `confirmPlan(reminder:)`）→ 按改后的写；
-//     没改 → 原有 `reminder` 原样保留；原本未配置（null 或 `mode:'default'`）
-//     → 用默认准点提醒（评审 M1），其中 `mode:'default'` 只换 `mode`、
-//     `sound` / `occurrence` 保留（评审 M4）。`mode:'default'` 按「未显式
-//     配置」处理是主会话按工单步骤 5 的读法、用户尚未确认（见上「确认与
-//     提醒」）。
+//     没改 → 原有 `reminder` 原样保留；原本未配置 → 按类型用默认提醒。
 //     ⚠️ 设计 :289「用户可在卡片上改」的入口本批未做（见上「确认与提醒」）；
 //     是否保留「显式配置」需产品拍板（评审 C3），本批取保留。
 //   · 重复日程的改期按工单字面执行（`startDate` +1 天 = 系列起点平移）：
@@ -121,12 +107,16 @@ import 'cards.dart';
 import 'commands/command_outcome.dart';
 import 'commands/schedule_commands.dart'
     show PlanScheduleEntry, errScheduleStartDateInvalid;
-import 'commands/todo_commands.dart' show errAlreadyDone;
+import 'commands/todo_commands.dart'
+    show errAlreadyDone, kTodoNewTaskDefaultReminder;
 import 'data_repositories.dart';
 import 'date_utils.dart';
 import 'domain_models.dart' show LedgerDirection;
 import 'schedule_rules.dart'
-    show scheduleDayBlocksOf, scheduleOccurrencesInRange;
+    show
+        kScheduleDefaultReminder,
+        scheduleDayBlocksOf,
+        scheduleOccurrencesInRange;
 import 'tools/weight_tools.dart' show kWeightUnitFactors, weightUnitLabel;
 
 // ---------------------------------------------------------------------------
@@ -181,33 +171,31 @@ const String kRitualDefaultWindowEnd = '22:00';
 // 提醒默认值、原因码、动作 id
 // ---------------------------------------------------------------------------
 
-/// 仪式确认落提醒的**默认配置**：待办 / 日程的截止 / 开始时刻准点提醒。
-///
-/// 与 `kScheduleDefaultReminder`（`agent/schedule_rules.dart`）同形；
-/// **不沿用**待办新建默认 `kTodoNewTaskDefaultReminder`（`mode:'default'`
-/// → 按全局设置提前，`agent/commands/todo_commands.dart`）—— 仪式自定默认
-/// （设计 §3.2「默认“开始 / 截止时刻准点提醒”」）。它只约束 `mode`：确认时
-/// 若是覆盖到 `mode:'default'` 的原有配置，其余键（`sound` / `occurrence`）
-/// 保留（评审 M4），落库后由命令层补 `sound`（无显式声音时 = `inherit`）。
-const Map<String, dynamic> kRitualDefaultReminder = <String, dynamic>{
-  'mode': 'atDeadline',
-};
-
 /// 提醒配置 → 一句中性事实（确认前展示「这件现在是什么提醒、确认后会写成
 /// 什么」，评审 C3）。
 ///
-/// [reminder] 为 null / shape 不合法 → 「未配置（确认后设为截止时刻准点）」。
-String ritualReminderLabel(Map<String, dynamic>? reminder) {
-  final normalized = todoNormalizeReminder(reminder);
-  if (normalized == null) return '未配置（确认后设为截止时刻准点）';
+/// [reminder] 为 null / shape 不合法 → 按 [kind] 显示确认后的默认值。
+String ritualReminderLabel(
+  Map<String, dynamic>? reminder, {
+  RitualItemKind kind = RitualItemKind.todo,
+}) {
+  final normalized = todoNormalizeReminder(
+    reminder,
+    legacyDefaultMode: kind == RitualItemKind.schedule
+        ? 'atDeadline'
+        : 'offset',
+  );
+  if (normalized == null) {
+    return kind == RitualItemKind.schedule
+        ? '未配置（确认后设为开始时提醒）'
+        : '未配置（确认后设为提前 10 分钟）';
+  }
   final mode = normalized['mode'];
   switch (mode) {
     case 'atDeadline':
-      return '截止时刻准点';
+      return kind == RitualItemKind.schedule ? '开始时提醒' : '截止时提醒';
     case 'off':
       return '已关闭';
-    case 'default':
-      return '按全局默认提前量';
     case 'offset':
       return switch (normalized['offset']) {
         '10m' => '提前 10 分钟',
@@ -227,18 +215,9 @@ String ritualReminderLabel(Map<String, dynamic>? reminder) {
   }
 }
 
-/// 确认**前**展示用的提醒标签：这件现在是什么提醒 + 确认后会写成什么。
-///
-/// 与 [ritualReminderLabel] 的唯一差别：`mode:'default'`（新建待办的缺省
-/// 配置，AD-018）在仪式确认时按「未显式配置」处理 → 会落 `atDeadline`，
-/// 故标签同时说明确认后的结果（评审 M1：不能让用户以为确认也会沿用
-/// 「按全局默认提前量」）。其余取值原样走 [ritualReminderLabel]。
+/// 确认**前**展示用的提醒标签（与 [ritualReminderLabel] 同口径）。
 String ritualPickReminderLabel(Map<String, dynamic>? reminder) {
-  final normalized = todoNormalizeReminder(reminder);
-  if (normalized != null && normalized['mode'] == 'default') {
-    return '按全局默认提前量（确认后设为截止时刻准点）';
-  }
-  return ritualReminderLabel(normalized);
+  return ritualReminderLabel(reminder, kind: RitualItemKind.todo);
 }
 
 /// 原因码：仪式所需的命令层未接入（服务包没带 `todoCommands` /
@@ -411,10 +390,10 @@ abstract class DailyRitualBuilder {
 
 /// 「3 件最重要的事」里的一件的类型。
 enum RitualItemKind {
-  /// 待办（提醒 = 截止时刻准点）。
+  /// 待办（未配置时默认提前 10 分钟）。
   todo,
 
-  /// 日程事件（提醒 = 开始时刻准点）。
+  /// 日程事件（未配置时默认开始时提醒）。
   schedule,
 }
 
@@ -438,14 +417,14 @@ class RitualPlanItem {
   final String title;
 
   /// 用户在卡片上改过的提醒配置；null = 没改（保留该件原配置，原本未配置
-  /// 才用 [kRitualDefaultReminder]）。
+  /// 才用对应类型的默认配置）。
   final Map<String, dynamic>? reminder;
 }
 
 /// 一次确认里的一件的结果（逐件回码；一件失败不回滚其余件）。
 ///
 /// [reminder] = 本次为该件实际使用（或本应使用，失败时）的提醒配置 ——
-/// 用户没改过时是原配置（未配置才落到默认准点），见 [ritualReminderLabel]。
+/// 用户没改过时是原配置（未配置才落到类型默认），见 [ritualReminderLabel]。
 typedef RitualConfirmResult = ({
   RitualPlanItem item,
   CommandOutcome outcome,
@@ -723,10 +702,9 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
   ///   `deadlineRevision` / `postponeCount`）；日程件 →
   ///   `ScheduleCommands.update(reminder:)`（其余字段保持）；
   /// · 提醒配置：逐件取 [reminder]（整体覆盖）→ [RitualPlanItem.reminder]
-  ///   （卡片上改过的）→ **该件原有配置** → [kRitualDefaultReminder]
-  ///   （用户没改过、原本也未显式配置时才落到默认准点；不静默覆盖显式
-  ///   配置；`mode:'default'` = 新建待办的缺省值，按未显式配置处理——
-  ///   只换 `mode`，`sound` / `occurrence` 保留，评审 M4）；
+  ///   （卡片上改过的）→ **该件原有配置** → 对应类型的默认配置
+  ///   （用户没改过、原本也未显式配置时才落到默认；不静默覆盖显式配置；
+  ///   旧 `default` / `inherit` 读出来已是明确配置，按已有配置原样保留）；
   /// · 逐件**按 id 现读当前记录**再落库：不存在 / 已完成 / 没有到期日的
   ///   待办不落提醒，如实回码；
   /// · 晨间推荐卡限三项，规划页按用户实际选择确认。
@@ -742,7 +720,11 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
           (
             item: item,
             outcome: CommandOutcome.failOf(errRitualTooManyItems),
-            reminder: _intendedReminder(reminder ?? item.reminder, null),
+            reminder: _intendedReminder(
+              reminder ?? item.reminder,
+              null,
+              kind: item.kind,
+            ),
           ),
       ]);
     }
@@ -905,7 +887,7 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
 
   /// 待办件落提醒（按 id 现读 → 经命令层写）。
   ///
-  /// 提醒取值顺序：卡片上改过的（[configured]）→ 该件原有配置 → 默认准点。
+  /// 提醒取值顺序：卡片上改过的（[configured]）→ 该件原有配置 → 提前 10 分钟。
   /// 返回的 `reminder` 是**实际使用（或本应使用）**的配置（C3：确认结果
   /// 要能如实说明最终提醒）。
   Future<({CommandOutcome outcome, Map<String, dynamic>? reminder})>
@@ -914,7 +896,11 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
     if (commands == null) {
       return (
         outcome: CommandOutcome.failOf(errRitualUnavailable),
-        reminder: _intendedReminder(configured, null),
+        reminder: _intendedReminder(
+          configured,
+          null,
+          kind: RitualItemKind.todo,
+        ),
       );
     }
     final read = await _readTodos();
@@ -922,20 +908,32 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
     if (failure != null) {
       return (
         outcome: CommandOutcome.failOf(failure),
-        reminder: _intendedReminder(configured, null),
+        reminder: _intendedReminder(
+          configured,
+          null,
+          kind: RitualItemKind.todo,
+        ),
       );
     }
     final task = _findTask(read.entries, item.id);
     if (task == null) {
       return (
         outcome: CommandOutcome.failOf(CommandOutcome.reasonNotFound),
-        reminder: _intendedReminder(configured, null),
+        reminder: _intendedReminder(
+          configured,
+          null,
+          kind: RitualItemKind.todo,
+        ),
       );
     }
     if (task['done'] == true) {
       return (
         outcome: CommandOutcome.failOf(errAlreadyDone),
-        reminder: _intendedReminder(configured, task['reminder']),
+        reminder: _intendedReminder(
+          configured,
+          task['reminder'],
+          kind: RitualItemKind.todo,
+        ),
       );
     }
     // 没有到期日就无所谓「截止时刻」→ 落了提醒也永远不会响（不假装落了）。
@@ -943,10 +941,18 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
     if (due is! String || !todoIsRealDate(due)) {
       return (
         outcome: CommandOutcome.failOf(errRitualItemInvalid),
-        reminder: _intendedReminder(configured, task['reminder']),
+        reminder: _intendedReminder(
+          configured,
+          task['reminder'],
+          kind: RitualItemKind.todo,
+        ),
       );
     }
-    final effective = _intendedReminder(configured, task['reminder'])!;
+    final effective = _intendedReminder(
+      configured,
+      task['reminder'],
+      kind: RitualItemKind.todo,
+    )!;
     return (
       outcome: await commands.setReminder(item.id, effective),
       reminder: Map<String, dynamic>.of(effective),
@@ -963,7 +969,11 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
     if (commands == null) {
       return (
         outcome: CommandOutcome.failOf(errRitualUnavailable),
-        reminder: _intendedReminder(configured, null),
+        reminder: _intendedReminder(
+          configured,
+          null,
+          kind: RitualItemKind.schedule,
+        ),
       );
     }
     final read = await _readSchedules();
@@ -971,17 +981,29 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
     if (failure != null) {
       return (
         outcome: CommandOutcome.failOf(failure),
-        reminder: _intendedReminder(configured, null),
+        reminder: _intendedReminder(
+          configured,
+          null,
+          kind: RitualItemKind.schedule,
+        ),
       );
     }
     final event = _findEvent(read.entries, item.id);
     if (event == null) {
       return (
         outcome: CommandOutcome.failOf(CommandOutcome.reasonNotFound),
-        reminder: _intendedReminder(configured, null),
+        reminder: _intendedReminder(
+          configured,
+          null,
+          kind: RitualItemKind.schedule,
+        ),
       );
     }
-    final effective = _intendedReminder(configured, event.reminder)!;
+    final effective = _intendedReminder(
+      configured,
+      event.reminder,
+      kind: RitualItemKind.schedule,
+    )!;
     return (
       outcome: await commands.update(item.id, reminder: effective),
       reminder: Map<String, dynamic>.of(effective),
@@ -992,25 +1014,25 @@ class LocalDailyRitualBuilder implements DailyRitualBuilder {
   /// 调用方的 Map 交出去）。
   ///
   /// · [configured] 非 null（卡片上改过）→ 用改后的；
-  /// · 否则该件 [existing] 有**显式**配置 → **原样保留**（不覆盖用户选择）；
-  /// · `existing` 为 null 或 `mode:'default'`（新建待办的缺省值，AD-018）
-  ///   → 以 [kRitualDefaultReminder] 覆盖 `mode`，**其余键（`sound` /
-  ///   `occurrence`）保留**（评审 M1 + M4）：`default` 按未显式配置处理
-  ///   （工单步骤 5：仪式默认 atDeadline、不沿用待办新建默认），但数据中心
-  ///   表单的「按产品默认策略」是并列于「跟随全局（未单独配置）」的**显式
-  ///   选项**，payload 带用户选的 `sound`——整份替换会把它归一成 `inherit`，
-  ///   所以这里只换 `mode`。`existing` 为 null 时结果就是
-  ///   [kRitualDefaultReminder] 原样（`sound` 缺省，由命令层补 `inherit`）。
+  /// · 否则该件 [existing] 有配置 → **原样保留**（不覆盖用户选择）；
+  /// · `existing` 为 null / 形状不合法 → 按 [kind] 用对应默认配置。
   static Map<String, dynamic>? _intendedReminder(
     Map<String, dynamic>? configured,
-    Object? existing,
-  ) {
+    Object? existing, {
+    required RitualItemKind kind,
+  }) {
     if (configured != null) return Map<String, dynamic>.of(configured);
-    final normalized = todoNormalizeReminder(existing);
-    if (normalized != null && normalized['mode'] != 'default') {
-      return Map<String, dynamic>.of(normalized);
-    }
-    return <String, dynamic>{...?normalized, ...kRitualDefaultReminder};
+    final normalized = todoNormalizeReminder(
+      existing,
+      legacyDefaultMode: kind == RitualItemKind.schedule
+          ? 'atDeadline'
+          : 'offset',
+    );
+    if (normalized != null) return Map<String, dynamic>.of(normalized);
+    return Map<String, dynamic>.of(switch (kind) {
+      RitualItemKind.todo => kTodoNewTaskDefaultReminder,
+      RitualItemKind.schedule => kScheduleDefaultReminder,
+    });
   }
 
   // ── 取数：每个域各自兜异常 → 读失败（不伪装成空库） ──────────────────

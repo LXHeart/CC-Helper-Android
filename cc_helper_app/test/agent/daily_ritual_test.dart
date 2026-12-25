@@ -14,9 +14,9 @@
 //      失败」+ N 标「按可读数据估算」、其余域照常；quiet。
 //   D  晚间草稿：A / B；三句话为中性事实行（每行 ≤200 字、不含评价词）；读
 //      失败行；逐条列出未完成项与「已顺延 N 天」；只读零写。
-//   E  确认落提醒：确认前无任何写入；确认后 3 件各落一条（`reminder` 形状、
-//      默认 atDeadline）；`mode:'default'` 只换 mode、保留 sound / occurrence
-//      （M4）；日程件；用户改配置；各拒绝路径零写入。
+//   E  确认落提醒：确认前无任何写入；确认后 3 件各落一条（待办默认提前
+//      10 分钟、日程默认开始时提醒）；已有配置原样保留；用户改配置；各拒绝
+//      路径零写入。
 //   F  顺延：只经 `todoCommands.edit()`（次日、deadlineRevision +1、
 //      postponeCount +1、提醒经 `planTodoReminder` 重算）；只改这一条；拒绝路径。
 //   G  改期：只经 `scheduleCommands.update()`（startDate / endDate 各 +1、
@@ -1021,14 +1021,10 @@ void main() {
 
   // ── E 确认落提醒 ────────────────────────────────────────────────────────
   group('E 确认落提醒', () {
-    test('默认提醒：atDeadline（与日程默认同形），不沿用待办新建默认', () {
-      expect(kRitualDefaultReminder, equals(kScheduleDefaultReminder));
-      expect(kRitualDefaultReminder['mode'], 'atDeadline');
-      expect(kTodoNewTaskDefaultReminder['mode'], 'default');
-      expect(
-        kRitualDefaultReminder['mode'],
-        isNot(kTodoNewTaskDefaultReminder['mode']),
-      );
+    test('默认提醒按类型统一：待办提前 10 分钟，日程开始时提醒', () {
+      expect(kTodoNewTaskDefaultReminder['mode'], 'offset');
+      expect(kTodoNewTaskDefaultReminder['offset'], '10m');
+      expect(kScheduleDefaultReminder['mode'], 'atDeadline');
     });
 
     test('确认前：查库断言待办 / 日程 / 提醒均无任何写入；推荐件上没有任何提醒', () async {
@@ -1053,7 +1049,7 @@ void main() {
       }
     });
 
-    test('确认后：3 件各落一条提醒（reminder 形状、默认 atDeadline）；截止与计数不动', () async {
+    test('确认后：3 件各落一条提醒（待办默认提前 10 分钟）；截止与计数不动', () async {
       final rig = _Rig();
       final ids = await _seedThreeDueTodos(rig);
       final before = <String, TodoTask>{
@@ -1077,11 +1073,16 @@ void main() {
         final task = await _taskInStore(rig, id);
         expect(
           task['reminder'],
-          equals(<String, dynamic>{'mode': 'atDeadline', 'sound': 'inherit'}),
+          equals(<String, dynamic>{
+            'mode': 'offset',
+            'offset': '10m',
+            'sound': 'silent',
+            'channel': 'notification',
+          }),
         );
         expect(
           task['reminder'],
-          equals(todoNormalizeReminder(kRitualDefaultReminder)),
+          equals(todoNormalizeReminder(kTodoNewTaskDefaultReminder)),
         );
         expect(task['dueISO'], before[id]!['dueISO']);
         expect(task['deadlineRevision'], before[id]!['deadlineRevision']);
@@ -1099,18 +1100,17 @@ void main() {
       expect(rig.raw.writeLog, isNot(contains(StorageKeys.schedule)));
     });
 
-    test('新建待办缺省 mode:default → 确认落 atDeadline（不沿用全局提前量，M1）', () async {
+    test('新建待办缺省（提前 10 分钟）→ 确认沿用原配置（不覆盖）', () async {
       final rig = _Rig();
-      // 走生产同款 add：未显式给 reminder → 命令层落 kTodoNewTaskDefaultReminder。
+      // 走生产同款 add：未显式给 reminder → 命令层落明确的提前 10 分钟。
       final id = await _addTodo(rig, '交周报');
       final before = await _taskInStore(rig, id);
       expect(
         before['reminder'],
         equals(todoNormalizeReminder(kTodoNewTaskDefaultReminder)),
-        reason: '前置：新建待办的缺省提醒是 mode:default',
+        reason: '前置：新建待办的缺省提醒是提前 10 分钟',
       );
-      expect(before['reminder'], isA<Map<String, dynamic>>());
-      expect((before['reminder']! as Map<String, dynamic>)['mode'], 'default');
+      expect(before['reminder']!['mode'], 'offset');
 
       final results = await _builder(rig)
           .confirmPlan(<RitualPlanItem>[_todoItem(id, '交周报')]);
@@ -1120,18 +1120,10 @@ void main() {
         isTrue,
         reason: results.single.outcome.reason,
       );
-      // 结果里是**本层打算写入的配置**：`mode` 换成仪式默认，`sound` 原样
-      // 保留（评审 M4：只换 mode，不整份替换）。这条待办的 `sound` 是命令层
-      // 落库时归一化补上的 `inherit`。
-      expect(results.single.reminder, <String, dynamic>{
-        'mode': 'atDeadline',
-        'sound': 'inherit',
-      });
+      // 已有明确配置 → 原样保留，不覆盖成仪式默认。
+      expect(results.single.reminder, before['reminder']);
       final after = await _taskInStore(rig, id);
-      expect(after['reminder'], <String, dynamic>{
-        'mode': 'atDeadline',
-        'sound': 'inherit',
-      }, reason: 'mode:default 是新建缺省值而不是显式选择 → 仪式按未配置落 atDeadline');
+      expect(after['reminder'], before['reminder']);
       expect(after['dueISO'], before['dueISO']);
       expect(after['deadlineRevision'], before['deadlineRevision']);
       expect(
@@ -1140,20 +1132,20 @@ void main() {
       );
     });
 
-    test('default 只换 mode、保留 sound / occurrence；显式声音不被归一（M4）', () async {
+    test('已有配置原样保留；未配置才落仪式默认', () async {
       final rig = _Rig();
-      // 三种来源（评审 M4 第 ④ 条）：
-      //   ① 数据中心表单显式选「按产品默认策略」+ 自选声音 —— 只改 mode；
-      //   ② 新建待办缺省（mode:default + sound:inherit）→ atDeadline；
-      //   ③ 原本未配置（null）→ atDeadline。
-      // 声音取闭集 `todoReminderSounds` 里的 `sound`（有声）而不是任意词：
-      // 非闭集值本来就会被 `todoNormalizeReminder` 归一成 inherit，测不出保留。
+      // 三种来源：
+      //   ① 显式配置 + 自选声音 / occurrence → 原样保留；
+      //   ② 新建待办缺省（提前 10 分钟 + 静默）→ 原样保留；
+      //   ③ 原本未配置（null）→ 待办默认提前 10 分钟。
       final explicit = await _addTodo(
         rig,
         '交周报',
         reminder: <String, dynamic>{
-          'mode': 'default',
+          'mode': 'offset',
+          'offset': '10m',
           'sound': 'sound',
+          'channel': 'notification',
           'occurrence': 2,
         },
       );
@@ -1161,10 +1153,12 @@ void main() {
       final unset = await _addTodo(rig, '复盘');
       await _clearReminder(rig, unset);
       expect((await _taskInStore(rig, explicit))['reminder'], <String, dynamic>{
-        'mode': 'default',
+        'mode': 'offset',
+        'offset': '10m',
         'sound': 'sound',
+        'channel': 'notification',
         'occurrence': 2,
-      }, reason: '前置：显式选择的原样落库');
+      }, reason: '前置：显式配置原样落库');
 
       final results = await _builder(rig).confirmPlan(<RitualPlanItem>[
         _todoItem(explicit, '交周报'),
@@ -1179,30 +1173,44 @@ void main() {
         expect(byId[id]!.outcome.ok, isTrue, reason: byId[id]!.outcome.reason);
       }
       expect(byId[explicit]!.reminder, <String, dynamic>{
-        'mode': 'atDeadline',
+        'mode': 'offset',
+        'offset': '10m',
         'sound': 'sound',
+        'channel': 'notification',
         'occurrence': 2,
-      }, reason: '只换 mode；用户选的声音与 occurrence 原样保留');
+      }, reason: '显式配置原样保留');
       expect((await _taskInStore(rig, explicit))['reminder'], <String, dynamic>{
-        'mode': 'atDeadline',
+        'mode': 'offset',
+        'offset': '10m',
         'sound': 'sound',
+        'channel': 'notification',
         'occurrence': 2,
-      }, reason: '落库也保留声音（整份替换会把 sound 归一成 inherit）');
+      }, reason: '落库也原样保留');
       expect(
         (await _taskInStore(rig, newDefault))['reminder'],
-        <String, dynamic>{'mode': 'atDeadline', 'sound': 'inherit'},
-        reason: '新建缺省的 default + inherit → atDeadline（工单步骤 5）',
+        <String, dynamic>{
+          'mode': 'offset',
+          'offset': '10m',
+          'sound': 'silent',
+          'channel': 'notification',
+        },
+        reason: '新建缺省的提前 10 分钟原样保留',
       );
       expect((await _taskInStore(rig, unset))['reminder'], <String, dynamic>{
-        'mode': 'atDeadline',
-        'sound': 'inherit',
-      }, reason: '原先未配置（null）→ atDeadline');
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'silent',
+        'channel': 'notification',
+      }, reason: '原先未配置（null）→ 待办默认提前 10 分钟');
     });
 
-    test('确认前标签：mode:default 说明确认后会改为截止准点（M1）', () {
+    test('确认前标签：按归一化后的模式如实显示', () {
       expect(
-        ritualPickReminderLabel(<String, dynamic>{'mode': 'default'}),
-        '按全局默认提前量（确认后设为截止时刻准点）',
+        ritualPickReminderLabel(<String, dynamic>{
+          'mode': 'offset',
+          'offset': '10m',
+        }),
+        '提前 10 分钟',
       );
       expect(
         ritualPickReminderLabel(<String, dynamic>{
@@ -1211,7 +1219,21 @@ void main() {
         }),
         '提前 10 分钟',
       );
-      expect(ritualPickReminderLabel(null), '未配置（确认后设为截止时刻准点）');
+      expect(ritualPickReminderLabel(null), '未配置（确认后设为提前 10 分钟）');
+      expect(
+        ritualReminderLabel(null, kind: RitualItemKind.schedule),
+        '未配置（确认后设为开始时提醒）',
+      );
+      expect(
+        ritualReminderLabel(<String, dynamic>{
+          'mode': 'atDeadline',
+        }, kind: RitualItemKind.schedule),
+        '开始时提醒',
+      );
+      expect(
+        ritualReminderLabel(<String, dynamic>{'mode': 'atDeadline'}),
+        '截止时提醒',
+      );
     });
 
     test('仪式原因码 → 人类文案；对话与页面共用同一码表（M2）', () {
@@ -1256,12 +1278,14 @@ void main() {
       expect(results.single.outcome.ok, isTrue);
       expect(results.single.reminder, <String, dynamic>{
         'mode': 'off',
-        'sound': 'inherit',
+        'sound': 'silent',
+        'channel': 'notification',
       }, reason: '确认结果如实带回最终使用的提醒配置');
       final event = await _eventInStore(rig, eventId);
       expect(event.reminder, <String, dynamic>{
         'mode': 'off',
-        'sound': 'inherit',
+        'sound': 'silent',
+        'channel': 'notification',
       }, reason: '用户没改过 → 保留原 reminder，不用默认覆盖');
       expect(event.title, before.title);
       expect(event.startDate, before.startDate);
@@ -1270,6 +1294,59 @@ void main() {
       expect(event.endTime, before.endTime);
       expect(event.linkedTodoId, before.linkedTodoId);
       expect(rig.raw.writeLog, <String>[StorageKeys.schedule]);
+    });
+
+    test('日程件：未配置默认开始时提醒，显式配置原样保留', () async {
+      final rig = _Rig();
+      final unsetId = await _addEvent(
+        rig,
+        '复诊',
+        startTime: '14:00',
+        endTime: '15:00',
+      );
+      final explicitId = await _addEvent(
+        rig,
+        '评审会',
+        startTime: '16:00',
+        endTime: '17:00',
+      );
+      final cleared = await rig.schedule.update(unsetId, clearReminder: true);
+      expect(cleared.ok, isTrue, reason: '造数：清掉日程提醒');
+      const explicit = <String, dynamic>{
+        'mode': 'offset',
+        'offset': '1h',
+        'sound': 'sound',
+        'channel': 'alarm',
+      };
+      final configured = await rig.schedule.update(
+        explicitId,
+        reminder: explicit,
+      );
+      expect(configured.ok, isTrue, reason: '造数：写入显式提醒');
+      _resetLogs(rig);
+
+      final results = await _builder(rig).confirmPlan(<RitualPlanItem>[
+        RitualPlanItem(kind: RitualItemKind.schedule, id: unsetId, title: '复诊'),
+        RitualPlanItem(
+          kind: RitualItemKind.schedule,
+          id: explicitId,
+          title: '评审会',
+        ),
+      ]);
+
+      final byId = <String, RitualConfirmResult>{
+        for (final result in results) result.item.id: result,
+      };
+      for (final id in <String>[unsetId, explicitId]) {
+        expect(byId[id]!.outcome.ok, isTrue, reason: byId[id]!.outcome.reason);
+      }
+      expect(byId[unsetId]!.reminder, kScheduleDefaultReminder);
+      expect(
+        (await _eventInStore(rig, unsetId)).reminder,
+        kScheduleDefaultReminder,
+      );
+      expect(byId[explicitId]!.reminder, explicit);
+      expect((await _eventInStore(rig, explicitId)).reminder, explicit);
     });
 
     test('待办已有显式提醒、用户没改 → 确认沿用原配置（不覆盖，C3）', () async {
@@ -1288,7 +1365,8 @@ void main() {
       expect(results.single.reminder, <String, dynamic>{
         'mode': 'offset',
         'offset': '10m',
-        'sound': 'inherit',
+        'sound': 'silent',
+        'channel': 'notification',
       });
       expect((await _taskInStore(rig, id))['reminder'], before['reminder']);
     });
@@ -1321,7 +1399,11 @@ void main() {
       for (final id in <String>[first, second]) {
         expect(
           (await _taskInStore(rig, id))['reminder'],
-          equals(<String, dynamic>{'mode': 'off', 'sound': 'inherit'}),
+          equals(<String, dynamic>{
+            'mode': 'off',
+            'sound': 'silent',
+            'channel': 'notification',
+          }),
         );
       }
     });
@@ -1345,7 +1427,11 @@ void main() {
       expect(results.single.outcome.ok, isTrue);
       expect(
         (await _taskInStore(rig, tuned))['reminder'],
-        equals(<String, dynamic>{'mode': 'atDeadline', 'sound': 'silent'}),
+        equals(<String, dynamic>{
+          'mode': 'atDeadline',
+          'sound': 'silent',
+          'channel': 'notification',
+        }),
       );
       expect(await _taskInStore(rig, untouched), equals(untouchedBefore));
     });
@@ -1450,7 +1536,12 @@ void main() {
 
       expect(results[0].outcome.ok, isTrue);
       expect(results[1].outcome.reason, CommandOutcome.reasonNotFound);
-      expect((await _taskInStore(rig, id))['reminder']!['mode'], 'atDeadline');
+      expect((await _taskInStore(rig, id))['reminder'], <String, dynamic>{
+        'mode': 'offset',
+        'offset': '10m',
+        'sound': 'silent',
+        'channel': 'notification',
+      });
     });
   });
 
@@ -1765,9 +1856,9 @@ void main() {
           '还书',
           '交周报',
           '买菜',
-          '按全局默认提前量（确认后设为截止时刻准点）',
-          '按全局默认提前量（确认后设为截止时刻准点）',
-          '按全局默认提前量（确认后设为截止时刻准点）',
+          '提前 10 分钟',
+          '提前 10 分钟',
+          '提前 10 分钟',
           '日程占用 1.0 小时 · 待办预估 1.0 小时',
         ],
       );

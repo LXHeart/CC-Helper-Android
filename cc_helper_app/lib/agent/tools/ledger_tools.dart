@@ -881,7 +881,7 @@ class LedgerDeleteTool extends _LedgerTool {
   const LedgerDeleteTool()
     : super(
         id: 'ledger.delete',
-        description: '删除一笔账目。不可撤销，必须先经用户确认。',
+        description: '删除一笔账目。必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -929,7 +929,7 @@ class LedgerDeleteTool extends _LedgerTool {
             '要删掉「${directionLabel(record.direction)} ${record.categoryName} '
             '${formatMoney(record.amountCents)}」这笔吗？',
         scope: '删除后这笔记账不再出现在统计里，其他记账不受影响。',
-        irreversible: '此操作不可撤销。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

@@ -25,8 +25,9 @@ import 'voice_fakes.dart';
 Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
   WidgetTester tester,
   FakeVoiceRecorder recorder,
-  FakeAsrClient asrClient,
-) async {
+  FakeAsrClient asrClient, {
+  bool cloud = false,
+}) async {
   final llm = ScriptedLlmClient(
     responses: <List<LlmEvent>>[
       <LlmEvent>[const TextDelta('收到。'), const Done()],
@@ -43,8 +44,10 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
       notifyGatewayProvider.overrideWithValue(FakeNotifyGateway()),
       notifyPrefsProvider.overrideWith((ref) async => MemoryNotifyPrefs()),
       settingsPrefsProvider.overrideWith(
-        (ref) async =>
-            MemorySettingsPrefs({SettingsPrefKeys.briefingEnabled: false}),
+        (ref) async => MemorySettingsPrefs({
+          SettingsPrefKeys.briefingEnabled: false,
+          SettingsPrefKeys.cloudAsr: cloud,
+        }),
       ),
     ],
   );
@@ -85,7 +88,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('chat-input'))),
     );
-    await tester.pump(const Duration(milliseconds: 499));
+    await tester.pump(kEmptyVoiceHoldDelay - const Duration(milliseconds: 1));
     expect(recorder.prepareCalls, 1);
     expect(recorder.startCalls, 0);
     expect(recorder.requestCalls, 0);
@@ -152,7 +155,7 @@ void main() {
     expect(llm.callCount, 0);
   });
 
-  testWidgets('实时识别中断时丢弃半句话，发送时使用完整录音回退', (tester) async {
+  testWidgets('本机识别中断丢弃半句话，录音不上传', (tester) async {
     final recorder = FakeVoiceRecorder();
     final asrClient = FakeAsrClient(text: '完整的一句话');
     final (container, llm) = await _pumpApp(tester, recorder, asrClient);
@@ -165,9 +168,9 @@ void main() {
     expect(asrClient.callCount, 0);
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(asrClient.callCount, 1);
-    expect(llm.received.single, '完整的一句话');
-    expect(_userEntries(container).single.text, '完整的一句话');
+    expect(asrClient.callCount, 0);
+    expect(llm.received, isEmpty);
+    expect(_userEntries(container).single.status, ChatStatus.failed);
   });
 
   testWidgets(
@@ -176,7 +179,12 @@ void main() {
       final recorder = FakeVoiceRecorder();
       final asrClient = FakeAsrClient(text: '这是一条语音界面测试')
         ..gate = Completer<void>();
-      final (container, llm) = await _pumpApp(tester, recorder, asrClient);
+      final (container, llm) = await _pumpApp(
+        tester,
+        recorder,
+        asrClient,
+        cloud: true,
+      );
       final inputRect = tester.getRect(find.byKey(const Key('chat-input')));
       final gesture = await _hold(tester);
 
@@ -215,7 +223,12 @@ void main() {
     (tester) async {
       final recorder = FakeVoiceRecorder();
       final asrClient = FakeAsrClient();
-      final (container, llm) = await _pumpApp(tester, recorder, asrClient);
+      final (container, llm) = await _pumpApp(
+        tester,
+        recorder,
+        asrClient,
+        cloud: true,
+      );
       final gesture = await _hold(tester);
       await gesture.moveBy(const Offset(0, -80));
       await tester.pump();
@@ -245,7 +258,12 @@ void main() {
       final recorder = FakeVoiceRecorder();
       final asrClient = FakeAsrClient(error: const asr.NoValidSpeech())
         ..gate = Completer<void>();
-      final (container, llm) = await _pumpApp(tester, recorder, asrClient);
+      final (container, llm) = await _pumpApp(
+        tester,
+        recorder,
+        asrClient,
+        cloud: true,
+      );
       final gesture = await _hold(tester);
       await gesture.up();
       await tester.pump();

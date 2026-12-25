@@ -393,7 +393,7 @@ class _WidgetGalleryPageState extends ConsumerState<WidgetGalleryPage>
                     foregroundColor: tokens.color(
                       _style == style ? 'on-green' : 'sub',
                     ),
-                    minimumSize: const Size(0, 44),
+                    minimumSize: const Size(44, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                   ),
                   child: FittedBox(child: Text(style.label)),

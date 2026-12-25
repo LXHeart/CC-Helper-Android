@@ -5,6 +5,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../settings/settings_store.dart' show cloudAsrProvider;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -152,6 +154,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _controller.addListener(_onChanged);
     _voice = VoiceInputController(
       recorder: widget.voiceRecorder ?? ref.read(voiceRecorderProvider),
+      useCloud: () => _useCloud,
       asrClient: widget.asrClient ?? ref.read(asrClientProvider),
       polisher: widget.voicePolisher ?? ref.read(voicePolisherProvider),
     )..addListener(_onVoiceStateChanged);
@@ -1006,8 +1009,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     widget.onRecordingChanged?.call(display);
   }
 
+  bool get _useCloud =>
+      ref.read(cloudAsrProvider) &&
+      widget.voiceAvailability != AgentAvailability.noKey;
   VoiceBlockReason get _voiceBlock => resolveVoiceBlock(
-    availability: widget.voiceAvailability,
+    availability: _useCloud
+        ? widget.voiceAvailability
+        : AgentAvailability.normal,
     origin: _origin,
     permissionDenied: _permissionDenied,
   );
@@ -1038,6 +1046,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
+          persist: false,
           duration: const Duration(seconds: 4),
           behavior: SnackBarBehavior.floating,
           action: openSettings
@@ -1056,6 +1065,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(cloudAsrProvider);
     ref.watch(voiceHapticStrengthProvider);
     // 附件缓存整目录被删（清空对话历史 / 清空全部数据）→ 待发送附件的缓存文件
     // 已不存在：同步移除附件条并回报页面。不摘的话附件条照旧显示，随后发送
@@ -1174,7 +1184,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                         _origin != DraftOrigin.voice ||
                         _controller.selection.isCollapsed,
                     onTap: () => _focusNode.requestFocus(),
-                    onPrepare: _voice?.recorder.prepareTranscription,
+                    onPrepare: _useCloud
+                        ? null
+                        : _voice?.recorder.prepareTranscription,
                     onHold: _onVoiceHold,
                     onRelease: _onVoiceRelease,
                     onCancel: _onVoiceCancel,

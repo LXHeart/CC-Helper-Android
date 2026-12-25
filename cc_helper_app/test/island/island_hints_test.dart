@@ -139,7 +139,7 @@ void main() {
     expect(result.map((h) => (h.title, h.minutes)), [('例会', 180), ('牛奶', 840)]);
   });
 
-  testWidgets('5 秒轮换，菜单开合不重置，暂停恢复后刷新过期事项', (tester) async {
+  testWidgets('多条拼接后每秒移动 50dp，按住暂停，暂停恢复后刷新过期事项', (tester) async {
     final saved = coreNow;
     var clock = now;
     coreNow = () => clock;
@@ -174,13 +174,23 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('出发'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
-    expect(find.text('寄件'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('island-capsule')));
-    await tester.pumpAndSettle();
-    expect(find.text('寄件'), findsOneWidget);
+    await tester.pump();
+    await tester.pump();
+    final label = find.textContaining('出发 · 待办').first;
+    double x() => tester.getTopLeft(label).dx;
+    final start = x();
+    await tester.pump(const Duration(seconds: 1));
+    expect(x(), closeTo(start - 50, 0.1));
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('island-capsule'))),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(x(), closeTo(start - 50, 0.1));
+    await hold.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(x(), closeTo(start - 100, 0.1));
+    expect(expanded, isFalse);
     expect(reads, 1);
     final lifecycle = tester.binding.handleAppLifecycleStateChanged;
     lifecycle(AppLifecycleState.inactive);

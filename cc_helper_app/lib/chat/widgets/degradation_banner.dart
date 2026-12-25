@@ -3,12 +3,12 @@
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-chat.md §4（降级）+ docs/design/design-spec.md §2.8
 //
-// 【三态】
-//   · 无 key（含全新安装）→「本地规则模式（能力受限）· 只能识别固定句式」+「去设置」；
+// 【两态】
 //   · 断网 / LLM 不可达（有 key）→「连接不上服务，已切本地规则模式」+「重试」
 //     （⚠️ B05-2/S05-5：「重试」= 重发最近一条 failed 用户条目；无失败条目时
 //     `retryAvailable=false` 隐藏按钮——按钮可见即有效，不做死按钮）；
 //   · 恢复 → 横幅**自动消失**（不占位）。
+//   · 无 key 不再显示横幅，首屏由「连接 AI」卡引导（本地规则模式保留）。
 //
 // 【纪律】
 //   · **不提供关闭叉**：降级是事实标识，不允许用户隐藏后当作完整能力；
@@ -18,7 +18,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/llm_client.dart';
-import '../../ai/prompts.dart';
 import '../../tokens/app_tokens.dart';
 import '../../widgets/line_icons.dart';
 
@@ -73,7 +72,7 @@ class DegradationBanner extends StatelessWidget {
               ),
             ),
             if (spec.actionLabel != null &&
-                (availability == AgentAvailability.noKey || retryAvailable))
+                retryAvailable)
               TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(
@@ -100,10 +99,7 @@ class DegradationBanner extends StatelessWidget {
   static _BannerSpec? _specFor(AgentAvailability availability) {
     switch (availability) {
       case AgentAvailability.noKey:
-        return const _BannerSpec(
-          message: '${AppPrompts.ruleModeLabel} · ${AppPrompts.ruleModeHint}',
-          actionLabel: '去设置',
-        );
+        return null;
       case AgentAvailability.offline:
         return const _BannerSpec(message: '连接不上服务，已切本地规则模式', actionLabel: '重试');
       case AgentAvailability.llmDegraded:

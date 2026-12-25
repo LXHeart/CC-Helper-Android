@@ -375,6 +375,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final first = savedPreferences().single;
+      await tester.ensureVisible(
+        find.byKey(ValueKey<String>('preference-edit-${first.id}')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(ValueKey<String>('preference-edit-${first.id}')),
       );
@@ -402,8 +406,14 @@ void main() {
       expect(edited.content, '周末也七点起床');
       expect(edited.revision, first.revision + 1);
       expect(await service.preferenceStore.readEnabled(), isEmpty);
+      await tester.drag(find.byType(Scrollable).first,const Offset(0,300));
+      await tester.pumpAndSettle();
       expect(find.textContaining('偏好提议已修改，仍需确认'), findsOneWidget);
 
+      await tester.ensureVisible(
+        find.byKey(ValueKey<String>('preference-reject-${first.id}')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(ValueKey<String>('preference-reject-${first.id}')),
       );

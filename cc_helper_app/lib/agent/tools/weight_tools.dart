@@ -639,7 +639,7 @@ class WeightDeleteTool extends _WeightTool {
   const WeightDeleteTool()
     : super(
         id: 'weight.delete',
-        description: '删除一条体重记录。没有回收站、不可撤销，必须先经用户确认。',
+        description: '删除一条体重记录。必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -689,7 +689,7 @@ class WeightDeleteTool extends _WeightTool {
         confirmationId: confirmationId,
         question: '要删掉 ${record.dateKey} 的 ${kg.toStringAsFixed(1)} 公斤这条记录吗？',
         scope: '删除后这条记录不再出现在统计和趋势里，其他记录不受影响。',
-        irreversible: '此操作不可撤销，没有回收站。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

@@ -116,13 +116,14 @@ const int todoSchemaVersion = 4;
 
 /// 提醒模式闭集（§2.2）。
 ///
-///   · `default` —— 继承全局默认（编辑时按全局设置**现算**，不落具体偏移）；
 ///   · `offset`   —— 显式提前量，附 [todoReminderOffsets] 之一的 `offset`；
 ///   · `atDeadline` —— 截止时（[S,E) 分钟槽）；
 ///   · `custom`   —— 自定义实际日期+时刻，附 `customAt: {dateKey, time}`；
 ///   · `off`      —— 用户**显式关闭**（与 `reminder=null`「未配置」区分保存：U16）。
+///
+/// ⚠️ 不再有 `default`（跟随全局）和 `inherit`：旧数据在 [todoNormalizeReminder]
+///   读侧直接落成明确的 `offset: 10m`，不留隐藏的全局依赖。
 const List<String> todoReminderModes = <String>[
-  'default',
   'offset',
   'atDeadline',
   'custom',
@@ -132,8 +133,13 @@ const List<String> todoReminderModes = <String>[
 /// 显式提前量闭集（`10m`/`1h` 按实际时长；`1d`/`7d` 按日历日回退；§2.3）。
 const List<String> todoReminderOffsets = <String>['10m', '1h', '1d', '7d'];
 
-/// 单条声音覆盖闭集（`inherit` = 沿全局默认静默；U12）。
-const List<String> todoReminderSounds = <String>['inherit', 'silent', 'sound'];
+/// 单条声音闭集（`silent` 静默 / `sound` 有声）。
+///
+/// ⚠️ 不再有 `inherit`：默认取第一项 `silent`，与迁移前「未指定默认静默」一致。
+const List<String> todoReminderSounds = <String>['silent', 'sound'];
+
+/// 提醒方式闭集（`notification` 通知栏 / `alarm` 系统时钟闹钟）。
+const List<String> todoReminderChannels = <String>['notification', 'alarm'];
 
 /// 提醒账状态闭集（§2.2）。
 const List<String> todoLedgerStates = <String>[
@@ -336,22 +342,43 @@ String? todoNormalizeDueTime(Object? raw) {
 /// 提醒配置归一化（**形状不合法 → null = 未配置**；迁移记录永不因此激活）。
 ///
 /// ⚠️ `null`（未配置）与 `mode:'off'`（用户显式关闭）**区分保存**（U16）：
-///   两者 UI 均显示「提醒关闭」，但编辑行为不同（未配置 → 按全局默认现算）。
-Map<String, dynamic>? todoNormalizeReminder(Object? raw) {
+///   两者都不排程，但编辑回填不同（未配置 → 显示表单默认的提前 10 分钟）。
+Map<String, dynamic>? todoNormalizeReminder(
+  Object? raw, {
+  String legacyDefaultMode = 'offset',
+}) {
   if (raw is! Map) return null;
   final mode = raw['mode'];
-  final modeStr = mode is String ? mode : '';
+  var modeStr = mode is String ? mode : '';
+  // 旧版 default / inherit 不再保留：待办落提前 10 分钟，日程落开始时。
+  if (modeStr == 'default' || modeStr == 'inherit') {
+    modeStr = legacyDefaultMode;
+  }
   if (!todoReminderModes.contains(modeStr)) return null;
   final sound = raw['sound'];
-  final soundStr = todoReminderSounds.contains(sound is String ? sound : '')
-      ? sound as String
-      : 'inherit';
-  final out = <String, dynamic>{'mode': modeStr, 'sound': soundStr};
+  var soundStr = sound is String ? sound : '';
+  if (soundStr == 'inherit' || soundStr.isEmpty) soundStr = 'silent';
+  if (!todoReminderSounds.contains(soundStr)) soundStr = 'silent';
+  var channelStr = raw['channel'] is String ? raw['channel']! as String : '';
+  if (channelStr.isEmpty || !todoReminderChannels.contains(channelStr)) {
+    channelStr = 'notification';
+  }
+  final out = <String, dynamic>{
+    'mode': modeStr,
+    'sound': soundStr,
+    'channel': channelStr,
+  };
   if (modeStr == 'offset') {
     final offset = raw['offset'];
     final offsetStr = offset is String ? offset : '';
-    if (!todoReminderOffsets.contains(offsetStr)) return null;
-    out['offset'] = offsetStr;
+    if (offsetStr.isEmpty) {
+      // 旧版 default 没有具体偏移 → 统一提前 10 分钟。
+      out['offset'] = '10m';
+    } else if (todoReminderOffsets.contains(offsetStr)) {
+      out['offset'] = offsetStr;
+    } else {
+      return null;
+    }
   }
   if (modeStr == 'custom') {
     final customAt = raw['customAt'];

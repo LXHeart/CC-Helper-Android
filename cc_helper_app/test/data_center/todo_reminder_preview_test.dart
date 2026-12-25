@@ -50,7 +50,7 @@ DateTime _fixedNow() => DateTime.utc(2030, 6, 20, 0, 0);
 
 /// 预览输入的**确定性注入值**（组件测试环境没有设备时区平台通道）。
 const ReminderPreviewInputs _fixedInputs = ReminderPreviewInputs(
-  settings: ReminderGlobalSettings(dndEnabled: false, defaultLead: '1d'),
+  settings: ReminderGlobalSettings(dndEnabled: false),
   zone: FixedOffsetZone(offsetMinutes: 8 * 60),
   reminderSwitchOn: true,
 );
@@ -448,13 +448,10 @@ void main() {
           reminder: ReminderConfigSpec(
             mode: 'offset',
             offset: '10m',
-            sound: 'inherit',
+            sound: 'silent',
           ),
         ),
-        settings: const ReminderGlobalSettings(
-          dndEnabled: false,
-          defaultLead: '1d',
-        ),
+        settings: const ReminderGlobalSettings(dndEnabled: false),
         zone: const FixedOffsetZone(offsetMinutes: 8 * 60),
         nowMs: _fixedNow().millisecondsSinceEpoch,
       );
@@ -516,9 +513,9 @@ void main() {
       await _scrollToDetailPreview(tester);
 
       expect(
-        find.text('不提醒：本条没有单独配置提醒（迁移存量保持不提醒）。'),
+        find.text('不提醒：本条没有配置提醒（迁移存量保持不提醒）。'),
         findsOneWidget,
-        reason: 'B04-1：null 不是「跟随全局」',
+        reason: 'B04-1：null = 未配置，不按任何默认值补提醒',
       );
       expect(find.textContaining('跟随全局（当前'), findsNothing);
       // 未配置 → 基础点不可算（—），不编数字。

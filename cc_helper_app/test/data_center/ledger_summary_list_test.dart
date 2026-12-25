@@ -352,6 +352,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(await repo.list(), isEmpty);
     expect(dinner.images, <String>['ri_1_1.jpg']);
+    expect(imageStore.deleted, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     expect(imageStore.deleted, <String>['ri_1_1.jpg']);
     expect(find.text('还没有记账记录'), findsOneWidget);
     expect(text(tester, 'ledger-summary-count'), '0 笔记录');

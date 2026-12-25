@@ -32,8 +32,11 @@ import 'serial_send_queue.dart';
 import 'tool_executor.dart';
 import 'tool_registry.dart';
 
-/// 农历工具 id（AD-023 精简卡的同轮判定锚点）。
-const String kLunarToolId = 'kit.lunar';
+/// 含农历动作的合并工具 id 与动作名（AD-023 精简卡的同轮判定锚点）。
+const String kLunarToolId = 'kit.life';
+
+/// `kit.life` 中农历能力使用的 action。
+const String kLunarToolAction = 'lunar';
 
 /// agent loop（工具轮的执行与回填）。
 class AgentLoop {
@@ -95,7 +98,7 @@ class AgentLoop {
     }
 
     // ⚠️ AD-023 / U2（kit 精简卡 · 同轮判定）：**同一轮** calls 集合里既有
-    //   `kit.lunar`（为解析日期）又有**写类工具**（正在办的正事）→ lunar 卡
+    //   `kit.life(action=lunar)`（为解析日期）又有**写类工具**（正在办的正事）→ lunar 卡
     //   精简为「原句 + 解析出的日期」（不再展示农历 / 干支 / 生肖 / 节气 /
     //   星座字段）；用户显式问农历的轮次没有写工具伴随 → 仍出全字段卡
     //   （TOOL-AC-20 不变）。
@@ -114,11 +117,6 @@ class AgentLoop {
     final userIndex = request.messages.lastIndexWhere(
       (message) => message.role == 'user',
     );
-    final shownLunarResults = <String>{
-      for (final message in request.messages.skip(userIndex + 1))
-        if (message.role == 'tool' && message.name == kLunarToolId)
-          if (_lunarResultKey(message.content) case final String key) key,
-    };
     // Rebuild per-user-turn todo query display dedupe state from protocol history.
     // Each tool result carries its normalized invocation and complete visible card
     // fingerprint; successful writes form a hard boundary and clear prior queries.
@@ -127,6 +125,12 @@ class AgentLoop {
       for (final message in request.messages.skip(userIndex + 1))
         if (message.role == 'assistant')
           for (final call in message.toolCalls) call.id: call,
+    };
+    final shownLunarResults = <String>{
+      for (final message in request.messages.skip(userIndex + 1))
+        if (message.role == 'tool' &&
+            _isPersistedLunarCall(priorCalls[message.toolCallId]))
+          if (_lunarResultKey(message.content) case final String key) key,
     };
     for (final message in request.messages.skip(userIndex + 1)) {
       if (message.role != 'tool') continue;
@@ -150,10 +154,10 @@ class AgentLoop {
           scope: ExecutionScope.message(messageId),
         ),
       );
-      if (simplifyLunar && call.toolId == kLunarToolId) {
+      if (simplifyLunar && _isLunarRequest(call)) {
         result = _simplifiedLunarResult(result, _lastUserSentence(request));
       }
-      final lunarKey = call.toolId == kLunarToolId
+      final lunarKey = _isLunarRequest(call)
           ? _lunarResultKey(encodeToolResult(result))
           : null;
       if (_isSuccessfulWriteResult(call.toolId, encodeToolResult(result))) {
@@ -317,7 +321,7 @@ class AgentLoop {
     var hasLunar = false;
     var hasWrite = false;
     for (final call in calls) {
-      if (call.toolId == kLunarToolId) {
+      if (_isLunarRequest(call)) {
         hasLunar = true;
         continue;
       }
@@ -325,6 +329,24 @@ class AgentLoop {
       if (spec != null && spec.isWrite) hasWrite = true;
     }
     return hasLunar && hasWrite;
+  }
+
+  bool _isLunarRequest(ToolCallRequest call) {
+    return call.toolId == kLunarToolId &&
+        (asString(call.args['action']) ?? '').trim().toLowerCase() ==
+            kLunarToolAction;
+  }
+
+  bool _isPersistedLunarCall(ChatToolCall? call) {
+    if (call == null || call.name != kLunarToolId) return false;
+    try {
+      final value = jsonDecode(call.arguments);
+      return value is Map &&
+          (asString(value['action']) ?? '').trim().toLowerCase() ==
+              kLunarToolAction;
+    } on FormatException {
+      return false;
+    }
   }
 
   /// lunar 结果 → 精简卡（原句 + 解析出的日期；保留模块归属与状态胶囊）。

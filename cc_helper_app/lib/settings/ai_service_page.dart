@@ -5,8 +5,11 @@ import '../ai/dio_llm_client.dart' show kLlmModel;
 import '../chat/chat_controller.dart';
 import '../tokens/app_tokens.dart';
 import 'ai_service_controller.dart';
+import '../agent/tool_policy.dart';
+import '../island/island_page.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
+import 'settings_store.dart';
 import 'settings_widgets.dart';
 
 /// AI 服务详情：配置、显式连接检查、能力边界与密钥管理。
@@ -232,12 +235,30 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
               valueText: verified ? '已通过检查' : '待检查',
               showChevron: false,
             ),
-            const SettingsRow(
-              title: '语音识别',
-              icon: 'mic',
-              description: '按住说话时在本机实时转写，识别失败时使用云端语音接口',
-              valueText: '待验证',
-              showChevron: false,
+            SwitchListTile(
+              title: const Text('云端语音识别'),
+              subtitle: Text(
+                !settings.keyConfigured
+                    ? '当前使用本机识别，配置密钥后可选择云端。'
+                    : ref.watch(cloudAsrProvider)
+                    ? '上传录音到已配置的语音识别服务。'
+                    : '在本机转写，识别失败时提示重试。',
+              ),
+              value: settings.keyConfigured && ref.watch(cloudAsrProvider),
+              onChanged: !settings.keyConfigured
+                  ? null
+                  : (value) async {
+                      final prefs = await ref.read(
+                        settingsPrefsProvider.future,
+                      );
+                      final saved = await prefs.trySetBool(
+                        SettingsPrefKeys.cloudAsr,
+                        value,
+                      );
+                      if (!mounted) return;
+                      ref.invalidate(cloudAsrProvider);
+                      if (!saved) setState(() => _message = '识别方式保存失败，请重试。');
+                    },
             ),
             const SettingsRow(
               title: '图片理解',
@@ -258,6 +279,25 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
         // API 密钥直排两行（方向 C 原型；交互契约不变：密钥行=管理 sheet、
         // 移除行=既有强确认）。
         SettingsGroup(
+          title: 'AI 操作记录',
+          children: [
+            SettingsRow(
+              title: '查看 AI 操作记录',
+              icon: 'history',
+              description: '仅保留近 30 天的 2000 条记录，不保存参数',
+              onTap: () => Navigator.of(context).push(
+                IslandRoute<void>(
+                  builder: (_) => _ActivityPage(
+                    store: ToolActivityStore(
+                      ref.read(storageSessionProvider).service,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SettingsGroup(
           title: 'API 密钥',
           children: <Widget>[
             SettingsRow(
@@ -275,7 +315,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
             ),
             if (settings.keyConfigured)
               SettingsRow(
-                title: '移除密钥',
+                title: '删除密钥',
                 icon: 'trash',
                 danger: true,
                 onTap: busy ? null : _removeKey,
@@ -378,7 +418,7 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
                 onTap: () => Navigator.pop(context, 'replace'),
               ),
               SettingsRow(
-                title: '移除密钥',
+                title: '删除密钥',
                 icon: 'trash',
                 description: '停止连接 AI 服务，已有记录仍保留',
                 danger: true,
@@ -403,14 +443,19 @@ class _AiServicePageState extends ConsumerState<AiServicePage> {
       context,
       title: '要移除 API 密钥吗？',
       scopeLines: const <String>[
-        '移除后无法使用 AI 对话与语音识别。',
+        '删除后可继续使用本机语音识别和本地规则。',
         '已有记录会保留，仍可查看数据并使用本地支持的固定指令。',
         '再次连接 AI 服务需要重新输入密钥。',
       ],
-      confirmLabel: '移除密钥',
+      confirmLabel: '删除密钥',
     );
     if (!mounted || !confirmed) return;
     final removed = await ref.read(aiServiceProvider.notifier).removeKey();
+    if (removed && mounted) {
+      final prefs = await ref.read(settingsPrefsProvider.future);
+      await prefs.trySetBool(SettingsPrefKeys.cloudAsr, false);
+      if (mounted) ref.invalidate(cloudAsrProvider);
+    }
     if (!mounted) return;
     setState(() => _message = removed ? '密钥已移除。' : '密钥未能移除，请重试。');
   }
@@ -559,4 +604,55 @@ TextStyle _style(
 String _formatTime(DateTime date) {
   String two(int value) => value.toString().padLeft(2, '0');
   return '${two(date.month)}-${two(date.day)} ${two(date.hour)}:${two(date.minute)}';
+}
+
+class _ActivityPage extends StatefulWidget {
+  const _ActivityPage({required this.store});
+  final ToolActivityStore store;
+  @override
+  State<_ActivityPage> createState() => _ActivityPageState();
+}
+
+class _ActivityPageState extends State<_ActivityPage> {
+  late final Future<List<Map<String, dynamic>>> _records = widget.store.list();
+  static const _labels = {
+    'ok': '成功',
+    'failed': '失败',
+    'cancelled': '已取消',
+    'confirmPending': '等待确认',
+    'needsInput': '待补充',
+    'candidates': '待选择',
+  };
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: const SettingsTopBar(title: 'AI 操作记录'),
+    body: FutureBuilder(
+      future: _records,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('记录读取失败，请稍后重新打开。'));
+        }
+        final rows = snapshot.data;
+        if (rows == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (rows.isEmpty) return const Center(child: Text('近 30 天没有操作记录'));
+        return ListView.builder(
+          itemCount: rows.length,
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            final date = DateTime.fromMillisecondsSinceEpoch(row['time'] as int)
+                .toString()
+                .substring(0, 19);
+            final confirmed = row['confirmed'] == true ? '已确认' : '未确认';
+            return ListTile(
+              title: Text('${row['tool']} · ${row['action']}'),
+              subtitle: Text('$date · $confirmed'),
+              trailing: Text(_labels[row['status']] ?? '未知'),
+            );
+          },
+        );
+      },
+    ),
+  );
 }

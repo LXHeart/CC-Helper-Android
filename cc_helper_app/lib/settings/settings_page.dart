@@ -40,6 +40,7 @@ import 'package:material_ui/material_ui.dart';
 import '../island/island_page.dart';
 import '../app.dart';
 import '../brand/brand_personalization_page.dart';
+import '../brand/brand_preferences.dart';
 import '../island/island_hints_page.dart';
 import '../island/island_modules_page.dart';
 import '../agent/context_window.dart';
@@ -81,7 +82,10 @@ import 'note_history_page.dart' show NoteHistorySettingsPage;
 import 'record_list_page.dart';
 import 'settings_controller.dart';
 import 'settings_models.dart';
-import 'settings_store.dart' show chatContextWindowProvider;
+import 'settings_store.dart'
+    show chatContextWindowProvider, settingsPrefsProvider, SettingsPrefKeys;
+import 'strict_ui_preferences.dart';
+import '../chat/voice_playback_service.dart';
 import 'briefing_settings_page.dart';
 import 'settings_widgets.dart';
 import 'widget_gallery_page.dart';
@@ -111,7 +115,7 @@ enum _Section {
   display('显示与语言', 'sun'),
   data('数据与备份', 'file'),
   chat('对话历史与上下文', 'note'),
-  privacy('关于与数据说明', 'shield');
+  privacy('隐私与关于', 'shield');
 
   const _Section(this.title, this.icon);
   final String title;
@@ -140,6 +144,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   /// 就地反馈文本（成功说明 / 失败原因；null = 本次没有要显示的反馈）。
   String? _feedbackText;
+  String? _errorCode;
 
   /// 就地反馈是否走危险色（失败原因行；OV-2 不用成功提示假装）。
   bool _feedbackDanger = false;
@@ -223,38 +228,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   Future<void> _checkAutomaticBackup() async {
     if (widget._section != null && widget._section != _Section.data) return;
     if (!_settingsInForeground || _busy) return;
-    var saving = false;
+    await ref
+        .read(autoBackupControllerProvider.notifier)
+        .checkDue(isForeground: () => _settingsInForeground && !_busy);
+  }
+
+  Future<void> _backupNow() async {
+    setState(() => _busy = true);
     try {
       await ref
           .read(autoBackupControllerProvider.notifier)
-          .checkDue(
-            isForeground: () => _settingsInForeground && (!_busy || saving),
-            confirm: (keep) async {
-              // 在别的设置组回前台时只更新到期状态，滚到数据组再询问。
-              if (!_dataGroupInView) return false;
-              final confirmed = await showStrongConfirm(
-                context,
-                title: '要不要现在备份？',
-                scopeLines: <String>[
-                  '将与手动导出相同的 JSON 保存到本机应用私有目录，不含密钥。',
-                  '保留最近 $keep 份，写入后会删除超出份数的最旧备份。',
-                  '建议另行导出到系统分享或文件保存，换机时使用。',
-                ],
-                confirmLabel: '现在备份',
-                destructive: false,
-              );
-              if (!confirmed || !_settingsInForeground || _busy) return false;
-              saving = true;
-              setState(() => _busy = true);
-              return true;
-            },
-          );
+          .checkDue(isForeground: () => _settingsInForeground, force: true);
     } finally {
-      if (mounted && saving) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  /// 读通知权限 / 准点授权 / 电池优化白名单（**读不出来就说读不出来**；OV-3）。
   Future<void> _refreshNotificationStates() async {
     final permission = await NotificationPermission.readEnabled();
     final exact = await NotificationPermission.canScheduleExact();
@@ -347,9 +336,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       switch (widget._section) {
         _Section.overview => [
           _aiGroup(tokens, state),
-          _personalizationGroup(tokens, state),
           SettingsGroup(
-            title: '日常安排',
+            title: '提醒',
             children: [
               _sectionRow(_Section.notifications),
               _sectionRow(_Section.expiry),
@@ -357,14 +345,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             ],
           ),
           _scheduledTaskGroup(),
+          SettingsGroup(title: '数据', children: [_sectionRow(_Section.data)]),
           _healthGroup(tokens),
+          SettingsGroup(title: '我的记忆', children: [_memoryRow()]),
+          _personalizationGroup(tokens, state),
           _widgetGroup(),
           SettingsGroup(
             title: '应用设置',
             children: [
               _sectionRow(_Section.display),
               _sectionRow(_Section.chat),
-              _sectionRow(_Section.data),
               _sectionRow(_Section.privacy),
             ],
           ),
@@ -539,16 +529,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final availability = ref.watch(connectivityProvider);
     // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
     //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
-    final memories = ref.watch(personalMemoriesProvider);
-    final memoryRead = memories.asData?.value;
-    final memoryCount = memoryRead != null && memoryRead.readable
-        ? '${memoryRead.items.length} 条'
-        : null;
     return SettingsGroup(
       title: '智能助手',
       children: <Widget>[
         SettingsRow(
-          title: 'AI 服务',
+          title: widget._section == _Section.overview ? 'AI 连接' : 'AI 服务',
           icon: 'spark',
           description: state.keyConfigured
               ? 'MiniMax · 管理连接、密钥与能力'
@@ -560,26 +545,32 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                   IslandRoute<void>(builder: (_) => const AiServicePage()),
                 ),
         ),
-        SettingsRow(
-          title: widget._section == _Section.overview ? '个人记忆与偏好' : '个人记忆',
-          icon: 'brain',
-          description: widget._section == _Section.overview
-              ? '查看、编辑、停用或忘记'
-              : '查看、修改或忘记；逐条选择是否用于 AI 对话',
-          valueText: memoryCount,
-          onTap: _busy
-              ? null
-              : () => Navigator.of(context).push<void>(
-                  IslandRoute<void>(builder: (_) => const PersonalMemoryPage()),
-                ),
-        ),
+        if (widget._section != _Section.overview) _memoryRow(),
       ],
     );
   }
 
-  // ── 定时任务 ──────────────────────────────────────────────────────────
+  Widget _memoryRow() {
+    final memories = ref.watch(personalMemoriesProvider);
+    final memoryRead = memories.asData?.value;
+    final memoryCount = memoryRead != null && memoryRead.readable
+        ? '${memoryRead.items.length} 条'
+        : null;
+    return SettingsRow(
+      title: widget._section == _Section.overview ? '查看我的记忆' : '个人记忆',
+      icon: 'brain',
+      description: widget._section == _Section.overview
+          ? '查看、编辑、停用或忘记'
+          : '查看、修改或忘记；逐条选择是否用于 AI 对话',
+      valueText: memoryCount,
+      onTap: _busy
+          ? null
+          : () => Navigator.of(context).push<void>(
+              IslandRoute<void>(builder: (_) => const PersonalMemoryPage()),
+            ),
+    );
+  }
 
-  /// 入口显示任务总数，读失败时省略计数。执行规则由标题旁的问号展开。
   Widget _scheduledTaskGroup() {
     final read = ref.watch(scheduledTaskListProvider).value;
     final count = read != null && read.ok ? read.tasks.length : null;
@@ -659,8 +650,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// 通知组（**行 UI 落批 3；行为验收归批 6**）。
   ///
   /// ⚠️ **批 10 · AD-030（AUX-AC-19 裁定=补实现）**：通知组补两行——
-  ///   「**待办到期提醒**」总开关（默认开，只管 todo 发布链）与「**待办默认
-  ///   提醒时机**」（全局默认提前量）；同时把原「到期提醒」行**改标为
+  ///   「**待办到期提醒**」总开关（默认开，只管 todo 发布链）；「待办默认
+  ///   提醒时机」已随提醒体系改造移除（新建待办固定默认提前 10 分钟）。
+  ///   同时把原「到期提醒」行**改标为
   ///   「物品到期提醒」**（语义收窄：该键只控物品扫描链，见
   ///   `alert_orchestrator.dart` 的总开关判定）。
   Widget _notifyGroup(AppTokenSet tokens, SettingsState state) {
@@ -700,18 +692,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 anchor: 'notify.todoReminder',
               ),
             ),
-          ),
-        ),
-        _Row(
-          'todoDefaultTiming',
-          SettingsRow(
-            title: '待办默认提醒时机',
-            icon: 'clock',
-            description:
-                '新建待办没单独设提醒时用这个提前量；'
-                '单条任务可在待办表单里选更细的时机（含截止时/关闭）',
-            valueText: todoTimingLabel(state.todoDefaultTiming),
-            onTap: _busy ? null : () => _editTodoDefaultTiming(state),
           ),
         ),
         _Row(
@@ -785,19 +765,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             description: '算空闲时间用：日程占用与待办预估都从这段里扣',
             valueText: '${state.ritualWindowStart}–${state.ritualWindowEnd}',
             onTap: _busy ? null : () => _editRitualWindow(state),
-          ),
-        ),
-        // ⚠️ **批 9 S5**（AD-018：通知=全局默认+单条覆盖，未指定默认静默
-        //   状态栏 U12）：todo 行只管**全局默认提醒方式**（静默/有声两档），
-        //   单条配置在待办编辑处覆盖本行（§4.1 渠道路由）。
-        _Row(
-          'todoSoundDefault',
-          SettingsRow(
-            title: '待办提醒方式',
-            icon: 'speaker',
-            description: '待办到期提醒的默认响铃方式（单条可另配）',
-            valueText: state.todoSoundDefault == 'sound' ? '有声' : '静默',
-            onTap: _busy ? null : () => _editTodoSoundDefault(state),
           ),
         ),
         _Row(
@@ -905,6 +872,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// ⚠️ **批 P0-3 · 提醒必达**：反馈**可关闭**（点「关闭」清掉本条提示；
   ///   一次性引导本身只出现一次，关掉后不再重现）。
   Widget _feedbackBlock() {
+    final note = SettingsNoteText(
+      text: _feedbackText ?? '',
+      danger: _feedbackDanger,
+    );
+    final showDetails =
+        _feedbackDanger &&
+        _errorCode != null &&
+        const {'data.export', 'data.import'}.contains(_feedbackAnchor);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
@@ -916,10 +891,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Expanded(
-            child: SettingsNoteText(
-              text: _feedbackText ?? '',
-              danger: _feedbackDanger,
-            ),
+            child: showDetails
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [note, _ErrorDetails(_errorCode!)],
+                  )
+                : note,
           ),
           const SizedBox(width: 8),
           TextButton(
@@ -1225,7 +1202,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: '健康记录与设备',
           icon: 'scale',
-          description: '体重、睡眠与 OPPO Watch 2 接入状态',
+          description: '体重、睡眠与手表和手环的同步状态',
           onTap: () => Navigator.of(context).push<void>(
             IslandRoute<void>(
               builder: (_) => Consumer(
@@ -1470,6 +1447,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           'schedule-grouping',
           ScheduleGroupingSetting(enabled: !_busy, topDivider: true),
         ),
+        _Row(
+          'conflictBuffer',
+          SettingsRow(
+            title: '冲突判定缓冲',
+            icon: 'clock',
+            description: '今天页时间轴判定两段时间冲突时，两侧各留出的缓冲分钟数',
+            valueText: '${state.todayConflictBufferMinutes} 分钟',
+            onTap: _busy ? null : () => _editConflictBuffer(state),
+          ),
+        ),
       ]),
     );
   }
@@ -1477,6 +1464,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// 主题档位文案（**单一实现**在 `app_theme.dart` 的 `appThemeModeLabel`，
   /// 入口页也要显示同一句 → 不在此处另抄一份）。
   String _themeLabel(AppThemeMode mode) => appThemeModeLabel(mode);
+
+  /// 冲突判定缓冲（默认 0 分钟；可配 15 分钟）。
+  Future<void> _editConflictBuffer(SettingsState state) async {
+    final picked = await showSettingsChoice<int>(
+      context,
+      title: '冲突判定缓冲',
+      description: '两段时间相隔不超过缓冲分钟数就算冲突；默认 0 分钟。',
+      options: kTodayConflictBufferOptions,
+      selected: state.todayConflictBufferMinutes,
+      labelOf: (int minutes) => '$minutes 分钟',
+    );
+    if (!mounted ||
+        picked == null ||
+        picked == state.todayConflictBufferMinutes) {
+      return;
+    }
+    await _runAction(
+      () => ref
+          .read(settingsProvider.notifier)
+          .setTodayConflictBufferMinutes(picked),
+      anchor: 'display.conflictBuffer',
+      successNote: '冲突判定缓冲已改为 $picked 分钟。',
+    );
+  }
 
   /// 主题三档（**选中即生效**；design-spec §3.3）。
   ///
@@ -1540,58 +1551,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     );
   }
 
-  /// 待办提醒方式（批 9 S5：全局默认=静默/有声两档；**首期不做铃声库**，
-  ///   U6 有声偏好按系统能力处理；PRO-AC-24/61 的配置面）。
-  Future<void> _editTodoSoundDefault(SettingsState state) async {
-    final picked = await showSettingsChoice<String>(
-      context,
-      title: '待办提醒方式',
-      description: '只改默认值；单条待办可以在编辑处另行覆盖。',
-      options: const <String>['silent', 'sound'],
-      selected: state.todoSoundDefault == 'sound' ? 'sound' : 'silent',
-      labelOf: (String option) => option == 'sound' ? '有声' : '静默',
-    );
-    if (!mounted || picked == null || picked == state.todoSoundDefault) return;
-    await _runAction(
-      () => ref.read(settingsProvider.notifier).setTodoSoundDefault(picked),
-      anchor: 'notify.todoSoundDefault',
-      successNote: picked == 'sound' ? '待办提醒默认改为有声。' : '待办提醒默认改为静默。',
-    );
-  }
-
-  /// 全局默认提醒时机（批 10 · AD-030 / AD-018：`10m` / `1h` / `1d` / `7d`）。
-  ///
-  /// ⚠️ 全局默认本质是**相对提前量** → 只给四项；「自定义日期时刻」是单条
-  ///   语义、「截止时」「关闭」是模式/开关语义（AD-018 的七项是**单条任务**
-  ///   选项集）→ 单条在待办表单里选，本行不越界表达。
-  Future<void> _editTodoDefaultTiming(SettingsState state) async {
-    final picked = await showSettingsChoice<String>(
-      context,
-      title: '待办默认提醒时机',
-      description:
-          '只改新建待办的默认提前量；单条待办可以在待办表单里另行覆盖'
-          '（含截止时提醒与关闭提醒）。',
-      options: kTodoDefaultTimingOptions,
-      selected: resolveTodoDefaultTiming(state.todoDefaultTiming),
-      labelOf: todoTimingLabel,
-    );
-    if (!mounted || picked == null || picked == state.todoDefaultTiming) return;
-    await _runAction(
-      () => ref.read(settingsProvider.notifier).setTodoDefaultTiming(picked),
-      anchor: 'notify.todoDefaultTiming',
-      successNote: '待办默认提醒时机已改为${todoTimingLabel(picked)}。',
-    );
-  }
-
   // ── 数据 ──────────────────────────────────────────────────────────────
-  static const _restoreWarning = '恢复会覆盖本机对应数据，请先导出一份当前数据再操作。';
+  static const _restoreWarning = '恢复将覆盖下列对应数据。写入前自动保存回滚快照，失败时用它还原。';
 
   /// 数据组（**导出 + 恢复 + 自动备份 + 每条笔记标签上限 + 模块级清空九行 + 清空对话历史 +
   ///   清空全部**）。
   ///
   /// ⚠️ **AUX-AC-14 口径更新（胶囊输入栏 M8）**：「清空对话历史」入口**从对话
   ///   顶栏溢出菜单迁到本组**（对话页去顶栏后原入口不可达）。清空对话仍是
-  ///   **独立动作**，仅清当前对话并尝试清理附件缓存，保留归档话题（AD-044）。
+  ///   **独立动作**，清理当前对话、归档话题及附件缓存。
   /// ⚠️ 清空笔记 / 清空习惯走 S1 的 `ModuleKey.notes / habits` 分派
   ///   （习惯清空**含全部打卡**，HABIT-AC-05；AUX-AC-21 候选口径）。
   ///   ⚠️ P1-1：日程清空走 `ModuleKey.schedule` 分派（独立键整键清空；
@@ -1619,7 +1587,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             // ⚠️ **P1-1**：日程已进备份（九类业务数据）；**P1-4**：睡眠已进备份；
             //   **P1-3**：预算与订阅已进备份（`ledgerBudget` 独立键）。
             description:
-                'JSON 含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。'
+                'JSON 含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。'
                 '联动记录已包含在内。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
@@ -1647,13 +1615,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           ),
         ),
         _Row(
+          'backupNow',
+          SettingsRow(
+            title: '立即备份',
+            icon: 'file',
+            description: '保存到本机应用目录，按保留份数轮换。',
+            onTap: _busy ? null : _backupNow,
+          ),
+        ),
+        _Row(
           'autoBackupCycle',
           SettingsRow(
             title: '自动备份周期',
             icon: 'calendar',
             description: settings?.temporarySettings == true
                 ? '设置存储不可用，周期和保留份数仅本次运行有效。'
-                : '查看「数据」时检查是否到期，确认后才备份。',
+                : '默认每 7 天一次，到期后打开应用时自动备份。',
             valueText: settings?.cycle.label,
             onTap: _busy || settings == null
                 ? null
@@ -1739,6 +1716,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                   ),
           ),
         ),
+        if (widget._section == _Section.data)
+          const _Row(
+            'businessLabel',
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 6),
+              child: Text('清除业务数据'),
+            ),
+          ),
         _Row(
           'clearLedger',
           SettingsRow(
@@ -1826,9 +1811,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空对话历史',
             icon: 'history',
-            description: '只清这段对话的消息记录；记账、物品、待办、体重、笔记、习惯、睡眠与密钥都不动',
+            description: '含当前对话、归档话题与附件缓存',
             danger: true,
             onTap: _busy ? null : _clearChatHistory,
+          ),
+        ),
+        _Row(
+          'clearMemory',
+          SettingsRow(
+            title: '清空个人记忆与偏好',
+            icon: 'trash',
+            danger: true,
+            description: '含个人记忆、学习到的偏好和周摘要',
+            onTap: _busy ? null : _clearMemory,
+          ),
+        ),
+        _Row(
+          'keyAndCache',
+          SettingsRow(
+            title: '密钥与缓存',
+            icon: 'settings',
+            description: '前往 AI 连接管理密钥，附件和语音缓存可单独清理',
+            onTap: _busy
+                ? null
+                : () => Navigator.of(context).push(
+                    IslandRoute<void>(builder: (_) => const AiServicePage()),
+                  ),
+          ),
+        ),
+        _Row(
+          'cache',
+          SettingsRow(
+            title: '清理本机缓存',
+            icon: 'trash',
+            danger: true,
+            description: '待发送附件和语音回放',
+            onTap: _busy ? null : _clearCache,
           ),
         ),
         _Row(
@@ -1836,9 +1854,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '清空全部数据',
             icon: 'alert',
-            // ⚠️ **P0-5**：清空全部仍**不动对话历史**（独立动作，确认框已写清）→
-            //   行描述也写明，免得用户以为「全清了」= 对话也没了。
-            description: '含九模块数据、密钥与临时态；不含对话历史',
+            description: '含业务数据、个人记忆、对话与归档，保留密钥和应用设置',
             danger: true,
             onTap: _busy ? null : _clearAll,
           ),
@@ -1848,7 +1864,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   /// 已知份数来自目录，不能用保留上限代替。上次生成失败时保留到期提示，
-  /// 可以再点这一行，仍先走同一个强确认。
+  /// 到期后可再次点按重试。
   String _autoBackupDescription(AutoBackupStatus? status) {
     if (status == null) return '点按检查自动备份状态';
     final count = status.count;
@@ -1856,10 +1872,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final last = status.lastBackupAt;
     final lines = <String>[?status.failure];
     if (last == null) {
-      lines.add('从未自动备份（点按可备份）');
+      lines.add('尚无本机备份，可点立即备份');
     } else if (status.due) {
       final days = status.checkedAt.difference(last).inDays;
-      lines.add('已 $days 天未自动备份（点按可备份）');
+      lines.add('已 $days 天未自动备份');
     } else {
       final time = last
           .toLocal()
@@ -2202,7 +2218,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     ).push<void>(IslandRoute<void>(builder: (_) => const ChatArchivesPage()));
   }
 
-  /// 从选文件起占用数据组，避免系统文件选择器返回前台时再弹自动备份询问。
+  /// 从选文件起占用数据组，防止重复提交恢复操作。
   Future<void> _importBackup() async {
     if (_busy) return;
     final container = ProviderScope.containerOf(context, listen: false);
@@ -2222,6 +2238,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       final preview = await ops.inspectBackupJson(json);
       if (!mounted) return;
       if (!preview.ok) {
+        _errorCode = preview.reasonCode;
         _setError(preview.reason!, anchor: 'data.import');
         return;
       }
@@ -2284,6 +2301,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final result = await ops.restoreBackup(json);
     if (!result.ok) return result;
     try {
+      if (result.restored('settings')) {
+        container.invalidate(settingsPrefsProvider);
+        container.invalidate(strictUiPreferencesProvider);
+        container.invalidate(brandAppearanceProvider);
+        final prefs = await container.read(settingsPrefsProvider.future);
+        await container
+            .read(appThemeModeProvider.notifier)
+            .setMode(
+              AppThemeMode.fromName(
+                prefs.getString(SettingsPrefKeys.themeMode),
+              ),
+            );
+        container.invalidate(settingsProvider);
+        container.invalidate(autoBackupControllerProvider);
+        if (mounted) {
+          await container
+              .read(autoBackupControllerProvider.notifier)
+              .checkDue(isForeground: () => _settingsInForeground);
+        }
+      }
       if (result.restored('chat')) {
         // 被替换的确认卡不再可见。重建时复用保留草稿的入口。
         container.read(confirmationRegistryProvider).clear();
@@ -2337,6 +2374,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _busy = false;
         _feedbackAnchor = 'data.export';
         _feedbackDanger = true;
+        _errorCode = outcome.reasonCode;
         _feedbackText = outcome.reason ?? '导出没完成。';
       });
       return;
@@ -2421,7 +2459,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
                 child: Text(
                   // ⚠️ **P0-5**：与行描述同口径（含对话历史；上限与排除项写明）。
-                  '导出为 JSON 文本，含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。',
+                  '导出为 JSON 文本，含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('sub'),
@@ -2535,6 +2573,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _clearFeedback();
     });
     final outcome = await clearChatHistory(ref);
+    if (mounted && outcome != ChatHistoryClearOutcome.failed) {
+      ref.invalidate(chatArchivesProvider);
+      ref.invalidate(chatHistoryStatsProvider);
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -2549,26 +2591,71 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     });
   }
 
-  /// 清空全部数据（AUX-AC-06/07）。存储层按 15 槽处理，含每日规划草稿和定时任务。
-  ///
-  /// ⚠️ **第一个 `await` 之后不再碰 `ref`**（与 [clearChatHistory] 同口径）：
-  ///    清空在途时用户可能已经返回离开本页。附件缓存删成后**先经事先取出的
-  ///    容器通知输入区、再判 `mounted`**——就地反馈才归本页（卸载了就不出）。
+  Future<void> _clearCache() async {
+    final ok = await showStrongConfirm(
+      context,
+      title: '清理本机缓存？',
+      scopeLines: const ['将移除待发送的附件和本机语音回放缓存。', '保留对话、归档、记录图片与密钥。'],
+      confirmLabel: '清理缓存',
+    );
+    if (!mounted || !ok) return;
+    if (hasInFlightChatTurn(ref.read(chatControllerProvider))) {
+      _setError('请等当前消息处理完再清理。', anchor: 'data.cache');
+      return;
+    }
+    final directory = ref.read(attachmentCacheDirectoryProvider);
+    final playback = ref.read(voicePlaybackServiceProvider);
+    final notifier = ref.read(attachmentCacheClearedProvider.notifier);
+    setState(() {
+      _busy = true;
+      _clearFeedback();
+    });
+    var cleared = false;
+    try {
+      await playback.clear();
+      cleared = await clearAttachmentArtifacts(cacheDirectory: directory);
+      if (cleared) notifier.noteCleared();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _feedbackAnchor = 'data.cache';
+          _feedbackDanger = !cleared;
+          _feedbackText = cleared ? '本机缓存已清理。' : '缓存清理未完成，请重试。';
+        });
+      }
+    }
+  }
+
+  Future<void> _clearMemory() async {
+    final confirmed = await showStrongConfirm(
+      context,
+      title: '清空个人记忆与偏好？',
+      scopeLines: const ['将删除全部记忆、偏好及周摘要。此操作不可撤销。'],
+      confirmLabel: '清空个人记忆与偏好',
+    );
+    if (!mounted || !confirmed) return;
+    setState(() => _busy = true);
+    final ok = await ref
+        .read(storageSessionProvider)
+        .service
+        .clearPersonalData(conversations: false);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _feedbackAnchor = 'data.clearMemory';
+      _feedbackDanger = !ok;
+      _feedbackText = ok ? '个人记忆与偏好已清空。' : '清空失败，请检查存储后重试。';
+    });
+  }
+
   Future<void> _clearAll() async {
     final confirmed = await showStrongConfirm(
       context,
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
-        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、定时任务、每日规划草稿、记录图片、个人记忆、联动记录、模型密钥、临时状态与附件缓存文件。',
-        // ⚠️ **批 7 · F8（OV-6 范围如实）**：清空全部**不动对话历史**
-        //   （对话是独立键、独立动作）→ 确认文案必须写清，免得用户以为
-        //   「全清了」= 对话也没了。**胶囊输入栏 M8（B4）**：入口已迁到本页
-        //   「数据」组 → 指路同步改写（原文指向已移除的对话顶栏菜单）。
-        '不会被清掉：应用本身与对话历史（对话历史要单独在本页「数据」组的「清空对话历史」里清），还有归档话题（在「已归档的话题」里逐个删除）。',
-        // ⚠️ **批 10 · B07-4 / S05-8（AD-014）**：清空全部 = **清数据，但保留
-        //   用户偏好**（有意语义，与小程序 `finishCleared` 相反）。范围说明
-        //   不写这条 → 用户只能推知「阈值/免打扰/各开关也一起没了」→ 与实现
-        //   反向误读（OV-6：不可逆操作须写清范围，逐项列）。
+        '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、定时任务、每日规划草稿、记录图片、个人记忆、联动记录、对话历史、归档话题、临时状态与附件缓存文件。',
+        '保留应用和模型密钥。如需删除密钥，请进入 AI 连接。',
         '不会被清掉：设置与偏好（显示单位、临期阈值、免打扰、各开关）。',
         '不会被清掉：本机自动备份，可能仍含清空前的个人记忆、笔记等数据。',
         '此操作不可撤销。',
@@ -2590,8 +2677,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     container
         .read(chatControllerProvider.notifier)
         .cancelPendingVoiceSubmissions();
+    if (hasInFlightChatTurn(container.read(chatControllerProvider))) {
+      _setError('有消息正在处理，等它完成再清空。', anchor: 'data.clearAll');
+      return;
+    }
+    final playback = ref.read(voicePlaybackServiceProvider);
+    final registry = ref.read(confirmationRegistryProvider);
     final cacheDirectory = ref.read(attachmentCacheDirectoryProvider);
     final ops = DataOps(
+      chatHistory: container.read(restoreDataOpsProvider).chatHistory,
       session: ref.read(storageSessionProvider),
       images: ref.read(recordImageStoreProvider),
       keyStore: ref.read(fileKeyStoreProvider),
@@ -2601,6 +2695,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _clearFeedback();
     });
     final outcome = await ops.clearAll();
+    if (outcome.ok) {
+      registry.clear();
+      resetChatStreamAfterHistoryChange(container);
+      await playback.clear();
+      if (mounted) {
+        ref.invalidate(chatHistoryStatsProvider);
+        ref.invalidate(chatArchivesProvider);
+        ref.invalidate(scheduledTaskListProvider);
+      }
+    }
     var attachmentsCleared = true;
     if (outcome.ok) {
       attachmentsCleared = await clearAttachmentArtifacts(
@@ -2631,14 +2735,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _feedbackText = !outcome.ok
           ? (outcome.reason ?? '清空没完成。')
           : attachmentsCleared
-          ? outcome.reason ?? '已清空全部数据（含密钥与附件缓存）。'
+          ? outcome.reason ?? '已清空全部数据（含对话与归档，保留密钥）。'
           : outcome.reason == null
-          ? '业务数据与密钥已清空，但附件缓存未能全部删除。'
-          : '业务数据与密钥已清空，部分记录图片和附件缓存未能删除。';
+          ? '数据及对话已清空，但附件缓存未能全部删除。'
+          : '数据及对话已清空，部分记录图片和附件缓存未能删除。';
     });
-    // ⚠️ **批 10 · C09-4**：清空全部会清密钥与临时态（设置状态真的变了）→
-    //   仍然走 `refreshSilently()`：直接赋 `AsyncValue.data`，**跳过 loading**，
-    //   页面不闪（读失败时 `loadError` 会让它如实切失败态）。
+    // 重新读取保留的设置，避免清空后的页面闪烁。
     if (outcome.ok) await ref.read(settingsProvider.notifier).refreshSilently();
   }
 
@@ -2841,7 +2943,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             icon: 'mic',
             description:
                 '按住说话时，手机会实时将普通话转成文字。上滑取消会丢弃本次录音和文字。'
-                '发送时，如果本机未能识别，录音会上传到你配置的语音识别服务。'
+                '默认在本机识别，只有选择云端识别时才上传录音。'
                 '识别出的文字会交给你配置的模型整理后发送，超长时回到输入框由你编辑。',
           ),
         ),
@@ -2984,6 +3086,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   void _clearFeedback() {
     _feedbackAnchor = null;
     _feedbackText = null;
+    _errorCode = null;
     _feedbackDanger = false;
   }
 }
@@ -3027,9 +3130,11 @@ class _RestoreResultDialog extends StatelessWidget {
                     text: result?.reason ?? '无法确认恢复结果，请检查本机数据。',
                     danger: true,
                   ),
+                if (result?.reasonCode case final String code)
+                  if (result?.ok == false) _ErrorDetails(code),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: AppSpacing.sp2),
-                  child: Text('密钥不在备份中，恢复后需重新配置'),
+                  child: Text('密钥不在备份中，本机密钥已保留'),
                 ),
                 if (result != null)
                   for (final line in result.lines)
@@ -3052,4 +3157,24 @@ class _RestoreResultDialog extends StatelessWidget {
       },
     );
   }
+}
+
+class _ErrorDetails extends StatelessWidget {
+  const _ErrorDetails(this.code);
+  final String code;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        code.endsWith('ReadFailed')
+            ? '请重新打开应用，确认对应数据可以读取后再试。'
+            : '请核对备份文件和可用存储空间后重试。',
+      ),
+      ExpansionTile(
+        title: const Text('错误详情'),
+        children: [SelectableText(code)],
+      ),
+    ],
+  );
 }

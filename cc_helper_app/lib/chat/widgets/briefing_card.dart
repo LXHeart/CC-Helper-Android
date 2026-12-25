@@ -54,7 +54,7 @@ class BriefingCard extends StatelessWidget {
                 ),
                 Text(
                   stamp,
-                  style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+                  style: TextStyle(fontSize: 12, color: tokens.color('sub')),
                 ),
               ],
             ),
@@ -95,7 +95,7 @@ class BriefingCard extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: tokens.color('text'),
                 padding: const EdgeInsets.fromLTRB(3, 4, 3, 0),
-                minimumSize: const Size(0, 44),
+                minimumSize: const Size(44, 44),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Row(
@@ -152,7 +152,7 @@ class BriefingCard extends StatelessWidget {
                     row.title,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.55,
                       fontWeight: FontWeight.w600,
                     ),
@@ -179,7 +179,7 @@ class BriefingCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: ink,
-                          fontSize: 10,
+                          fontSize: 12,
                           height: 1.35,
                         ),
                       ),

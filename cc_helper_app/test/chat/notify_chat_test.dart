@@ -327,16 +327,14 @@ void main() {
       expect(entry.role, ChatRole.agent);
       expect(entry.text, contains('整理'), reason: '固定模板引导句在场');
       final card = entry.card!;
-      expect(card.rows.length, 6);
+      expect(card.rows.length, 4);
       expect(card.module, CardModule.briefing);
       expect(card.summary, '早报');
       expect(card.rows.map((row) => row.tag), [
         'todo',
-        'sleep',
-        'ledger',
-        'items',
         'schedule',
-        'reminders',
+        'habits',
+        'sleep',
       ]);
       expect(
         scripted.callCount,

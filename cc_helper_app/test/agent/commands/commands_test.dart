@@ -41,6 +41,7 @@ import 'package:cc_helper_app/agent/commands/todo_commands.dart'
         errEstimatedMinutesInvalid,
         errUndoWindowExpired,
         kTodoEstimatedMinutesRangeText,
+        kTodoNewTaskDefaultReminder,
         ReminderPlanning,
         TodoCommands;
 import 'package:cc_helper_app/core_logic/core/core.dart';
@@ -60,7 +61,7 @@ DateTime _fixedNow() => DateTime.utc(2026, 11, 26, 2, 0);
 class _FixedPlanning implements ReminderPlanning {
   @override
   ReminderGlobalSettings settings() =>
-      const ReminderGlobalSettings(defaultLead: '1d', dndEnabled: false);
+      const ReminderGlobalSettings(dndEnabled: false);
 
   @override
   ReminderZone zone() => const FixedOffsetZone(offsetMinutes: 8 * 60);
@@ -1122,23 +1123,27 @@ void main() {
         planning: _FixedPlanning(),
       );
 
-      // ⚠️ B04-1（AD-018）：新建未显式给提醒 → 命令层落**默认配置**
-      //   （不再是 null）；现在 = 本地 2026-11-26 10:00，明天日期-only 默认
-      //   → 基础点今天 07:00 已过 → unplanned（过点不排贯通命令层）。
-      final past = await commands.add(title: '买菜', dueISO: '2026-11-27');
+      // 新建未显式给提醒 → 命令层落明确默认（提前 10 分钟 + 静默 + 通知栏）。
+      // 现在 = 本地 2026-11-26 10:00；今天 09:00 截止 → 基础点 08:50 已过
+      //   → unplanned（过点不排贯通命令层）。
+      final past = await commands.add(
+        title: '买菜',
+        dueISO: '2026-11-26',
+        dueTime: '09:00',
+      );
       final pastTask =
           (past.data! as Map<String, dynamic>)['task'] as Map<String, dynamic>;
       expect(
-        (pastTask['reminder']! as Map<String, dynamic>)['mode'],
-        'default',
-        reason: 'B04-1：新建默认提醒配置（AD-018）',
+        pastTask['reminder'],
+        kTodoNewTaskDefaultReminder,
+        reason: '新建默认 = 提前 10 分钟 + 静默 + 通知栏（不再有全局默认）',
       );
       final pastPlan =
           (past.data! as Map<String, dynamic>)['plan']! as ReminderPlan;
       expect(
         pastPlan.state,
         'unplanned',
-        reason: '默认基础点 = 今天 07:00 已过（PRO-AC-21）',
+        reason: '默认基础点 = 08:50 已过（PRO-AC-21）',
       );
 
       // 显式未配置（迁移语义，setReminder(null)）→ reminder null → none
@@ -1153,10 +1158,10 @@ void main() {
         reason: 'reminder=null → none（迁移零追发）',
       );
 
-      // 配置默认提醒后重算 → 基础点已过 → unplanned。
+      // 重新配置成明确的截止时提醒 → 基础点 09:00 仍已过 → unplanned。
       final configured = await commands.setReminder(
         pastTask['id']! as String,
-        <String, dynamic>{'mode': 'default', 'sound': 'inherit'},
+        <String, dynamic>{'mode': 'atDeadline'},
       );
       final configuredPlan =
           (configured.data! as Map<String, dynamic>)['plan']! as ReminderPlan;
@@ -1167,15 +1172,15 @@ void main() {
       );
       expect(
         configuredPlan.basePointEpoch,
-        DateTime.utc(2026, 11, 25, 23, 0).millisecondsSinceEpoch,
-        reason: '基础点 = 今天 07:00 本地（UTC+8）→ 前一日 23:00 UTC',
+        DateTime.utc(2026, 11, 26, 1, 0).millisecondsSinceEpoch,
+        reason: '基础点 = 今天 09:00 本地（UTC+8）→ 01:00 UTC',
       );
 
       // 未来截止 + 默认 → scheduled（计划点未来）。
       final future = await commands.add(
         title: '交报告',
         dueISO: '2027-01-20',
-        reminder: <String, dynamic>{'mode': 'default', 'sound': 'inherit'},
+        dueTime: '09:00',
       );
       final futurePlan =
           (future.data! as Map<String, dynamic>)['plan']! as ReminderPlan;
@@ -1185,33 +1190,35 @@ void main() {
 
   group('B1 新建默认提醒（B04-1 · AD-018）', () {
     test(
-      '未显式给提醒：日期-only → mode default（planner 展开 D−1 07:00，未来 → scheduled）',
+      '未显式给提醒：日期-only → 落默认提前 10 分钟（隐含截止 23:59 → 23:49，未来 → scheduled）',
       () async {
         final store = FakeRawStore();
         final commands = _todoCommands(
           TodoStore(rawStore: store),
           planning: _FixedPlanning(),
         );
-        // 现在 = 本地 2026-11-26 10:00；截止 11-30（仅日期）→ 基础点 11-29 07:00 未来。
+        // 现在 = 本地 2026-11-26 10:00；截止 11-30（仅日期）→ 隐含截止 23:59，
+        // 提前 10 分钟 → 基础点 11-30 23:49 未来。
         final r = await commands.add(title: '交房租', dueISO: '2026-11-30');
         expect(r.ok, isTrue);
         final task =
             (r.data! as Map<String, dynamic>)['task'] as Map<String, dynamic>;
-        expect(task['reminder'], <String, dynamic>{
-          'mode': 'default',
-          'sound': 'inherit',
-        }, reason: '落库即默认配置（不是 null）');
+        expect(
+          task['reminder'],
+          kTodoNewTaskDefaultReminder,
+          reason: '落库即明确的默认配置（不是 null，也不再有 default）',
+        );
         final plan = (r.data! as Map<String, dynamic>)['plan']! as ReminderPlan;
         expect(plan.state, 'scheduled');
         expect(
           plan.basePointEpoch,
-          DateTime.utc(2026, 11, 28, 23, 0).millisecondsSinceEpoch,
-          reason: '默认基础点 = D−1 07:00 本地（AD-018 仅日期默认）',
+          DateTime.utc(2026, 11, 30, 15, 49).millisecondsSinceEpoch,
+          reason: '仅日期隐含截止 D 23:59 → 提前 10 分钟 = 23:49 本地（UTC 15:49）',
         );
       },
     );
 
-    test('有时刻任务未显式给提醒 → 同样落默认配置（有时刻默认提前 1 天经全局设置展开）', () async {
+    test('有时刻任务未显式给提醒 → 同样落默认配置（提前 10 分钟）', () async {
       final store = FakeRawStore();
       final commands = _todoCommands(
         TodoStore(rawStore: store),
@@ -1225,14 +1232,14 @@ void main() {
       expect(r.ok, isTrue);
       final task =
           (r.data! as Map<String, dynamic>)['task'] as Map<String, dynamic>;
-      expect((task['reminder']! as Map<String, dynamic>)['mode'], 'default');
-      // 有时刻 default → planner 按 defaultLead（1d）展开 → 基础点 11-29 09:00。
+      expect(task['reminder'], kTodoNewTaskDefaultReminder);
+      // 09:00 截止 → 提前 10 分钟 = 08:50 本地（UTC 00:50）。
       final plan = (r.data! as Map<String, dynamic>)['plan']! as ReminderPlan;
       expect(plan.state, 'scheduled');
       expect(
         plan.basePointEpoch,
-        DateTime.utc(2026, 11, 29, 1, 0).millisecondsSinceEpoch,
-        reason: '提前 1 天（日历日回退）= 11-29 09:00 本地',
+        DateTime.utc(2026, 11, 30, 0, 50).millisecondsSinceEpoch,
+        reason: '提前 10 分钟 = 11-30 08:50 本地（UTC 00:50）',
       );
     });
 
@@ -1326,6 +1333,7 @@ void main() {
         'mode': 'offset',
         'offset': '1d',
         'sound': 'silent',
+        'channel': 'notification',
       }, reason: 'AD-031：显式配置原样继承');
     });
 
@@ -1370,7 +1378,7 @@ void main() {
         reminder: <String, dynamic>{
           'mode': 'offset',
           'offset': '10m',
-          'sound': 'inherit',
+          'sound': 'silent',
         },
       );
       final id =
@@ -1392,7 +1400,8 @@ void main() {
       expect(child['reminder'], <String, dynamic>{
         'mode': 'offset',
         'offset': '10m',
-        'sound': 'inherit',
+        'sound': 'silent',
+        'channel': 'notification',
       }, reason: 'AD-031：reminder 继承不受 AD-035 影响（分层协同）');
       expect(
         child['deadlineRevision'],

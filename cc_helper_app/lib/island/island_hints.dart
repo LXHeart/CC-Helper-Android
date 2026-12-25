@@ -168,22 +168,21 @@ List<IslandHint> upcomingHints({
 }
 
 /// 所有页面共用同一条提示。切换提示时复用列表，不重新读库或计算排程。
-final NotifierProvider<IslandHintController, IslandHint?> islandHintProvider =
-    NotifierProvider.autoDispose<IslandHintController, IslandHint?>(
+final NotifierProvider<IslandHintController, List<IslandHint>>
+islandHintProvider =
+    NotifierProvider.autoDispose<IslandHintController, List<IslandHint>>(
       IslandHintController.new,
     );
 
 /// 仅在前台刷新，按分钟更新筛选范围。
-class IslandHintController extends Notifier<IslandHint?> {
-  int _index = 0;
-
+class IslandHintController extends Notifier<List<IslandHint>> {
   @override
-  IslandHint? build() {
+  List<IslandHint> build() {
     final preferences = ref.watch(islandPreferencesProvider).value;
-    if (preferences == null) return null;
+    if (preferences == null) return const [];
     bool enabled(IslandHintKind kind) => preferences.rule(kind).enabled;
     final remind = enabled(IslandHintKind.reminder);
-    if (!IslandHintKind.values.any(enabled)) return null;
+    if (!IslandHintKind.values.any(enabled)) return const [];
     final todos = remind || enabled(IslandHintKind.todo)
         ? ref.watch(todoListProvider).value?.value
         : null;
@@ -204,10 +203,8 @@ class IslandHintController extends Notifier<IslandHint?> {
             (events?.any((e) => e.reminder != null) ?? false));
     final inputs = hasPlans ? ref.watch(reminderInputsProvider).value : null;
     Timer? refresh;
-    Timer? rotate;
     void stop() {
       refresh?.cancel();
-      rotate?.cancel();
     }
 
     final listener = AppLifecycleListener(
@@ -226,7 +223,7 @@ class IslandHintController extends Notifier<IslandHint?> {
         (events?.isEmpty ?? true) &&
         (items?.isEmpty ?? true) &&
         (tasks?.isEmpty ?? true)) {
-      return null;
+      return const [];
     }
     final now = coreNow();
     final hints = upcomingHints(
@@ -245,12 +242,7 @@ class IslandHintController extends Notifier<IslandHint?> {
     if (active == AppLifecycleState.resumed || active == null) {
       final delay = 60000 - now.millisecondsSinceEpoch % 60000;
       refresh = Timer(Duration(milliseconds: delay), ref.invalidateSelf);
-      if (hints.length > 1) {
-        rotate = Timer.periodic(const Duration(seconds: 5), (_) {
-          state = hints[++_index % hints.length];
-        });
-      }
     }
-    return hints.isEmpty ? null : hints[_index % hints.length];
+    return hints;
   }
 }

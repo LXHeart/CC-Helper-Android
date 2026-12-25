@@ -18,7 +18,8 @@ class HealthConnectSection extends ConsumerStatefulWidget {
       _HealthConnectSectionState();
 }
 
-class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
+class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
+    with WidgetsBindingObserver {
   final HealthConnectService _service = HealthConnectService();
   HealthConnectStatus? _status;
   HealthConnectPermissions? _permissions;
@@ -30,14 +31,31 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_refresh());
     });
   }
 
-  Future<void> _refresh() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(_refresh());
+    }
+  }
+
+  Future<void> _refresh({String? request}) async {
     if (_busy) return;
     setState(() {
+      _snapshot = null;
+      _permissions = null;
       _loading = true;
       _busy = true;
       _error = null;
@@ -47,13 +65,24 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
       if (!mounted) return;
       setState(() => _status = status);
       if (status != HealthConnectStatus.available) return;
+      if (request != null) await _service.requestPermissions(type: request);
       final permissions = await _service.permissions();
       if (!mounted) return;
       setState(() => _permissions = permissions);
       if (!permissions.canRead) return;
       final snapshot = await _service.read();
       if (!mounted) return;
+      if (snapshot == null) {
+        setState(() => _error = '授权状态已变化，请检查系统权限后重新读取。');
+        return;
+      }
       setState(() => _snapshot = snapshot);
+      if (permissions.sleep && snapshot.sleep.isNotEmpty) {
+        await importHealthConnectSleep(
+          snapshot.sleep,
+          ref.read(storageSessionProvider).service.sleepStore,
+        );
+      }
     } on HealthConnectException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } on Object {
@@ -63,76 +92,6 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
         setState(() {
           _loading = false;
           _busy = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _requestPermissions() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final permissions = await _service.requestPermissions();
-      if (!mounted) return;
-      setState(() => _permissions = permissions);
-      if (!permissions.canRead) return;
-      final snapshot = await _service.read();
-      if (mounted) setState(() => _snapshot = snapshot);
-    } on HealthConnectException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    } on Object {
-      if (mounted) setState(() => _error = '授权没有完成，请重试。');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _busy = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _importSleep() async {
-    final snapshot = _snapshot;
-    if (_busy || snapshot == null || snapshot.sleep.isEmpty) return;
-    final store = ref.read(storageSessionProvider).service.sleepStore;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final result = await importHealthConnectSleep(snapshot.sleep, store);
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _loading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result.added == 0
-                ? '没有新的设备睡眠需要添加。'
-                : '已新增 ${result.added} 条睡眠记录，${result.skipped} 条已存在或未导入。',
-          ),
-        ),
-      );
-    } on HealthConnectException catch (error) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _loading = false;
-          _error = error.message;
-        });
-      }
-    } on Object {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _loading = false;
-          _error = '设备睡眠同步失败，请重试。';
         });
       }
     }
@@ -162,7 +121,13 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
       HealthConnectStatus.unavailable => '当前手机没有可用的 Health Connect',
       HealthConnectStatus.providerUpdateRequired => '请先更新手机的健康数据服务',
       HealthConnectStatus.available =>
-        _permissions?.canRead == true ? '可读取设备共享到手机的睡眠和步数' : '授权后读取睡眠和步数',
+        _permissions?.canRead != true
+            ? '请选择要授权的健康数据'
+            : _snapshot == null
+            ? '正在读取近 7 天数据'
+            : _snapshot!.sleep.isEmpty && _snapshot!.steps == 0
+            ? '近 7 天没有可读记录，请检查手机健康应用是否已共享数据。'
+            : '已读取近 7 天的授权数据',
     };
   }
 
@@ -203,13 +168,28 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
           valueText: _connectionLabel,
           showChevron: false,
         ),
-        if (_status == HealthConnectStatus.available && !authorized)
-          SettingsRow(
-            title: '连接并授权',
-            icon: 'flag',
-            description: '读取睡眠与步数，不向系统健康数据写入',
-            onTap: _busy ? null : _requestPermissions,
-          ),
+        if (_status == HealthConnectStatus.available)
+          for (final type in ['steps', 'sleep'])
+            Builder(
+              builder: (context) {
+                final sleep = type == 'sleep';
+                final granted =
+                    (sleep ? _permissions?.sleep : _permissions?.steps) == true;
+                return SettingsRow(
+                  title: sleep ? '睡眠权限' : '步数权限',
+                  icon: sleep ? 'moon' : 'chart',
+                  description: sleep
+                      ? '授权后自动导入近 7 天睡眠，相同时段只保留一次'
+                      : '仅读取近 7 天步数',
+                  valueText: granted ? '已授权' : '去授权',
+                  onTap: _busy
+                      ? null
+                      : granted
+                      ? _openSettings
+                      : () => _refresh(request: type),
+                );
+              },
+            ),
         if (authorized)
           SettingsRow(
             title: _loading ? '正在读取' : '重新读取',
@@ -218,18 +198,26 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
             onTap: _busy ? null : _refresh,
           ),
         if (snapshot != null) ...<Widget>[
-          SettingsRow(
-            title: '最近 7 天步数',
-            icon: 'chart',
-            description: newestFirst.isEmpty
-                ? '最近 7 天没有步数记录'
-                : newestFirst
-                      .map((day) => '${day.date}  ${day.steps} 步')
-                      .join('\n'),
-            valueText: '${snapshot.steps} 步',
-            showChevron: false,
-          ),
-          if (snapshot.sleep.isNotEmpty)
+          if (_permissions?.steps == true)
+            SettingsRow(
+              title: '最近 7 天步数',
+              icon: 'chart',
+              description: newestFirst.isEmpty
+                  ? '最近 7 天没有步数记录'
+                  : newestFirst
+                        .map((day) => '${day.date}  ${day.steps} 步')
+                        .join('\n'),
+              valueText: '${snapshot.steps} 步',
+              showChevron: false,
+            ),
+          if (_permissions?.sleep == true && snapshot.sleep.isEmpty)
+            const SettingsRow(
+              title: '设备睡眠',
+              icon: 'moon',
+              description: '最近 7 天没有睡眠记录，请检查设备同步。',
+              showChevron: false,
+            ),
+          if (_permissions?.sleep == true && snapshot.sleep.isNotEmpty)
             SettingsRow(
               title: '设备睡眠',
               icon: 'moon',
@@ -251,12 +239,6 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection> {
               description: origins.join('\n'),
               showChevron: false,
             ),
-          SettingsRow(
-            title: '同步睡眠到健康记录',
-            icon: 'scale',
-            description: '只添加新记录，不覆盖手动记录',
-            onTap: _busy || snapshot.sleep.isEmpty ? null : _importSleep,
-          ),
         ],
         if (_status != HealthConnectStatus.unavailable)
           SettingsRow(

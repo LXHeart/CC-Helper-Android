@@ -156,13 +156,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // 日期：点日历里当前选中的那天（初始值 = 今天），确定。
-    await tester.ensureVisible(find.byKey(
-      const ValueKey<String>('module-form-date-customDate'),
-    ));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('module-form-date-customDate')),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(
-      const ValueKey<String>('module-form-date-customDate'),
-    ));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('module-form-date-customDate')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('${today.day}').last);
     await tester.pumpAndSettle();
@@ -170,13 +170,13 @@ void main() {
     await _settle(tester);
 
     // 时刻：切到输入模式，填 09 / 05，确定。
-    await tester.ensureVisible(find.byKey(
-      const ValueKey<String>('module-form-time-customTime'),
-    ));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('module-form-time-customTime')),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(
-      const ValueKey<String>('module-form-time-customTime'),
-    ));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('module-form-time-customTime')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.keyboard_outlined));
     await tester.pumpAndSettle();
@@ -264,9 +264,11 @@ void main() {
       find.byKey(const Key('module-form-input-title')),
       '交水电费',
     );
-    await tester.ensureVisible(find.text('跟随全局（未单独配置）'));
+    await tester.ensureVisible(
+      find.byKey(const Key('module-form-choice-reminderMode')),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('跟随全局（未单独配置）'));
+    await tester.tap(find.byKey(const Key('module-form-choice-reminderMode')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('自定义日期和时刻'));
     await tester.pumpAndSettle();

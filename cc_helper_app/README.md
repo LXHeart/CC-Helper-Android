@@ -7,7 +7,7 @@
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
 桌面小组件；当前界面采用方向 C“留白极简”（AD-046/047），最新检查与验证见 [本轮报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-06-direction-c-check.md)。历史批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
-**当前应用版本为 `0.0.0001-alpha`**。
+**当前应用版本为 `0.0.0002-alpha`**。
 
 | 已落定 | 内容 |
 | --- | --- |
@@ -68,7 +68,7 @@ Android 覆盖升级要求包名和签名一致。正式版签名证书的 SHA-2
 2. 在仓库根目录执行 `npm run build:android:release`，产物在 `cc_helper_app/build/app/outputs/flutter-apk/app-release.apk`。用 `apksigner verify --print-certs` 核对签名，用 `aapt dump badging` 确认版本名与发布标签一致。
 3. 将通用包 `app-release.apk` 复制为 `CC-Android.apk`，供新版应用内更新和[固定下载链接](https://github.com/LXHeart/CC-Helper-Android/releases/latest/download/CC-Android.apk)使用。
 4. 打开 [新建 Release](https://github.com/LXHeart/CC-Helper-Android/releases/new)，选中对应提交，标签填 `v` 加完整版本，例如 `v0.0.0001-alpha`。填写更新说明，上传通用包并发布为最新版本。
-5. 从已使用新版更新器的 **设置 → 关于与数据说明 → 检查更新** 验证。下载后核对 GitHub 提供的 SHA-256 摘要、包名、签名与版本，再交给 Android 安装。
+5. 在 **设置 → 隐私与关于 → 检查更新** 验证更新。`0.0.0001-alpha` 的入口是 **设置 → 关于与数据说明 → 检查更新**。下载后核对 GitHub 提供的 SHA-256 摘要、包名、签名与版本，再交给 Android 安装。
 
 仅识别 `v0.2.x+构建号` 标签的旧版更新器无法识别 `v0.0.0001-alpha`。本项目不再发布桥接版本：旧版用户手动安装一次 APK 即可，之后只发布 alpha 标签。直接安装 APK 不受更新器标签兼容性影响。
 

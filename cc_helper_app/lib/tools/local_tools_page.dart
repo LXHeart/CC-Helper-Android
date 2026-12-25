@@ -334,7 +334,7 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
       subtitle: Text(
         item.subtitle,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           height: 1.55,
           color: tokens.color('sub'),
         ),
@@ -353,7 +353,7 @@ class _LocalToolsPageState extends ConsumerState<LocalToolsPage> {
           ),
           Text(
             '打开',
-            style: TextStyle(fontSize: 11, color: tokens.color('sub')),
+            style: TextStyle(fontSize: 12, color: tokens.color('sub')),
           ),
         ],
       ),

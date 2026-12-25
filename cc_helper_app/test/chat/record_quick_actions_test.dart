@@ -719,7 +719,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('删除「支出 · ¥35.00」？'), findsOneWidget, reason: '标题点名删哪一条');
       expect(find.text('只删这一笔，其他记账不受影响。'), findsOneWidget, reason: '范围写明只删这一条');
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('删除后可在底部提示消失前撤销。'), findsOneWidget);
       await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
       await tester.pumpAndSettle();
       expect(await repo.find(id), isNotNull, reason: '取消零变更');
@@ -752,8 +752,8 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(find.text('删除「会议纪要」？'), findsOneWidget, reason: '标题点名删哪一条');
-      expect(find.text('笔记删除后没有回收站，找不回来。'), findsOneWidget);
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('笔记没有回收站。'), findsOneWidget);
+      expect(find.text('删除后可在底部提示消失前撤销。'), findsOneWidget);
       await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
       await tester.pumpAndSettle();
       final kept = await session.service.notesStore.loadState();

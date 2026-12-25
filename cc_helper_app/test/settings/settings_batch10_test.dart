@@ -234,7 +234,7 @@ void main() {
 
       // 语音（音频出网）。
       expect(find.text('语音出网口径'), findsOneWidget);
-      expect(find.textContaining('录音会上传到你配置的语音识别服务'), findsOneWidget);
+      expect(find.textContaining('只有选择云端识别时才上传录音'), findsOneWidget);
       expect(find.textContaining('手机会实时将普通话转成文字'), findsOneWidget);
 
       // 笔记（AD-024：默认本地、明确请求才出网、首次说明）。
@@ -304,7 +304,7 @@ void main() {
       // 原有两条「不会清掉」仍在（应用本身 + 对话历史），且保留指路句
       //（对话历史不随清空全部清除 → 写明去本页「数据」组单独清）。
       expect(
-        find.textContaining('应用本身与对话历史（对话历史要单独在本页「数据」组的「清空对话历史」里清）'),
+        find.textContaining('保留应用和模型密钥'),
         findsOneWidget,
       );
       expect(find.textContaining('此操作不可撤销'), findsOneWidget);
@@ -322,7 +322,7 @@ void main() {
       await _pumpSettings(tester, session);
 
       expect(
-        find.textContaining('含九类业务数据、个人记忆、偏好与对话历史'),
+        find.textContaining('含业务数据、应用设置、个人记忆、偏好与对话历史'),
         findsOneWidget,
         reason: 'P0-5 + P1-1 + P1-4 + P1-3：对话历史已进备份（第 16 键）、日程已进备份（第 17 键）、睡眠已进备份（第 20 键）、预算与订阅已进备份（第 21 键），行描述如实写明',
       );
@@ -332,7 +332,7 @@ void main() {
       expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
         find.textContaining(
-          '导出为 JSON 文本，含九类业务数据、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内',
+          '导出为 JSON 文本，含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内',
         ),
         findsOneWidget,
         reason: '通道 sheet 说明同口径（含上限）',

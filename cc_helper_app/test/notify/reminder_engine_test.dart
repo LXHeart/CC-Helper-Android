@@ -53,12 +53,12 @@ void main() {
     final handle = await installReminderEngine(session: session, deps: deps);
     addTearDown(handle.dispose);
     final signal = session.service.changeSignal;
-    // ⚠️ P1-1：引擎订阅两个域（todo + schedule 各一个监听）→ 2 个；
+    // ⚠️ P1-1：引擎订阅三个域（todo + schedule + habits 各一个监听）→ 3 个；
     //   重复 install 不得再加，dispose 后归零（不变量不变，只改计数）。
-    expect(signal.listenerCount, 2);
+    expect(signal.listenerCount, 3);
 
     handle.install();
-    expect(signal.listenerCount, 2);
+    expect(signal.listenerCount, 3);
 
     handle.dispose();
     expect(signal.listenerCount, 0);
@@ -165,8 +165,8 @@ void main() {
     expect(created.ok, isTrue);
     final taskId =
         ((created.data! as Map<String, dynamic>)['task']!
-            as Map<String, dynamic>)['id']!
-        as String;
+                as Map<String, dynamic>)['id']!
+            as String;
     await session.service.todoStore.queue.drain();
     await Future<void>.delayed(Duration.zero);
     expect(bridge.scheduled, hasLength(1), reason: '新建即排程');
@@ -184,11 +184,7 @@ void main() {
     expect((await commands.uncomplete(taskId)).ok, isTrue);
     await session.service.todoStore.queue.drain();
     await Future<void>.delayed(Duration.zero);
-    expect(
-      bridge.scheduled,
-      hasLength(2),
-      reason: '撤销完成后按当前计划重排（D2：核对提醒恢复）',
-    );
+    expect(bridge.scheduled, hasLength(2), reason: '撤销完成后按当前计划重排（D2：核对提醒恢复）');
     expect(bridge.scheduled.last.atMs, target, reason: '同一截止版本同目标');
     expect(
       bridge.scheduled.last.payload.generation,
@@ -235,8 +231,8 @@ void main() {
     expect(created.ok, isTrue);
     final taskId =
         ((created.data! as Map<String, dynamic>)['task']!
-            as Map<String, dynamic>)['id']!
-        as String;
+                as Map<String, dynamic>)['id']!
+            as String;
     await session.service.todoStore.queue.drain();
     await Future<void>.delayed(Duration.zero);
     expect(

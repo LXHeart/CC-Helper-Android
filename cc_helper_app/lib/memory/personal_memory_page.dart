@@ -44,7 +44,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       child: Scaffold(
         backgroundColor: tokens.color('bg'),
         appBar: SettingsTopBar(
-          title: '个人记忆与偏好',
+          title: '我的记忆',
           actions: <Widget>[
             TextButton(
               key: const Key('memory-add'),

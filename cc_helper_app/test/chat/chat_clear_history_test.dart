@@ -329,11 +329,13 @@ void main() {
         titles.indexOf('清空预算与订阅') + 1,
         reason: '位置：模块级清空九行之后',
       );
-      expect(
-        titles.indexOf('清空全部数据'),
-        titles.indexOf('清空对话历史') + 1,
-        reason: '位置：「清空全部数据」之前',
-      );
+      expect(titles.skip(titles.indexOf('清空对话历史')).take(5), [
+        '清空对话历史',
+        '清空个人记忆与偏好',
+        '密钥与缓存',
+        '清理本机缓存',
+        '清空全部数据',
+      ], reason: '清除操作按范围排列，清空全部数据放在最后');
       final row = tester.widget<SettingsRow>(
         find.widgetWithText(SettingsRow, '清空对话历史'),
       );
@@ -429,7 +431,7 @@ void main() {
       await _openClearChatConfirm(tester);
 
       expect(find.text('要清空对话历史吗？'), findsOneWidget);
-      expect(find.textContaining('这段对话的全部消息记录和附件缓存文件'), findsOneWidget);
+      expect(find.textContaining('当前对话、全部归档话题和附件缓存文件'), findsOneWidget);
       expect(
         find.textContaining('物品、记账、待办、体重记录、笔记、习惯、睡眠与模型密钥'),
         findsOneWidget,
@@ -607,15 +609,11 @@ void main() {
 
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
       expect(
-        find.text('你好，今天想先处理什么？'),
+        find.byKey(const Key('connect-ai-card')),
         findsOneWidget,
-        reason: '**空态如实**回到引导语',
+        reason: '**空态如实**回到未连接引导',
       );
-      expect(
-        find.text('把一件小事交给我，剩下的慢慢来。'),
-        findsOneWidget,
-        reason: '空态引导与确认原型一致',
-      );
+      expect(find.text('连接 AI'), findsWidgets);
       expect(find.byKey(const Key('island-capsule')), findsOneWidget);
       expect(find.text('没有更早的消息了'), findsNothing, reason: '清空后的引导不显示历史结束提示');
       final state = ProviderScope.containerOf(
@@ -756,7 +754,11 @@ void main() {
       // 这一支的历史键与内存状态都已清理 → 回到对话页：内存流照样重置。
       await _backToChat(tester);
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已重置');
-      expect(find.text('你好，今天想先处理什么？'), findsOneWidget, reason: '空态如实');
+      expect(
+        find.byKey(const Key('connect-ai-card')),
+        findsOneWidget,
+        reason: '空态如实',
+      );
     });
   });
 
@@ -945,7 +947,7 @@ void main() {
         reason: '前提：内存流**已被重置**（否则「草稿还在」只是控制器没被重建的空过）',
       );
       expect(
-        find.text('你好，今天想先处理什么？'),
+        find.byKey(const Key('connect-ai-card')),
         findsOneWidget,
         reason: '前提：空态如实（可见条目已归零）',
       );
@@ -1016,7 +1018,7 @@ void main() {
       );
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '内存流已被重置');
       expect(
-        find.text('你好，今天想先处理什么？'),
+        find.byKey(const Key('connect-ai-card')),
         findsOneWidget,
         reason: '前提：空态如实（可见条目已归零）',
       );
@@ -1096,7 +1098,11 @@ void main() {
       expect(state.entries, isEmpty, reason: '对话控制器仍被重置（不因离开设置页而漏掉）');
       expect(state.hasMoreHistory, isFalse, reason: '分页游标归零');
       expect(_userMessage('记一笔午餐 35'), findsNothing, reason: '可见流已清');
-      expect(find.text('你好，今天想先处理什么？'), findsOneWidget, reason: '空态如实回到引导语');
+      expect(
+        find.byKey(const Key('connect-ai-card')),
+        findsOneWidget,
+        reason: '空态如实',
+      );
     });
 
     testWidgets('清空在途时整棵树被收掉（容器已释放）→ 续体不抛 StateError', (tester) async {

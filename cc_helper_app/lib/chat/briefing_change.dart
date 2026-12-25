@@ -55,6 +55,9 @@ class BriefingChange {
     } else if (RegExp('关闭|停用|开启|启用|取消').hasMatch(text)) {
       active = RegExp('开启|启用').hasMatch(text);
     }
+    if (enabled.length > 6 && enabled.difference(before.enabled).isNotEmpty) {
+      throw const FormatException('每份简报最多显示 6 项，请先取消其他项。');
+    }
     if (enabled.isEmpty) throw const FormatException('每份简报至少保留一项内容。');
     var time = before.time;
     final match = RegExp(r'(?:^|[^0-9])([0-9]{1,2})[:：]([0-9]{2})(?![0-9])')

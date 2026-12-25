@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/settings/settings_store.dart'
+    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_page_shell_test.dart —— 对话页**页面外壳**断言（无顶栏）
 // ----------------------------------------------------------------------------
@@ -139,7 +141,9 @@ void main() {
       VoiceRecordingDisplay.recording,
     );
     await tester.pump();
-    final panel = tester.getRect(find.byKey(const Key('voice-recording-panel')));
+    final panel = tester.getRect(
+      find.byKey(const Key('voice-recording-panel')),
+    );
     expect(panel.bottom, lessThanOrEqualTo(before.top));
     expect(tester.getRect(_capsule()), before);
     expect(
@@ -197,6 +201,7 @@ void main() {
           llm: llm,
           overrides: [
             voiceRecorderProvider.overrideWithValue(recorder),
+            cloudAsrProvider.overrideWithValue(true),
             asrClientProvider.overrideWithValue(asr),
             voicePolisherProvider.overrideWithValue(polisher),
           ],
@@ -318,8 +323,8 @@ void main() {
       expect(find.byType(PopupMenuButton<String>), findsNothing);
       expect(find.text('清空对话历史'), findsNothing, reason: '入口已迁出对话页');
 
-      // 页面结构不变：降级横幅 → 消息流（「回到最新」浮钮为消息流上的覆盖层）→ 胶囊输入区。
-      expect(find.byType(DegradationBanner), findsOneWidget);
+      // 页面结构不变：消息流（「回到最新」浮钮为消息流上的覆盖层）→ 胶囊输入区。
+      expect(find.byType(DegradationBanner), findsNothing);
       expect(_flow(), findsOneWidget);
       expect(find.byType(ChatComposer), findsOneWidget);
     });
@@ -436,7 +441,19 @@ void main() {
     testWidgets('渐隐蒙层不遮输入区，降级横幅仍位于状态栏下方', (tester) async {
       _useDprOne(tester);
       tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);
-      await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
+      await tester.pumpWidget(
+        _app(
+          llm: ScriptedLlmClient(
+            responses: <List<LlmEvent>>[
+              <LlmEvent>[const Fail(LlmError.network)],
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('chat-input')), '你好');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
       final fadeRect = tester.getRect(
         find.byKey(const Key('chat-message-fade')),
@@ -447,35 +464,28 @@ void main() {
       expect(bannerRect.top, greaterThanOrEqualTo(44));
     });
 
-    testWidgets('padding.top = 44 且无密钥：降级横幅与空态引导都在状态栏之下', (tester) async {
+    testWidgets('padding.top = 44 且无密钥：连接 AI 卡在状态栏之下', (tester) async {
       _useDprOne(tester);
       tester.view.padding = const FakeViewPadding(top: 44);
       await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
       await tester.pumpAndSettle();
 
-      final bannerRect = tester.getRect(find.byType(DegradationBanner));
-      expect(bannerRect.top, greaterThanOrEqualTo(44), reason: '降级横幅不进入状态栏区域');
-      expect(bannerRect.height, greaterThan(0), reason: '前提：无密钥横幅在场');
+      expect(find.byType(DegradationBanner), findsNothing);
       expect(
-        tester.getRect(find.text('去设置').first).top,
+        tester.getRect(find.byKey(const Key('connect-ai-card'))).top,
         greaterThanOrEqualTo(44),
-        reason: '「去设置」按钮整个落在状态栏之下',
-      );
-      expect(
-        tester.getRect(find.text(_emptyTitle)).top,
-        greaterThanOrEqualTo(44),
-        reason: '空态引导也在状态栏之下',
+        reason: '连接 AI 卡不进入状态栏区域',
       );
       expect(
         tester.getRect(_flow()).top,
         moreOrLessEquals(0, epsilon: 0.5),
-        reason: '消息列表视口和渐隐绘制从屏幕顶部起，首条内容通过列表内边距避开横幅',
+        reason: '消息列表视口和渐隐绘制从屏幕顶部起，首条内容通过列表内边距避开状态栏',
       );
       final list = tester.widget<ListView>(_flow());
       expect(
         (list.padding! as EdgeInsets).top,
         greaterThan(44),
-        reason: '降级横幅显示时首条内容避开安全区与横幅',
+        reason: '首条内容避开安全区',
       );
     });
 
@@ -542,18 +552,16 @@ void main() {
   });
 
   group('对话页外壳 · 空态引导与灵动岛', () {
-    testWidgets('无密钥：两句引导与灵动岛在场，「去设置」两处仍在', (tester) async {
+    testWidgets('无密钥：首屏显示连接 AI 卡与灵动岛', (tester) async {
       await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
       await tester.pumpAndSettle();
 
-      expect(find.text(_emptyTitle), findsOneWidget);
-      expect(find.text(_emptySubtitle), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-title')), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-button')), findsOneWidget);
+      expect(find.text('先逛逛'), findsOneWidget);
+      expect(find.text('去设置'), findsNothing);
       expect(find.byKey(const Key('island-capsule')), findsOneWidget);
-      expect(
-        find.text('去设置'),
-        findsNWidgets(2),
-        reason: 'CHAT-AC-01：两处「去设置」不变',
-      );
     });
 
     testWidgets('有密钥：两句引导与灵动岛同样在场', (tester) async {
@@ -564,6 +572,33 @@ void main() {
       expect(find.text(_emptySubtitle), findsOneWidget);
       expect(find.byKey(const Key('island-capsule')), findsOneWidget);
       expect(find.text('去设置'), findsNothing, reason: '有密钥不需要去设置入口');
+    });
+
+    testWidgets('配好 key 返回后显示已连接卡，不自动进入对话', (tester) async {
+      await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatPage)),
+      );
+
+      await tester.tap(find.byKey(const Key('connect-ai-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      container.read(connectivityProvider.notifier).reportKeyConfigured();
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      expect(find.text('已连接'), findsOneWidget);
+      expect(find.byKey(const Key('connect-ai-continue')), findsOneWidget);
+      expect(find.text(_emptyTitle), findsNothing);
+
+      await tester.tap(find.byKey(const Key('connect-ai-continue')));
+      await tester.pumpAndSettle();
+      expect(find.text(_emptyTitle), findsOneWidget);
     });
 
     testWidgets('有消息后空态文案消失，灵动岛保持常驻', (tester) async {

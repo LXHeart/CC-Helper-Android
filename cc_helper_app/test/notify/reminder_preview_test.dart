@@ -36,10 +36,9 @@ const ReminderGlobalSettings noDnd = ReminderGlobalSettings(dndEnabled: false);
 /// 默认免打扰 22:00–08:00。
 const ReminderGlobalSettings dndOn = ReminderGlobalSettings(dndEnabled: true);
 
-/// 全局默认 1 天。
+/// 不开免打扰。
 const ReminderGlobalSettings defaultLead1d = ReminderGlobalSettings(
   dndEnabled: false,
-  defaultLead: '1d',
 );
 
 /// 便捷构造：只给任务字段 / 设置 / 账态，其余走默认。
@@ -152,7 +151,7 @@ void main() {
 
       final draft = preview(dueTime: '16:30', now: now, draft: true);
       expect(draft.statusKind, 'notConfigured');
-      expect(draft.statusText, contains('保存后本条不会单独配置提醒'));
+      expect(draft.statusText, contains('保存后本条不会配置提醒'));
     });
 
     test('mode = off → off（不排这条，任务照常保存）', () {
@@ -168,7 +167,7 @@ void main() {
     test('无截止日期 → noDue（提醒挂在截止上）', () {
       final p = preview(
         dueDate: null,
-        reminder: const ReminderConfigSpec(mode: 'default'),
+        reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
         now: local(2030, 6, 20, 9, 0),
       );
       expect(p.statusKind, 'noDue');
@@ -411,26 +410,25 @@ void main() {
       expect(p.basePointText, '2030-06-20 16:30', reason: '截止时模式基础点 = 截止时刻');
     });
 
-    test('仅日期 + 默认 → D−1 07:00 基础点（不是 D 23:59 减一天）', () {
+    test('仅日期 + 默认提前 10 分钟 → 按 D 23:59 回退到 23:49', () {
       final p = preview(
         dueDate: '2030-06-20',
-        reminder: const ReminderConfigSpec(mode: 'default'),
+        reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
         now: local(2030, 6, 10, 12, 0),
       );
-      expect(p.basePointText, '2030-06-19 07:00', reason: 'AD-018 / U16');
-      expect(p.note, contains('D−1 07:00'));
+      expect(p.basePointText, '2030-06-20 23:49');
+      expect(p.note, contains('提前 10 分钟'));
     });
 
-    test('有时刻 + 默认 → 按全局默认提前量（1 天为产品默认）', () {
+    test('有时刻 + 默认提前 10 分钟 → 基础点减 10 分钟', () {
       final p = preview(
         dueTime: '16:30',
-        reminder: const ReminderConfigSpec(mode: 'default'),
+        reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
         settings: defaultLead1d,
         now: local(2030, 6, 10, 12, 0),
       );
-      expect(p.basePointText, '2030-06-19 16:30');
-      expect(p.note, contains('全局默认'));
-      expect(p.note, contains('提前 1 天'));
+      expect(p.basePointText, '2030-06-20 16:20');
+      expect(p.note, contains('提前 10 分钟'));
     });
 
     test('显式提前量 → 说明行写明该档位', () {
@@ -498,7 +496,7 @@ void main() {
         ),
         preview(
           dueDate: null,
-          reminder: const ReminderConfigSpec(mode: 'default'),
+          reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
           now: local(2030, 6, 20, 9, 0),
         ),
         preview(

@@ -122,7 +122,7 @@ void main() {
     expect(find.text('今日简报 · 2026-12-23'), findsNothing);
     expect(find.text('早报'), findsOneWidget);
     expect(find.text('07:30 · 12 月 23 日'), findsOneWidget);
-    expect(find.text('本周（截至昨晚）记账'), findsOneWidget);
+    expect(find.text('本周（截至昨晚）记账'), findsNothing);
     expect(find.text('今日记账'), findsNothing);
     expect(find.text('本周回顾 · 已完成 5 项'), findsOneWidget);
     expect(find.text('查看日常安排'), findsOneWidget);
@@ -272,19 +272,12 @@ void main() {
     expect(_config(app, morning).time, '07:30');
     expect(_config(app, evening).time, '20:30');
     expect(_config(app, evening).visible, [
-      'ledger',
       'todo',
       'schedule',
-      'items',
-      'reminders',
       'habits',
+      'sleep',
     ]);
-    for (final text in [
-      '早报改为 24:00',
-      '早报记账改为今天',
-      '早报晚报都停用',
-      '早报去掉待办睡眠记账物品日程提醒',
-    ]) {
+    for (final text in ['早报改为 24:00', '早报记账改为今天', '早报晚报都停用', '早报去掉待办睡眠习惯日程']) {
       expect(() => BriefingChange.parse(text, settings), throwsFormatException);
     }
     final proposal = BriefingChange.parse('早报只显示提醒和待办', settings);
@@ -394,16 +387,27 @@ void main() {
     expect(disabled.next(midnight), DateTime(2027, 1, 1, 20, 30));
   });
 
-  testWidgets('历史卡片的九个色块和底部按钮分别打开原型对应的清单', (tester) async {
+  testWidgets('老配置保留九项，展示前六项，色块和底部按钮打开对应清单', (tester) async {
     tester.view.physicalSize = const Size(360, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final app = await _app(prefs: _Prefs(), clock: DateTime.now);
+    final legacy = BriefingConfig(morning, enabled: briefingLabels.keys);
+    expect(legacy.enabled, hasLength(9));
+    expect(legacy.visible, [
+      'todo',
+      'schedule',
+      'habits',
+      'sleep',
+      'items',
+      'ledger',
+    ]);
     final card = await DailyBriefings(
       app.read(toolServicesProvider),
       DateTime(2026, 12, 23),
       loadReminderPreviewInputs,
-    ).build(BriefingConfig(morning, enabled: briefingLabels.keys));
+    ).build(legacy);
+    expect(card.rows, hasLength(6));
     final navigator = GlobalKey<NavigatorState>();
     const paths = {
       'todo': '/records/todo',
@@ -424,7 +428,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final path in paths.entries) {
+    for (final path in paths.entries.where(
+      (e) => legacy.visible.contains(e.key),
+    )) {
       await tester.tap(find.byKey(Key('briefing-${path.key}')));
       await tester.pumpAndSettle();
       expect(find.text(path.value), findsOneWidget);
@@ -611,7 +617,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(move);
     await tester.pumpAndSettle();
-    expect(_config(app, morning).visible.first, 'sleep');
+    expect(_config(app, morning).visible[2], 'sleep');
     await tester.scrollUntilVisible(
       find.text('晚报'),
       -250,

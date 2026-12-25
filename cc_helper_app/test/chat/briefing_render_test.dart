@@ -51,7 +51,7 @@ class _RecordingHistorySource implements ChatHistorySource, ChatHistoryWriter {
 }
 
 void main() {
-  testWidgets('早报显示六块彩色拼图及日常安排入口，将原始内容写进历史', (tester) async {
+  testWidgets('早报默认显示四块彩色拼图及日常安排入口，将原始内容写进历史', (tester) async {
     tester.view.physicalSize = const Size(900, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -98,15 +98,13 @@ void main() {
     expect(find.byType(BriefingCard), findsOneWidget);
     expect(find.text('早报'), findsOneWidget);
     expect(find.text('07:30 · 12 月 23 日'), findsOneWidget);
-    expect(find.text('本周（截至昨晚）记账'), findsOneWidget);
+    expect(find.text('本周（截至昨晚）记账'), findsNothing);
     expect(find.text('查看日常安排'), findsOneWidget);
     expect(history.appended.first.card!.rows.map((r) => r.tag), [
       'todo',
-      'sleep',
-      'ledger',
-      'items',
       'schedule',
-      'reminders',
+      'habits',
+      'sleep',
     ]);
     final entry = container
         .read(chatControllerProvider)

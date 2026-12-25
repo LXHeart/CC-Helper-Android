@@ -132,6 +132,24 @@ abstract class PersistedRepositoryBase {
     return out;
   }
 
+  /// 只复原被删行，保留原始时间、来源、图片和未知字段。
+  Future<bool> Function() captureRow(String key, String id) {
+    final rows = listOf(key);
+    final index = rows.indexWhere((row) => row['id'] == id);
+    if (index < 0) throw const ToolReadException('找不到要删除的记录。');
+    final record = rows[index];
+    return () async {
+      await commit((db) {
+        final current = mutableListOf(db, key);
+        if (current.any((row) => row['id'] == id)) {
+          throw const ToolWriteException('记录已存在。');
+        }
+        current.insert(index.clamp(0, current.length), record);
+      });
+      return true;
+    };
+  }
+
   /// 主信封里某个列表的**可写引用**（缺字段 → 建一个）。
   List<dynamic> mutableListOf(Map<String, dynamic> db, String key) {
     final raw = db[key];

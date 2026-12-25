@@ -27,6 +27,7 @@ import 'data_repositories.dart';
 import 'execution_ledger.dart';
 import 'json_utils.dart';
 import 'tool_registry.dart';
+import 'tool_policy.dart';
 
 // ============================================================================
 // 多候选卡「确定」的**原工具重放**契约（B05-1 / C03-1 · 批 10）
@@ -114,6 +115,7 @@ class ToolExecutor {
     required this.registry,
     required this.ledger,
     ConfirmationRegistry? confirmations,
+    this.activity,
   }) : confirmations = confirmations ?? ConfirmationRegistry();
 
   /// 工具注册表。
@@ -124,6 +126,9 @@ class ToolExecutor {
 
   /// 待确认单登记（确认门状态）。
   final ConfirmationRegistry confirmations;
+
+  /// 应用注入本地记录器。
+  final ToolActivityStore? activity;
 
   /// 执行一次工具调用。
   Future<ToolResult> execute(ToolInvocation invocation) async {
@@ -139,6 +144,31 @@ class ToolExecutor {
       );
     }
 
+    final risk = ToolPolicy.risk(spec, invocation.args);
+    final confirmation = invocation.ctx.confirmationId;
+    final confirmed =
+        confirmation != null &&
+        confirmations.bindsInvocation(confirmation, spec.id, invocation.args);
+    final result = risk == null
+        ? ToolResult(
+            status: ToolStatus.failed,
+            card: failureCard(
+              module: spec.module,
+              summary: '操作未获授权',
+              reason: '请在应用中检查并手动操作。',
+            ),
+          )
+        : await _execute(invocation, spec);
+    await activity?.record(
+      spec,
+      ToolPolicy.action(spec, invocation.args),
+      result.status,
+      confirmed,
+    );
+    return result;
+  }
+
+  Future<ToolResult> _execute(ToolInvocation invocation, ToolSpec spec) async {
     final validation = validateAgainstSchema(
       spec.jsonSchema,
       invocation.args,

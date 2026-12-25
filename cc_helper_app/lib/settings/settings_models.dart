@@ -175,8 +175,8 @@ const int kDefaultExpiryCheckAheadDays = 3;
 /// 巡检提前天数的**字符串闭集解析**（**唯一口径**：设置页写入、前台巡检
 /// 读取共用；脏值 / 未设置 → 默认 3，不猜）。
 ///
-/// ⚠️ **字符串闭集口径**（仿 [resolveNoteMaxTags] / [resolveTodoDefaultTiming]，
-///   **不是** [resolveExpiryThreshold] 的 num 口径）：设置项写入侧落字符串，
+/// ⚠️ **字符串闭集口径**（仿 [resolveNoteMaxTags]；**不是**
+///   [resolveExpiryThreshold] 的 num 口径）：设置项写入侧落字符串，
 ///   读出后 `int.tryParse` 再判 [kExpiryCheckAheadOptions]；非字符串（含 num）、
 ///   解析失败、闭集外一律回默认 3。
 int resolveExpiryCheckAheadDays(Object? raw) {
@@ -206,57 +206,31 @@ String weightUnitLabel(String unit) {
   }
 }
 
-/// 待办**全局默认提醒时机**的合法取值（批 10 · AD-030 行 · AD-018 口径）。
-///
-/// ⚠️ **为什么只有四项**：全局默认时机在规划层（`ReminderGlobalSettings.defaultLead`）
-///   只能表达「提前量」——`10m` / `1h` 按实际时长回退、`1d` / `7d` 按日历日回退
-///   （AD-018）。`custom`（自定义日期时刻）是**单条**语义、`atDeadline` 与 `off`
-///   是**排程/模式**语义，都不能作为新建任务的全局提前量 → 全局行只给四项；
-///   单条编辑仍是 AD-018 全七项（表单侧归数据中心）。
-const List<String> kTodoDefaultTimingOptions = <String>[
-  '10m',
-  '1h',
-  '1d',
-  '7d',
-];
-
-/// 全局默认提醒时机的产品默认（AD-018：有时刻任务默认提前 1 天）。
-const String kDefaultTodoTimingLead = '1d';
-
-/// 全局默认提醒时机的显示名。
-String todoTimingLabel(String lead) {
-  switch (lead) {
-    case '10m':
-      return '提前 10 分钟';
-    case '1h':
-      return '提前 1 小时';
-    case '1d':
-      return '提前 1 天';
-    case '7d':
-      return '提前 7 天';
-    default:
-      return '提前 1 天';
-  }
-}
-
-/// 全局默认提醒时机的**闭集解析**（**唯一口径**：设置页写入、规划层读取共用）。
-///
-/// 脏值 / 未设置 → 产品默认 `1d`（AD-018；不猜）。
-String resolveTodoDefaultTiming(Object? raw) {
-  if (raw is String && kTodoDefaultTimingOptions.contains(raw)) return raw;
-  return kDefaultTodoTimingLead;
-}
-
 /// 每条笔记标签上限的合法取值（**闭集**；P1-6 · Q2 拍板「上限用户自选」，
 /// 档位 3/5/10，仿「临期阈值」选项卡模式；工单 PA-0B-gap §8.7 推荐档位）。
 const List<int> kNoteMaxTagsOptions = <int>[3, 5, 10];
 
+/// 今天页冲突判定缓冲的合法取值（分钟；默认 0，可配 15）。
+const List<int> kTodayConflictBufferOptions = <int>[0, 15];
+
+/// 今天页冲突判定缓冲的**闭集解析**（脏值 / 未设置 → 默认 0，不猜）。
+int resolveTodayConflictBufferMinutes(Object? raw) {
+  if (raw is int && kTodayConflictBufferOptions.contains(raw)) return raw;
+  if (raw is String) {
+    final parsed = int.tryParse(raw);
+    if (parsed != null && kTodayConflictBufferOptions.contains(parsed)) {
+      return parsed;
+    }
+  }
+  return 0;
+}
+
 /// 每条笔记标签上限的**字符串闭集解析**（**唯一口径**：设置页写入、
 /// 命令层 / 界面链读取共用；脏值 / 未设置 → 默认 [kNoteMaxTags] 3，不猜）。
 ///
-/// ⚠️ **字符串闭集口径**（仿 [resolveTodoDefaultTiming]、**不是**
-/// [resolveExpiryThreshold] 的 num 口径）：上限存轻偏好键（设置项写入侧
-/// `setString` 落**字符串**），读出后 `int.tryParse` 解析、再对
+/// ⚠️ **字符串闭集口径**（**不是** [resolveExpiryThreshold] 的 num 口径）：
+/// 上限存轻偏好键（设置项写入侧 `setString` 落**字符串**），读出后
+/// `int.tryParse` 解析、再对
 /// [kNoteMaxTagsOptions] 闭集判断——解析失败 / 闭集外 / 非字符串 /
 /// 未设置一律回默认，不猜。
 int resolveNoteMaxTags(Object? raw) {
@@ -325,8 +299,7 @@ bool isPreferenceConfidenceThresholdOption(num value) {
 ///   `'0.3'` / `'0.5'` / `'0.7'`（或同值 num）原样返回；其余（未设置 /
 ///   脏值 / 非数字）回默认档 [kDefaultPreferenceConfidenceThreshold]（0.5）。
 ///
-/// ⚠️ 仿 [resolveTodoDefaultTiming] 的字符串闭集口径：解析函数自带默认回退，
-///   调用方不再写 `?? current`。
+/// ⚠️ 字符串闭集口径：解析函数自带默认回退，调用方不再写 `?? current`。
 double resolvePreferenceConfidenceThreshold(Object? raw) {
   if (raw is num) {
     for (final option in kPreferenceConfidenceThresholdOptions) {
@@ -371,7 +344,7 @@ const String kDefaultDndEnd = '08:00';
 /// 应用版本（**与 pubspec.yaml 的 version 保持一致**；改动时两处同步）。
 ///
 /// 对外版本名与 pubspec.yaml 同步，内部升级序号由构建配置按 alpha 序号计算。
-const String kAppVersion = '0.0.0001-alpha';
+const String kAppVersion = '0.0.0002-alpha';
 
 /// 设置页状态（**从信封 / 偏好 / 密钥文件读出的真实值**）。
 ///
@@ -401,9 +374,8 @@ class SettingsState {
     this.recordListSettings = RecordListSettings.defaults,
     this.prefConfidenceThreshold = kDefaultPreferenceConfidenceThresholdCode,
     this.candidateTtlDays = kDefaultPreferenceCandidateTtlDays,
-    this.todoSoundDefault = 'silent',
     this.todoReminderEnabled = true,
-    this.todoDefaultTiming = kDefaultTodoTimingLead,
+    this.todayConflictBufferMinutes = 0,
     this.linkExpiryTodo = true,
     this.linkOverdueBriefing = true,
     this.linkHabitBreak = true,
@@ -506,10 +478,6 @@ class SettingsState {
   /// ⚠️ 只在**生成候选提议时**读取换算 `expiresAt`；已生成条目不变。
   final int candidateTtlDays;
 
-  /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
-  ///   未设置默认静默，U12；单条配置可覆盖）。
-  final String todoSoundDefault;
-
   /// todo 提醒 · **「待办到期提醒」总开关**（批 10 · AD-030 · AUX-AC-19；默认开）。
   ///
   /// ⚠️ 语义收窄的对照：信封 `db['notify']` 的「**物品**到期提醒」只管物品扫描
@@ -518,9 +486,8 @@ class SettingsState {
   ///   不改账、不消费，候下次开启）。
   final bool todoReminderEnabled;
 
-  /// todo 提醒 · **全局默认提醒时机**（批 10 · AD-030 / AD-018：
-  ///   `10m` / `1h` / `1d` / `7d`；默认 `1d`；单条配置可覆盖）。
-  final String todoDefaultTiming;
+  /// 今天页 · **冲突判定缓冲**（分钟；默认 0 = 相接不算冲突；可配 15）。
+  final int todayConflictBufferMinutes;
 
   /// 跨域联动 · 规则 ① 开关（P1-5：物品 3 天内到期 → 待办建议；默认开）。
   final bool linkExpiryTodo;
@@ -594,9 +561,8 @@ class SettingsState {
     RecordListSettings? recordListSettings,
     String? prefConfidenceThreshold,
     int? candidateTtlDays,
-    String? todoSoundDefault,
     bool? todoReminderEnabled,
-    String? todoDefaultTiming,
+    int? todayConflictBufferMinutes,
     bool? linkExpiryTodo,
     bool? linkOverdueBriefing,
     bool? linkHabitBreak,
@@ -639,9 +605,9 @@ class SettingsState {
       prefConfidenceThreshold:
           prefConfidenceThreshold ?? this.prefConfidenceThreshold,
       candidateTtlDays: candidateTtlDays ?? this.candidateTtlDays,
-      todoSoundDefault: todoSoundDefault ?? this.todoSoundDefault,
       todoReminderEnabled: todoReminderEnabled ?? this.todoReminderEnabled,
-      todoDefaultTiming: todoDefaultTiming ?? this.todoDefaultTiming,
+      todayConflictBufferMinutes:
+          todayConflictBufferMinutes ?? this.todayConflictBufferMinutes,
       linkExpiryTodo: linkExpiryTodo ?? this.linkExpiryTodo,
       linkOverdueBriefing: linkOverdueBriefing ?? this.linkOverdueBriefing,
       linkHabitBreak: linkHabitBreak ?? this.linkHabitBreak,

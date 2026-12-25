@@ -95,6 +95,7 @@ import '../agent/persisted_data.dart';
 import '../agent/send_queue.dart';
 import '../agent/serial_send_queue.dart';
 import '../agent/tool_executor.dart';
+import '../agent/tool_policy.dart';
 import '../agent/tool_registry.dart';
 import '../agent/tools/notes_tools.dart' show NotesNoteView;
 import '../agent/tools/tool_registry_impl.dart';
@@ -345,6 +346,7 @@ final confirmationRegistryProvider = Provider<ConfirmationRegistry>(
 /// 工具执行引擎（**唯一落库入口**）。
 final toolExecutorProvider = Provider<ToolExecutor>((ref) {
   return ToolExecutor(
+    activity: ToolActivityStore(ref.read(storageSessionProvider).service),
     registry: ref.read(toolRegistryProvider),
     ledger: ref.read(executionLedgerProvider),
     confirmations: ref.read(confirmationRegistryProvider),
@@ -2704,7 +2706,7 @@ class ChatController extends Notifier<ChatState> {
       case 'confirm_accept':
         final confirmationId =
             action.payload['confirmationId']?.toString() ?? '';
-        unawaited(_confirmAndRun(confirmationId));
+        unawaited(confirmAndRun(confirmationId));
         return;
       case 'confirm_cancel':
         final confirmationId =
@@ -2818,7 +2820,8 @@ class ChatController extends Notifier<ChatState> {
       if (failed.isEmpty) {
         // 评审 C3：确认后如实说明最终落下的提醒配置（逐件没改过 = 沿用原配置）。
         final labels = <String>{
-          for (final result in results) ritualReminderLabel(result.reminder),
+          for (final result in results)
+            ritualReminderLabel(result.reminder, kind: result.item.kind),
         };
         final note = labels.length == 1 ? '（${labels.single}）' : '';
         _appendAgentReply('已为 $ok 件落好提醒$note。');
@@ -2881,13 +2884,14 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 用户点确认卡 → 执行原工具（同一确认单只执行一次）。
-  Future<void> _confirmAndRun(String confirmationId) async {
+  /// 执行已登记的确认单。仅成功提交的单条删除可以提供撤销。
+  Future<bool> confirmAndRun(String confirmationId) async {
     final generation = _lifecycleGeneration;
-    if (!_confirmationInFlight.add(confirmationId)) return;
+    if (!_confirmationInFlight.add(confirmationId)) return false;
     try {
       final registry = ref.read(confirmationRegistryProvider);
       final pending = registry.byId(confirmationId);
-      if (pending == null) return;
+      if (pending == null) return false;
       final args = Map<String, Object>.of(pending.args);
       // Reuse the entity identity captured when the confirmation card was issued;
       // never re-resolve a mutable name/keyword at click time.
@@ -2911,8 +2915,9 @@ class ChatController extends Notifier<ChatState> {
               scope: ExecutionScope.confirmation(confirmationId),
             ),
           );
-      if (!_isCurrentLifecycle(generation)) return;
+      if (!_isCurrentLifecycle(generation)) return false;
       _onToolResult(result, confirmationId: confirmationId);
+      return result.status == ToolStatus.ok;
     } finally {
       if (_isCurrentLifecycle(generation)) {
         _confirmationInFlight.remove(confirmationId);
@@ -2922,7 +2927,23 @@ class ChatController extends Notifier<ChatState> {
 
   /// 用户取消确认 → 卡片原地迁移为「已取消」，不执行。
   void _cancelConfirmation(String confirmationId) {
-    ref.read(confirmationRegistryProvider).consume(confirmationId);
+    if (_confirmationInFlight.contains(confirmationId)) return;
+    final registry = ref.read(confirmationRegistryProvider);
+    final pending = registry.byId(confirmationId);
+    if (pending == null) return;
+    registry.consume(confirmationId);
+    final executor = ref.read(toolExecutorProvider);
+    final spec = executor.registry.byId(pending.toolId);
+    if (spec != null) {
+      unawaited(
+        executor.activity?.record(
+          spec,
+          ToolPolicy.action(spec, pending.args),
+          ToolStatus.cancelled,
+          false,
+        ),
+      );
+    }
     final target = _cardEntryByConfirmation.remove(confirmationId);
     if (target == null) return;
     final entry = _find(target.entryId);

@@ -158,16 +158,11 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       ritualEveningPushTime: ritual.eveningPushTime,
       ritualWindowStart: ritual.windowStart,
       ritualWindowEnd: ritual.windowEnd,
-      todoSoundDefault:
-          _normalizeTodoSound(
-            prefs.getString(SettingsPrefKeys.todoSoundDefault),
-          ) ??
-          current.todoSoundDefault,
       todoReminderEnabled:
           prefs.getBool(SettingsPrefKeys.todoReminderEnabled) ??
           current.todoReminderEnabled,
-      todoDefaultTiming: resolveTodoDefaultTiming(
-        prefs.getString(SettingsPrefKeys.todoDefaultTiming),
+      todayConflictBufferMinutes: resolveTodayConflictBufferMinutes(
+        prefs.getString(SettingsPrefKeys.todayConflictBufferMinutes),
       ),
       linkExpiryTodo:
           prefs.getBool(SettingsPrefKeys.linkExpiryTodo) ??
@@ -184,8 +179,8 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       devToolsHidden:
           prefs.getBool(SettingsPrefKeys.devToolsHidden) ??
           current.devToolsHidden,
-      // PA-0B-gap Q2：字符串闭集口径（解析函数自带默认回退，同
-      // todoDefaultTiming 模式，不走 `?? current`）。
+      // PA-0B-gap Q2：字符串闭集口径（解析函数自带默认回退，不走
+      // `?? current`）。
       noteMaxTags: resolveNoteMaxTags(
         prefs.getString(SettingsPrefKeys.noteMaxTags),
       ),
@@ -442,17 +437,6 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     }, (current) => current.copyWith(linkHabitBreak: enabled));
   }
 
-  /// 写 todo 提醒**全局默认提醒方式**（批 9 S5 · AD-018：`silent` / `sound`；
-  ///   未指定默认静默，U12；单条配置仍可覆盖）。
-  Future<void> setTodoSoundDefault(String value) async {
-    final normalized = value == 'sound' ? 'sound' : 'silent';
-    final prefs = await ref.read(settingsPrefsProvider.future);
-    await _write(() async {
-      await prefs.setString(SettingsPrefKeys.todoSoundDefault, normalized);
-      return true;
-    }, (current) => current.copyWith(todoSoundDefault: normalized));
-  }
-
   /// 写**「待办到期提醒」总开关**（批 10 · AD-030 · AUX-AC-19；默认开）。
   ///
   /// ⚠️ 只管 todo 发布链（物品链的「物品到期提醒」是信封 `db['notify']`）。
@@ -469,6 +453,19 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     if (state.value?.actionError != null) return; // 落盘失败 → 不冒出收敛动作
     ref.invalidate(reminderInputsProvider);
     await _convergeTodoAlarms(enabled: enabled);
+  }
+
+  /// 写今天页**冲突判定缓冲**（分钟；只收 0 / 15，集外回落 0）。
+  Future<void> setTodayConflictBufferMinutes(int minutes) async {
+    final normalized = minutes == 15 ? 15 : 0;
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    await _write(() async {
+      await prefs.setString(
+        SettingsPrefKeys.todayConflictBufferMinutes,
+        '$normalized',
+      );
+      return true;
+    }, (current) => current.copyWith(todayConflictBufferMinutes: normalized));
   }
 
   /// **按总开关收敛待办 alarm**（批 10 · AD-030）。
@@ -501,19 +498,6 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     } on Object {
       // 如实吞掉（不反推设置保存失败；下次业务写 / 扫描对账再收敛）。
     }
-  }
-
-  /// 写**全局默认提醒时机**（批 10 · AD-030 / AD-018：`10m` / `1h` / `1d` / `7d`）。
-  ///
-  /// ⚠️ 集外值一律归 `1d`（产品默认，不猜）；单条任务仍可覆盖本行。
-  Future<void> setTodoDefaultTiming(String lead) async {
-    final normalized = resolveTodoDefaultTiming(lead);
-    final prefs = await ref.read(settingsPrefsProvider.future);
-    await _write(() async {
-      await prefs.setString(SettingsPrefKeys.todoDefaultTiming, normalized);
-      return true;
-    }, (current) => current.copyWith(todoDefaultTiming: normalized));
-    if (ref.mounted) ref.invalidate(reminderInputsProvider);
   }
 
   /// 写体重显示单位（**只改展示单位，历史不重算**；AUX-AC-04）。
@@ -734,13 +718,6 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     );
     return ok;
   }
-}
-
-/// todo 全局默认提醒方式的**闭集归一**（批 9 S5：`silent` / `sound`；集外/未
-///   设置 → null = 沿当前默认静默；不猜，U12）。
-String? _normalizeTodoSound(String? raw) {
-  if (raw == 'sound' || raw == 'silent') return raw;
-  return null;
 }
 
 /// 体重设置模型（**供外部读取当前值**；避免页面各处重复读信封）。

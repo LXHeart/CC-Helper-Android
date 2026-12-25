@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,6 +31,7 @@ class _PruneFailure extends FileRawStore {
 }
 
 void main() {
+  SharedPreferences.setMockInitialValues({});
   late Directory documents;
   late Directory backups;
   late SerialWriteQueue queue;
@@ -258,7 +260,7 @@ void main() {
     expect(await attachments.list().isEmpty, isTrue);
   });
 
-  test('真实导出原样落盘，精确匹配 24 键且无密钥，clearAll 后备份与时间仍在', () async {
+  test('真实导出原样落盘，精确匹配 25 键且无密钥，clearAll 后备份与时间仍在', () async {
     setDB(null);
     addTearDown(() => setDB(null));
     final raw = FileRawStore(documents);
@@ -292,8 +294,8 @@ void main() {
     };
     final core = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
     expect(core.keys.toSet(), coreKeys);
-    expect(payload.length, 24);
-    expect(payload.keys.toSet(), <String>{
+    expect(payload.length, 25);
+    expect(payload.keys.toSet(), <String>{'settings',
       ...coreKeys,
       'todo',
       'personalMemory',
@@ -316,7 +318,7 @@ void main() {
 
     final cleared = await service.clearAll();
     expect(cleared.ok, isTrue, reason: cleared.reason);
-    expect((await raw.read(StorageKeys2.aiKey)).state, RawReadState.absent);
+    expect((await raw.read(StorageKeys2.aiKey)).state, RawReadState.present);
     expect(await package(2).readAsString(), text);
     expect((await openStore().list()).timestamps, [time(2)]);
   });

@@ -19,6 +19,7 @@ import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
@@ -78,7 +79,7 @@ void main() {
     );
   });
 
-  testWidgets('D-B3-03 回归：未配 key 冷启动 → 横幅如实显示', (tester) async {
+  testWidgets('未配 key 冷启动 → 首屏显示连接 AI 卡，不再显示降级横幅', (tester) async {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final store = FakeRawStore();
@@ -101,10 +102,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
     }
 
-    expect(
-      find.textContaining('本地规则模式（能力受限）'),
-      findsOneWidget,
-      reason: '未配 key 必须如实显示降级横幅（CHAT-AC-01 口径不回退）',
-    );
+    expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
+    expect(find.textContaining('本地规则模式（能力受限）'), findsNothing);
+    expect(find.byKey(const Key('connect-ai-skip')), findsOneWidget);
   });
 }

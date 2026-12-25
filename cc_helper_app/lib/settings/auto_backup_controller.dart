@@ -17,7 +17,10 @@ enum AutoBackupCycle {
   weekly,
 
   /// 下月同日同一时刻，目标月没有该日时取月末。
-  monthly;
+  monthly,
+
+  /// 仅由立即备份触发。
+  manual;
 
   /// 选择行沿用轻偏好闭集，与调度读取的周期一致。
   static final List<AutoBackupCycle> options = List.unmodifiable(
@@ -29,13 +32,16 @@ enum AutoBackupCycle {
     daily => '每天',
     weekly => '每周',
     monthly => '每月',
+    manual => '仅手动',
   };
 
   /// 仅在目录枚举成功后使用。空目录立即到期，时钟回拨不提前触发。
   bool isDue({required DateTime? lastBackupAt, required DateTime now}) {
+    if (this == manual) return false;
     if (lastBackupAt == null) return true;
     final last = lastBackupAt.toLocal();
     final due = switch (this) {
+      manual => last,
       daily => last.add(const Duration(days: 1)),
       weekly => last.add(const Duration(days: 7)),
       monthly => DateTime(
@@ -61,6 +67,7 @@ class AutoBackupStatus {
     required this.keep,
     required this.temporarySettings,
     this.lastBackupAt,
+    this.firstCheckAt,
     this.count,
     this.failure,
     this.chatTruncated = false,
@@ -87,6 +94,9 @@ class AutoBackupStatus {
   /// 最近一份自动备份的本地时间。
   final DateTime? lastBackupAt;
 
+  /// 空目录以第一次检查为起点，不把首次打开视为逾期。
+  final DateTime? firstCheckAt;
+
   /// 已确认的本地份数。读取失败时未知，空目录才是零份。
   final int? count;
 
@@ -107,7 +117,8 @@ class AutoBackupStatus {
 
   /// 目录不可读时不能把未知状态当作从未备份。
   bool get due =>
-      count != null && cycle.isDue(lastBackupAt: lastBackupAt, now: checkedAt);
+      count != null &&
+      cycle.isDue(lastBackupAt: lastBackupAt ?? firstCheckAt, now: checkedAt);
 }
 
 /// 与手动导出共用会话的写队列，测试可注入隔离目录。
@@ -116,13 +127,13 @@ final autoBackupStoreProvider = Provider<AutoBackupStore>((ref) {
   return AutoBackupStore(queue: session.service.queue);
 });
 
-/// 在同一应用会话内共享检查与确认，页面重建不重复调度。
+/// 在同一应用会话内共享备份状态，页面重建不重复调度。
 final autoBackupControllerProvider =
     NotifierProvider<AutoBackupController, AutoBackupStatus?>(
       AutoBackupController.new,
     );
 
-/// 设置页前台调度。不持有页面或计时器，不在写队列中等待用户确认。
+/// 启动或回前台时按周期备份，设置页也可手动触发。
 class AutoBackupController extends Notifier<AutoBackupStatus?> {
   /// 测试可注入本地时钟。
   AutoBackupController({DateTime Function()? clock})
@@ -138,7 +149,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
   Future<bool> setCycle(AutoBackupCycle cycle) =>
       _saveSetting((prefs) => writeAutoBackupCycle(prefs, cycle.name));
 
-  /// 只改上限。现有文件和实际份数留到下次确认生成后再滚动更新。
+  /// 只改上限。现有文件和实际份数留到下次生成后再滚动更新。
   Future<bool> setRetentionCount(int keep) =>
       _saveSetting((prefs) => writeAutoBackupRetentionCount(prefs, keep));
 
@@ -158,6 +169,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
         keep: readAutoBackupRetentionCount(prefs),
         temporarySettings: prefs is MemorySettingsPrefs,
         lastBackupAt: current.lastBackupAt,
+        firstCheckAt: current.firstCheckAt,
         count: current.count,
         failure: current.failure,
         chatTruncated: current.chatTruncated,
@@ -173,10 +185,10 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
     }
   }
 
-  /// 仅由前台事件或用户点按触发。页面负责强确认，离开前台时不再发起生成。
+  /// 仅由前台事件或用户点按触发。离开前台时不再发起生成。
   Future<void> checkDue({
     required bool Function() isForeground,
-    required Future<bool> Function(int keep) confirm,
+    bool force = false,
   }) async {
     if (_busy || !ref.mounted || !isForeground()) return;
     _busy = true;
@@ -185,6 +197,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
     bool? temporarySettings;
     var error = '自动备份设置读不出来，请稍后重试。';
     AutoBackupResult? files;
+    DateTime? firstCheckAt;
     var textTruncated = false;
     var listTruncated = false;
     String? archiveNotice;
@@ -197,6 +210,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
         keep: keep,
         temporarySettings: temporarySettings,
         lastBackupAt: files?.lastBackupAt,
+        firstCheckAt: firstCheckAt,
         count: files?.count,
         failure: failure,
         chatTruncated: textTruncated || listTruncated,
@@ -227,11 +241,20 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
         listTruncated = previous.chatListTruncated;
         archiveNotice = previous.archiveNotice;
       }
+      if (listed.lastBackupAt == null && !force) {
+        const firstKey = 'cc_helper.backup_first_check';
+        final now = _clock();
+        final first = prefs.getInt(firstKey);
+        if (first == null || first > now.millisecondsSinceEpoch) {
+          firstCheckAt = now;
+          await prefs.setInt(firstKey, now.millisecondsSinceEpoch);
+        } else {
+          firstCheckAt = DateTime.fromMillisecondsSinceEpoch(first);
+        }
+      }
+      if (!ref.mounted || !isForeground()) return;
       publish();
-      if (!state!.due) return;
-
-      error = '自动备份确认未完成，请重试。';
-      if (!await confirm(keep) || !ref.mounted || !isForeground()) return;
+      if (!force && !state!.due) return;
       error = '自动备份生成失败，请重试。';
       final ops = DataOps(
         session: ref.read(storageSessionProvider),

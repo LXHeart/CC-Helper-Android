@@ -17,7 +17,7 @@
 //                 暂停 / 恢复订阅，与数据中心开关同走命令层）
 //   todo    7 项（query/add/update/complete/undo/clear_completed/uncomplete）
 //   weight  6 项（query/add/update/delete/stats/settings）
-//   kit     8 项（convert/datediff/bmi/random_pick/finance/text/lunar/kinship）
+//   kit     4 项（calc/finance/text/life；29 个本地计算 / 查询动作按类合并）
 //   notes   6 项（add/append/query/update/delete/attachSummary；
 //                 P1-6：attachSummary = 附件摘要追加）
 //   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
@@ -28,12 +28,14 @@
 //   scheduled_task 5 项（PA-2B：add/query/pause/resume/run，试运行并入
 //                 query.dryRun，删除仅在界面确认）
 //   ────────────────────────────────
-//   合计 **77 项**（PA-0D 后 71 项 + 暂停 / 恢复订阅 1 项 + 定时任务 5 项）。
+//   合计 **73 项**（77 项减去被合并的 8 个 kit 入口，再加入 4 个合并入口；
+//   另含暂停 / 恢复订阅 1 项与定时任务 5 项）。
 //
-// 【批 8 补齐（主理人裁定：kit 纯计算八族纳入首期）】
-//   · `kit.lunar`（农历 / 干支 / 生肖 / 节气 / 星座）—— 查表；
-//     **表外 / 不存在日期如实报不支持，不猜**（TOOL-AC-20）；
-//   · `kit.kinship`（亲戚关系计算）—— 词表驱动；算不了如实说，**不给空白**。
+// 【工具箱 AI 化】
+//   · 29 个计算 / 查询类 UI 工具收敛为 `kit.calc / kit.finance / kit.text /
+//     kit.life` 4 个可调用入口；
+//   · 随机密码、番茄时钟、手持弹幕、记分牌、屏幕尺子仍是界面专用；
+//   · 原有 34 个工具箱界面入口全部保留。
 //
 // 【**不设**工具（需求明确排除）】
 //   · 应用级操作（密钥、通知开关、全量备份 / 清空）→ 设置页承载（agent-tools §1）；

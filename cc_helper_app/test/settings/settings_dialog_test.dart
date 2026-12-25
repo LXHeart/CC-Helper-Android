@@ -77,9 +77,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('更换密钥'), findsOneWidget, reason: '配置后可从管理 sheet 更换');
     expect(
-      find.text('移除密钥'),
+      find.text('删除密钥'),
       findsNWidgets(2),
-      reason: '移除入口在管理 sheet 内；页面另有直排「移除密钥」行',
+      reason: '移除入口在管理 sheet 内；页面另有直排「删除密钥」行',
     );
     // 掩码行可能滚出视口 → 读状态断言（界面永不回显明文）。
     final container = ProviderScope.containerOf(

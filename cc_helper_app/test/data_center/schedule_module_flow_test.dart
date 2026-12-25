@@ -119,11 +119,8 @@ void main() {
             endTime: '01:00',
             location: '前台',
           ),
-          _event(
-            id: 'repeat',
-            title: '每周例会',
-            startDate: '2026-11-20',
-          )..['repeat'] = 'weekly',
+          _event(id: 'repeat', title: '每周例会', startDate: '2026-11-20')
+            ..['repeat'] = 'weekly',
           _event(
             id: 's2',
             title: '每周总结',
@@ -217,6 +214,11 @@ void main() {
     expect(find.textContaining('三号会议室'), findsOneWidget);
     expect(find.textContaining('带上预估表'), findsOneWidget);
     expect(find.textContaining('09:00–10:30'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('dc-detail-action-bar')),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('查看关联待办'), findsOneWidget);
   });
 }

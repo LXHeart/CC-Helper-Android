@@ -8,19 +8,14 @@ import 'settings_store.dart';
 /// 每个时段独立排程、排序和计数。
 enum BriefingPeriod {
   /// 统计截至昨晚的收支。
-  morning(
-    '早报',
-    '07:30',
-    ['本周', '本月'],
-    ['todo', 'sleep', 'ledger', 'items', 'schedule', 'reminders'],
-  ),
+  morning('早报', '07:30', ['本周', '本月'], ['todo', 'schedule', 'habits', 'sleep']),
 
   /// 统计到生成卡片时。
   evening(
     '晚报',
     '20:30',
     ['今日', '本周', '本月'],
-    ['ledger', 'todo', 'schedule', 'items', 'reminders', 'habits'],
+    ['todo', 'schedule', 'habits', 'sleep'],
   );
 
   const BriefingPeriod(
@@ -121,7 +116,7 @@ class BriefingConfig {
   final int version;
 
   /// 显示顺序。
-  List<String> get visible => order.where(enabled.contains).toList();
+  List<String> get visible => order.where(enabled.contains).take(6).toList();
 
   /// 与统计口径一致的周期名称。
   String get rangeLabel =>
@@ -156,7 +151,7 @@ class BriefingConfig {
     'time': time,
     'range': range,
     'order': order,
-    'enabled': visible,
+    'enabled': order.where(enabled.contains).toList(),
     'version': version,
   };
 }
@@ -262,6 +257,11 @@ class BriefingPreferencesController extends AsyncNotifier<BriefingPreferences> {
     if (before.version != draft.version ||
         (undoId != null && previous.undo?.id != undoId)) {
       return '${draft.period.label}设置已变化，请先核对当前设置。';
+    }
+    if (undoId == null &&
+        draft.enabled.length > 6 &&
+        draft.enabled.difference(before.enabled).isNotEmpty) {
+      return '每份简报最多显示 6 项，请先取消其他项。';
     }
     final updated = draft.copyWith(version: before.version + 1);
     final undo = receipt != null

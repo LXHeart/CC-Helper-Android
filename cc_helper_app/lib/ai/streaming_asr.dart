@@ -27,7 +27,7 @@ class StreamingAsr {
     if (!_frames.isClosed) _frames.add((bytes, sampleRate));
   }
 
-  /// 停录时只排空剩余音频。null 表示本机识别不可用，可使用原有云端接口。
+  /// 停录时只排空剩余音频。null 表示本机识别不可用，提示用户重试。
   Future<String?> finish() {
     unawaited(_frames.close());
     return _result.timeout(

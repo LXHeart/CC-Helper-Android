@@ -418,13 +418,10 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(
-        find.text('今天打卡'),
-        200,
-        scrollable: scrollable,
-      );
+      final dailyToggle = find.byKey(const Key('habit-daily-toggle'));
+      await tester.scrollUntilVisible(dailyToggle, 200, scrollable: scrollable);
       await _settle(tester);
-      await tester.tap(find.text('今天打卡'));
+      await tester.tap(dailyToggle);
       await _settle(tester);
       await tester.scrollUntilVisible(
         find.text('删除'),
@@ -441,8 +438,8 @@ void main() {
         findsOneWidget,
         reason: '范围如实 = 该习惯及全部打卡（HABIT-AC-05 / §2.5）',
       );
-      expect(find.text('打卡历史无法恢复；其他习惯不受影响。'), findsOneWidget);
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('撤销时会一并恢复打卡历史。'), findsOneWidget);
+      expect(find.text('删除后可在底部提示消失前撤销。'), findsOneWidget);
       expect(find.text('删除这个习惯'), findsOneWidget, reason: '危险按钮写明对象');
 
       // 取消 → 零变更（详情页仍在；dc-habit 字段集已无「名称」行 →
@@ -540,7 +537,7 @@ void main() {
         findsOneWidget,
         reason: '不扩删下一期 / 历史（U13 / PRO-AC-41）',
       );
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('删除后可在底部提示消失前撤销。'), findsOneWidget);
       expect(find.text('删除这条待办'), findsOneWidget, reason: '危险按钮写明对象');
 
       // 取消 → 零变更。

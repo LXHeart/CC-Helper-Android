@@ -588,7 +588,7 @@ String _trimNumber(double value) {
 String _money(Object? value) => '¥${coreJsNumber(value).toStringAsFixed(2)}';
 
 // ============================================================================
-// 批 8 补齐：农历族（`kit.lunar`）与亲戚关系族（`kit.kinship`）的 L1 实装
+// 批 8 补齐：农历与亲戚关系族的 L1 实装（AI 侧现由 `kit.life` 的 `lunar` / `kinship` 动作承载）
 // ----------------------------------------------------------------------------
 // 【为什么这两族不走 `KitService` 端口】
 //   `lib/agent/data_repositories.dart` 的 `KitService` 端口**不在本席的可写

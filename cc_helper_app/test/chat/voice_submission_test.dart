@@ -303,7 +303,7 @@ void main() {
     final h = _Harness();
     final recorder = _SlowStopRecorder();
     final client = FakeAsrClient(text: '帮我计划午餐')..gate = Completer<void>();
-    final voice = VoiceInputController(recorder: recorder, asrClient: client);
+    final voice = VoiceInputController(useCloud:()=>true,recorder: recorder, asrClient: client);
     addTearDown(h.container.dispose);
     addTearDown(voice.dispose);
     var submitted = 0;
@@ -346,7 +346,7 @@ void main() {
     () async {
       final clock = FakeVoiceClock();
       final recorder = _SlowStopRecorder();
-      final voice = VoiceInputController(
+      final voice = VoiceInputController(useCloud:()=>true,
         recorder: recorder,
         asrClient: FakeAsrClient(),
         timerFactory: clock.factory,
@@ -371,7 +371,7 @@ void main() {
       final h = _Harness();
       final gate = Completer<void>();
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35', gate: gate);
-      final voice = VoiceInputController(
+      final voice = VoiceInputController(useCloud:()=>true,
         recorder: FakeVoiceRecorder(),
         asrClient: FakeAsrClient(text: '记一笔午餐 35'),
         polisher: polisher,
@@ -401,7 +401,7 @@ void main() {
   test('disposing voice while stop is pending settles submission without cancelling stop twice', () async {
     final recorder = _SlowStopRecorder();
     final client = FakeAsrClient();
-    final voice = VoiceInputController(recorder: recorder, asrClient: client);
+    final voice = VoiceInputController(useCloud:()=>true,recorder: recorder, asrClient: client);
     VoiceSubmission? submission;
     voice.onSubmitted = (s) => submission = s;
     await voice.press();
@@ -416,7 +416,7 @@ void main() {
 
   test('permission failure and gesture cancellation do not submit', () async {
     for (final granted in [false, true]) {
-      final voice = VoiceInputController(
+      final voice = VoiceInputController(useCloud:()=>true,
         recorder: FakeVoiceRecorder(granted: granted),
         asrClient: FakeAsrClient(),
       );
@@ -434,7 +434,7 @@ void main() {
     'ASR failure settles the existing bubble and cannot retry its placeholder',
     () async {
       final h = _Harness();
-      final voice = VoiceInputController(
+      final voice = VoiceInputController(useCloud:()=>true,
         recorder: FakeVoiceRecorder(),
         asrClient: FakeAsrClient(error: const asr.Network()),
       );

@@ -5,6 +5,27 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/app_tokens.dart';
 import 'island_preferences.dart';
 
+/// 菜单打开动效时长。
+const Duration islandMenuOpenDuration = Duration(milliseconds: 120);
+
+/// 菜单关闭动效时长。
+const Duration islandMenuCloseDuration = Duration(milliseconds: 100);
+
+/// 菜单统一动效：从顶部锚点轻微放大并淡入，不回弹、不过冲。
+Widget islandMenuTransition(Widget child, Animation<double> animation) {
+  final curved = animation.drive(
+    CurveTween(curve: Curves.easeOutCubic),
+  );
+  return FadeTransition(
+    opacity: curved,
+    child: ScaleTransition(
+      alignment: Alignment.topCenter,
+      scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
+      child: child,
+    ),
+  );
+}
+
 /// Anchored three-column menu driven by the persisted island preference.
 class IslandMenu extends StatelessWidget {
   /// Creates the menu; the host owns positioning, outside taps and back.

@@ -172,7 +172,7 @@ class ScheduleCommands {
     if (failure != null) return CommandOutcome.failOf(failure);
     final now = coreNow().millisecondsSinceEpoch;
     final normalizedReminder =
-        todoNormalizeReminder(reminder) ??
+        todoNormalizeReminder(reminder, legacyDefaultMode: 'atDeadline') ??
         Map<String, dynamic>.from(kScheduleDefaultReminder);
     final result = await store.mutate((List<ScheduleEvent> events) {
       final event = ScheduleEvent(
@@ -246,7 +246,9 @@ class ScheduleCommands {
         todoNormalizeDueTime(endTime.trim()) == null) {
       return CommandOutcome.failOf(errScheduleTimeInvalid);
     }
-    if (reminder != null && todoNormalizeReminder(reminder) == null) {
+    if (reminder != null &&
+        todoNormalizeReminder(reminder, legacyDefaultMode: 'atDeadline') ==
+            null) {
       return CommandOutcome.failOf(errScheduleReminderInvalid);
     }
     if (images != null && !recordImagesWritable(images)) {
@@ -275,7 +277,9 @@ class ScheduleCommands {
       note: note?.trim(),
       repeat: _normRepeat(repeat),
       clearRepeat: clearRepeat,
-      reminder: reminder == null ? null : todoNormalizeReminder(reminder),
+      reminder: reminder == null
+          ? null
+          : todoNormalizeReminder(reminder, legacyDefaultMode: 'atDeadline'),
       clearReminder: clearReminder,
       linkedTodoId: linkedTodoId,
       clearLinkedTodoId: clearLinkedTodoId,
@@ -759,7 +763,9 @@ class ScheduleCommands {
     if (repeat != null && !kScheduleRepeats.contains(repeat)) {
       return errScheduleRepeatInvalid;
     }
-    if (reminder != null && todoNormalizeReminder(reminder) == null) {
+    if (reminder != null &&
+        todoNormalizeReminder(reminder, legacyDefaultMode: 'atDeadline') ==
+            null) {
       return errScheduleReminderInvalid;
     }
     // ⚠️ PA-1A · B6：预估时长**写侧整次拒绝**（与 todo 命令层同一口径）——

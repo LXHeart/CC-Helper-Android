@@ -15,6 +15,28 @@ class RecordImageCleanup {
   final RecordImageStore _images;
   static const _key = 'record-image-cleanup';
 
+  // 同一存储会话可同时存在多条待撤销记录，清理时跳过仍在窗口内的图片。
+  static final _holds = Expando<Map<String, int>>();
+
+  /// 返回撤销窗口结束时使用的释放函数。
+  void Function() retain(Iterable<String> names) {
+    final held = _holds[_storage] ??= <String, int>{};
+    final files = names.toSet();
+    for (final name in files) {
+      held[name] = (held[name] ?? 0) + 1;
+    }
+    return () {
+      for (final name in files) {
+        final count = held[name] ?? 0;
+        if (count <= 1) {
+          held.remove(name);
+        } else {
+          held[name] = count - 1;
+        }
+      }
+    };
+  }
+
   Future<Set<String>> _references() async {
     final db = getDB();
     if (db == null || !_storage.canWrite) {
@@ -63,11 +85,19 @@ class RecordImageCleanup {
     final candidates = await _pending();
     if (candidates.isEmpty) return true;
     final live = await _references();
+    final protected = candidates
+        .difference(live)
+        .where((name) => _holds[_storage]?.containsKey(name) ?? false)
+        .toSet();
     var ok = true;
-    for (final name in candidates.difference(live)) {
+    for (final name in candidates.difference(live).difference(protected)) {
       if (!await _images.removeIfPresent(name)) ok = false;
     }
-    return ok && await _storage.rawStore.remove(_key);
+    if (!ok) return false;
+    if (protected.isNotEmpty) {
+      return _storage.rawStore.write(_key, jsonEncode(protected.toList()));
+    }
+    return _storage.rawStore.remove(_key);
   });
 
   Future<bool> _run(Future<bool> Function() operation) async {

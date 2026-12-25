@@ -518,7 +518,7 @@ class SleepDeleteTool extends _SleepTool {
   const SleepDeleteTool()
     : super(
         id: 'sleep.delete',
-        description: '删除一条睡眠记录。没有回收站、不可撤销，必须先经用户确认。',
+        description: '删除一条睡眠记录。必须先经用户确认。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -563,7 +563,7 @@ class SleepDeleteTool extends _SleepTool {
             '要删掉 ${record.dateKey} 的睡眠记录'
             '（${sleep_fn.sleepFormatDuration(record.minutes)}）吗？',
         scope: '删除后这条记录不再出现在统计和趋势里，其他记录不受影响。',
-        irreversible: '此操作不可撤销，没有回收站。',
+        irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,

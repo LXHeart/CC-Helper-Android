@@ -85,10 +85,6 @@ class SettingsPrefKeys {
   ///   新一轮提醒 revision 变了 → 重新出现）。
   static const String missedReminderAcks = 'cc_helper.missed_reminder_acks';
 
-  /// todo 提醒 · **全局默认提醒方式**（批 9 S5 · AD-018：全局默认+单条覆盖；
-  ///   值闭集 `silent` / `sound`，未设置 → 产品默认静默，U12）。
-  static const String todoSoundDefault = 'cc_helper.todo_sound_default';
-
   /// todo 提醒 · **「待办到期提醒」总开关**（批 10 · AD-030 · AUX-AC-19；
   ///   未设置 → **开**）。
   ///
@@ -96,6 +92,10 @@ class SettingsPrefKeys {
   ///   扫描链（`alert_orchestrator.dart`），本键只管 todo 发布链 → 两条链
   ///   各自可关、互不误伤（AD-030：行改标「物品到期提醒」）。
   static const String todoReminderEnabled = 'cc_helper.todo_reminder_enabled';
+
+  /// 今天页 · **冲突判定缓冲**（分钟；未设置 / 非法 → 默认 0）。
+  static const String todayConflictBufferMinutes =
+      'cc_helper.today_conflict_buffer_minutes';
 
   /// 跨域联动 · 规则 ① 开关（P1-5：物品 3 天内到期 → 待办建议；未设置 → 开）。
   static const String linkExpiryTodo = 'cc_helper.link_expiry_todo';
@@ -106,10 +106,6 @@ class SettingsPrefKeys {
   /// 跨域联动 · 规则 ③ 开关（P1-5：习惯连续中断 3 天 → 简报中性事实提示；
   /// 未设置 → 开）。
   static const String linkHabitBreak = 'cc_helper.link_habit_break';
-
-  /// todo 提醒 · **全局默认提醒时机**（批 10 · AD-030 / AD-018：值闭集
-  ///   `10m` / `1h` / `1d` / `7d`；未设置 / 非法 → 产品默认 `1d`）。
-  static const String todoDefaultTiming = 'cc_helper.todo_default_timing';
 
   /// todo 提醒 · **可见通知子项台账**（批 9 S5 · §4.1 分条分组：组摘要按
   ///   当前有效子项数重建；内容 = JSON 数组 `{todoId, notificationId, title}`。
@@ -123,6 +119,9 @@ class SettingsPrefKeys {
   static const String notesEgressExplained = 'cc_helper.notes_egress_explained';
 
   /// 界面语言代码。
+  static const String cloudAsr = 'cc_helper.cloud_asr';
+
+  /// 显示语言。
   static const String language = 'cc_helper.language';
 
   /// 主题档位（`system` / `light` / `dark`；独立键，不进主信封）。
@@ -240,6 +239,7 @@ const List<String> kAutoBackupCycleOptions = <String>[
   'daily',
   'weekly',
   'monthly',
+  'manual',
 ];
 
 /// 自动备份周期默认每周。
@@ -946,3 +946,13 @@ class SettingsStore {
     return patchEnvelope((db) => db['dnd'] = enabled);
   }
 }
+
+/// 未明确选择云端识别时，录音只在本机转写。
+final cloudAsrProvider = Provider<bool>(
+  (ref) =>
+      ref
+          .watch(settingsPrefsProvider)
+          .value
+          ?.getBool(SettingsPrefKeys.cloudAsr) ??
+      false,
+);

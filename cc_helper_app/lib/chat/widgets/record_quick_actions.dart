@@ -11,11 +11,10 @@ import '../../agent/commands/todo_commands.dart' show errUndoWindowExpired;
 import '../../agent/data_repositories.dart'
     show ToolReadException, ToolWriteException;
 import '../../agent/domain_models.dart' show ExpiryRecord, LedgerRecord;
-import '../../agent/tools/ledger_tools.dart' show directionLabel, formatMoney;
 import '../../core_logic/core/core.dart' show coreNow;
 import '../../core_logic/todo/todo.dart' show todoUndoMs;
-import '../../core_logic/weight/weight.dart' show weightFromGrams;
 import '../../data_center/data_center_controller.dart';
+import '../../data_center/data_center_record_deletion.dart';
 import '../../data_center/data_center_models.dart' show DataCenterModule;
 import '../../data_center/dc_writes.dart';
 import '../../notify/notify_hooks.dart' show cancelScheduledFor;
@@ -166,96 +165,41 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
   }
 
   /// 弹删除强确认（文案与数据中心详情页同一份），取消零变更。
-  Future<void> _confirmDelete(DataCenterModule module, String name) async {
+  Future<void> _confirmDelete(DataCenterModule module) async {
     if (_confirming) return;
-    final confirmed = await _askDeleteConfirm(module, name);
-    if (!mounted || !confirmed) return;
-    await _runDelete(module);
-  }
-
-  Future<bool> _askDeleteConfirm(DataCenterModule module, String name) async {
+    final busy = ref.read(_recordActionBusyProvider.notifier);
+    final key = _busyKey;
+    if (!busy.acquire(key)) return;
     _confirming = true;
     try {
-      final copy = deleteConfirmCopyOf(module, name: name);
-      return await showStrongConfirm(
-        context,
-        title: copy.title,
-        scopeLines: copy.scopeLines,
-        confirmLabel: copy.confirmLabel,
+      final result = await confirmAndDeleteDataCenterRecord(
+        context: context,
+        ref: ref,
+        module: module,
+        id: widget.id,
+        onRestored: () {
+          if (mounted) setState(() => _done = null);
+        },
       );
+      if (!mounted || result.kind == RecordDeleteOutcomeKind.cancelled) return;
+      setState(() {
+        if (result.deleted) {
+          _done = switch (module) {
+            DataCenterModule.ledger => '这笔记账已删除',
+            DataCenterModule.weight => '这条体重记录已删除',
+            DataCenterModule.sleep => '这条睡眠记录已删除',
+            _ => '这条笔记已删除',
+          };
+        } else {
+          _error = result.message ?? '这条记录已经不在了，没法删除。';
+        }
+      });
     } finally {
+      busy.release(key);
       _confirming = false;
     }
   }
 
-  /// 删除这一条（入口与数据中心详情页一致：仓储 remove / 笔记命令层 delete）。
-  Future<void> _runDelete(DataCenterModule module) async {
-    final busy = ref.read(_recordActionBusyProvider.notifier);
-    final key = _busyKey;
-    if (!busy.acquire(key)) return;
-    setState(() => _error = null);
-    String? failure;
-    String? done;
-    try {
-      switch (module) {
-        case DataCenterModule.ledger:
-          final ok = await ref.read(ledgerRepositoryProvider).remove(widget.id);
-          if (ok) {
-            done = '这笔记账已删除';
-          } else {
-            failure = '这笔记账已经不在了，删除没落上。';
-          }
-          break;
-        case DataCenterModule.weight:
-          final ok = await ref.read(weightRepositoryProvider).remove(widget.id);
-          if (ok) {
-            done = '这条体重记录已删除';
-          } else {
-            failure = '这条体重记录已经不在了，删除没落上。';
-          }
-          break;
-        case DataCenterModule.notes:
-          final outcome = await ref
-              .read(notesCommandsProvider)
-              .delete(widget.id);
-          if (outcome.ok) {
-            done = '这条笔记已删除';
-          } else {
-            failure = notesReasonText(outcome.reason);
-          }
-          break;
-        case DataCenterModule.sleep:
-          final ok = await ref.read(sleepRepositoryProvider).remove(widget.id);
-          if (ok) {
-            done = '这条睡眠记录已删除';
-          } else {
-            failure = '这条睡眠记录已经不在了，删除没落上。';
-          }
-          break;
-        default:
-          failure = '这条记录暂时不能在这里删除。';
-          break;
-      }
-    } on ToolWriteException catch (error) {
-      failure = error.reason;
-    } on ToolReadException {
-      failure = '数据读不出来，这次没有改动任何数据。';
-    } on Object {
-      failure = '删除失败，记录仍保留，可重试。';
-    } finally {
-      busy.release(key);
-    }
-    if (!mounted) return;
-    setState(() {
-      if (done != null) {
-        _done = done;
-      } else {
-        _error = failure ?? '删除失败，记录仍保留，可重试。';
-      }
-    });
-  }
-
-  /// 物品「已用完」强确认：后果按对话 expiry.handle / 详情页同口径说清。
   Future<void> _confirmExpiryHandled(ExpiryRecord record) async {
     if (_confirming) return;
     final confirmed = await _askExpiryHandledConfirm(record);
@@ -388,15 +332,10 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
               .where((LedgerRecord record) => record.id == widget.id)
               .toList();
           if (records.isEmpty) return _message('原记账已不存在');
-          final record = records.first;
           return _controls(
             label: '删除这笔',
             enabled: !value.isLoading,
-            onRun: () => _confirmDelete(
-              DataCenterModule.ledger,
-              '${directionLabel(record.direction)} · '
-              '${formatMoney(record.amountCents)}',
-            ),
+            onRun: () => _confirmDelete(DataCenterModule.ledger),
           );
         },
         loading: () => _message('正在读取当前记账…'),
@@ -418,10 +357,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
           return _controls(
             label: '删除',
             enabled: !value.isLoading,
-            onRun: () => _confirmDelete(
-              DataCenterModule.notes,
-              noteDisplayTitle(notes.first),
-            ),
+            onRun: () => _confirmDelete(DataCenterModule.notes),
           );
         },
         loading: () => _message('正在读取当前笔记…'),
@@ -443,16 +379,10 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
           if (entries.isEmpty) {
             return _message('原体重记录已不存在');
           }
-          final entry = entries.first;
-          final shown = weightFromGrams(entry.grams, data.unit);
-          final name = shown == null
-              ? entry.dateKey
-              : '${shown.toStringAsFixed(data.unit == 'lb' ? 2 : 1)} '
-                    '${_weightUnitShort(data.unit)}';
           return _controls(
             label: '删除记录',
             enabled: !value.isLoading,
-            onRun: () => _confirmDelete(DataCenterModule.weight, name),
+            onRun: () => _confirmDelete(DataCenterModule.weight),
           );
         },
         loading: () => _message('正在读取当前体重记录…'),
@@ -591,19 +521,5 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
         if (_error != null) _errorLine(_error!),
       ],
     );
-  }
-}
-
-/// 体重单位短名（删除确认的展示名用；与数据中心详情页同口径）。
-String _weightUnitShort(String unit) {
-  switch (unit) {
-    case 'kg':
-      return '公斤';
-    case 'jin':
-      return '斤';
-    case 'lb':
-      return '磅';
-    default:
-      return unit;
   }
 }

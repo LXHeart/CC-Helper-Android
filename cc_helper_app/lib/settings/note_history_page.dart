@@ -250,7 +250,7 @@ class _NoteHistoryFormState extends State<_NoteHistoryForm> {
           key: const Key('note-history-settings-save'),
           onPressed: _busy ? null : _submit,
           style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
+            minimumSize: const Size(44, 44),
             backgroundColor: tokens.color('blue'),
             foregroundColor: tokens.color('chart-text'),
           ),

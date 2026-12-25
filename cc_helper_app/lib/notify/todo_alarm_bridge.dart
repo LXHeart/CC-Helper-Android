@@ -43,7 +43,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../agent/persisted_data.dart' show StorageSession;
 import '../bootstrap.dart';
 import '../core_logic/core/core.dart';
-import '../settings/settings_models.dart' show resolveTodoDefaultTiming;
 import '../settings/settings_store.dart';
 import 'habit_reminder.dart' show runHabitReminderAlarm, syncHabitReminders;
 import 'daily_ritual_trigger.dart'
@@ -350,13 +349,7 @@ Future<TodoAlarmDeps?> buildDefaultTodoAlarmDeps() async {
   }
 }
 
-/// 全局提醒设置（**读时现取**：db 的 DND 开关 + 设置侧轻偏好的时段与
-/// **全局默认提醒时机**）。
-///
-/// ⚠️ **批 10 · AD-030**：`defaultLead` 不再写死 `'1d'`——设置页「待办默认
-///   提醒时机」行落 `SettingsPrefKeys.todoDefaultTiming`（闭集 `10m`/`1h`/
-///   `1d`/`7d`），本处按 `resolveTodoDefaultTiming` 解析（读不到 / 非法 →
-///   回落产品默认 `1d`，AD-018）。
+/// 全局提醒设置（**读时现取**：db 的 DND 开关 + 设置侧轻偏好的时段）。
 ReminderGlobalSettings buildTodoReminderSettings(SettingsPrefs? prefs) {
   var dndEnabled = false;
   try {
@@ -365,9 +358,6 @@ ReminderGlobalSettings buildTodoReminderSettings(SettingsPrefs? prefs) {
     dndEnabled = false;
   }
   return ReminderGlobalSettings(
-    defaultLead: resolveTodoDefaultTiming(
-      prefs?.getString(SettingsPrefKeys.todoDefaultTiming),
-    ),
     dndEnabled: dndEnabled,
     dndStartMinute: dndStartMinuteOf(
       prefs?.getString(SettingsPrefKeys.dndStart),

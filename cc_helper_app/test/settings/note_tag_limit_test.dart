@@ -159,8 +159,7 @@ void main() {
       expect(updated.loading, base.loading);
       expect(updated.threshold, base.threshold);
       expect(updated.briefingEnabled, base.briefingEnabled);
-      expect(updated.todoSoundDefault, base.todoSoundDefault);
-      expect(updated.todoDefaultTiming, base.todoDefaultTiming);
+      expect(updated.todoReminderEnabled, base.todoReminderEnabled);
       expect(updated.weightUnit, base.weightUnit);
       expect(updated.language, base.language);
       expect(updated.devToolsHidden, base.devToolsHidden);
@@ -478,8 +477,7 @@ void main() {
       expect(
         groupsAfter,
         hasLength(14),
-        reason:
-            '选 5 不增删组（「对话」「定时任务」「健康」组并入均非本行所致）',
+        reason: '选 5 不增删组（「对话」「定时任务」「健康」组并入均非本行所致）',
       );
       final dataAfter = groupsAfter.singleWhere((group) => group.title == '数据');
       expect(_rowByTitle(dataAfter, '每条笔记标签上限').valueText, '5 个');

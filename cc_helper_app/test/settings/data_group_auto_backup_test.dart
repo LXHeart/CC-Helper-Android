@@ -269,15 +269,10 @@ class _Fixture {
     );
   }
 
-  Future<void> check({
-    bool Function()? foreground,
-    Future<bool> Function(int)? confirm,
-  }) => container
-      .read(autoBackupControllerProvider.notifier)
-      .checkDue(
-        isForeground: foreground ?? () => true,
-        confirm: confirm ?? (_) async => true,
-      );
+  Future<void> check({bool Function()? foreground, bool force = false}) =>
+      container
+          .read(autoBackupControllerProvider.notifier)
+          .checkDue(isForeground: foreground ?? () => true, force: force);
 
   Future<void> dispose() async {
     container.dispose();
@@ -350,7 +345,10 @@ void main() {
 
   test('从未自动备份即到期，每天、每周、每月均在到点时触发，月底和跨年正确', () {
     for (final cycle in AutoBackupCycle.values) {
-      expect(cycle.isDue(lastBackupAt: null, now: DateTime(2026)), isTrue);
+      expect(
+        cycle.isDue(lastBackupAt: null, now: DateTime(2026)),
+        cycle != AutoBackupCycle.manual,
+      );
     }
     final last = DateTime(2026, 1, 31, 15, 20, 30);
     for (final (cycle, due) in [
@@ -384,7 +382,7 @@ void main() {
     );
   });
 
-  test('默认每周和 4 份，未到期不询问，切换每天和 2 份后确认才生成并滚动', () async {
+  test('默认每周和 4 份，切换每天和 2 份后到期自动生成并滚动', () async {
     final f = await _fixture();
     for (final day in [7, 8]) {
       expect(
@@ -395,29 +393,16 @@ void main() {
         isTrue,
       );
     }
-    var prompts = 0;
-    await f.check(
-      confirm: (_) async {
-        prompts++;
-        return true;
-      },
-    );
-    expect(prompts, 0);
+    await f.check();
+    expect(await f.package(9).exists(), isFalse);
     expect(f.status?.cycle, AutoBackupCycle.weekly);
     expect(f.status?.keep, 4);
     expect(f.status?.due, isFalse);
     expect(f.status?.count, 2);
     expect(await writeAutoBackupCycle(f.prefs, 'daily'), isTrue);
     expect(await writeAutoBackupRetentionCount(f.prefs, 2), isTrue);
-    await f.check(
-      confirm: (keep) async {
-        prompts++;
-        expect(keep, 2);
-        expect(await f.package(9).exists(), isFalse);
-        return true;
-      },
-    );
-    expect(prompts, 1);
+    await f.check();
+    expect(f.status?.keep, 2);
     expect(f.status?.failure, isNull);
     expect(f.status?.lastBackupAt, f.now);
     expect(f.status?.count, 2);
@@ -426,7 +411,7 @@ void main() {
     expect(await f.package(9).exists(), isTrue);
   });
 
-  test('确认后实际落盘的 JSON 与手动导出键集完全一致，精确 24 键，截断标记透传', () async {
+  test('立即备份落盘的 JSON 与手动导出键集完全一致，精确 24 键，截断标记透传', () async {
     final f = await _fixture();
     f.seedLongChat();
     final manual = await DataOps(
@@ -435,7 +420,7 @@ void main() {
     ).exportBackup();
     expect(manual.ok, isTrue, reason: manual.reason);
     expect(manual.chatTruncated, isTrue);
-    await f.check();
+    await f.check(force: true);
     expect(f.status?.failure, isNull);
     expect(f.status?.chatTruncated, isTrue);
     final text = await f.package(9).readAsString();
@@ -481,35 +466,23 @@ void main() {
     expect(f.status?.chatTruncated, isTrue);
   });
 
-  test('前台与确认守卫：后台不枚举，重复触发只询问一次，确认期间退后台不生成', () async {
+  test('后台不生成，重入时只检查一次，首次满七天才生成', () async {
     final f = await _fixture();
-    var foreground = false;
-    var prompts = 0;
-    final shown = Completer<void>();
-    final decision = Completer<bool>();
-    Future<void> request() => f.check(
-      foreground: () => foreground,
-      confirm: (_) {
-        prompts++;
-        shown.complete();
-        return decision.future;
-      },
-    );
-    await request();
+    await f.check(foreground: () => false);
     expect(f.opens, 0);
-    foreground = true;
+    await Future.wait([f.check(), f.check()]);
+    expect(f.opens, 1);
+    expect(f.status?.due, isFalse);
+    f.now = f.now.add(const Duration(days: 7));
+    var foreground = true;
     f.raw.readLog.clear();
-    final pending = request();
-    await shown.future;
-    await request();
-    expect(prompts, 1);
-    expect(f.status?.due, isTrue);
-    expect(await f.backups.exists(), isFalse);
+    final pending = f.check(foreground: () => foreground);
     foreground = false;
-    decision.complete(true);
     await pending;
     expect(f.raw.readLog, isEmpty);
     expect(await f.backups.exists(), isFalse);
+    await f.check();
+    expect(f.status?.lastBackupAt, f.now);
   });
 
   for (final (label, key, invalid, reason) in [
@@ -662,7 +635,7 @@ void main() {
     expect(await f.package(2).readAsString(), '{"old":true}');
   });
 
-  testWidgets('设置页单路由：离屏回前台不误弹，滚入数据组确认后只生成一份备份', (tester) async {
+  testWidgets('设置页单路由：离屏回前台不误弹，滚入数据组点立即备份后只生成一份备份', (tester) async {
     final f = await _widgetFixture();
     f.raw.seed(
       StorageKeys.chat,
@@ -692,7 +665,7 @@ void main() {
     expect(find.text('现在备份'), findsNothing);
     expect(f.memory.writes, 0);
     expect(f.memory.files, isEmpty);
-    expect(f.status?.due, isTrue);
+    expect(f.status?.due, isFalse);
 
     await tester.scrollUntilVisible(
       find.text('导出数据'),
@@ -700,34 +673,21 @@ void main() {
       scrollable: settingsScroll,
     );
     await tester.pumpAndSettle();
-    Future<void> dismiss(int prompts) async {
-      expect(find.text('现在备份'), findsOneWidget);
-      expect(f.opens, prompts);
-      expect(f.memory.writes, 0);
-      await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
-      await tester.pumpAndSettle();
-    }
-
-    await dismiss(2);
     final offset = tester
         .state<ScrollableState>(settingsScroll)
         .position
         .pixels;
-    expect(offset, greaterThan(0));
     await resume();
-    await dismiss(3);
     expect(
       tester.state<ScrollableState>(settingsScroll).position.pixels,
       offset,
-      reason: '前后台切换不得重置设置页滚动位置',
     );
-
-    // 数据组可见时，回前台仍须先确认；写盘在途不重复发起。
-    await resume();
-    expect(f.opens, 4);
-    expect(find.text('现在备份'), findsOneWidget);
+    expect(f.memory.writes, 0);
+    expect(find.text('现在备份'), findsNothing);
     f.memory.release = Completer<void>();
-    await tester.tap(find.text('现在备份'));
+    await tester.ensureVisible(find.text('立即备份'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('立即备份'));
     await tester.pumpAndSettle();
     expect(f.memory.writes, 1);
     expect(f.memory.files, isEmpty);
@@ -787,7 +747,7 @@ void main() {
     f.memory.seed(2, '{"previous":true}');
     f.memory.failPrune = true;
     await _mount(tester, f);
-    await tester.tap(find.text('现在备份'));
+    expect(find.text('现在备份'), findsNothing);
     await tester.pumpAndSettle();
     expect(f.memory.package(1), '{"oldest":true}');
     expect(f.memory.package(2), '{"previous":true}');
@@ -803,7 +763,7 @@ void main() {
     _goBackground(tester);
     _returnForeground(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('现在备份'));
+    expect(find.text('现在备份'), findsNothing);
     await tester.pumpAndSettle();
     expect(f.memory.files, hasLength(2));
     expect(f.memory.package(9), newest);
@@ -832,7 +792,7 @@ void main() {
         }),
       );
       await _mount(tester, f);
-      await tester.tap(find.text('现在备份'));
+      await tester.tap(find.text('立即备份'));
       await tester.pumpAndSettle();
       final data = jsonDecode(f.memory.package(9)!) as Map<String, dynamic>;
       expect(data['chat']['entries'][0]['text'], saved);
@@ -844,7 +804,7 @@ void main() {
     });
   }
 
-  testWidgets('数据组实际进入视口才弹强确认，取消不生成，页面重建不会再弹', (tester) async {
+  testWidgets('数据组首次进入视口只记录起始时间，页面重建不弹窗', (tester) async {
     final f = await _widgetFixture();
     await _mount(tester, f, height: 850);
     expect(f.opens, 0);
@@ -854,22 +814,19 @@ void main() {
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
-    expect(find.byKey(const Key('strong-confirm-cancel')), findsOneWidget);
-    expect(find.textContaining('保留最近 4 份'), findsOneWidget);
-    expect(f.memory.files.isNotEmpty, isFalse);
-    await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('strong-confirm-cancel')), findsNothing);
+    expect(f.memory.files, isEmpty);
     tester.view.physicalSize = const Size(900, 900);
     await tester.pumpAndSettle();
     expect(find.text('现在备份'), findsNothing);
-    expect(f.status?.due, isTrue);
+    expect(f.status?.due, isFalse);
     expect(f.opens, 1);
     expect(f.memory.files.isNotEmpty, isFalse);
-    expect(_description(tester), '从未自动备份（点按可备份）');
+    expect(_description(tester), '尚无本机备份，可点立即备份');
   });
 
-  testWidgets('数据组可见期间回前台重新判断，刚好满一周强确认后才生成', (tester) async {
+  testWidgets('数据组可见期间回前台重新判断，刚好满一周自动生成', (tester) async {
     final f = await _widgetFixture();
     final due = f.now;
     f.memory.seed(2, '{}');
@@ -883,10 +840,7 @@ void main() {
     f.now = due;
     expect(f.opens, opens);
     _returnForeground(tester);
-    await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
-    expect(f.opens, opens + 1);
-    expect(f.memory.package(9) != null, isFalse);
-    await tester.tap(find.text('现在备份'));
+    expect(find.text('现在备份'), findsNothing);
     await _pumpUntil(tester, () => f.status?.lastBackupAt == due);
     expect(f.memory.package(9) != null, isTrue);
     expect(f.status?.failure, isNull);
@@ -900,22 +854,13 @@ void main() {
     expect(_row(tester, '自动备份').onTap, isNull);
   });
 
-  testWidgets('到期取消后按完整天数提示，点按仍需确认，生成后在自动备份行披露截断', (tester) async {
+  testWidgets('到期静默备份，生成后在自动备份行披露截断', (tester) async {
     final f = await _widgetFixture();
     f.now = DateTime(2026, 1, 10, 7, 5, 42);
     f.memory.seed(1, '{}');
-    await _mount(tester, f);
-    await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
-    await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
-    await tester.pumpAndSettle();
-    expect(_description(tester), '已 8 天未自动备份（点按可备份）');
-    expect(f.memory.files.values, hasLength(1));
-
-    await tester.tap(find.text('自动备份'));
-    await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
-    expect(f.memory.files.values, hasLength(1));
     f.seedLongChat();
-    await tester.tap(find.text('现在备份'));
+    await _mount(tester, f);
+    expect(find.text('现在备份'), findsNothing);
     await _pumpUntil(tester, () => f.status?.lastBackupAt == f.now);
     expect(f.status?.chatTruncated, isTrue);
     expect(f.memory.files.values, hasLength(2));
@@ -933,8 +878,7 @@ void main() {
       final f = await _widgetFixture();
       f.seedLargeArchives(omitAll: omitAll);
       await _mount(tester, f);
-      await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
-      await tester.tap(find.text('现在备份'));
+      await tester.tap(find.text('立即备份'));
       await _pumpUntil(tester, () => f.status?.lastBackupAt == f.now);
       expect(f.status?.chatTruncated, isFalse);
       expect(f.status?.archiveNotice, notice);
@@ -986,7 +930,7 @@ void main() {
     expect(f.memory.files.values, hasLength(3));
     await _choose(tester, '自动备份周期', '每天');
     expect(_row(tester, '自动备份周期').valueText, '每天');
-    expect(_description(tester), '已 1 天未自动备份（点按可备份）');
+    expect(_description(tester), '已 1 天未自动备份');
     expect(f.memory.package(9) != null, isFalse);
     await shared.reload();
     final reopened = SharedSettingsPrefs(await SharedPreferences.getInstance());
@@ -994,10 +938,7 @@ void main() {
     expect(readAutoBackupRetentionCount(reopened), 2);
 
     await tester.tap(find.text('自动备份'));
-    await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
-    expect(find.textContaining('保留最近 2 份'), findsOneWidget);
-    expect(f.memory.files.values, hasLength(3));
-    await tester.tap(find.text('现在备份'));
+    expect(find.text('现在备份'), findsNothing);
     await _pumpUntil(tester, () => f.status?.lastBackupAt == f.now);
     expect(_description(tester), contains('本地保留 2 份'));
     expect(f.memory.files.values, hasLength(2));
@@ -1028,18 +969,16 @@ void main() {
     expect(f.memory.files.values, hasLength(1));
   });
 
-  testWidgets('确认后对话历史损坏，数据组显示具体失败原因并保留旧包', (tester) async {
+  testWidgets('到期时对话历史损坏，数据组显示具体失败原因并保留旧包', (tester) async {
     final f = await _widgetFixture();
     f.memory.seed(2, '{"old":true}');
-    await _mount(tester, f);
-    await _pumpUntil(tester, () => find.text('现在备份').evaluate().isNotEmpty);
     f.raw.seed(StorageKeys.chat, '{');
-    await tester.tap(find.text('现在备份'));
+    await _mount(tester, f);
     await tester.pumpAndSettle();
     expect(find.textContaining('对话历史读不出来'), findsOneWidget);
     expect(find.textContaining('chatReadFailed'), findsNothing);
     expect(_row(tester, '自动备份').danger, isTrue);
-    expect(_description(tester), '对话历史读不出来，导出没完成。\n已 7 天未自动备份（点按可备份）');
+    expect(_description(tester), '对话历史读不出来，导出没完成。\n已 7 天未自动备份');
     expect(f.memory.package(2), '{"old":true}');
     expect(f.memory.package(9) != null, isFalse);
     expect(f.status?.due, isTrue);
