@@ -7,6 +7,7 @@ import '../ai/dio_llm_client.dart' show ReviewReply;
 import '../memory/personal_memory_store.dart';
 import '../memory/personal_memory.dart';
 import '../memory/memory_policy.dart';
+import '../outreach/experience_rules.dart';
 import '../settings/background_budget.dart';
 import '../settings/settings_store.dart';
 import '../storage/background_budget_ledger.dart';
@@ -16,9 +17,11 @@ import '../storage/queue.dart';
 import '../storage/outreach_state.dart';
 import '../storage/raw_store.dart';
 import '../storage/restore_snapshot.dart';
-import '../storage/storage_service.dart' show ScheduleStore;
+import '../storage/scheduled_task_store.dart';
+import '../storage/storage_service.dart' show ScheduleStore, TodoStore;
 import 'dnd_window.dart';
 import 'review_evidence.dart';
+import 'review_experiences.dart';
 import 'review_rhythm.dart';
 import 'reminder_scheduler.dart' show isWithinDndWindow;
 
@@ -72,14 +75,14 @@ int _day(DateTime now) => now.year * 10000 + now.month * 100 + now.day;
 
 /// 识别本人明确暂缓对话。引用、文案和假设不影响主动开场。
 bool isConversationDeferred(String text) => RegExp(
-  r'^(?:(?:我的|我做的|我开发的)[一-龥A-Za-z0-9]{1,18}?(?:终于)?(?:发布|上线)了[，,。！! ]+)?(?:这件事|现在)?(?:先不聊了[，,。 ]*)?(?:我们|我)?(?:还是)?明天再(?:说|聊)(?:吧|好了)?[。！!]*$',
+  r'^(?:(?:我的|我做的|我开发的)[一-龥A-Za-z0-9]{1,18}?(?:终于)?(?:发布|上线)了[，,。！! ]+)?(?:这件事|现在|今天)?(?:先不聊了[，,。 ]*)?(?:我们|我)?(?:还是)?明天再(?:说|聊|谈)(?:吧|好了|这件事)?[。！!]*$',
 ).hasMatch(text.trim());
 
 /// 只有明确表达暂时不想被打扰才暂停，不把写文案等请求理解为晚安。
 DateTime? reviewPause(String text, DateTime now, int quietEnd) {
   final line = text.trim().replaceAll(RegExp(r'[。！!，,\s]+'), '');
   if (RegExp(
-    r'^(?:今天|今晚)?(?:累了|太累了)?(?:我)?(?:先睡了|要睡了|去睡了|睡觉了|睡了|准备休息了|今晚早点睡|早点睡|晚安)(?:晚安)?$',
+    r'^(?:今天|今晚)?(?:累了|太累了)?(?:我)?(?:先睡了|要睡了|去睡了|睡觉了|睡了|准备休息了|今晚早点睡|(?:想|打算|准备|要)?早点(?:睡|休息|睡觉)|先休息了|晚安)(?:晚安)?$',
   ).hasMatch(line)) {
     return DateTime(
       now.year,
@@ -88,6 +91,9 @@ DateTime? reviewPause(String text, DateTime now, int quietEnd) {
       quietEnd ~/ 60,
       quietEnd % 60,
     );
+  }
+  if (const {'这两天让我静一静', '这两天别打扰我', '这两天先别找我', '这两天别主动找我聊天'}.contains(line)) {
+    return DateTime(now.year, now.month, now.day + 2);
   }
   if (isConversationDeferred(text)) {
     return DateTime(
@@ -168,11 +174,33 @@ bool validReviewId(String id) => RegExp(r'^review-[0-9a-f]{16}$').hasMatch(id);
 /// 只在对应资料获准后使用，外部模型只判断这次是否适合问候。
 const wishQuestion = '你还想带爸妈去云南吗？';
 
+/// 非特定目的地的心愿不在开场时复述具体内容。
 const generalWishQuestion = '想聊聊你之前记下的一个心愿吗？';
 
+/// 只识别由本机生成的心愿开场。
 bool isWishQuestion(String? text) =>
     text == wishQuestion || text == generalWishQuestion;
 
+/// A hand-written title alone does not prove this is the user's own wish.
+bool isPersonalWish(String input) {
+  final text = input.trim();
+  if (text.isEmpty ||
+      text.length > 70 ||
+      ExperienceFact.excluded.hasMatch(text) ||
+      ExperienceFact.restricted(
+        text.replaceFirst(RegExp('带(?:爸妈|父母)去'), '去'),
+      ) ||
+      RegExp(
+        r'举例|例子|示例|比如|文案|引用|转述|朋友|同事|他说|她说|他们|别人|假设|假如|照片|真美|真好看|已经|不想|不再|去过|完成了|改主意|放弃|实现了|别问|别记|不要记|密码|口令|验证码|令牌|密钥|收入|家庭矛盾|手术|疾病|账号|薪资|计划|帐篷|椅子|提醒|任务|明天|下周|[？?「」『』“”]|[0-9]{6,}',
+      ).hasMatch(text)) {
+    return false;
+  }
+  return RegExp(
+    r'^(?:我(?:的心愿是|的愿望是)?)?(?:一直|真的|很|特别|总是|从小就)?(?:想|希望|盼望|梦想|有一天想|带爸妈去|带父母去)[一-龥A-Za-z0-9]{1,36}[。！!]?$',
+  ).hasMatch(text);
+}
+
+/// 同时检查本人表述、来源、有效期和两项用途。
 bool eligibleWishMemory(
   PersonalMemory item,
   Map<String, dynamic> controls,
@@ -180,8 +208,8 @@ bool eligibleWishMemory(
 ) =>
     controls['wishChat'] == true &&
     item.source == 'manual' &&
-    item.title == '心愿' &&
-    item.content.trim().isNotEmpty &&
+    RegExp(r'^心愿(?:[ ·：-][^。！!]{1,30})?$').hasMatch(item.title) &&
+    isPersonalWish(item.content) &&
     item.privacy == MemoryPrivacy.ordinary &&
     item.allows(MemoryUse.backgroundReview, time.millisecondsSinceEpoch) &&
     item.allows(MemoryUse.proactiveChat, time.millisecondsSinceEpoch);
@@ -200,7 +228,7 @@ const dailyQuestion = '今天的安排告一段落了吗？';
 
 /// Opaque version for revoking a previously authorized prompt.
 String memoryReviewRevision(PersonalMemory item, String kind) =>
-    '$kind-' + fnv1a64Hex([item.id, item.revision, item.updatedAt].join('|'));
+    '$kind-${fnv1a64Hex([item.id, item.revision, item.updatedAt].join('|'))}';
 
 /// Recheck both purposes and any newer withdrawal.
 bool eligibleCareMemory(
@@ -250,6 +278,8 @@ typedef _Context = ({
   int openings,
   DateTime availableUntil,
   _Source? source,
+  String? fragment,
+  String? scope,
 });
 
 /// 专属回顾任务。所有可变条件在请求前、返回后和展示前重新核对。
@@ -428,6 +458,49 @@ class ProactiveReview {
     return null;
   }
 
+  // Explicit follow-ups and completed items take precedence over an opening.
+  Future<bool> _stillOpen(
+    ProgressEvidence progress,
+    Map<String, dynamic> controls,
+  ) async {
+    if (progress.waitingFor == '面试结果' ||
+        progress.topic.endsWith('面试') ||
+        progress.topic.endsWith('公司')) {
+      final tasks = await ScheduledTaskStore(rawStore: store).loadState();
+      if (ScheduledTaskStore.isReadError(tasks.state)) return false;
+      final subject = progress.topic.replaceFirst(
+        RegExp(r'(?:公司)?面试$|公司$'),
+        '',
+      );
+      if (tasks.tasks.any(
+        (t) =>
+            t.id.startsWith('follow-') &&
+            t.isActive &&
+            t.lastRunAt == null &&
+            (t.title == '跟进面试' ||
+                t.title == '跟进$subject面试' ||
+                t.title == '跟进$subject公司面试'),
+      )) {
+        return false;
+      }
+    }
+    if (controls['todos'] == true && progress.topic.isNotEmpty) {
+      final tasks = await TodoStore(
+        rawStore: store,
+        queue: SerialWriteQueue(),
+      ).loadState();
+      if (TodoStore.isReadError(tasks.state)) return false;
+      final same = tasks.tasks.where(
+        (t) =>
+            t['title'] == progress.topic &&
+            (controls['items'] as Map?)?[t['id']]?['mention'] == true &&
+            (controls['items'] as Map?)?[t['id']]?['created'] == t['createdAt'],
+      );
+      if (same.any((t) => t['done'] == true)) return false;
+    }
+    return true;
+  }
+
   Future<_Context?> _check(
     Map<String, dynamic> box,
     int version, {
@@ -494,6 +567,8 @@ class ProactiveReview {
       if (rest.isBefore(availableUntil)) availableUntil = rest;
     }
     _Source? source;
+    String? fragment;
+    String? scope;
     if (busy && controls['care'] == true && time.hour >= 18) {
       source = (
         topic: '今天曾表示忙碌，不推测当前状态',
@@ -513,15 +588,19 @@ class ProactiveReview {
       );
     }
     if (source == null && !busy) {
-      final progress = await ReviewEvidence.progressRevision(
+      final progress = await ReviewEvidence.progressEvidence(
         store,
         controls,
         time,
       );
       if (progress != null) {
+        final recipient = reviewDestination(prefs)?.id;
+        fragment = progress.fragment(controls, recipient);
+        if (fragment != null) scope = progress.scope;
+        if (!await _stillOpen(progress, controls)) return null;
         source = (
           topic: '普通问候',
-          revision: 'progress-$progress',
+          revision: progress.sourceVersion(controls, recipient),
           question: null,
           wishId: null,
         );
@@ -588,7 +667,7 @@ class ProactiveReview {
         _fixedQuestion(source) != null &&
         (box['asked'] as Map?)?[source.revision.split('-').first] ==
             source.revision) {
-      source = null;
+      return null;
     }
     if (busy && source == null) return null;
     return (
@@ -597,6 +676,8 @@ class ProactiveReview {
       openings: openings,
       availableUntil: availableUntil,
       source: source,
+      fragment: fragment,
+      scope: scope,
     );
   }
 
@@ -632,8 +713,20 @@ class ProactiveReview {
         return ReviewResult.skipped;
       }
       final context = await _current(version);
-      if (context == null) return ReviewResult.skipped;
-      final call = await prepare(prefs);
+      if (context == null ||
+          config.modelAssignment != context.config.modelAssignment ||
+          config.endpointId != context.config.endpointId) {
+        return ReviewResult.skipped;
+      }
+      await discoverReviewExperiences(store, time);
+      final latest = await preferences();
+      final checked = _budget(latest);
+      if (checked.reviewVersion != version ||
+          checked.modelAssignment != config.modelAssignment ||
+          checked.endpointId != config.endpointId) {
+        return ReviewResult.skipped;
+      }
+      final call = await prepare(latest);
       if (call == null) return ReviewResult.skipped;
       final topic = context.source?.topic;
       final period = time.hour < 12
@@ -648,7 +741,9 @@ class ProactiveReview {
           context.source?.revision.startsWith('care-') == true ||
           context.source?.revision.startsWith('shift-') == true;
       final localInvitation = fixed == invitationReviewQuestion;
-      final prompt = localOnlyCare || localInvitation
+      final prompt = context.fragment != null
+          ? '$period。以下是过去的情况，不代表当前状态。${context.fragment}。只判断是否适合轻声问候，合适仅输出 ASK，否则输出 SILENT。'
+          : localOnlyCare || localInvitation
           ? '$period。适合轻声问候一次时仅输出 ASK，否则输出 SILENT。'
           : fixed != null && !localProgress
           ? '$period，$topic。适合轻声问候一次时仅输出 ASK，否则输出 SILENT。'
@@ -664,6 +759,7 @@ class ProactiveReview {
         assignment: config.modelAssignment!,
         endpoint: config.endpointId!,
         dataAuthorized: true,
+        source: context.scope,
         input: utf8.encode(prompt).length + 96,
         maxOutput: output,
       );
@@ -695,7 +791,9 @@ class ProactiveReview {
           })
           .timeout(const Duration(seconds: 45));
       if (reply == null) return ReviewResult.uncertain;
-      final text = localProgress
+      final text = context.fragment != null
+          ? (reply.text?.trim() == 'ASK' ? fixed : null)
+          : localProgress
           ? (reviewQuestion(reply.text) == null ? null : fixed)
           : fixed != null
           ? (reply.text?.trim() == 'ASK' || reply.text?.trim() == fixed
@@ -786,8 +884,9 @@ class ProactiveReview {
             final result = await notify(message)
                 .timeout(const Duration(seconds: 10));
             record['system'] = result.name;
-            if (result == ReviewSubmission.submitted)
+            if (result == ReviewSubmission.submitted) {
               _count(box, record, stamp);
+            }
             await _write(box);
           } on Object {
             // 权限、渠道或投递异常不重发，也不丢弃已经保存的应用内消息。
@@ -808,8 +907,9 @@ class ProactiveReview {
     final all = box['delivery'] as Map? ?? const {};
     final recent = <String, dynamic>{};
     for (final e in all.entries.toList().reversed.take(31).toList().reversed) {
-      if ((e.value['queued'] as int? ?? 0) >= oldest)
+      if ((e.value['queued'] as int? ?? 0) >= oldest) {
         recent[e.key as String] = e.value;
+      }
     }
     box['delivery'] = recent;
     return recent;
@@ -835,8 +935,9 @@ class ProactiveReview {
         final record = _delivery(box, stamp)[id] as Map?;
         if (record == null ||
             record['claimed'] != true ||
-            record['zone'] != stamp.timeZoneOffset.inMinutes)
+            record['zone'] != stamp.timeZoneOffset.inMinutes) {
           return false;
+        }
         final revision = record['source'] as String?;
         if (revision != null && !await sourceStillAuthorized(revision)) {
           return false;
@@ -858,6 +959,10 @@ class ProactiveReview {
       before.openings == after.openings &&
       now().isBefore(before.availableUntil) &&
       before.source == after.source &&
+      before.scope == after.scope &&
+      before.fragment == after.fragment &&
+      before.config.modelAssignment == after.config.modelAssignment &&
+      before.config.endpointId == after.config.endpointId &&
       before.config.reviewVersion == after.config.reviewVersion;
 
   /// 点击通知和手动打开共用一次认领。失效消息直接丢弃，不能补发。
@@ -951,18 +1056,22 @@ class ProactiveReview {
       return invitation != null && revision == 'invitation-$invitation';
     }
     if (prefix == 'progress') {
-      final progress = await ReviewEvidence.progressRevision(
+      final progress = await ReviewEvidence.progressEvidence(
         store,
         controls,
         now(),
       );
-      return progress != null && revision == 'progress-$progress';
+      return progress != null &&
+          await _stillOpen(progress, controls) &&
+          revision ==
+              progress.sourceVersion(controls, reviewDestination(prefs)?.id);
     }
     if (prefix == 'shift') {
       final current = await ReviewEvidence.recentEmotionShift(
         store,
         controls,
         now(),
+        replyId: replyId,
       );
       return current != null && revision == 'shift-$current';
     }

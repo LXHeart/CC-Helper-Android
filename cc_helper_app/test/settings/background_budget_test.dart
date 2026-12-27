@@ -124,6 +124,33 @@ Future<void> _rates(WidgetTester tester, String input, String output) async {
 }
 
 void main() {
+  test('L4 切换文字服务商后切回，旧的外发许可不能恢复', () async {
+    final prefs = MemorySettingsPrefs();
+    final container = ProviderContainer(
+      overrides: [settingsPrefsProvider.overrideWith((_) async => prefs)],
+    );
+    addTearDown(container.dispose);
+    await container.read(settingsPrefsProvider.future);
+    final notifier = container.read(modelPoolProvider.notifier);
+    expect(await notifier.save(_pool()), isTrue);
+    final model = budgetModel(_pool(), legacyConfigured: false)!;
+    final budget = BackgroundBudgetConfig(
+      enabled: true,
+      modelAssignment: model.assignment,
+      endpointId: model.endpoint,
+      monthlyTokenLimit: 30000,
+      confirmedAt: DateTime(2027, 1, 1),
+      reviewMode: ReviewMode.notify,
+    );
+    expect(await writeBackgroundBudget(prefs, budget), isTrue);
+    final original = reviewDestination(prefs)!.id;
+    expect(await notifier.save(_pool()), isTrue);
+    expect(reviewDestination(prefs)?.id, original);
+    expect(await notifier.save(_pool(url: 'https://other.test/v1')), isTrue);
+    expect(reviewDestination(prefs), isNull);
+    expect(await notifier.save(_pool()), isTrue);
+    expect(reviewDestination(prefs)!.id, isNot(original));
+  });
   test('按模型计费和每日上限估算整月金额与 Token', () {
     final estimate = estimateBackgroundBudget(
       month: DateTime(2027, 1, 8),

@@ -10,6 +10,15 @@ class BackgroundUsage {
   /// 当日已调用及待核实的次数。
   int today = 0;
 
+  /// Only a fixed source category, never a prompt or record identifier.
+  String? lastReviewSource;
+
+  /// Total token count for this request, estimated until settlement.
+  int? lastReviewTokens;
+
+  /// Whether the last review amount is still reserved.
+  bool lastReviewPending = false;
+
   /// 本月已结算用量。
   int usedTokens = 0;
 
@@ -69,6 +78,7 @@ class _Entry {
     this.inputPrice,
     this.outputPrice,
     this.pending,
+    this.source,
   );
 
   factory _Entry.decode(Map<String, dynamic> row) {
@@ -79,6 +89,7 @@ class _Entry {
       (row['inputPrice'] as num?)?.toDouble(),
       (row['outputPrice'] as num?)?.toDouble(),
       row['pending'] as bool,
+      _sources.contains(row['source']) ? row['source'] as String? : null,
     );
     final day = entry.day;
     if (!row.containsKey('inputPrice') ||
@@ -95,6 +106,8 @@ class _Entry {
     return entry;
   }
 
+  static const _sources = {'reviewHistory', 'reviewNotes', 'reviewSummary'};
+  final String? source;
   final int day;
   final int input;
   final int output;
@@ -110,6 +123,7 @@ class _Entry {
     'input': input,
     'output': output,
     'pending': pending,
+    if (source != null) 'source': source,
     'inputPrice': inputPrice,
     'outputPrice': outputPrice,
   };
@@ -156,6 +170,11 @@ class BackgroundBudgetLedger {
     for (final row in rows.values) {
       if (row.day ~/ 100 != day ~/ 100) continue;
       if (row.day == day) usage.today++;
+      if (row.source != null) {
+        usage.lastReviewSource = row.source;
+        usage.lastReviewTokens = row.tokens;
+        usage.lastReviewPending = row.pending;
+      }
       final charge = row.charge;
       if (row.pending) {
         usage.pending++;
@@ -182,10 +201,12 @@ class BackgroundBudgetLedger {
     required String assignment,
     required String endpoint,
     required bool dataAuthorized,
+    String? source,
     required int input,
     required int maxOutput,
   }) async {
-    if (!dataAuthorized ||
+    if (source != null && !_Entry._sources.contains(source) ||
+        !dataAuthorized ||
         requestId <= 0 ||
         !validTokenCount(input) ||
         !validTokenCount(maxOutput) ||
@@ -207,6 +228,7 @@ class BackgroundBudgetLedger {
           config.inputPricePerMillion,
           config.outputPricePerMillion,
           true,
+          source,
         );
         if (!_sum(rows, now)._allows(config, entry)) return false;
         // 保留上月及本月的明细。更早的未结请求仍可按原费率核对。
@@ -252,6 +274,7 @@ class BackgroundBudgetLedger {
             row.inputPrice,
             row.outputPrice,
             false,
+            row.source,
           );
         }
         return _write(rows);

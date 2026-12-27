@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../notify/outreach_runtime.dart';
+import '../settings/background_budget.dart';
+import '../settings/settings_store.dart';
+import '../settings/model_pool.dart';
+import '../settings/strict_ui_preferences.dart';
 import 'notices.dart';
 import '../notify/review_runtime.dart';
 import '../storage/change_signal.dart';
@@ -13,6 +17,16 @@ typedef Controls = ({
   Map<String, dynamic> box,
   List<Map<String, dynamic>> tasks,
 });
+
+/// Missing or stale configuration never enables the external switches.
+final FutureProvider<ReviewDestination?> reviewDestinationProvider =
+    FutureProvider.autoDispose<ReviewDestination?>((ref) async {
+      ref.watch(backgroundBudgetProvider);
+      ref.watch(modelPoolProvider);
+      final prefs = await ref.watch(strictUiPreferencesProvider.future);
+      if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
+      return reviewDestination(prefs);
+    }, retry: (_, _) => null);
 
 /// 只有用户进入控制页后才读取，关闭待办许可不读取清单。
 final outreachControlsProvider =
@@ -50,6 +64,44 @@ class OutreachControls extends AsyncNotifier<Controls> {
     );
   }
 
+  /// Clearing a grant is always possible, even after changing providers.
+  Future<void> setReviewGrant(String source, String? recipient) async {
+    if (!const {
+      'reviewHistory',
+      'reviewNotes',
+      'reviewSummary',
+    }.contains(source)) {
+      throw ArgumentError();
+    }
+    final db = _db;
+    final prefs = recipient == null
+        ? null
+        : await ref.read(strictUiPreferencesProvider.future);
+    await OutreachState(db.rawStore).locked((box, save) async {
+      if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
+      if (recipient != null &&
+          (prefs == null ||
+              reviewDestination(prefs)?.id != recipient ||
+              box['progressChat'] != true ||
+              box['enabled'] == false ||
+              source != 'reviewSummary' && box[source] != true)) {
+        throw StateError('授权条件变更');
+      }
+      final grants = (box['reviewGrants'] ??= <String, dynamic>{}) as Map;
+      if (recipient == null) {
+        grants.remove(source);
+      } else {
+        grants[source] = recipient;
+      }
+      box['reviewGrantGeneration'] =
+          (box['reviewGrantGeneration'] as int? ?? 0) + 1;
+      await save();
+    }, withClues: false);
+    db.changeSignal.emit(StorageChangeScope.preferences);
+    if (ref.mounted) ref.invalidateSelf();
+    await syncReviewWork(invalidate: true);
+  }
+
   /// 修改一项，只在撤回对应授权时清理依赖数据。
   Future<void> set(
     String name,
@@ -79,7 +131,23 @@ class OutreachControls extends AsyncNotifier<Controls> {
         return;
       }
       box[name] = value;
+      if (!value &&
+          const {
+            'reviewHistory',
+            'reviewNotes',
+            'enabled',
+            'progressChat',
+          }.contains(name)) {
+        if (name == 'enabled' || name == 'progressChat') {
+          box.remove('reviewGrants');
+        } else {
+          (box['reviewGrants'] as Map?)?.remove(name);
+        }
+        box['reviewGrantGeneration'] =
+            (box['reviewGrantGeneration'] as int? ?? 0) + 1;
+      }
       if (name == 'autoExperiences' && !value) {
+        box.remove('reviewExperiences');
         box['sourceGeneration'] = (box['sourceGeneration'] as int? ?? 0) + 1;
       }
       if (name == 'clues' && !value) {

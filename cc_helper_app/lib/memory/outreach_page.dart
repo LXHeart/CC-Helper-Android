@@ -36,6 +36,74 @@ class OutreachPage extends ConsumerWidget {
           ),
           data: (value) {
             final box = value.box;
+            final destination = ref.watch(reviewDestinationProvider).value;
+            Widget grant(String key, String label) {
+              final saved = (box['reviewGrants'] as Map?)?[key];
+              final allowed = destination != null && destination.id == saved;
+              final ready =
+                  box['enabled'] != false &&
+                  box['progressChat'] == true &&
+                  (key == 'reviewSummary' || box[key] == true);
+              if (saved != null && (!ready || !allowed)) {
+                return ListTile(
+                  key: Key('clear-$key'),
+                  title: Text('$label的外发授权已失效'),
+                  trailing: TextButton(
+                    onPressed: () =>
+                        run(() => control.setReviewGrant(key, null)),
+                    child: const Text('清除旧授权'),
+                  ),
+                );
+              }
+              return SwitchListTile(
+                key: Key('grant-$key'),
+                title: Text('允许后台模型使用$label片段'),
+                subtitle: Text(
+                  !ready
+                      ? '请先开启进展问候和对应的本机查阅许可。'
+                      : destination == null
+                      ? '请先在后台思考预算中确认当前模型和预算。'
+                      : '${destination.label}。只发送核对进展所需的普通片段。',
+                ),
+                value: ready && allowed,
+                onChanged: !ready || destination == null
+                    ? null
+                    : (v) async {
+                        if (v &&
+                            await showDialog<bool>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: Text('允许发送$label片段？'),
+                                    content: Text(
+                                      '为判断是否适合问候，CC 可将必要的普通$label片段发给${destination.label}。不发送标题、整段历史、私密或机密信息。即使没有来信也可能计费。可随时在这里关闭，已发出的请求无法收回。',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(c),
+                                        child: const Text('取消'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(c, true),
+                                        child: const Text('允许发送'),
+                                      ),
+                                    ],
+                                  ),
+                                ) !=
+                                true) {
+                          return;
+                        }
+                        if (context.mounted) {
+                          await run(
+                            () => control.setReviewGrant(
+                              key,
+                              v ? destination.id : null,
+                            ),
+                          );
+                        }
+                      },
+              );
+            }
+
             Widget option(
               String key,
               String label,
@@ -98,6 +166,11 @@ class OutreachPage extends ConsumerWidget {
                   '在本机记住重要经历',
                   '仅记录明确发生的本人经历。默认不允许对话模型或后台回顾读取。给独立手写的笔记加上「经历依据」标签，删聊天后可保留能核实的经历。',
                 ),
+                option(
+                  'reviewExperiences',
+                  '回顾时在本机补记重要经历',
+                  '需开启本机记忆和对应的查阅许可。只从近两天的本人对话或标有「经历依据」的手工笔记补记普通经历。跳过私密细节，不通知。',
+                ),
                 option('history', '分析英语学习改期', '只记录开启后新建的英语规划原时段。关闭时清除原时段记录。'),
                 option('stopEnglish', '不再主动提英语改期', '仍可自己查看获准保留的经历。'),
                 option(
@@ -119,7 +192,7 @@ class OutreachPage extends ConsumerWidget {
                 option(
                   'progressChat',
                   '允许根据近期进展问候',
-                  '先看同时获准用于主动聊天和后台回顾的「近期进展」记忆，必要时才查另行允许的聊天或笔记。查阅内容不发给模型。',
+                  '先看同时获准用于主动聊天和后台回顾的「近期进展」记忆，必要时才查另行允许的聊天或笔记。外发片段需另行授权。',
                 ),
                 option(
                   'reviewHistory',
@@ -134,8 +207,11 @@ class OutreachPage extends ConsumerWidget {
                 option(
                   'reviewNotes',
                   '本机按需查阅近两天笔记',
-                  '用于主动查询笔记，或在对话依据不足时核对进展。只查手工笔记，不向模型发送内容。',
+                  '用于主动查询笔记，或在对话依据不足时核对进展。只查手工笔记，外发片段需另行授权。',
                 ),
+                grant('reviewSummary', '近期进展摘要'),
+                grant('reviewHistory', '对话'),
+                grant('reviewNotes', '手工笔记'),
                 option(
                   'reviewRhythm',
                   '根据明确反馈调整开场时机',

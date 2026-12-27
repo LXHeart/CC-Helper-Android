@@ -1386,12 +1386,22 @@ class NotesStore {
       history: history,
       updatedAt: coreNow().millisecondsSinceEpoch,
     );
-    return _business.write(notesKey, jsonEncode(envelope));
+    return OutreachState.writeWithNoteEvidence(
+      rawStore,
+      notes,
+      () => _business.write(notesKey, jsonEncode(envelope)),
+    );
   }
 
   /// 清空（**只删笔记那一个键**；其余域与密钥不受影响）。
   Future<bool> clear() async {
-    final ok = await queue.submit<bool>(() => _business.remove(notesKey));
+    final ok = await queue.submit<bool>(
+      () => OutreachState.writeWithNoteEvidence(
+        rawStore,
+        const [],
+        () => _business.remove(notesKey),
+      ),
+    );
     if (ok) onChanged?.call();
     return ok;
   }
@@ -3651,17 +3661,17 @@ class StorageService {
             archiveIds: archives.map((s) => s.slot.substring(8)),
           );
           try {
-            for (final key in targets) {
-              if (await _removeForClear(key) != RawReadState.absent) {
-                throw StateError('deleteFailed');
-              }
-            }
             await OutreachState.eraseSources(
               rawStore,
               memoryOnly: !conversations,
               retain: retainExperience,
               decision: experienceDecision,
             );
+            for (final key in targets) {
+              if (await _removeForClear(key) != RawReadState.absent) {
+                throw StateError('deleteFailed');
+              }
+            }
             final state = await snapshot.discard();
             if (state == RawReadState.absent) return true;
             if (state == RawReadState.ioError) {

@@ -8,6 +8,9 @@ import '../ai/llm_client.dart';
 import 'secure_secret_store.dart';
 import 'settings_store.dart';
 
+/// Rotate on a change to the text destination so returning to a previous
+/// service cannot revive an earlier permission to send personal data.
+const kReviewDestinationEpoch = 'cc_helper.review_destination_epoch';
 const String kModelPoolPref = 'cc_helper.ai_model_pool';
 const String kModelPoolSecretPrefix = 'cc_helper.ai_provider.';
 
@@ -185,6 +188,27 @@ class ModelPoolNotifier extends Notifier<ModelPoolConfig> {
   Future<bool> save(ModelPoolConfig value) async {
     final prefs = await ref.read(settingsPrefsProvider.future);
     try {
+      (String?, String?, AiProtocol?) destination(ModelPoolConfig config) {
+        final provider = config.providerFor(AiCapability.text);
+        return (
+          config.assignmentFor(AiCapability.text),
+          provider?.baseUrl,
+          provider?.protocol,
+        );
+      }
+
+      final previous = ModelPoolConfig.decode(prefs.getString(kModelPoolPref));
+      if (prefs.getString(SettingsPrefKeys.backgroundBudget) != null &&
+          destination(previous) != destination(value)) {
+        final epoch =
+            int.tryParse(prefs.getString(kReviewDestinationEpoch) ?? '') ?? 0;
+        if (!await prefs.trySetString(
+          kReviewDestinationEpoch,
+          '${epoch + 1}',
+        )) {
+          return false;
+        }
+      }
       if (!await prefs.trySetString(kModelPoolPref, value.encode())) {
         return false;
       }

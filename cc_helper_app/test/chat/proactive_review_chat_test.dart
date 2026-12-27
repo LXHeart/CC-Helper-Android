@@ -45,6 +45,7 @@ void main() {
 
   Future<void> setup({
     bool wish = false,
+    bool shift = false,
     bool invitation = false,
     bool progress = false,
     List<List<LlmEvent>>? responses,
@@ -78,6 +79,26 @@ void main() {
       dailyThoughtLimit: 1,
     );
     await writeBackgroundBudget(prefs, config);
+    if (shift) {
+      await OutreachState(raw).edit(
+        (box) => box.addAll({
+          'reviewHistory': true,
+          'reviewShifts': true,
+          'emotionChat': true,
+        }),
+      );
+      final history = PersistedChatHistorySource(rawStore: raw);
+      for (final (i, text) in ['我很期待云海画册', '云海画册一直没等到反馈'].indexed) {
+        await history.append(
+          ChatHistoryEntry(
+            id: 'authored-$i',
+            role: 'user',
+            text: text,
+            createdAt: time.subtract(Duration(hours: 24 - 23 * i)),
+          ),
+        );
+      }
+    }
     if (wish) {
       await session.service.personalMemoryStore.save(
         title: '心愿',
@@ -147,7 +168,7 @@ void main() {
       overrides: [
         storageSessionProvider.overrideWithValue(session),
         proactiveReviewProvider.overrideWithValue(review),
-        if (invitation || wish || progress)
+        if (invitation || wish || progress || shift)
           briefingClockProvider.overrideWithValue(reviewClock),
         settingsPrefsProvider.overrideWith((_) async => prefs),
         keyStoreProvider.overrideWithValue(FakeKeyStore('fixture')),
@@ -162,7 +183,7 @@ void main() {
         version: config.reviewVersion!,
         prepare: (_) async =>
             (prompt, limit) async => (
-              text: wish || invitation ? 'ASK' : _question,
+              text: shift || wish || invitation ? 'ASK' : _question,
               input: 50,
               output: 20,
             ),
@@ -184,6 +205,31 @@ void main() {
       chatHistoryProvider,
     ) as PersistedChatHistorySource).writesDone;
   }
+
+  test('P3 Q3 刚发出的否认不应先删掉关心上下文，重开后仍停用旧依据', () async {
+    await setup(shift: true);
+    final controller = container.read(chatControllerProvider.notifier);
+    await controller.initHistory();
+    await controller.deliverReviewIfNeeded();
+    expect(
+      container.read(chatControllerProvider).entries.last.text,
+      shiftQuestion,
+    );
+    container.read(connectivityProvider.notifier).reportKeyConfigured();
+    controller.send('猜错了，我刚才在忙');
+    await flush();
+    expect(
+      container.read(chatControllerProvider).entries.last.text,
+      contains('理解错了'),
+    );
+    final controls = await OutreachState(raw).read();
+    expect(controls['careStoppedAt'], time.millisecondsSinceEpoch);
+    expect(
+      await ReviewEvidence.recentEmotionShift(raw, controls, time),
+      isNull,
+    );
+    expect(llm.callCount, 0);
+  });
 
   test('陪伴和复盘分开，复盘失败后重试仍只发本轮材料且不执行工具', () async {
     await setup(

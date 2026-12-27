@@ -27,6 +27,13 @@ class PersonalMemoryController {
   }) => store.save(
     id: previous?.id,
     expectedRevision: previous?.revision,
+    source:
+        previous != null &&
+            previous.sourceRef?.startsWith('experience:') == true &&
+            (previous.content != content.trim() ||
+                previous.title != title.trim())
+        ? 'correction'
+        : null,
     title: title,
     content: content,
     enabled: enabled,
@@ -60,7 +67,10 @@ final personalMemoriesProvider = FutureProvider<PersonalMemoryRead>((
 ) async {
   final session = ref.watch(storageSessionProvider);
   void changed(StorageChangeScope scope) {
-    if (scope.involves(StorageChangeScope.personalMemory)) ref.invalidateSelf();
+    if (scope.involves(StorageChangeScope.personalMemory) ||
+        scope.involves(StorageChangeScope.notes)) {
+      ref.invalidateSelf();
+    }
   }
 
   session.service.changeSignal.addListener(changed);

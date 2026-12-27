@@ -1,17 +1,39 @@
 # 记忆与主动触达整体复核
 
-## 2026-12-27 当前结论
+## 2026-12-28 当前结论（UTC+8）
 
-按 [产品需求](prd.md)、[记忆](requirements/memory.md)、[主动触达](requirements/outreach.md) 和 [验收表](acceptance.md) 对照实现与自动化。验收表有 277 个编号，分布在 43 组。当前 R1、R4、R5 已完成本地修复，R6 有交叉场景证据。**还剩 R2、R3 两个开发批次，随后做一次全量复验。真机另列，尚未开始。** [进度表](progress.md) 记录当前状态和复跑证据。下方初次复核和 4691 项通过均为历史记录。
+本轮接续 2026-12-27 的 R2、R3 缺口，按 [记忆](requirements/memory.md)、[主动触达](requirements/outreach.md) 和 [验收表](acceptance.md) 核对。已完成这两个开发批次的本地实现和 V2 复验。定向 358 项、全仓 4779 项通过，调试包构建成功。静态分析有 95 条信息级提示，默认检查退出码为 1。命令、日志和新增开关见[进度表](progress.md)。下文按编号列出代表性证据，保留初次复核为历史。自动化数量不等于 277 项逐项验收。
 
-| 范围 | 已核对的实现 | 仍需补齐 |
+### R2 重要经历和来源处理
+
+| 验收范围 | 已实现及本地实测 | 主要入口 |
 |---|---|---|
-| H、I、J、K 与 AR 经历 | 支持上线、录用、首次使用反馈和部分明确成果。区分发生日和保存日，并覆盖同名冲突、删除与备份恢复。薪资和部分私密场景按指定范围确认。 | 开放题材、获准回顾中的经历发现、更多私密字段及其纠正、拒绝和撤权边界。 |
-| G、L 按需查阅与外发 | 足够的已授权摘要优先，有限场景可按许可查同一事项的本机历史和笔记，查看出处时重查授权。模拟请求不含本机笔记的标题、正文和等候事项。 | 通用跨来源查阅、保留条件和否定的最小片段、独立后台外发许可。需核对服务商切换、整份请求和在途撤权。 |
-| P–U、AI 情绪、心愿、节奏 | 具名进展和已识别的同主题情绪线索可停用，名称相近的另一件事继续保持独立。作息有不同日期反馈、出差澄清、推迟与重置用例。 | 开放语境判断和心愿更新仍有限。指代不清或只存未具名情绪摘要时，目前按全局保守暂停。真实模型的回应另外验证。 |
-| R4、R5 与 R6 | 来信生命周期、小事、英语安排、备份等已有本地路径。 | 真机核对权限、锁屏、通知可见、调度、时区、杀进程重启和真实服务商计费。 |
+| H1–H3、J1–J3、J5 | 对本人已完成的动作结合首次、完成目标、明确纪念意义识别。测试修好留声机、学会蝶泳、拍到流星雨、上线庆祝及第二版回想。计划、转述、假设、明确拒绝、临时线索不保存。录用与后来放弃按同一机会处理，不推断长期偏好。 | lib/outreach/experience_rules.dart、assistance.dart，lib/memory/personal_memory_page.dart |
+| H4–H7、K4–K5 | 获准回顾独立在本机提取，默认不允许普通聊天、主动聊天或后台模型使用。检查来源版本、重复、已忘记和较晚纠正。测试只过终面、删除纠正话题、忘记并回顾、清空记忆、来源索引写失败回滚及重试。 | lib/notify/review_experiences.dart，lib/memory/personal_memory_store.dart |
+| I1–I6 | 对话删除确认绑定聊天版本、关联记忆、剩余聊天和独立笔记依据，变化时原确认不能提交。选择保留的摘要不再提供原文。仅独立来源可支撑的事实、日期和感受才能留下。笔记删除、撤下标签或删减内容时重新核对。测试新增聊天、修订笔记、删除归档、部分保留、写入失败和中断恢复。 | lib/storage/outreach_state.dart、restore_snapshot.dart、storage_service.dart，lib/agent/chat_history.dart |
+| J4、K1–K5 | 录用事实和待遇分开。底薪、奖金、年假等按字段确认，一次仅保存所选项，纠正另需确认，撤回仅移除目标项。推翻录用或忘掉主事实时清除相关待遇。健康、感情、家庭和财务经历测试同意、拒绝、切题、撤权及机密混入。 | lib/outreach/assistance.dart、conversation.dart，lib/memory/personal_memory_store.dart |
+| AR2、AR10–AR11 | 沿用英语学习经历的独立许可。只在展开依据后展示能复核的次数，删除依据、只临时使用或仅有日程重叠时不补造原因。 | lib/outreach/assistance.dart、planning.dart，test/outreach/scenes_test.dart |
 
-当前 V1 全仓 4738 项通过，调试 APK 和差异检查通过。静态分析无错误或警告，有 179 条信息级提示。改公告与复盘用模拟模型检查，只发送当前用户文本和专用指令，且不执行模型返回的工具请求。没有进行逐条设备验收或验证真实服务商的回应与计费。
+补记的本地查阅上限为当前对话最近 30 条、最近 3 个符合时间条件的归档各 30 条、最多 30 篇符合标签的手工笔记。没有明确发生日就不使用保存日代替。记忆与来源索引用同一份局部回滚快照，涉及笔记修改时一起提交。旧版完整快照仍可恢复。手工笔记须由用户标明是独立依据，无法验证手工粘贴内容最初来自哪里。
+
+### R3 按需查阅、开场和回应
+
+| 验收范围 | 已实现及本地实测 | 主要入口 |
+|---|---|---|
+| G1–G6、L1–L3 | 摘要足够时停止查找。按许可核对当前对话、近期归档和独立手工笔记。区分同名后缀、其他公司、转述、旧指令及较晚的停止要求。只取可分离的等候事项或工作顾虑，保留条件和否定。查看出处、纠正引用或停问时再次检查权限和版本。 | lib/notify/review_evidence.dart，lib/outreach/conversation.dart、controls.dart，lib/memory/outreach_page.dart |
+| G4–G6、L3–L5、S4–S6 | 用 Dio 本地拦截器核对五种协议的请求地址、头、正文和附加字段。样本不含公司名、笔记标题、收入、模拟机密、检索词或工具。模拟发送前撤权、在途删除或撤权、切换服务商及切回、关闭再开、旧通知和出处失效。相同待办已完成或已有面试约定时不调模型。沉默仍结算有回执的调用。 | lib/notify/proactive_review.dart，lib/settings/background_budget.dart、model_pool.dart，lib/storage/background_budget_ledger.dart |
+| P1–P6、Q1–Q5 | 区分喜讯、明天再聊、改短公告和直接请求陪伴。跨归档比较近两天同一主题的本人表达，明确愿意直接聊且跨相邻日期才可直问。短答、引语、助手猜测、多个主题均不够。否认时停止旧判断，未回复不升级追问，不形成长期情绪记录。 | lib/notify/review_evidence.dart，lib/outreach/companionship.dart，lib/chat/chat_controller.dart |
+| R1–R6、S1–S6 | 工作吐槽可先听，明确要求后按本轮材料复盘。没有原回答时先索取，场次纠错与观点分歧分开。改短公告和复盘重试不补入整段历史或执行工具。测试互道晚安、已问未答、明确暂停、额度、邀请语与撤权。 | lib/outreach/conversation.dart、companionship.dart，lib/notify/proactive_review.dart |
+| T1–T4、U1–U4 | 手工心愿需本人表述及双用途许可。接话后可明确更新为已去过、已实现或改变想法，更新后撤下旧用途。测试拒绝、忘记、旧入口、先列问题、接受路线提议后才拟稿及同意改写邀请语。无预订、代发或新建计划。 | lib/outreach/companionship.dart，test/chat/proactive_review_chat_test.dart |
+| AI1–AI7 | 临时忙碌、工作日、周末分开，同一天不重复计入。按 3、14、90 天范围参考明确反馈。测试加班结束、出差澄清、指定下周一及推迟、重置，保留明确免打扰和约定。 | lib/notify/review_rhythm.dart，test/notify/proactive_review_test.dart |
+
+### 复跑文件与边界
+
+定向回归在 cc_helper_app 运行。测试文件为 test/outreach/scenes_test.dart、test/notify/proactive_review_test.dart、test/chat/proactive_review_chat_test.dart、test/memory/personal_memory_page_test.dart、test/ai/review_call_test.dart、test/settings/background_budget_test.dart、test/storage/background_budget_ledger_test.dart 和 test/storage/restore_backup_test.dart。
+
+- 此轮采用本机规则，覆盖明确表达和已列举的反例。陌生措辞、模糊时间、同一公司不同岗位或跨多轮指代仍可能漏识别。无法确认的内容按保守策略跳过。片段授权只覆盖可分离的普通进展，不会放开整份历史或私密资料。
+- 预算重新确认后也需重新授权外发。已发出的请求无法追回，撤权后会丢弃未使用的结果。对话、记忆、通知及后台请求分别核对权限。
+- 未连接或操作设备，未调用真实服务商。系统级通知是否可见、后台进程调度、锁屏实显、真实模型回复质量和服务商计费仍待验证。真机须等用户明确允许。
 
 ## 初次复核与修复计划（历史）
 

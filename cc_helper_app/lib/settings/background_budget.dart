@@ -79,6 +79,46 @@ bool isCurrentBudgetModel(SettingsPrefs prefs, BackgroundBudgetConfig config) {
   return config.matchesModel(model?.assignment, model?.endpoint);
 }
 
+/// Device-local authorization is tied to the exact confirmed model, protocol,
+/// endpoint and budget revision. The model key and URL never enter the grant.
+String? reviewRecipient(BackgroundBudgetConfig config) {
+  final version = config.reviewVersion;
+  if (version == null ||
+      config.modelAssignment == null ||
+      config.endpointId == null) {
+    return null;
+  }
+  return fnv1a64Hex(
+    jsonEncode([config.modelAssignment, config.endpointId, version]),
+  );
+}
+
+/// Destination to show immediately before a user opts into an external review.
+typedef ReviewDestination = ({String id, String label});
+
+/// Uses the same persisted pool and budget as the headless review.
+ReviewDestination? reviewDestination(SettingsPrefs prefs) {
+  final budget = readBackgroundBudget(prefs);
+  final id = reviewRecipient(budget);
+  if (id == null || !isCurrentBudgetModel(prefs, budget)) return null;
+  final pool = ModelPoolConfig.decode(prefs.getString(kModelPoolPref));
+  final provider = pool.providerFor(AiCapability.text);
+  final uri = Uri.tryParse(provider?.baseUrl ?? kLlmBaseUrl);
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment) {
+    return null;
+  }
+  final epoch = prefs.getString(kReviewDestinationEpoch);
+  return (
+    id: epoch == null ? id : fnv1a64Hex('$id|$epoch'),
+    label: '${budgetModel(pool, legacyConfigured: true)!.label}（${uri.origin}）',
+  );
+}
+
 /// 设置入口和预算页共享同一份磁盘确认状态。
 final backgroundBudgetProvider =
     AsyncNotifierProvider<BackgroundBudgetNotifier, BackgroundBudgetConfig>(

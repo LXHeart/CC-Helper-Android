@@ -77,8 +77,11 @@ enum FocusedReply {
 /// 对话内的临时建议。跨话题只共用授权、明确限制和经过许可的来源。
 class LocalConversation {
   /// 使用业务库真实命令及同一时钟。
-  LocalConversation(this.db, {this.now = DateTime.now})
+  LocalConversation(this.db, {this.now = DateTime.now, this.currentRecipient})
     : state = OutreachState(db.rawStore, now: now);
+
+  /// Re-read the selected review destination before opening an old citation.
+  final Future<String?> Function()? currentRecipient;
 
   /// 当前会话。
   final StorageService db;
@@ -95,6 +98,7 @@ class LocalConversation {
   bool _acting = false;
   bool _ambiguous = false;
   String? _recentExperience;
+  String? _recentWish;
   bool _awaitingInterviewAnswer = false;
   bool _awaitingAnnouncement = false;
   ({String id, FocusedReply kind})? _focusedReply;
@@ -117,6 +121,7 @@ class LocalConversation {
   void reset() {
     _ambiguous = _last?.actions.isNotEmpty == true;
     _last = null;
+    _recentWish = null;
     _recentExperience = null;
     _awaitingInterviewAnswer = false;
     _awaitingAnnouncement = false;
@@ -130,6 +135,7 @@ class LocalConversation {
         !answer.actions.containsKey(label)) {
       return _expired;
     }
+    _recentWish = null;
     _acting = true;
     _last = null;
     try {
@@ -209,6 +215,15 @@ class LocalConversation {
     DateTime? saidAt,
   }) async {
     final line = _line(text);
+    final recentWish = _recentWish;
+    _recentWish = null;
+    if (review == null &&
+        recentWish != null &&
+        (_wishStatus(line) != null ||
+            const {'忘掉这个心愿', '记着别问', '忘掉'}.contains(line))) {
+      review = generalWishQuestion;
+      reviewSource = recentWish;
+    }
     final awaitingAnswer = _awaitingInterviewAnswer;
     final awaitingAnnouncement = _awaitingAnnouncement;
     _awaitingInterviewAnswer = false;
@@ -235,8 +250,11 @@ class LocalConversation {
       _awaitingAnnouncement = true;
       return _last = const LocalAnswer('把公告原文发给我，我帮你压短。');
     }
-    if (!RegExp(r'录用通知|终面|没去|放弃了|别主动提|忘了这件事|这段经历').hasMatch(line))
+    if (!ExperienceFact.comparesOffers(line) &&
+        !RegExp('录用通知|终面|没去|放弃了|别主动提|忘了这件事|这段经历|待遇|${ExperienceFact.payFields}')
+            .hasMatch(line)) {
       _recentExperience = null;
+    }
     final care = await _companionship(
       line,
       text,
@@ -257,15 +275,25 @@ class LocalConversation {
     }
     if (review == progressReviewQuestion &&
         const {'为什么问', '为什么问这个', '你怎么知道的', '怎么想到的'}.contains(line)) {
-      Future<ProgressEvidence?> verify() => state.locked((box, _) async {
+      Future<ProgressEvidence?> verify({bool stop = false}) => state.locked((
+        box,
+        save,
+      ) async {
         final current = await ReviewEvidence.progressEvidence(
           db.rawStore,
           box,
           now(),
         );
-        return current != null && reviewSource == 'progress-${current.revision}'
-            ? current
-            : null;
+        if (current == null) return null;
+        final recipient = (box['reviewGrants'] as Map?)?[current.scope] == null
+            ? null
+            : await currentRecipient?.call();
+        if (reviewSource != current.sourceVersion(box, recipient)) return null;
+        if (stop) {
+          ReviewEvidence.recordProgressStop(box, current.topic, now());
+          await save();
+        }
+        return current;
       }, withClues: false);
       final current = await verify();
       if (current != null) {
@@ -277,12 +305,21 @@ class LocalConversation {
           _ => '近期资料',
         };
         final concern = current.concern;
+        final corrections = <String, LocalAction>{
+          '这条依据不对': () async => await verify(stop: true) == null
+              ? _expired
+              : const LocalAnswer('好，我收回这次关联，不再用这条依据问候。原记录保留。'),
+          '这件事不用再问': () async => await verify(stop: true) == null
+              ? _expired
+              : const LocalAnswer('好，不再根据这条进展问你。'),
+        };
         return _last = LocalAnswer.evidence(
           concern == null
-              ? '我在获准查阅的${source}里看到，你当时还在等${current.waitingFor ?? '反馈'}。我不知道现在有没有新消息。'
-              : '我在获准查阅的${source}里看到，你当时担心${concern}。我不知道这个顾虑现在是否还在。',
+              ? '我在获准查阅的$source里看到，你当时还在等${current.waitingFor ?? '反馈'}。我不知道现在有没有新消息。'
+              : '我在获准查阅的$source里看到，你当时提到「$concern」。我不知道这个顾虑现在是否还在。',
           usesNotes: current.source == 'note',
           actions: {
+            ...corrections,
             '查看出处': () async {
               final latest = await verify();
               if (latest == null) return _expired;
@@ -290,6 +327,7 @@ class LocalConversation {
               return LocalAnswer.evidence(
                 '$day · $source\n「${latest.excerpt}」',
                 usesNotes: latest.source == 'note',
+                actions: corrections,
               );
             },
           },
@@ -327,6 +365,14 @@ class LocalConversation {
           .where((key) => _line(key) == line)
           .firstOrNull;
       if (label != null) return choose(last, label);
+      if (last.actions.containsKey('拟五天路线')) {
+        if (const {'好呀先按五天想想', '好啊先按五天想想', '可以先按五天想想'}.contains(line)) {
+          return choose(last, '拟五天路线');
+        }
+        if (const {'以后再说', '不用了', '暂时不用', '不需要'}.contains(line)) {
+          return choose(last, '先不用');
+        }
+      }
       if (line == '好' ||
           line == '好的' ||
           line == '帮我看看' ||
@@ -489,13 +535,15 @@ extension _LocalHistoryLookup on LocalConversation {
     ).firstMatch(line);
     if (match == null) return null;
     if (match[2] != null &&
-        !RegExp(r'[？?]|吗$|什么|哪些|怎么|哪家|哪次').hasMatch(text.trim()))
+        !RegExp(r'[？?]|吗$|什么|哪些|怎么|哪家|哪次').hasMatch(text.trim())) {
       return null;
+    }
     final query = (match[1] ?? match[2] ?? match[4] ?? '').trim();
     final notesOnly = match[3] == '笔记' || line.contains('写过');
     return state.locked((box, _) async {
-      if (notesOnly && box['reviewNotes'] != true)
+      if (notesOnly && box['reviewNotes'] != true) {
         return const LocalAnswer('本机笔记查阅已关闭。');
+      }
       final hit = await ReviewEvidence.lookupLocalHistory(
         db.rawStore,
         box,
@@ -504,11 +552,12 @@ extension _LocalHistoryLookup on LocalConversation {
         requestId: sourceId,
         notesOnly: notesOnly,
       );
-      if (hit == null)
+      if (hit == null) {
         return const LocalAnswer('我没有找到唯一且仍获准查阅的相关片段。可以再给我一个更具体的话题。');
+      }
       final date = hit.at.toIso8601String().substring(0, 10);
       return LocalAnswer.evidence(
-        '我在' + date + '的' + hit.source + '里找到一条相关内容。' + '「' + hit.text + '」',
+        '我在$date的${hit.source}里找到一条相关内容。「${hit.text}」',
         refresh: () async => _expired,
         usesNotes: notesOnly,
       );

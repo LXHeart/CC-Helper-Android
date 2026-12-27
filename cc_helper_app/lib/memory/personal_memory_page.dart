@@ -96,8 +96,18 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     ),
   );
 
-  bool _matchesFilter(PersonalMemory item) =>
-      _filter == '全部' || item.enabled == (_filter == '使用中');
+  String _sourceLabel(PersonalMemory item, {bool overview = false}) =>
+      switch (item.source) {
+        'conversation' => '对话经历',
+        'review' => '本机回顾的手工笔记',
+        'correction' => '你纠正的记忆',
+        _ => overview ? '你手动记录' : '你手动保存',
+      };
+
+  bool _matchesFilter(PersonalMemory item) => _filter == '重要经历'
+      ? item.sourceRef?.startsWith('experience:') == true ||
+            item.sourceRef == 'self:english-overtime'
+      : _filter == '全部' || item.enabled == (_filter == '使用中');
 
   Widget _body(
     AppTokenSet tokens,
@@ -115,7 +125,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '只记住你明确保存的事',
+                '你可以决定记住哪些事',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -124,7 +134,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                '例如鞋码、饮食偏好。默认仅保存在本机；打开某条的「用于 AI 对话」后，'
+                '可手动记录，或在右上角授权自动记住重要经历。默认只保存在本机。打开「用于 AI 对话」后，'
                 '相关内容会随问题发送给你配置的 AI 服务。随时可停用或忘记。'
                 '提问时可带上记忆名称；匹配不到时不会使用。',
                 style: TextStyle(
@@ -151,7 +161,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       Wrap(
         spacing: 8,
         children: [
-          for (final label in ['全部', '使用中', '已停用'])
+          for (final label in ['全部', '使用中', '已停用', '重要经历'])
             DataCenterChip(
               label: label,
               selected: label == _filter,
@@ -354,7 +364,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                '来源：你手动记录 · 创建于 ${_date(item.createdAt)}',
+                '来源：${_sourceLabel(item, overview: true)} · 创建于 ${_date(item.createdAt)}',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   color: tokens.color('sub'),
@@ -1313,11 +1323,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                '来源：${item.source == "conversation"
-                    ? "你确认的对话经历"
-                    : item.source == "correction"
-                    ? "你纠正的记忆"
-                    : "你手动保存"} · '
+                '来源：${_sourceLabel(item)} · '
                 '${item.retainedFromChat ? "删除对话时保留 · " : ""}'
                 '${item.occurredOn == null ? "" : "发生于 ${item.occurredOn} · "}'
                 '更新于 ${_date(item.updatedAt)}',

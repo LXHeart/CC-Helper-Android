@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/ai/dio_llm_client.dart';
 import 'package:cc_helper_app/notify/review_evidence.dart';
+import 'package:cc_helper_app/notify/review_experiences.dart';
 import 'package:cc_helper_app/notify/review_rhythm.dart';
 import 'package:cc_helper_app/memory/personal_memory_store.dart';
 import 'package:cc_helper_app/memory/memory_policy.dart';
@@ -26,6 +27,7 @@ import 'package:cc_helper_app/storage/outreach_state.dart';
 import 'package:cc_helper_app/storage/restore_snapshot.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/storage/storage_session.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -129,6 +131,440 @@ void main() {
   Future<Map<dynamic, dynamic>> inbox() async =>
       jsonDecode((await raw.read(ProactiveReview.inboxKey)).value as String)
           as Map<dynamic, dynamic>;
+
+  test('H4 H5 仅本机回顾授权，来源索引写失败不留下经历，重试不重复', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    await history.append(
+      ChatHistoryEntry(
+        id: 'book',
+        role: 'user',
+        text: '我第一次写完了诗歌集',
+        createdAt: clock,
+      ),
+    );
+    final state = OutreachState(raw);
+    await state.edit(
+      (b) => b.addAll({
+        'reviewExperiences': true,
+        'autoExperiences': true,
+        'reviewHistory': true,
+      }),
+    );
+    raw.readLog.clear();
+    raw.failWriteKeys.add(OutreachState.key);
+    expect(await run(), ReviewResult.skipped);
+    expect(prompts, isEmpty);
+    expect(raw.has(StorageKeys.personalMemory), false);
+    expect(raw.has(RestoreSnapshot.key), false);
+    raw.failWriteKeys.clear();
+    expect(await run(reply: _silent), ReviewResult.silent);
+    expect(prompts.single, isNot(contains('诗歌集')));
+    expect((await memory.loadState()).items.single.title, contains('诗歌集'));
+    expect(await discoverReviewExperiences(raw, clock), 0);
+    expect(
+      raw.readLog,
+      isNot(anyOf(contains(StorageKeys.notes), contains(StorageKeys.todo))),
+    );
+  });
+
+  test('I3 I6 写入经历中断只恢复本次写集，保留后续其他业务写入', () async {
+    final keys = {
+      StorageKeys.personalMemory,
+      OutreachState.key,
+      StorageKeys.notes,
+    };
+    for (final key in keys) {
+      raw.seed(key, 'before');
+    }
+    await RestoreSnapshot.snapshot(raw, targets: keys);
+    for (final key in keys) {
+      raw.seed(key, 'partial');
+    }
+    raw.seed(StorageKeys.todo, 'other');
+    expect(await RestoreSnapshot.recoverPending(raw), isTrue);
+    for (final key in keys) {
+      expect(raw.disk[key], 'before');
+    }
+    expect(raw.readLog, isNot(contains(StorageKeys.todo)));
+    expect(raw.disk[StorageKeys.todo], 'other');
+    expect(raw.has(RestoreSnapshot.key), false);
+  });
+
+  test('P2 P3 Q1 Q5 跨归档同一件事才可轻问，获得结果后停用', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    Future<void> send(String id, String text, DateTime at) => history.append(
+      ChatHistoryEntry(id: id, role: 'user', text: text, createdAt: at),
+    );
+    final yesterday = clock.subtract(const Duration(days: 1));
+    await send('initial', '我特别期待云海画册能收到第一条反馈', yesterday);
+    await history.archiveCurrent();
+    await send('second', '云海画册，今天迟迟等不到反馈', clock);
+    final controls = {
+      'reviewHistory': true,
+      'reviewShifts': true,
+      'emotionChat': true,
+    };
+    Future<String?> shift() =>
+        ReviewEvidence.recentEmotionShift(raw, controls, clock);
+    expect(await shift(), isNotNull);
+    await send('closed', '我终于等到了云海画册的反馈', clock);
+    expect(await shift(), isNull);
+  });
+
+  test('AI1 AI2 AI4 AI7 明确周末休息不改变工作日，推迟与重置不取消明确约定', () {
+    final box = <String, dynamic>{};
+    void record(String text) =>
+        ReviewRhythm.record(box, text, clock, learn: true);
+    int? end(int day) =>
+        ReviewRhythm.eveningEnd(box, DateTime(2027, 1, day, 21), learn: true);
+    record('今后周末晚上想早点休息');
+    expect(end(9), 1200);
+    expect(end(11), isNull);
+    record('从下周一起，工作日晚上想早点睡');
+    record('入职推迟一周，这周照旧');
+    record('今晚又得赶材料');
+    expect(end(9), 0);
+    record('我终于忙完啦');
+    record('重置学到的习惯');
+    expect(end(9), 1200);
+    expect(end(11), isNull);
+    expect(end(18), 1200);
+  });
+
+  const askProgress = (text: 'ASK', input: 60, output: 2);
+  const condition = '我不是不能出差，只是不能接受每周都在外地';
+  Future<void> progressFixture({String grant = 'reviewNotes'}) async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    await history.append(
+      ChatHistoryEntry(
+        id: 'hint',
+        role: 'user',
+        text: '我在考虑北辰公司的职位，还有顾虑',
+        createdAt: clock,
+      ),
+    );
+    final stamp = clock
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    await NotesStore(rawStore: raw).mutate(
+      (_) => [
+        Note(
+          id: 'one',
+          title: '标题青竹',
+          source: 'manual',
+          body: '我对南星公司的岗位，担心通勤太久。关于北辰公司的职位，$condition。底薪两万元。验证码123456。',
+          createdAt: stamp,
+          updatedAt: stamp,
+        ),
+      ],
+    );
+    await OutreachState(raw).edit(
+      (b) => b.addAll({
+        'reviewGrants': {grant: reviewRecipient(config)},
+        'reviewNotes': true,
+        'reviewHistory': true,
+        'progressChat': true,
+      }),
+    );
+  }
+
+  test('G2 L2 不能丢掉下一句的限制或反转条件', () async {
+    await progressFixture();
+    final stamp = clock.millisecondsSinceEpoch;
+    await NotesStore(rawStore: raw).mutate(
+      (_) => [
+        Note(
+          id: 'job',
+          source: 'manual',
+          createdAt: stamp,
+          updatedAt: stamp,
+          body: '我对北辰公司的岗位，担心长期出差。但偶尔出差可以。',
+        ),
+      ],
+    );
+    final evidence = await ReviewEvidence.progressEvidence(
+      raw,
+      await OutreachState(raw).read(),
+      clock,
+    );
+    expect(evidence, isNull);
+    await run(reply: _silent);
+    expect(prompts.single, isNot(contains('出差')));
+  });
+
+  for (final protocol in AiProtocol.values) {
+    test('G2 G4 L1-L4 ${protocol.name} 核对完整请求，只发送同一公司带否定的条件', () async {
+      // Point the selected protocol at a local interceptor, never a live service.
+      final pool = ModelPoolConfig(
+        providers: [
+          PoolProvider(
+            id: 'fixture',
+            name: '受控模型',
+            baseUrl: 'https://example.test/v1',
+            protocol: protocol,
+            models: const [PoolModel(id: 'chosen')],
+          ),
+        ],
+        assignments: const {AiCapability.text: 'fixture::chosen'},
+      );
+      await prefs.setString(kModelPoolPref, pool.encode());
+      final model = budgetModel(pool, legacyConfigured: false)!;
+      config = BackgroundBudgetConfig(
+        enabled: true,
+        modelAssignment: model.assignment,
+        endpointId: model.endpoint,
+        monthlyTokenLimit: 30000,
+        confirmedAt: clock,
+        reviewMode: ReviewMode.notify,
+      );
+      await writeBackgroundBudget(prefs, config);
+      await progressFixture();
+      final requests = <RequestOptions>[];
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, h) {
+            requests.add(request);
+            h.resolve(
+              Response<Object?>(
+                requestOptions: request,
+                statusCode: 200,
+                data: {
+                  'usage': {'input_tokens': 60, 'output_tokens': 2},
+                  'choices': [
+                    {
+                      'finish_reason': 'stop',
+                      'message': {
+                        'content': 'ASK',
+                        'tool_calls': [{}],
+                      },
+                    },
+                  ],
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final client = DioLlmClient(
+        baseUrl: 'https://example.test/v1',
+        model: 'chosen',
+        protocol: protocol.name,
+        keyProvider: () => 'fixture',
+        dio: dio,
+      );
+      final result = await review.run(
+        version: config.reviewVersion!,
+        prepare: (_) async => client.reviewOnce,
+        notify: (m) async {
+          messages.add(m);
+          return ReviewSubmission.submitted;
+        },
+        foreground: () => false,
+      );
+      expect(result, ReviewResult.silent);
+      final request = requests.single;
+      final payload = jsonEncode([
+        request.uri.toString(),
+        request.headers,
+        request.data,
+        request.extra,
+      ]);
+      expect(condition.allMatches(payload), hasLength(1));
+      for (final forbidden in [
+        '北辰',
+        '南星',
+        '青竹',
+        '通勤',
+        '两万元',
+        '薪',
+        '验证码',
+        '123456',
+        'tools',
+        'hint',
+        '还有顾虑',
+      ]) {
+        expect(payload, isNot(contains(forbidden)), reason: forbidden);
+      }
+      expect(request.followRedirects, isFalse);
+      expect(messages, isEmpty);
+      expect((await ledger.usage()).lastReviewSource, 'reviewNotes');
+      expect(
+        raw.disk[BackgroundBudgetLedger.storageName],
+        isNot(contains('出差')),
+      );
+      expect(raw.disk[ProactiveReview.inboxKey], isNull);
+    });
+  }
+
+  for (final change in [
+    '仅对话授权',
+    '发出前撤权',
+    '在途撤权',
+    '在途删除',
+    '换服务商',
+    '旧入口',
+    '关闭后再开',
+  ]) {
+    test('G3 G5 L4 L5 S4 进展外发 $change', () async {
+      await progressFixture(
+        grant: change == '仅对话授权' ? 'reviewHistory' : 'reviewNotes',
+      );
+      final state = OutreachState(raw);
+      Future<void> revoke() => state.edit((b) => b.remove('reviewGrants'));
+      final result = await run(
+        reply: askProgress,
+        before: change == '发出前撤权' ? revoke : null,
+        during: () async {
+          if (change == '在途撤权') await revoke();
+          if (change == '在途删除') await NotesStore(rawStore: raw).clear();
+          if (change == '换服务商') {
+            const pool = ModelPoolConfig(
+              providers: [
+                PoolProvider(
+                  id: 'new',
+                  name: '另一家',
+                  baseUrl: 'https://other.test/v1',
+                  protocol: AiProtocol.chatCompletions,
+                  models: [PoolModel(id: 'other')],
+                ),
+              ],
+              assignments: {AiCapability.text: 'new::other'},
+            );
+            await prefs.setString(kModelPoolPref, pool.encode());
+            final model = budgetModel(pool, legacyConfigured: false)!;
+            config = BackgroundBudgetConfig(
+              enabled: true,
+              modelAssignment: model.assignment,
+              endpointId: model.endpoint,
+              monthlyTokenLimit: 30000,
+              confirmedAt: clock,
+              reviewMode: ReviewMode.notify,
+            );
+            await writeBackgroundBudget(prefs, config);
+          }
+        },
+      );
+      if (change == '发出前撤权') {
+        expect(result, ReviewResult.skipped);
+        expect(prompts, isEmpty);
+        expect((await ledger.usage()).today, 0);
+        return;
+      }
+      expect((await ledger.usage()).usedTokens, 62);
+      if (change == '仅对话授权') {
+        expect(prompts.single, isNot(contains('出差')));
+        return;
+      }
+      expect(prompts.single, contains(condition));
+      if (change == '旧入口' || change == '关闭后再开') {
+        final message = messages.single;
+        expect(reviewPreview(message), '你有一条新消息');
+        await revoke();
+        if (change == '关闭后再开') {
+          await state.edit(
+            (b) => b.addAll({
+              'reviewGrants': {'reviewNotes': reviewRecipient(config)},
+              'reviewGrantGeneration': 2,
+            }),
+          );
+        }
+        expect(
+          await review.sourceStillAuthorized(message.sourceRevision!),
+          isFalse,
+        );
+        expect(await take(id: message.id), isNull);
+      } else {
+        expect(result, ReviewResult.silent);
+        expect(messages, isEmpty);
+      }
+      clock = clock.add(const Duration(hours: 1));
+      if (change == '旧入口' || change == '关闭后再开') {
+        expect(await run(reply: _silent), ReviewResult.skipped);
+        expect(prompts, hasLength(1));
+      } else {
+        await run(reply: _silent);
+        expect(prompts, hasLength(2));
+        expect(prompts.last, isNot(contains('出差')));
+      }
+    });
+  }
+
+  test('G1 G3 L1 L2 充足摘要不读原文，独立授权只发送出差条件', () async {
+    final store = PersonalMemoryStore(
+      rawStore: raw,
+      queue: SerialWriteQueue(),
+      gate: MaintenanceGate(),
+      now: () => clock,
+    );
+    await store.save(
+      title: '近期进展',
+      content: '北辰公司的工作，偶尔出差没问题，我介意的是每周都在外地。年薪三十万元。',
+      allowedUses: [MemoryUse.backgroundReview, MemoryUse.proactiveChat],
+    );
+    await OutreachState(raw).edit(
+      (b) => b.addAll({
+        'progressChat': true,
+        'reviewHistory': true,
+        'reviewNotes': true,
+        'reviewGrants': {'reviewSummary': reviewRecipient(config)},
+      }),
+    );
+    raw.readLog.clear();
+    expect(await run(reply: askProgress), ReviewResult.saved);
+    expect(prompts.single, contains('偶尔出差没问题，我介意的是每周都在外地'));
+    expect(prompts.single, isNot(anyOf(contains('北辰'), contains('年薪'))));
+    expect(
+      raw.readLog,
+      isNot(anyOf(contains(StorageKeys.notes), contains(StorageKeys.chat))),
+    );
+  });
+
+  test('G2 L4 本机摘要定位另一题材，历史片段仅含等候事项，旧结论不带入新话题', () async {
+    final store = PersonalMemoryStore(
+      rawStore: raw,
+      queue: SerialWriteQueue(),
+      gate: MaintenanceGate(),
+      now: () => clock,
+    );
+    final m = await store.save(
+      title: '近期进展',
+      content: '我还在关注长江画册的后续',
+      allowedUses: [MemoryUse.backgroundReview, MemoryUse.proactiveChat],
+    );
+    final history = PersistedChatHistorySource(rawStore: raw);
+    for (final name in ['长江画册', '长江画册封面']) {
+      await history.append(
+        ChatHistoryEntry(
+          id: name,
+          role: 'user',
+          text: '我昨天递交了$name，尚未收到审稿结果',
+          createdAt: clock,
+        ),
+      );
+    }
+    await OutreachState(raw).edit(
+      (b) => b.addAll({
+        'progressChat': true,
+        'reviewHistory': true,
+        'reviewGrants': {'reviewHistory': reviewRecipient(config)},
+      }),
+    );
+    expect(await run(reply: _silent), ReviewResult.silent);
+    expect(prompts.single, contains('审稿结果'));
+    expect(prompts.single, isNot(contains('长江')));
+    await store.forget(m);
+    await store.save(
+      title: '兴趣',
+      content: '摄影',
+      allowedUses: [MemoryUse.backgroundReview, MemoryUse.proactiveChat],
+    );
+    clock = clock.add(const Duration(hours: 1));
+    await allow(interests: true);
+    await run(reply: _silent);
+    expect(prompts.last, contains('摄影'));
+    expect(prompts.last, isNot(contains('审稿结果')));
+  });
 
   test('R3 本机笔记不改变外发请求，撤权后丢弃待发结果', () async {
     final state = OutreachState(raw, now: () => clock);
@@ -372,6 +808,12 @@ void main() {
   });
 
   test('G2 核对同一公司的顾虑，忽略其他公司、转述与助手推测', () async {
+    memory = PersonalMemoryStore(
+      rawStore: raw,
+      queue: SerialWriteQueue(),
+      gate: MaintenanceGate(),
+      now: () => clock,
+    );
     final summary = await memory.save(
       title: '近期进展',
       content: '我还在犹豫要不要接受北辰公司的岗位',
@@ -402,6 +844,8 @@ void main() {
     await add('guess', '我对北辰公司的岗位，担心通勤太久', 'assistant', 7);
     expect(await evidence(), isNull);
     await add('actual', '我对北辰公司的岗位，担心经常出差', 'user', 6);
+    expect((await evidence())?.concern, '经常出差');
+    await add('same', '我担心北辰公司的岗位需要经常出差', 'user', 6);
     expect((await evidence())?.concern, '经常出差');
     expect(await run(), ReviewResult.saved);
     expect(messages.single.text, progressReviewQuestion);
@@ -602,8 +1046,9 @@ void main() {
         during: () async {
           if (action == '拒绝') await add('猜错了，我刚才在忙', 1);
           if (action == '删除') await h.clear();
-          if (action == '撤权')
+          if (action == '撤权') {
             await state.edit((b) => b['reviewShifts'] = false);
+          }
         },
       );
       expect(

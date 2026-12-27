@@ -302,7 +302,14 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
         loading: () => const Text('正在读取用量…'),
         error: (_, _) => const Text('本月用量暂时无法核对，已暂停新的回顾'),
         data: (usage) {
+          final source = switch (usage.lastReviewSource) {
+            'reviewNotes' => '手工笔记',
+            'reviewHistory' => '对话',
+            'reviewSummary' => '近期进展摘要',
+            _ => null,
+          };
           final summary =
+              "${source == null ? '' : '本月最近一次进展问候使用了$source片段，${usage.lastReviewPending ? "预留" : "用量"} ${usage.lastReviewTokens} Token。\n'}"
               '今日已用或预留 ${usage.today}/${_config.dailyThoughtLimit} 次'
               '，本月 ${usage.pending} 笔待核实。\n';
           if (_config.unit == BackgroundBudgetUnit.tokens) {

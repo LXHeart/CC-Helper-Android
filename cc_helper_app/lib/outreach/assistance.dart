@@ -237,11 +237,7 @@ extension _Assistance on LocalConversation {
           .where((m) => m.privacy == MemoryPrivacy.ordinary)
           .map((m) => m.title);
       return LocalAnswer(
-        '本机保存了共' +
-            read.items.length.toString() +
-            ' 条记忆。' +
-            (ordinary.isEmpty ? '' : '重要经历包括' + ordinary.join('、') + '。') +
-            '全部内容和私密条目可在「我的记忆」中查看。',
+        '本机保存了共${read.items.length} 条记忆。${ordinary.isEmpty ? '' : '重要经历包括${ordinary.join('、')}。'}全部内容和私密条目可在「我的记忆」中查看。',
         const {},
         null,
         () async => _expired,
@@ -252,12 +248,13 @@ extension _Assistance on LocalConversation {
     final fact = ExperienceFact.hasAbsoluteDay(text) && occurredOn == null
         ? null
         : ExperienceFact.fromChat(text);
+    if (fact != null) _recentExperience = null;
     final privateMilestone = ExperienceFact.privateMilestone(text);
     if (fact == null && privateMilestone != null) {
       final box = await state.read(withClues: false);
       if (box['autoExperiences'] != true) return null;
       final (category: category, statement: statement) = privateMilestone;
-      final ref = 'experience:private:' + fnv1a64Hex(statement);
+      final ref = 'experience:private:${fnv1a64Hex(statement)}';
       if (OutreachState.experienceBlocked(box, ref)) return null;
       final store = db.personalMemoryStore;
       final current = await store.loadState();
@@ -298,6 +295,13 @@ extension _Assistance on LocalConversation {
       );
     }
     final recent = _recentExperience;
+    if (recent?.startsWith('offer:') == true &&
+        recent != 'offer:' &&
+        ExperienceFact.comparesOffers(line)) {
+      return const LocalAnswer('要比较哪一项？可以说「记住这份工作的底薪两万元」。我会再请你确认，只在本机保存这一项。');
+    }
+    final payUpdate = await _payUpdate(text, sourceId, recent);
+    if (payUpdate != null) return payUpdate;
     final revise =
         recent?.startsWith('offer:') == true &&
         RegExp(r'^(?:刚才?|我)?(?:说错了)?(?:其实)?(?:我)?只(?:是)?过了终面(?:还没收到录用通知)?$')
@@ -338,34 +342,16 @@ extension _Assistance on LocalConversation {
             OutreachState.experienceBlocked(box, id)
         ? const <String, String>{}
         : ExperienceFact.compensation(text.trim(), fact);
-    LocalAnswer? privateChoice(PersonalMemory parent) => fields.isEmpty
-        ? null
-        : LocalAnswer('收到录用通知是件值得高兴的事。你可以选择把某一项待遇只保存在本机，方便以后自己查看。', {
-            for (final entry in fields.entries)
-              '只保存${entry.key}': () async {
-                try {
-                  await store.save(
-                    title: '${fact!.title} · ${entry.key}',
-                    content: '${entry.key}${entry.value}',
-                    source: 'conversation',
-                    sourceRef: '$id:private:${entry.key}',
-                    privacy: MemoryPrivacy.private,
-                    confirmPrivate: true,
-                    experienceSource: sourceId,
-                    experienceGeneration: box['sourceGeneration'] as int? ?? 0,
-                    automaticExperience: true,
-                    requiredExperience: (
-                      id: parent.id,
-                      revision: parent.revision,
-                    ),
-                  );
-                  return LocalAnswer('已把${entry.key}保存到本机，可在我的记忆中查看。');
-                } on PersonalMemoryException {
-                  return const LocalAnswer('这次没有保存，请在我的记忆中核对。');
-                }
-              },
-            '不保存待遇': () async => const LocalAnswer('好，这次不保存待遇。'),
-          });
+    LocalAnswer? privateChoice(PersonalMemory parent) {
+      final fresh = Map.of(fields)
+        ..removeWhere(
+          (key, _) =>
+              read.items.any((m) => m.sourceRef == '$id:private:$key') ||
+              OutreachState.experienceBlocked(box, '$id:private:$key'),
+        );
+      return fresh.isEmpty ? null : _payCard(parent, fresh, sourceId, box);
+    }
+
     if (mute && old != null) {
       try {
         await store.save(
@@ -399,8 +385,7 @@ extension _Assistance on LocalConversation {
       final previous = read.items
           .where(
             (m) =>
-                (m.sourceRef == first + '第一版' ||
-                    m.sourceRef == first + '第1版') &&
+                (m.sourceRef == '$first第一版' || m.sourceRef == '$first第1版') &&
                 m.privacy == MemoryPrivacy.ordinary &&
                 m.allows(
                   MemoryUse.conversation,
@@ -413,7 +398,7 @@ extension _Assistance on LocalConversation {
           .singleOrNull;
       if (previous != null) {
         recall = LocalAnswer(
-          '第二版也上线了！我记得' + previous.content + '。这次想怎么庆祝？',
+          '第二版也上线了！我记得${previous.content}。这次想怎么庆祝？',
           const {},
           null,
           () async => _expired,
@@ -422,14 +407,23 @@ extension _Assistance on LocalConversation {
     }
     if (box['autoExperiences'] != true && !revise) return recall;
     if ((revise || decline) && old == null) return null;
-    if (old?.source == 'correction' && !revise) return null;
+    if (old?.source == 'correction' && !revise ||
+        old?.source == 'review' ||
+        old?.retainedFromChat == true) {
+      return recall;
+    }
+    if (old != null &&
+        (old.privacy != MemoryPrivacy.ordinary ||
+            memoryExpired(old.expiresAt, now().millisecondsSinceEpoch))) {
+      return null;
+    }
     if (old != null &&
         fact != null &&
         old.content != fact.content &&
-        !fact.content.startsWith(old.content + '，')) {
+        !fact.content.startsWith('${old.content}，')) {
       if (fact.hasStableIdentity &&
           fact.content == fact.eventOnly &&
-          old.content.startsWith(fact.eventOnly + '，')) {
+          old.content.startsWith('${fact.eventOnly}，')) {
         try {
           await store.linkExperienceSource(
             old,
@@ -473,27 +467,133 @@ extension _Assistance on LocalConversation {
       final saved = await store.save(
         id: old?.id,
         expectedRevision: old?.revision,
-        title: old?.title ?? fact!.title,
+        title: revise
+            ? '${ref.substring('offer:'.length)}终面'
+            : old?.title ?? fact!.title,
         content: content,
         source: revise ? 'correction' : 'conversation',
         experienceGeneration: box['sourceGeneration'] as int? ?? 0,
         sourceRef: id,
         experienceSource: sourceId,
         automaticExperience: !revise,
-        enabled: old?.enabled ?? false,
+        allowedUses: const [],
+        enabled: false,
         occurredOn: old == null ? occurredOn : null,
         clearOccurrenceDate: revise,
       );
       _recentExperience = ref;
       if (revise) return const LocalAnswer('已纠正这段经历。');
       if (celebrate && box['quietExperienceSave'] != true) {
-        return LocalAnswer(saved.title + '，这一刻我记住了。');
+        return LocalAnswer('${saved.title}，这一刻我记住了。');
       }
       return privateChoice(saved) ?? recall;
     } on PersonalMemoryException {
       if (revise) return const LocalAnswer('这次没能保存纠正，请在我的记忆中核对。');
     }
     return null;
+  }
+
+  // A correction requires the exact field and a fresh, explicit choice.
+  // The card contains labels only. Values live only in its one-shot closures.
+  LocalAnswer _payCard(
+    PersonalMemory parent,
+    Map<String, String> fields,
+    String sourceId,
+    Map<String, dynamic> box, {
+    PersonalMemory? previous,
+  }) {
+    final correcting = previous != null;
+    return LocalAnswer(
+      correcting
+          ? '要用这次说的数值更正这一项吗？更正后只在本机保存。'
+          : '收到录用通知是件值得高兴的事。可以选一项待遇，只保存在本机。',
+      {
+        for (final entry in fields.entries)
+          '${correcting ? '只更正' : '只保存'}${entry.key}': () async {
+            try {
+              await db.personalMemoryStore.save(
+                id: previous?.id,
+                expectedRevision: previous?.revision,
+                title: previous?.title ?? '${parent.title} · ${entry.key}',
+                content: '${entry.key}${entry.value}',
+                source: 'conversation',
+                sourceRef: '${parent.sourceRef}:private:${entry.key}',
+                privacy: MemoryPrivacy.private,
+                confirmPrivate: true,
+                allowedUses: const [],
+                experienceSource: sourceId,
+                experienceGeneration: box['sourceGeneration'] as int? ?? 0,
+                automaticExperience: true,
+                requiredExperience: (id: parent.id, revision: parent.revision),
+              );
+              return LocalAnswer('已把${entry.key}保存到本机，可在我的记忆中查看。');
+            } on PersonalMemoryException {
+              return const LocalAnswer('这次没有保存，请在我的记忆中核对。');
+            }
+          },
+        '不保存待遇': () async => const LocalAnswer('好，这次不保存待遇。'),
+      },
+      null,
+      () async => _expired,
+    );
+  }
+
+  Future<LocalAnswer?> _payUpdate(
+    String text,
+    String sourceId,
+    String? recent,
+  ) async {
+    final match = RegExp(
+      r'^(忘掉|忘记|删除|撤回|更正|纠正|改正|记住|保存)(?:我)?(?:之前保存的|这份工作的)?(?:([一-龥A-Za-z0-9]{1,16}公司)的)?(?:录用通知的)?'
+      '(${ExperienceFact.payFields})(?:改为|改成|是|为|[：:])?([^。！!]*)[。！!]?\$',
+    ).firstMatch(text.trim());
+    if (match == null) return null;
+    final ref = match[2] == null ? recent : 'offer:${match[2]}';
+    const missing = LocalAnswer('暂时无法确定是哪一项，请在我的记忆中核对。');
+    if (ref == null || !ref.startsWith('offer:') || ref == 'offer:') {
+      return missing;
+    }
+    final name = match[3]!;
+    final store = db.personalMemoryStore;
+    final read = await store.loadState();
+    final id = 'experience:$ref';
+    final old = read.items
+        .where(
+          (m) =>
+              m.sourceRef == '$id:private:$name' &&
+              m.privacy == MemoryPrivacy.private,
+        )
+        .singleOrNull;
+    final adding = const {'记住', '保存'}.contains(match[1]);
+    if (!read.readable || !adding && old == null) return missing;
+    if (adding && old != null) {
+      return const LocalAnswer('已经有这项待遇了。如果需要修改，请说「更正」和新的数值。');
+    }
+    if (const {'忘掉', '忘记', '删除', '撤回'}.contains(match[1])) {
+      if (match[4]!.isNotEmpty) return missing;
+      try {
+        await store.forget(old!);
+        return LocalAnswer('已删除$name，其他记录保留。');
+      } on PersonalMemoryException {
+        return const LocalAnswer('暂时无法确认删除，请在我的记忆中核对。');
+      }
+    }
+    final field = ExperienceFact.payField(name + match[4]!);
+    final parent = read.items.where((m) => m.sourceRef == id).singleOrNull;
+    final box = await state.read(withClues: false);
+    if (field == null ||
+        ExperienceFact.excluded.hasMatch(text) ||
+        parent == null ||
+        parent.source != 'conversation' ||
+        parent.retainedFromChat ||
+        parent.privacy != MemoryPrivacy.ordinary ||
+        OutreachState.experienceBlocked(box, '$id:private:$name') ||
+        box['autoExperiences'] != true ||
+        memoryExpired(parent.expiresAt, now().millisecondsSinceEpoch)) {
+      return missing;
+    }
+    _recentExperience = ref;
+    return _payCard(parent, {name: field.value}, sourceId, box, previous: old);
   }
 
   Future<LocalAnswer?> _experience(String line, String sourceId) async {

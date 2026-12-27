@@ -78,7 +78,7 @@ class RestoreSnapshot {
       final before = jsonDecode(read.value! as String);
       if (before is! Map<String, dynamic> ||
           before['version'] is! int ||
-          before['version'] != 1 ||
+          !const {1, 2}.contains(before['version']) ||
           before['phase'] != _phase ||
           before['targets'] is! List) {
         return false;
@@ -93,7 +93,9 @@ class RestoreSnapshot {
           (name.startsWith(prefix) &&
               RegExp(r'^[A-Za-z0-9_-]+$')
                   .hasMatch(name.substring(prefix.length)));
-      if (!fixed.every(before.containsKey) ||
+      final scoped = before['version'] == 2;
+      if (scoped && !_validExperienceTargets(targets.toSet()) ||
+          !scoped && !fixed.every(before.containsKey) ||
           targets.isEmpty ||
           !targets.every(
             (name) =>
@@ -111,14 +113,24 @@ class RestoreSnapshot {
     }
   }
 
+  // A local experience write must not scan unrelated chat, notes or tasks.
+  static bool _validExperienceTargets(Set<String> keys) =>
+      keys.containsAll({StorageKeys.personalMemory, 'cc.outreach.v1'}) &&
+      {
+        StorageKeys.personalMemory,
+        'cc.outreach.v1',
+        StorageKeys.notes,
+      }.containsAll(keys);
+
   /// 同时记录已归档的话题和将要写入的新话题，以便撤销新增文件。
   static Future<RestoreSnapshot> snapshot(
     RawStore store, {
     required Set<String> targets,
     Iterable<String> archiveIds = const <String>[],
   }) async {
+    final scoped = _validExperienceTargets(targets);
     final before = <String, Object?>{
-      'version': 1,
+      'version': scoped ? 2 : 1,
       'phase': _phase,
       'targets': targets.toList(),
     };
@@ -139,35 +151,41 @@ class RestoreSnapshot {
       if (prior.state == RawReadState.present) {
         throw const RestoreSnapshotException('snapshotPending');
       }
-      for (final name in [..._fixedKeys, ...restoreStoreKeys.values]) {
-        await capture(name);
-      }
-      for (final name in targets.intersection(_optional)) {
-        await capture(name);
-      }
-      if (targets.contains(SettingsBackup.key)) {
-        await capture(SettingsBackup.key);
-      }
-      final ids = archiveIds.toSet();
-      final index = before[StorageKeys.chatArchiveIndex];
-      if (index != null) {
-        final decoded = index is String ? jsonDecode(index) : index;
-        if (decoded is! Map || decoded['sessions'] is! List) {
-          throw const RestoreSnapshotException('snapshotReadFailed');
+      if (scoped) {
+        for (final name in targets) {
+          await capture(name);
         }
-        for (final row in decoded['sessions'] as List<dynamic>) {
-          if (row is! Map || row['id'] is! String) {
+      } else {
+        for (final name in [..._fixedKeys, ...restoreStoreKeys.values]) {
+          await capture(name);
+        }
+        for (final name in targets.intersection(_optional)) {
+          await capture(name);
+        }
+        if (targets.contains(SettingsBackup.key)) {
+          await capture(SettingsBackup.key);
+        }
+        final ids = archiveIds.toSet();
+        final index = before[StorageKeys.chatArchiveIndex];
+        if (index != null) {
+          final decoded = index is String ? jsonDecode(index) : index;
+          if (decoded is! Map || decoded['sessions'] is! List) {
             throw const RestoreSnapshotException('snapshotReadFailed');
           }
-          ids.add(row['id'] as String);
+          for (final row in decoded['sessions'] as List<dynamic>) {
+            if (row is! Map || row['id'] is! String) {
+              throw const RestoreSnapshotException('snapshotReadFailed');
+            }
+            ids.add(row['id'] as String);
+          }
         }
-      }
-      for (final id in ids) {
-        // 归档 id 来自文件内容，不能直接拼成路径。
-        if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id)) {
-          throw const RestoreSnapshotException('snapshotReadFailed');
+        for (final id in ids) {
+          // 归档 id 来自文件内容，不能直接拼成路径。
+          if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id)) {
+            throw const RestoreSnapshotException('snapshotReadFailed');
+          }
+          await capture(StorageKeys.chatArchiveKey(id));
         }
-        await capture(StorageKeys.chatArchiveKey(id));
       }
     } on RestoreSnapshotException {
       rethrow;

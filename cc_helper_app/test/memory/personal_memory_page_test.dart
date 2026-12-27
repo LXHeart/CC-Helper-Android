@@ -9,6 +9,10 @@ import 'package:cc_helper_app/memory/preference_store.dart';
 import 'package:cc_helper_app/memory/user_preference.dart';
 import 'package:cc_helper_app/memory/weekly_summary.dart';
 import 'package:cc_helper_app/memory/weekly_summary_store.dart';
+import 'package:cc_helper_app/settings/background_budget.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/settings/strict_ui_preferences.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/outreach_state.dart';
@@ -39,6 +43,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
+    SettingsPrefs? prefs,
     bool dark = false,
     // 列表内容较长的用例用更高视口，保证两段列表都在构建范围内
     // （只做内容断言，不测滚动）。
@@ -50,7 +55,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [storageSessionProvider.overrideWithValue(session)],
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          if (prefs != null)
+            strictUiPreferencesProvider.overrideWith((_) async => prefs),
+        ],
         child: MaterialApp(
           theme: buildTheme(dark ? AppTokens.dark : AppTokens.light),
           home: const PersonalMemoryPage(),
@@ -59,6 +68,55 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('G4 L3 手工笔记外发单独确认，取消不授权，撤销不关闭本机查阅', (tester) async {
+    await initialize();
+    final prefs = MemorySettingsPrefs();
+    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    await writeBackgroundBudget(
+      prefs,
+      BackgroundBudgetConfig(
+        enabled: true,
+        modelAssignment: model.assignment,
+        endpointId: model.endpoint,
+        monthlyTokenLimit: 30000,
+        confirmedAt: DateTime(2027, 1, 9, 10),
+        reviewMode: ReviewMode.notify,
+      ),
+    );
+    final state = OutreachState(raw);
+    await state.edit(
+      (b) => b.addAll({'reviewNotes': true, 'progressChat': true}),
+    );
+    await open(tester, size: const Size(360, 740), prefs: prefs);
+    await tester.tap(find.byTooltip('主动建议与临时记忆'));
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const Key('grant-reviewNotes'));
+    await tester.scrollUntilVisible(
+      toggle,
+      275,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    Future<void> press(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await press(toggle);
+    await press(find.text('取消'));
+    expect((await state.read())['reviewGrants'], isNull);
+    await press(toggle);
+    await press(find.text('允许发送'));
+    expect((await state.read())['reviewGrants'], {
+      'reviewNotes': reviewDestination(prefs)!.id,
+    });
+    await press(toggle);
+    final after = await state.read();
+    expect(after['reviewGrants'], isEmpty);
+    expect(after['reviewNotes'], true);
+  });
 
   testWidgets('调节入口打开独立用途，关闭聊天联想须确认，取消不清除', (tester) async {
     await initialize();

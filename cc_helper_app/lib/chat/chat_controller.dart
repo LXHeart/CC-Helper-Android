@@ -128,7 +128,7 @@ import '../storage/change_signal.dart';
 
 import 'package:outreach_android/outreach_android.dart';
 
-import '../settings/background_budget.dart' show readBackgroundBudget;
+import '../settings/background_budget.dart' show readBackgroundBudget, reviewDestination;
 import '../notify/scheduled_task_engine.dart' show buildScheduledTaskEngine;
 import '../settings/settings_store.dart';
 import '../settings/model_pool.dart';
@@ -701,7 +701,15 @@ class ChatController extends Notifier<ChatState> {
     final generation = ++_lifecycleGeneration;
     _disposed = false;
     final localDb = ref.read(storageSessionProvider).service;
-    _local = LocalConversation(localDb, now: ref.read(briefingClockProvider));
+    _local = LocalConversation(
+      localDb,
+      now: ref.read(briefingClockProvider),
+      currentRecipient: () async {
+        final prefs = await ref.read(settingsPrefsProvider.future);
+        if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
+        return reviewDestination(prefs)?.id;
+      },
+    );
     void changed(StorageChangeScope scope) {
       if (!_isCurrentLifecycle(generation)) return;
       final permissionChanged =

@@ -5,7 +5,6 @@ import '../storage/maintenance_gate.dart';
 import '../storage/queue.dart';
 import '../storage/raw_store.dart';
 import '../storage/outreach_state.dart';
-import '../storage/restore_snapshot.dart';
 import 'personal_memory.dart';
 import 'memory_policy.dart';
 
@@ -248,10 +247,21 @@ class PersonalMemoryStore {
           revision: (existing?.revision ?? 0) + 1,
         );
         saved = next;
+        // A corrected offer cannot continue to justify private compensation.
+        final discardFields =
+            source == 'correction' &&
+            clearOccurrenceDate &&
+            existing?.sourceRef?.startsWith('experience:offer:') == true &&
+            !existing!.sourceRef!.contains(':private:');
         return <PersonalMemory>[
           if (existing == null) next,
           for (final item in items)
-            if (item.id == id) next else item,
+            if (item.id == id)
+              next
+            else if (!discardFields ||
+                item.sourceRef?.startsWith('${existing.sourceRef}:private:') !=
+                    true)
+              item,
         ];
       },
       experience: experienceSource == null
@@ -326,7 +336,15 @@ class PersonalMemoryStore {
     if (current.revision != item.revision) {
       throw const PersonalMemoryException('stale');
     }
-    return items.where((entry) => entry.id != item.id).toList();
+    final ref = current.sourceRef;
+    return items
+        .where(
+          (entry) =>
+              entry.id != item.id &&
+              !(ref?.startsWith('experience:offer:') == true &&
+                  entry.sourceRef?.startsWith('$ref:private:') == true),
+        )
+        .toList();
   });
 
   Future<void> _mutate(
@@ -357,8 +375,9 @@ class PersonalMemoryStore {
       final box = data.state == RawReadState.absent
           ? <String, dynamic>{'version': 1}
           : jsonDecode(data.value as String) as Map<String, dynamic>;
-      if (box['version'] != 1)
+      if (box['version'] != 1) {
         throw const PersonalMemoryException('readFailed');
+      }
       if (addition?.generation != null &&
           addition!.generation != (box['sourceGeneration'] as int? ?? 0)) {
         throw const PersonalMemoryException('stale');
@@ -369,6 +388,12 @@ class PersonalMemoryStore {
         throw const PersonalMemoryException('notAuthorized');
       }
       final entries = OutreachState.experiences(box);
+      if (addition != null &&
+          next.any(
+            (row) => row.id == addition.id && row.source == 'correction',
+          )) {
+        OutreachState.blockExperience(box, addition.ref);
+      }
       if (addition == null &&
           !removed.any(entries.containsKey) &&
           !current.items.any(
@@ -385,7 +410,13 @@ class PersonalMemoryStore {
         }
       }
       if (addition != null && entries[addition.id]?['retained'] != true) {
-        final previous = entries[addition.id];
+        final previous =
+            next.any(
+              (row) =>
+                  row.id == addition.id && row.privacy == MemoryPrivacy.private,
+            )
+            ? null
+            : entries[addition.id];
         entries[addition.id] = {
           'sourceArchives': {
             if (previous?['source'] case final String source)
@@ -396,20 +427,11 @@ class PersonalMemoryStore {
         };
       }
       OutreachState.setExperiences(box, entries);
-      const keys = {StorageKeys.personalMemory, OutreachState.key};
-      final snapshot = await RestoreSnapshot.snapshot(rawStore, targets: keys);
-      try {
-        if (!await rawStore.write(StorageKeys.personalMemory, value) ||
-            !await rawStore.write(OutreachState.key, jsonEncode(box))) {
-          throw const PersonalMemoryException('saveFailed');
-        }
-        if (await snapshot.discard() != RawReadState.absent) {
-          throw const PersonalMemoryException('saveFailed');
-        }
-      } on Object {
-        if (await snapshot.rollback(keys)) await snapshot.discard();
-        rethrow;
-      }
+      await OutreachState.commitExperiences(
+        rawStore,
+        box,
+        jsonDecode(value) as Map<String, dynamic>,
+      );
     });
     onChanged?.call();
   }

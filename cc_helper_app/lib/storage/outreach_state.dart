@@ -179,6 +179,123 @@ class OutreachState {
       ref != null &&
       (box['forgottenExperiences'] as List?)?.contains(fnv1a64Hex(ref)) == true;
 
+  /// Save a bounded batch and its provenance under an existing directory lock.
+  static Future<void> commitExperiences(
+    RawStore raw,
+    Map<String, dynamic> box,
+    Map<String, dynamic> memory, {
+    Future<bool> Function()? writeNotes,
+  }) async {
+    final keys = {
+      StorageKeys.personalMemory,
+      key,
+      if (writeNotes != null) StorageKeys.notes,
+    };
+    final snapshot = await RestoreSnapshot.snapshot(raw, targets: keys);
+    try {
+      if (!await raw.write(StorageKeys.personalMemory, jsonEncode(memory)) ||
+          !await raw.write(key, jsonEncode(box)) ||
+          writeNotes != null && !await writeNotes() ||
+          await snapshot.discard() != RawReadState.absent) {
+        throw const PersonalMemoryException('saveFailed');
+      }
+    } on Object {
+      if (await snapshot.rollback(keys)) await snapshot.discard();
+      rethrow;
+    }
+  }
+
+  /// A note-only fact loses its basis when the independent note is removed,
+  /// edited or untagged. Never use an earlier version from note history.
+  static Future<bool> writeWithNoteEvidence(
+    RawStore raw,
+    List<Note> notes,
+    Future<bool> Function() writeNotes,
+  ) async {
+    final business = RestoreBusinessStore(raw);
+    try {
+      return await business.guarded(false, () async {
+        final box = _decode(await raw.read(key));
+        final links = experiences(box);
+        if (!links.values.any((e) => e['note'] != null)) return writeNotes();
+        final env = _decode(await raw.read(StorageKeys.personalMemory));
+        final rows = _memoryRows(env);
+        final kept = <PersonalMemory>[];
+        var revised = false;
+        for (final row in rows) {
+          final noteId = links[row.id]?['note'];
+          if (noteId == null || row.source == 'correction') {
+            kept.add(row);
+            continue;
+          }
+          ({String id, String content, String? day})? best;
+          for (final note in notes) {
+            if (note.source != 'manual' ||
+                note.attachmentSummary != null ||
+                !note.tags.contains(ExperienceFact.independentNoteTag)) {
+              continue;
+            }
+            final fact = ExperienceFact.fromChat(note.body);
+            if (fact == null || 'experience:${fact.key}' != row.sourceRef) {
+              continue;
+            }
+            final content = fact.supportedContent(row.content);
+            final day = ExperienceFact.absoluteOccurrence(note.body);
+            if (content == null ||
+                note.id != noteId &&
+                    !fact.hasStableIdentity &&
+                    (day == null || day != row.occurredOn) ||
+                day != null &&
+                    row.occurredOn != null &&
+                    day != row.occurredOn) {
+              continue;
+            }
+            final dated = day == row.occurredOn ? day : null;
+            if (best == null ||
+                content.length > best.content.length ||
+                content.length == best.content.length &&
+                    dated != null &&
+                    best.day == null) {
+              best = (id: note.id, content: content, day: dated);
+            }
+          }
+          if (best != null) {
+            links[row.id] = {'note': best.id};
+            if (best.content == row.content && best.day == row.occurredOn) {
+              kept.add(row);
+            } else {
+              revised = true;
+              kept.add(
+                PersonalMemory.decode({
+                  ...row.toJson(),
+                  'content': best.content,
+                  'occurredOn': best.day,
+                  'enabled': false,
+                  'allowedUses': <String>[],
+                  'revision': row.revision + 1,
+                })!,
+              );
+            }
+          } else {
+            links.remove(row.id);
+            blockExperience(box, row.sourceRef);
+          }
+        }
+        if (!revised &&
+            kept.length == rows.length &&
+            jsonEncode(links) == jsonEncode(experiences(box))) {
+          return writeNotes();
+        }
+        setExperiences(box, links);
+        env['items'] = kept.map((m) => m.toJson()).toList();
+        await commitExperiences(raw, box, env, writeNotes: writeNotes);
+        return true;
+      });
+    } on Object {
+      return false;
+    }
+  }
+
   /// 仅迁移当前话题中的来源。同编号的旧归档条目不受影响。
   Future<void> sourceChange({String? archive, Set<String>? ids}) async {
     if ((await _business.read(key)).state == RawReadState.absent) return;
@@ -200,8 +317,9 @@ class OutreachState {
           item['sourceArchives'] = sources;
           if (matched.contains(item['source'])) item['archive'] = archive;
         } else {
-          if (entries.containsKey(name) || !sources.containsValue(null))
+          if (entries.containsKey(name) || !sources.containsValue(null)) {
             continue;
+          }
           b.remove(name);
         }
         changed = true;
@@ -220,6 +338,7 @@ class OutreachState {
   }) => {
     for (final e in experiences(box).entries)
       if (e.value['retained'] != true &&
+          e.value['note'] == null &&
           (archive == null && !activeOnly ||
               sourceArchives(e.value).containsValue(archive)))
         e.key: e.value,
@@ -274,14 +393,14 @@ class OutreachState {
               entry['proactiveDerived'] == true ||
               entry['attachment'] != null ||
               entry['attachments'] is List &&
-                  (entry['attachments'] as List).isNotEmpty)
+                  (entry['attachments'] as List).isNotEmpty) {
             continue;
+          }
           final fact = ExperienceFact.fromChat(text);
-          if (fact?.hasStableIdentity == true &&
-              row.sourceRef == 'experience:${fact!.key}' &&
-              (row.content == fact.content ||
-                  fact.content == fact.eventOnly &&
-                      row.content.startsWith(fact.eventOnly + '，'))) {
+          final supported = fact?.supportedContent(row.content);
+          if (supported != null &&
+              fact!.hasStableIdentity &&
+              row.sourceRef == 'experience:${fact.key}') {
             final date = ExperienceFact.absoluteOccurrence(text);
             if (date != null &&
                 row.occurredOn != null &&
@@ -291,8 +410,8 @@ class OutreachState {
             result[id] = scope;
             // A stored chat timestamp alone does not give the original time zone.
             if (date != null && date == row.occurredOn) occurredOn = date;
-            if (content == null || fact.content == row.content) {
-              content = fact.content;
+            if (content == null || supported.length > content.length) {
+              content = supported;
             }
           }
         }
@@ -335,31 +454,37 @@ class OutreachState {
     if (notes['version'] != 1 || notes['notes'] is! List) return const {};
     final result = <String, _IndependentFact>{};
     for (final rawNote in notes['notes'] as List) {
-      if (rawNote is! Map<String, dynamic> || rawNote['source'] != 'manual')
+      if (rawNote is! Map<String, dynamic> || rawNote['source'] != 'manual') {
         continue;
+      }
       final note = Note.fromMap(rawNote);
       if (note.id.isEmpty ||
           !note.tags.contains(ExperienceFact.independentNoteTag) ||
-          note.attachmentSummary != null)
+          note.attachmentSummary != null) {
         continue;
-      final fact = ExperienceFact.from(note.body.trim());
+      }
+      final fact = ExperienceFact.fromChat(note.body);
       if (fact == null) continue;
       for (final row in eligible) {
-        if (row.sourceRef == 'experience:${fact.key}' &&
-            (row.content == fact.content ||
-                row.content.split(RegExp(r'[，；]')).first == fact.eventOnly)) {
+        final supported = fact.supportedContent(row.content);
+        if (row.sourceRef == 'experience:${fact.key}' && supported != null) {
           final date = ExperienceFact.absoluteOccurrence(note.body);
+          if (!fact.hasStableIdentity &&
+              (date == null || date != row.occurredOn)) {
+            continue;
+          }
           if (date != null &&
               row.occurredOn != null &&
               date != row.occurredOn) {
             continue;
           }
           final occurrence = date == row.occurredOn ? date : null;
-          if (occurrence == null && result[row.id]?.occurredOn != null)
+          if (occurrence == null && result[row.id]?.occurredOn != null) {
             continue;
+          }
           result[row.id] = (
             occurredOn: occurrence,
-            content: fact.eventOnly,
+            content: supported,
             noteId: note.id,
             revision: fnv1a64Hex(jsonEncode(note.toMap())),
           );
@@ -369,25 +494,52 @@ class OutreachState {
     return result;
   }
 
+  // A message edit or a new chat while the dialog is open invalidates the
+  // deletion choice, even when the list of memories has not changed.
+  static Future<String> _chatVersion(RawStore raw, String? archive) async {
+    Future<String> digest(String key) async {
+      final read = await raw.read(key);
+      if (read.state == RawReadState.absent) return '-';
+      if (read.state != RawReadState.present) throw StateError('无法核对聊天');
+      return fnv1a64Hex(read.value as String);
+    }
+
+    if (archive != null) return digest(StorageKeys.chatArchiveKey(archive));
+    final index = _decode(await raw.read(StorageKeys.chatArchiveIndex));
+    final versions = [await digest(StorageKeys.chat)];
+    for (final row in (index['sessions'] as List? ?? const [])) {
+      final id = (row as Map)['id'] as String;
+      if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id)) {
+        throw const FormatException();
+      }
+      versions.add('$id:${await digest(StorageKeys.chatArchiveKey(id))}');
+    }
+    return versions.join('|');
+  }
+
   static String _version(
+    String chatVersion,
     Map<String, Map<dynamic, dynamic>> links,
     List<PersonalMemory> rows,
     Map<String, _IndependentFact> independent,
     Map<String, _RemainingFact> remaining,
-  ) => jsonEncode([
-    for (final m in rows)
-      if (links.containsKey(m.id))
-        [
-          m.id,
-          m.revision,
-          sourceArchives(links[m.id]!),
-          independent[m.id]?.noteId,
-          independent[m.id]?.revision,
-          remaining[m.id]?.sources,
-          remaining[m.id]?.content,
-          remaining[m.id]?.occurredOn,
-        ],
-  ]);
+  ) => fnv1a64Hex(
+    jsonEncode([
+      chatVersion,
+      for (final m in rows)
+        if (links.containsKey(m.id))
+          [
+            m.id,
+            m.revision,
+            sourceArchives(links[m.id]!),
+            independent[m.id]?.noteId,
+            independent[m.id]?.revision,
+            remaining[m.id]?.sources,
+            remaining[m.id]?.content,
+            remaining[m.id]?.occurredOn,
+          ],
+    ]),
+  );
 
   /// 同一把锁下读取受影响的摘要和修订范围。
   Future<({String version, List<PersonalMemory> items})> deletionPreview({
@@ -405,7 +557,13 @@ class OutreachState {
         ? const <String, _RemainingFact>{}
         : await _remainingFacts(raw, items, links, archive);
     return (
-      version: _version(links, rows, independent, remaining),
+      version: _version(
+        await _chatVersion(raw, archive),
+        links,
+        rows,
+        independent,
+        remaining,
+      ),
       items: items,
     );
   });
@@ -444,7 +602,14 @@ class OutreachState {
         ? await _remainingFacts(raw, rows, affected, archive)
         : const <String, _RemainingFact>{};
     if (decision != null &&
-        (decision.version != _version(affected, rows, independent, remaining) ||
+        (decision.version !=
+                _version(
+                  await _chatVersion(raw, archive),
+                  affected,
+                  rows,
+                  independent,
+                  remaining,
+                ) ||
             !rows
                 .where((r) => affected.containsKey(r.id))
                 .map((r) => r.id)
@@ -469,12 +634,18 @@ class OutreachState {
       if (remainingSources[e.key] case final fact?) {
         entries[e.key] = {'sourceArchives': fact.sources};
       } else if (keep.contains(e.key) || independent.containsKey(e.key)) {
-        entries[e.key] = {'retained': true};
+        entries[e.key] = keep.contains(e.key)
+            ? {'retained': true}
+            : {'note': independent[e.key]!.noteId};
       } else {
         entries.remove(e.key);
       }
     }
-    if (memoryOnly) entries.clear();
+    if (memoryOnly) {
+      entries.clear();
+      // Clearing all memories must not immediately repopulate them from old chats.
+      box.remove('reviewExperiences');
+    }
     if (affected.isNotEmpty && env.isNotEmpty) {
       env['items'] = [
         for (final r in rows)
@@ -496,6 +667,7 @@ class OutreachState {
           else if (independent.containsKey(r.id))
             {
               ...r.toJson(),
+              'source': 'review',
               'content': independent[r.id]!.content,
               'occurredOn': independent[r.id]!.occurredOn,
               'enabled': false,
@@ -545,8 +717,9 @@ class OutreachState {
           changed = true;
         }
       }
-      if (changed && !await raw.write(name, jsonEncode(b)))
+      if (changed && !await raw.write(name, jsonEncode(b))) {
         throw StateError('线索未清除');
+      }
     }
   }
 
@@ -565,6 +738,11 @@ class OutreachState {
         'experience',
         'experiences',
         'autoExperiences',
+        'reviewExperiences',
+        'reviewExclusions',
+        'listenAtWork',
+        'reviewGrants',
+        'reviewGrantGeneration',
         'reviewRhythm',
         'progressChat',
         'reviewHistory',
@@ -573,6 +751,7 @@ class OutreachState {
         ...ReviewRhythm.learnedFields,
         'restBusy',
         'workRestFrom',
+        'weekendRestFrom',
         'delivery',
         'asked',
         'askedWishes',

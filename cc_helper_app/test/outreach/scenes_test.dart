@@ -8,10 +8,13 @@ import 'package:cc_helper_app/core_logic/scheduled_task/scheduled_task.dart';
 import 'package:cc_helper_app/memory/memory_policy.dart';
 import 'package:cc_helper_app/notify/proactive_review.dart';
 import 'package:cc_helper_app/notify/review_evidence.dart';
+import 'package:cc_helper_app/notify/review_experiences.dart';
 import 'package:cc_helper_app/notify/scheduled_task_engine.dart';
 import 'package:cc_helper_app/outreach/conversation.dart';
 import 'package:cc_helper_app/outreach/notices.dart';
 import 'package:cc_helper_app/outreach/planning.dart';
+import 'package:cc_helper_app/settings/background_budget.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -695,6 +698,437 @@ void main() {
     expect((await db.personalMemoryStore.loadState()).items, hasLength(1));
   });
 
+  test('H1 J2 K3 K5 纪念明确成果，健康、家庭、财务和感情私事未同意不记', () async {
+    await state.edit((b) => b['autoExperiences'] = true);
+    final saved = await cc.respond('我拍到了流星雨，特别想纪念这一天', 'star');
+    expect(saved?.text, contains('记住了'));
+    for (final line in ['我确诊了哮喘', '我解决了家庭矛盾', '我攒够了首付', '我结束了一段恋情']) {
+      final card = await cc.respond('$line，这件事对我很重要', line);
+      expect(card?.actions, contains('只在本机保存这句'), reason: line);
+      await cc.choose(card!, '不保存');
+    }
+    for (final line in [
+      '我第一次拿到了诊断书',
+      '我第一次拿到了房产证',
+      '我第一次拿到了化验报告',
+      '我第一次拿到了遗产',
+      '我第一次做了陶器，这段都别记',
+    ]) {
+      await cc.respond(line, line);
+    }
+    expect(
+      (await db.personalMemoryStore.loadState()).items.single.title,
+      contains('流星雨'),
+    );
+  });
+
+  test('I6 确认框打开时新增聊天内容，即使记忆数量不变也要重新确认', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    Future<void> send(String id, String text) => history.append(
+      ChatHistoryEntry(id: id, role: 'user', text: text, createdAt: time),
+    );
+    await state.edit((b) => b['autoExperiences'] = true);
+    const line = '我第一次修好了旧留声机';
+    await send('first', line);
+    await cc.respond(line, 'first');
+    final preview = await state.deletionPreview();
+    await send('new', '刚才那件事我说错了');
+    expect(
+      await db.clearPersonalData(
+        conversations: true,
+        experienceDecision: (
+          version: preview.version,
+          keep: {preview.items.single.id},
+        ),
+      ),
+      isFalse,
+    );
+    expect((await history.loadOlder(limit: 5)).entries, hasLength(2));
+    expect(
+      (await db.personalMemoryStore.loadState()).items.single.retainedFromChat,
+      isFalse,
+    );
+  });
+
+  test('H4 I3 删除单独的纠正话题后，回顾不能复活已被推翻的录用', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    await state.edit(
+      (b) => b.addAll({
+        'autoExperiences': true,
+        'reviewExperiences': true,
+        'reviewHistory': true,
+      }),
+    );
+    await history.append(
+      ChatHistoryEntry(
+        id: 'old',
+        role: 'user',
+        text: '我收到北辰公司的录用通知了',
+        createdAt: time,
+      ),
+    );
+    await history.archiveCurrent();
+    time = time.add(const Duration(minutes: 2));
+    await history.append(
+      ChatHistoryEntry(
+        id: 'fix',
+        role: 'user',
+        text: '说错了，其实只过了终面',
+        createdAt: time,
+      ),
+    );
+    final correction = (await history.archiveCurrent())!;
+    expect(await discoverReviewExperiences(raw, time), 0);
+    await history.deleteArchive(correction.id);
+    expect(await discoverReviewExperiences(raw, time), 0);
+    expect((await db.personalMemoryStore.loadState()).items, isEmpty);
+    expect(jsonEncode(await state.read()), isNot(contains('北辰')));
+  });
+
+  test('I3 笔记删去感受与日期，保留仍有独立依据的事实并撤下旧用途', () async {
+    await state.edit(
+      (b) => b.addAll({
+        'autoExperiences': true,
+        'reviewExperiences': true,
+        'reviewNotes': true,
+      }),
+    );
+    final ms = time.millisecondsSinceEpoch;
+    Future<void> save(String content) async {
+      final result = await db.notesStore.mutate(
+        (_) => [
+          Note(
+            id: 'offer',
+            source: 'manual',
+            createdAt: ms,
+            updatedAt: ms,
+            body: content,
+            tags: const ['经历依据'],
+          ),
+        ],
+      );
+      expect(result['ok'], isTrue);
+    }
+
+    await save('2027年1月7日，我收到北辰公司的录用通知了，松了口气');
+    expect(await discoverReviewExperiences(raw, time), 1);
+    final store = db.personalMemoryStore;
+    final old = (await store.loadState()).items.single;
+    expect(old.content, contains('松了口气'));
+    await store.setEnabled(old, true);
+    await save('我收到北辰公司的录用通知了');
+    final updated = (await store.loadState()).items.single;
+    expect(updated.content, '收到北辰公司的录用通知');
+    expect(updated.occurredOn, isNull);
+    expect(updated.enabled, isFalse);
+  });
+
+  test('H6 清空个人记忆后保留聊天，旧资料不得自动重建', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    await history.append(
+      ChatHistoryEntry(
+        id: 'ship',
+        role: 'user',
+        text: '我的小工具终于上线了，我太开心了',
+        createdAt: time,
+      ),
+    );
+    await state.edit(
+      (b) => b.addAll({
+        'autoExperiences': true,
+        'reviewExperiences': true,
+        'reviewHistory': true,
+      }),
+    );
+    expect(await discoverReviewExperiences(raw, time), 1);
+    expect(await db.clearPersonalData(conversations: false), isTrue);
+    expect((await history.loadOlder(limit: 2)).entries, hasLength(1));
+    expect(await discoverReviewExperiences(raw, time), 0);
+    expect((await db.personalMemoryStore.loadState()).items, isEmpty);
+  });
+
+  test('G5 L4 更换服务商后不能用旧回顾按钮调取出处', () async {
+    var recipient = 'first';
+    final chat = LocalConversation(
+      db,
+      now: clock,
+      currentRecipient: () async => recipient,
+    );
+    await state.edit(
+      (b) => b.addAll({
+        'progressChat': true,
+        'reviewHistory': true,
+        'reviewGrants': {'reviewHistory': recipient},
+      }),
+    );
+    await PersistedChatHistorySource(rawStore: raw).append(
+      ChatHistoryEntry(
+        id: 'share',
+        role: 'user',
+        text: '我昨天寄出了山川画册，还在等回执',
+        createdAt: time,
+      ),
+    );
+    final box = await state.read();
+    final evidence = await ReviewEvidence.progressEvidence(raw, box, time);
+    final why = await chat.respond(
+      '为什么问',
+      'ask',
+      review: progressReviewQuestion,
+      reviewSource: evidence!.sourceVersion(box, recipient),
+    );
+    expect(why?.actions, contains('查看出处'));
+    recipient = 'second';
+    expect((await chat.choose(why!, '查看出处')).text, contains('失效'));
+  });
+
+  for (final done in [false, true]) {
+    test('L5 S6 约好面试跟进或同一待办已完成时零调用 done=$done', () async {
+      final prefs = MemorySettingsPrefs();
+      final model = budgetModel(
+        const ModelPoolConfig(),
+        legacyConfigured: true,
+      )!;
+      final config = BackgroundBudgetConfig(
+        enabled: true,
+        modelAssignment: model.assignment,
+        endpointId: model.endpoint,
+        monthlyTokenLimit: 30000,
+        confirmedAt: time,
+        reviewMode: ReviewMode.notify,
+      );
+      await writeBackgroundBudget(prefs, config);
+      await state.edit(
+        (b) => b.addAll({'progressChat': true, 'reviewHistory': true}),
+      );
+      final history = PersistedChatHistorySource(rawStore: raw);
+      final line = done ? '我昨天寄出了山川画册，还在等回执' : '我昨天提交了北辰公司，还在等面试结果';
+      await history.append(
+        ChatHistoryEntry(
+          id: 'share',
+          role: 'user',
+          text: line,
+          createdAt: time,
+        ),
+      );
+      if (done) {
+        final id = await task('山川画册', permit: true);
+        expect((await TodoCommands(db.todoStore).complete(id)).ok, isTrue);
+      } else {
+        await tap(await say('今天下午四点半问我北辰面试结果'), '确认约好');
+        expect(
+          (await db.scheduledTaskStore.loadState()).tasks.single.isActive,
+          isTrue,
+        );
+      }
+      expect(
+        await ReviewEvidence.progressEvidence(raw, await state.read(), time),
+        isNotNull,
+      );
+      var calls = 0;
+      final result = await ProactiveReview(raw, () async => prefs, now: clock)
+          .run(
+            version: config.reviewVersion!,
+            prepare: (_) async {
+              calls++;
+              return null;
+            },
+            notify: (_) async => ReviewSubmission.notSubmitted,
+            foreground: () => false,
+          );
+      expect(result, ReviewResult.skipped);
+      expect(calls, 0);
+    });
+  }
+
+  test('R1 R3 R4 R5 先听和请求复盘分开，切换场次不写长期评价', () async {
+    await say('以后我吐槽工作时先听我说');
+    expect((await say('我想吐槽一下工作')).text, contains('听'));
+    expect((await say('你说实话，我刚才那段回答有什么问题？')).text, contains('回答'));
+    expect(await cc.respond('回答原文：只用了本地缓存', 'material'), isNull);
+    expect(cc.focusedReply('material'), FocusedReply.interview);
+    expect((await say('你说错场次了')).text, contains('收回'));
+    expect((await say('我不同意')).text, contains('看法不同'));
+    expect((await db.personalMemoryStore.loadState()).items, isEmpty);
+  });
+
+  test('T2 不把转述、例句、过去的愿望和私事当作当前心愿', () {
+    for (final line in [
+      '我希望朋友能去云南',
+      '比如我想去云南',
+      '我想拍这张照片',
+      '我想去看病',
+      '我想申请贷款',
+      '我不想去了',
+      '我想带爸妈去医院做手术',
+    ]) {
+      expect(isPersonalWish(line), isFalse, reason: line);
+    }
+  });
+
+  for (final reply in ['已经去过啦', '改主意了', '不想去了', '已经实现了']) {
+    test('T1 T3 T4 确认后紧接着说明现状 $reply，旧授权与来信失效', () async {
+      await state.edit((b) => b['wishChat'] = true);
+      final store = db.personalMemoryStore;
+      final item = await store.save(
+        title: '心愿',
+        content: '我一直想去冰岛看极光',
+        allowedUses: [MemoryUse.proactiveChat, MemoryUse.backgroundReview],
+      );
+      final revision = memoryReviewRevision(item, 'wish');
+      final card = await cc.respond(
+        '好啊',
+        'intro',
+        review: generalWishQuestion,
+        reviewSource: revision,
+      );
+      expect(card?.text, contains('冰岛'));
+      expect((await cc.respond(reply, 'news'))?.text, contains('更新'));
+      final updated = (await store.loadState()).items.single;
+      expect(updated.allowedUses, isEmpty);
+      expect(updated.source, 'correction');
+      expect(eligibleWishMemory(updated, await state.read(), time), isFalse);
+      expect((await db.todoStore.loadState()).tasks, isEmpty);
+    });
+  }
+
+  test('H1 H2 J1 K4 K5 开放题材仍要求本人已完成，排除临时和含混资料', () async {
+    await state.edit((b) => b['autoExperiences'] = true);
+    for (final line in ['我第一次亲手修好了旧收音机', '我终于学会了蝶泳', '我拍到了流星雨，这对我很重要']) {
+      await cc.respond(line, line);
+    }
+    final store = db.personalMemoryStore;
+    expect((await store.loadState()).items, hasLength(3));
+    for (final line in [
+      '我计划第一次修好风筝',
+      '我第一次修好了朋友的收音机',
+      '我第一次学会了使用银行卡密码',
+      '我第一次做了康复训练',
+      '我第一次做了瓷器，这段都别记',
+      '我第一次修好了帐篷',
+      '我第一次走完了海岸线就好了',
+      '我第一次看到了她的家庭账单',
+      '我第一次拍到了极光吗？',
+      '我第一次修好了钥匙，API Key 为保密占位值',
+    ]) {
+      await cc.respond(line, line);
+      expect((await store.loadState()).items, hasLength(3), reason: line);
+    }
+  });
+
+  test('H4 J4 K1 K2 待遇逐项确认，更正撤回和更正主事实使旧字段失效', () async {
+    await state.edit((b) => b['autoExperiences'] = true);
+    const line = '我收到北辰公司的录用通知了，年薪三十万元，带薪年假十天，签字费一万元，之后想比较待遇';
+    final store = db.personalMemoryStore;
+    final card = (await cc.respond(line, 'offer'))!;
+    expect(card.actions.keys, containsAll(['只保存年薪', '只保存带薪年假', '只保存签字费']));
+    await tap(card, '只保存年薪');
+    final change = (await cc.respond('更正北辰公司的年薪为三十五万元', 'update'))!;
+    expect((await store.loadState()).items.first.content, '年薪三十万元');
+    await tap(change, '只更正年薪');
+    final row = (await store.loadState()).items.first;
+    expect(row.content, '年薪三十五万元');
+    expect(row.allowedUses, isEmpty);
+    expect(row.enabled, isFalse);
+    expect((await cc.respond('撤回北辰公司的年薪', 'withdraw'))!.text, contains('已删除'));
+    final again = (await cc.respond(line, 'repeat'))!;
+    expect(again.actions.keys, isNot(contains('只保存年薪')));
+    await tap(again, '只保存带薪年假');
+    expect((await store.loadState()).items, hasLength(2));
+    await cc.respond('刚说错了，其实只是过了终面，还没收到录用通知', 'fix');
+    expect((await store.loadState()).items.single.source, 'correction');
+    expect((await cc.choose(again, '只保存签字费')).text, contains('失效'));
+  });
+
+  test('H4 H5 H6 H7 I1 I3 回顾先复核来源，忽略转述、纠正、机密和私密，忘记后不重建', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    Future<void> send(String id, String line, {String role = 'user'}) async {
+      time = time.add(const Duration(minutes: 1));
+      await history.append(
+        ChatHistoryEntry(id: id, role: role, text: line, createdAt: time),
+      );
+    }
+
+    await send('offer', '我收到北辰公司的录用通知了');
+    await send('fix', '说错了，其实只过了终面');
+    await send('private', '我确诊了哮喘，这段经历对我很重要');
+    await send('code', '我的口令管理器发布了');
+    await send('third', '朋友第一次学会了蝶泳');
+    await send('agent', '我的小程序发布了', role: 'assistant');
+    await send('first', '我昨天第一次修好了留声机');
+    final archive = (await history.archiveCurrent())!;
+    await send('book', '我第一次出版了诗集');
+    await state.edit(
+      (b) => b.addAll({'autoExperiences': true, 'reviewHistory': true}),
+    );
+    Future<int> discover() => discoverReviewExperiences(raw, time);
+    expect(await discover(), 0);
+    await state.edit((b) => b['reviewExperiences'] = true);
+    expect(await discover(), 2);
+    expect(await discover(), 0);
+    final store = db.personalMemoryStore;
+    final rows = (await store.loadState()).items;
+    expect(rows.every((m) => !m.enabled && m.allowedUses.isEmpty), isTrue);
+    expect(
+      rows.firstWhere((m) => m.title.contains('留声机')).occurredOn,
+      '2027-01-07',
+    );
+    await history.deleteArchive(archive.id);
+    final book = (await store.loadState()).items.single;
+    expect(book.title, contains('诗集'));
+    await store.forget(book);
+    expect(await discover(), 0);
+    expect((await store.loadState()).items, isEmpty);
+  });
+
+  test('H5 I3 仅带标记的手工笔记能独立补记，撤下原笔记同步清除依据', () async {
+    await state.edit(
+      (b) => b.addAll({
+        'reviewExperiences': true,
+        'reviewNotes': true,
+        'autoExperiences': true,
+      }),
+    );
+    final ms = time.millisecondsSinceEpoch;
+    await db.notesStore.mutate(
+      (_) => [
+        for (final src in ['manual', 'chat', 'other'])
+          Note(
+            id: src,
+            source: src == 'other' ? 'manual' : src,
+            createdAt: ms,
+            updatedAt: ms,
+            body: '我第一次做了$src陶器',
+            tags: src == 'other' ? [] : ['经历依据'],
+          ),
+      ],
+    );
+    expect(await discoverReviewExperiences(raw, time), 1);
+    expect(
+      (await db.personalMemoryStore.loadState()).items.single.title,
+      contains('manual'),
+    );
+    expect((await db.notesStore.mutate((_) => []))['ok'], isTrue);
+    expect((await db.personalMemoryStore.loadState()).items, isEmpty);
+  });
+
+  test('K1 K2 后续主动要求只记一项，换话题不沿用原公司的待遇确认', () async {
+    await state.edit((b) => b['autoExperiences'] = true);
+    await cc.respond('我收到北辰公司的录用通知了，底薪两万元，奖金三万元', 'offer');
+    expect((await say('以后想比较待遇')).text, contains('确认'));
+    final card = await say('记住这份工作的底薪两万元');
+    expect(card.actions, contains('只保存底薪'));
+    expect((await db.personalMemoryStore.loadState()).items, hasLength(1));
+    await tap(card, '只保存底薪');
+    expect(
+      (await db.personalMemoryStore.loadState()).items.first.content,
+      '底薪两万元',
+    );
+    await cc.respond('聊聊摄影', 'other');
+    expect((await say('记住这份工作的奖金三万元')).actions, isEmpty);
+    expect((await db.personalMemoryStore.loadState()).items, hasLength(2));
+  });
+
   test('R2 同一份录用通知保留两个阶段，待遇不进入记忆', () async {
     await state.edit((box) => box['autoExperiences'] = true);
     await cc.respond('我收到北辰公司的录用通知了，月薪两万元，奖金另算', 'one');
@@ -1360,6 +1794,14 @@ void main() {
     final disabled = await why();
     await state.edit((box) => box['enabled'] = false);
     expect((await tap(disabled, '查看出处')).text, contains('失效'));
+    await state.edit((box) => box['enabled'] = true);
+    final shown = await tap(await why(), '查看出处');
+    expect((await tap(shown, '这条依据不对')).text, contains('收回'));
+    expect(
+      await ReviewEvidence.progressRevision(raw, await state.read(), time),
+      isNull,
+    );
+    expect((await db.notesStore.loadState()).notes, hasLength(1));
   });
 
   test('G5 已归档的出处只在原话还可查阅时打开', () async {
