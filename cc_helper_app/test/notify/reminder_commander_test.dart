@@ -97,6 +97,46 @@ void main() {
       expect(bridge.scheduled, isEmpty);
     });
 
+    test('明确时刻的待办通知在首次排程与恢复时都标记，日期和系统时钟任务除外', () async {
+      nowMs = local(2030, 6, 19, 12, 0);
+      await seed(
+        'timed',
+        dueTime: '18:00',
+        reminder: {'mode': 'offset', 'offset': '10m'},
+      );
+      await seed('date', reminder: {'mode': 'atDeadline'});
+      await seed(
+        'clock',
+        dueTime: '18:00',
+        reminder: {'mode': 'atDeadline', 'channel': 'alarm'},
+      );
+      await seed(
+        'custom',
+        reminder: {
+          'mode': 'custom',
+          'customAt': {'dateKey': '2030-06-20', 'time': '14:30'},
+        },
+      );
+      for (final id in ['timed', 'date', 'clock', 'custom']) {
+        await commander.syncTask((await load(todoStore, id))!);
+        await commander.syncTask(
+          (await load(todoStore, id))!,
+          forceRearmBridge: true,
+        );
+      }
+      expect(bridge.scheduled.map((alarm) => alarm.timedTodo), [
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+      ]);
+      expect(bridge.scheduled.first.atMs, local(2030, 6, 20, 17, 50));
+    });
+
     test('mode=off：撤桥 + 无账（显式关闭从未排程 → 只撤桥）', () async {
       await seed('c-off', reminder: {'mode': 'off'});
       nowMs = local(2030, 6, 10, 12, 0);
@@ -778,6 +818,7 @@ void main() {
       expect(ledger?['deferredToEpoch'], local(2030, 6, 20, 8, 5));
       expect(ledger?['deferralReason'], 'dnd');
       expect(bridge2.scheduled.single.atMs, local(2030, 6, 20, 8, 5));
+      expect(bridge2.scheduled.single.timedTodo, isFalse);
     });
 
     test('DST gap：撤无效排程 + 仅该条挂起（U22 / PRO-AC-67/68）', () async {

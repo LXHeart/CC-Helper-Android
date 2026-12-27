@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../storage/change_signal.dart';
 import '../storage/storage_session.dart' show storageSessionProvider;
 import 'personal_memory.dart';
+import 'memory_policy.dart';
 import 'personal_memory_store.dart';
 
 /// Local management commands; none are exposed to the model as tools.
@@ -19,12 +20,21 @@ class PersonalMemoryController {
     required String title,
     required String content,
     required bool enabled,
+    MemoryPrivacy privacy = MemoryPrivacy.ordinary,
+    List<MemoryUse> allowedUses = const <MemoryUse>[],
+    int? expiresAt,
+    bool confirmPrivate = false,
   }) => store.save(
     id: previous?.id,
     expectedRevision: previous?.revision,
     title: title,
     content: content,
     enabled: enabled,
+    privacy: privacy,
+    allowedUses: allowedUses,
+    expiresAt: expiresAt,
+    clearExpiry: previous?.expiresAt != null && expiresAt == null,
+    confirmPrivate: confirmPrivate,
   );
 
   /// Updates the per-item AI authorization switch.
@@ -65,6 +75,9 @@ String personalMemoryError(Object error) {
   final code = error is PersonalMemoryException ? error.code : '';
   return switch (code) {
     'invalidInput' => '名称和内容都要填写，名称最多 40 字，内容最多 500 字。',
+    'highlyConfidential' => '高度机密内容不能保存为个人记忆。',
+    'privateConfirmation' => '请先确认将这条私密信息保存在本机。',
+    'invalidExpiry' => '有效期必须晚于当前时间。',
     'appSetting' => '显示单位、提醒和免打扰等请在设置里修改，个人记忆不会改变这些设置。',
     'duplicateTitle' => '已有同名记忆，请编辑原来的那一条。',
     'limit' => '已保存 50 条记忆，请先整理或忘记不再需要的内容。',

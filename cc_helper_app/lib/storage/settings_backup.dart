@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core_logic/memory/background_budget.dart';
 import 'raw_store.dart';
 
 /// 只迁移用户配置。权限、密钥、投递状态、日志和设备标记均不属于配置。
 abstract final class SettingsBackup {
   /// 仅供文件存储映射的逻辑键。
   static const key = 'cc.settings.backup';
-  static const _strings = {
+  static const Set<String> _strings = {
     'cc.island.preferences.v1',
     'cc.hub.preferences.v1',
     'cc.briefings.v1',
@@ -24,6 +25,7 @@ abstract final class SettingsBackup {
     'cc_helper.expiry_check_ahead_days',
     'cc_helper.today_conflict_buffer_minutes',
     'cc_helper.auto_backup_cycle',
+    kBackgroundBudgetPref,
     'cc_helper.ritual_morning_push_time',
     'cc_helper.ritual_evening_push_time',
     'cc_helper.ritual_window_start',
@@ -68,6 +70,24 @@ abstract final class SettingsBackup {
       }
     }
     return {'version': 1, 'values': Map<String, dynamic>.from(data)};
+  }
+
+  /// 导出和导入都只迁移草稿。内部回滚快照仍需原样保存本机确认状态。
+  static Map<String, dynamic>? forTransfer(Object? raw) {
+    final data = normalize(raw);
+    if (data == null) return null;
+    final values = data['values'] as Map<String, dynamic>;
+    final saved = values[kBackgroundBudgetPref];
+    if (saved is String) {
+      try {
+        final budget = BackgroundBudgetConfig.fromJson(jsonDecode(saved));
+        if (!budget.valid) return null;
+        values[kBackgroundBudgetPref] = jsonEncode(budget.disabled().toJson());
+      } on FormatException {
+        return null;
+      }
+    }
+    return data;
   }
 
   /// 读取本机最新配置。

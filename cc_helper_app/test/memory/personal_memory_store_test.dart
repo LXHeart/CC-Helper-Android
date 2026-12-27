@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:cc_helper_app/agent/personal_memory_context.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/memory/personal_memory.dart';
+import 'package:cc_helper_app/memory/memory_policy.dart';
 import 'package:cc_helper_app/memory/personal_memory_store.dart';
 import 'package:cc_helper_app/memory/user_preference.dart';
 import 'package:cc_helper_app/memory/weekly_summary.dart';
@@ -33,6 +34,68 @@ void main() {
 
   Matcher fails(String code) => throwsA(
     isA<PersonalMemoryException>().having((error) => error.code, 'code', code),
+  );
+
+  test(
+    'memory use permissions, expiry, and privacy confirmation are enforced',
+    () async {
+      final policyStore = PersonalMemoryStore(
+        rawStore: raw,
+        queue: SerialWriteQueue(),
+        gate: MaintenanceGate(),
+        now: () => DateTime.fromMillisecondsSinceEpoch(1000),
+      );
+      await expectLater(
+        policyStore.save(
+          title: '私密兴趣',
+          content: '摄影',
+          privacy: MemoryPrivacy.private,
+          allowedUses: const <MemoryUse>[MemoryUse.backgroundReview],
+          expiresAt: 2000,
+        ),
+        fails('privateConfirmation'),
+      );
+      await expectLater(
+        policyStore.save(
+          title: '密钥',
+          content: 'secret',
+          privacy: MemoryPrivacy.highlyConfidential,
+        ),
+        fails('highlyConfidential'),
+      );
+      await policyStore.save(
+        title: '私密兴趣',
+        content: '摄影',
+        enabled: true,
+        privacy: MemoryPrivacy.private,
+        allowedUses: const <MemoryUse>[MemoryUse.backgroundReview],
+        expiresAt: 2000,
+        confirmPrivate: true,
+      );
+      expect(
+        (await policyStore.readEnabled(at: 1999)).single.content,
+        '摄影',
+        reason: 'ordinary conversation permission remains independent',
+      );
+      expect(
+        (await policyStore.readEnabled(
+          use: MemoryUse.backgroundReview,
+          at: 1999,
+        )).single.content,
+        '摄影',
+      );
+      expect(
+        await policyStore.readEnabled(
+          use: MemoryUse.backgroundReview,
+          at: 2000,
+        ),
+        isEmpty,
+      );
+      final stored = (await policyStore.loadState()).items.single;
+      expect(stored.privacy, MemoryPrivacy.private);
+      expect(stored.expiresAt, 2000);
+      expect(stored.source, 'manual');
+    },
   );
 
   test('local by default, explicit enable survives reopen; update and forget revoke old values', () async {

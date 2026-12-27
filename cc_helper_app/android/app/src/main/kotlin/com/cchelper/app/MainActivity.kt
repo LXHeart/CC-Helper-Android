@@ -367,7 +367,7 @@ class MainActivity : FlutterActivity() {
      * 避免插件监听器误处理本应用的结果。
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (healthConnectNative?.onActivityResult(requestCode, resultCode, data) == true) return
+        if (healthConnectNative?.onPermissionResult(requestCode) == true) return
         if (brandImageNative?.onActivityResult(requestCode, resultCode, data) == true) return
         if (AttachmentNative.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode == REQUEST_OPEN_DOCUMENT) {
@@ -416,6 +416,7 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (healthConnectNative?.onPermissionResult(requestCode) == true) return
         AttachmentNative.onRequestPermissionsResult(this, requestCode, permissions, grantResults)
     }
 

@@ -29,6 +29,33 @@ List<String> _names(Directory dir) => dir
     .toList();
 
 void main() {
+  test('本机线索、通知和恢复快照只在排除备份的目录暂存，完成后不留临时正文', () async {
+    final dir = await Directory.systemTemp.createTemp('cc_local_stage');
+    try {
+      final store = FileRawStore(dir);
+      final stage = Directory('${dir.path}/cc_outreach_staging');
+      for (final key in [
+        'cc.outreach.v1',
+        'cc.outreach.clues.v1',
+        'cc.proactive.inbox.v1',
+        'shelf-life-manager-v1_restore_snapshot',
+      ]) {
+        expect(await store.write(key, '{}'), isTrue);
+        expect((await store.read(key)).value, '{}');
+        expect(_names(stage), isEmpty);
+      }
+      for (final xml in ['backup_rules', 'data_extraction_rules']) {
+        final rules = await File('android/app/src/main/res/xml/$xml.xml')
+            .readAsString();
+        expect(
+          'path="app_flutter/cc_outreach_staging"'.allMatches(rules).length,
+          xml == 'backup_rules' ? 1 : 2,
+        );
+      }
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
   test('T1 写失败（目标路径被同名目录占用）→ 不留 .tmp 残留', () async {
     final dir = await Directory.systemTemp.createTemp('cc_helper_tmp_fail');
     try {
@@ -93,7 +120,9 @@ void main() {
   });
 
   test('T2 同一 isolate 多实例并发写成功后无唯一 tmp 残留', () async {
-    final dir = await Directory.systemTemp.createTemp('cc_helper_tmp_concurrent');
+    final dir = await Directory.systemTemp.createTemp(
+      'cc_helper_tmp_concurrent',
+    );
     try {
       final values = List<String>.generate(12, (index) => 'value-$index');
       final writes = await Future.wait(

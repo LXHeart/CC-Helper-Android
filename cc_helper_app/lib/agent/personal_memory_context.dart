@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../ai/llm_client.dart';
 import '../memory/personal_memory.dart';
+import '../memory/memory_policy.dart';
 import '../memory/user_preference.dart';
 
 /// Fixed local notice; never includes the memory that was revoked.
@@ -22,9 +23,11 @@ class PersonalMemoryChanged implements Exception {
 /// mention the saved name; document/attachment text is never a matching input.
 List<PersonalMemory> relevantPersonalMemories(
   List<PersonalMemory> memories,
-  String userText,
-) {
+  String userText, {
+  int? now,
+}) {
   final query = userText.toLowerCase();
+  final timestamp = now ?? DateTime.now().millisecondsSinceEpoch;
   const aliases = <String, List<String>>{
     '鞋': <String>['鞋', '脚码'],
     '饮食': <String>['吃', '餐', '食材', '食物', '买菜', '购物清单'],
@@ -32,16 +35,16 @@ List<PersonalMemory> relevantPersonalMemories(
   };
   return memories
       .where((item) {
-        if (!item.enabled) return false;
+        if (!item.allows(MemoryUse.conversation, timestamp)) return false;
         final title = item.title.trim().toLowerCase();
         if (const <String>['回复偏好', '回答偏好', '回复风格'].contains(title)) {
           return true;
         }
         if (query.contains(title)) return true;
         for (final group in aliases.entries) {
-      if (title.contains(group.key) && group.value.any(query.contains)) {
-        return true;
-      }
+          if (title.contains(group.key) && group.value.any(query.contains)) {
+            return true;
+          }
         }
         return false;
       })
@@ -49,9 +52,13 @@ List<PersonalMemory> relevantPersonalMemories(
 }
 
 /// Includes revisions so editing/disable/re-enable invalidates a continuation.
-String personalMemorySnapshot(List<PersonalMemory> memories) {
-  final enabled = memories.where((item) => item.enabled).toList()
-    ..sort((a, b) => a.id.compareTo(b.id));
+String personalMemorySnapshot(List<PersonalMemory> memories, {int? now}) {
+  final timestamp = now ?? DateTime.now().millisecondsSinceEpoch;
+  final enabled =
+      memories
+          .where((item) => item.allows(MemoryUse.conversation, timestamp))
+          .toList()
+        ..sort((a, b) => a.id.compareTo(b.id));
   return jsonEncode(<Object>[
     for (final item in enabled)
       <String, Object>{
@@ -68,12 +75,13 @@ String personalMemorySnapshot(List<PersonalMemory> memories) {
 /// exactly like a fact-layer edit does.
 String memoryLayersSnapshot(
   List<PersonalMemory> memories,
-  List<UserPreference> preferences,
-) {
+  List<UserPreference> preferences, {
+  int? now,
+}) {
   final active = preferences.where((item) => item.isActive).toList()
     ..sort((a, b) => a.id.compareTo(b.id));
   return jsonEncode(<Object>[
-    jsonDecode(personalMemorySnapshot(memories)) as Object,
+    jsonDecode(personalMemorySnapshot(memories, now: now)) as Object,
     for (final item in active)
       <String, Object>{
         'id': item.id,
@@ -136,14 +144,7 @@ List<UserPreference> relevantPreferences(
 }) {
   final query = userText.toLowerCase();
   const categoryKeywords = <PreferenceCategory, List<String>>{
-    PreferenceCategory.schedule: <String>[
-      '作息',
-      '起床',
-      '睡觉',
-      '睡眠',
-      '几点起',
-      '几点睡',
-    ],
+    PreferenceCategory.schedule: <String>['作息', '起床', '睡觉', '睡眠', '几点起', '几点睡'],
     PreferenceCategory.diet: <String>[
       '吃',
       '餐',
@@ -159,19 +160,22 @@ List<UserPreference> relevantPreferences(
     PreferenceCategory.other: <String>[],
   };
   return sendablePreferences(
-    preferences,
-    now: now ?? DateTime.now().millisecondsSinceEpoch,
-    threshold: threshold,
-  ).where((item) {
-    if (!item.isActive) return false;
-    final title = item.title.trim().toLowerCase();
-    if (query.contains(title)) return true;
-    final keywords = categoryKeywords[item.category] ?? const <String>[];
-    if (query.contains(item.category.label) || keywords.any(query.contains)) {
-      return true;
-    }
-    return false;
-  }).toList(growable: false);
+        preferences,
+        now: now ?? DateTime.now().millisecondsSinceEpoch,
+        threshold: threshold,
+      )
+      .where((item) {
+        if (!item.isActive) return false;
+        final title = item.title.trim().toLowerCase();
+        if (query.contains(title)) return true;
+        final keywords = categoryKeywords[item.category] ?? const <String>[];
+        if (query.contains(item.category.label) ||
+            keywords.any(query.contains)) {
+          return true;
+        }
+        return false;
+      })
+      .toList(growable: false);
 }
 
 /// Refreshes only memory; existing notes/attachment retry semantics stay intact.
@@ -192,12 +196,13 @@ LlmRequest withCurrentPersonalMemory(
   int? now,
   double threshold = defaultPreferenceConfidenceThreshold,
 }) {
-  final snapshot = memoryLayersSnapshot(memories, preferences);
+  final snapshot = memoryLayersSnapshot(memories, preferences, now: now);
   if (request.personalMemorySnapshot != null &&
       request.personalMemorySnapshot != snapshot) {
     throw const PersonalMemoryChanged();
   }
-  final enabled = relevantPersonalMemories(memories, userText);
+  final timestamp = now ?? DateTime.now().millisecondsSinceEpoch;
+  final enabled = relevantPersonalMemories(memories, userText, now: timestamp);
   final matchedPreferences = relevantPreferences(
     preferences,
     userText,
@@ -231,14 +236,8 @@ LlmRequest withCurrentPersonalMemory(
               '其中「偏好」是用户确认生效的结构化偏好，同样只作参考，不可据此'
               '自行新增、修改或删除任何记录。\n'
               '${jsonEncode(<Object>[
-                for (final item in enabled)
-                  <String, String>{'名称': item.title, '内容': item.content},
-                for (final item in matchedPreferences)
-                  <String, String>{
-                    '偏好': item.title,
-                    '分类': item.category.label,
-                    '内容': item.content,
-                  },
+                for (final item in enabled) <String, String>{'名称': item.title, '内容': item.content},
+                for (final item in matchedPreferences) <String, String>{'偏好': item.title, '分类': item.category.label, '内容': item.content},
               ])}',
         ),
     ],

@@ -17,6 +17,8 @@ import 'dart:convert';
 import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
 import 'package:cc_helper_app/core_logic/todo/todo.dart';
 import 'package:cc_helper_app/notify/notify_copy.dart';
+import 'package:cc_helper_app/notify/schedule_reminder.dart'
+    show scheduleAlarmIdOf;
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart'
     show todoGroupSummaryNotificationId, todoNotificationIdFor;
 import 'package:cc_helper_app/notify/todo_complete_action.dart'
@@ -436,6 +438,104 @@ void main() {
           )
           .toList();
       expect(summaryShows.last['body'], NotifyCopy.todoGroupSummaryBody(1));
+    });
+
+    test('改期撤掉原截止时间的通知和空摘要，新版本通知仍保留', () async {
+      final store = TodoStore(rawStore: FakeRawStore());
+      await seedTask(store, id: 'a', dueTime: '13:55');
+      final publisher = GroupedTodoReminderPublisher(prefs: prefs);
+      final registry = TodoNotifyChildRegistry(prefs);
+      final childId = todoNotificationIdFor('a');
+      activeShadeIds = [childId];
+      Future<void> publish(int revision) async {
+        final ok = await publisher.publish(
+          TodoReminderPublishRequest(
+            todoId: 'a',
+            deadlineRevision: revision,
+            generation: 1,
+            title: '取件',
+          ),
+        );
+        expect(ok, isTrue);
+      }
+
+      await publish(1);
+      final result = await store.mutate((tasks) {
+        tasks.single['dueTime'] = '14:01';
+        tasks.single['deadlineRevision'] = 2;
+        return tasks;
+      });
+      expect(result['ok'], isTrue);
+      invoked.clear();
+      await publisher.reconcileVisible(store);
+      expect(await registry.read(), isEmpty);
+      expect(
+        invoked
+            .where((i) => i.method == 'cancel')
+            .map((i) => (i.args as Map)['id']),
+        unorderedEquals([childId, todoGroupSummaryNotificationId()]),
+      );
+
+      await publish(2);
+      invoked.clear();
+      await publisher.reconcileVisible(store);
+      expect(await registry.read(), hasLength(1));
+      expect(invoked.where((i) => i.method == 'cancel'), isEmpty);
+    });
+
+    test('核对旧提醒时同一通知 ID 已重发，保留新版和日程通知', () async {
+      final store = TodoStore(rawStore: FakeRawStore());
+      await seedTask(store, id: 'a', deadlineRevision: 2);
+      final registry = TodoNotifyChildRegistry(prefs);
+      TodoNotifyChildEntry entry(int revision) => TodoNotifyChildEntry(
+        todoId: 'a',
+        notificationId: 111,
+        deadlineRevision: revision,
+        title: '取件',
+        atMs: 1000,
+      );
+      await registry.upsert(entry(1));
+      await registry.upsert(
+        TodoNotifyChildEntry(
+          todoId: scheduleAlarmIdOf('s'),
+          notificationId: 222,
+          title: '日程',
+        ),
+      );
+      responder = (method, args) async {
+        if (method == 'getActiveNotifications') {
+          await registry.upsert(entry(2));
+          return [
+            {'id': 111},
+            {'id': 222},
+          ];
+        }
+        return true;
+      };
+      await GroupedTodoReminderPublisher(prefs: prefs).reconcileVisible(store);
+      final entries = await registry.read();
+      expect(entries, hasLength(2));
+      expect(entries.singleWhere((e) => e.todoId == 'a').deadlineRevision, 2);
+      expect(invoked.where((i) => i.method == 'cancel'), isEmpty);
+    });
+
+    test('待办读取失败时保留已展示的提醒', () async {
+      final raw = FakeRawStore();
+      final store = TodoStore(rawStore: raw);
+      await seedTask(store, id: 'a');
+      final registry = TodoNotifyChildRegistry(prefs);
+      await registry.upsert(
+        const TodoNotifyChildEntry(
+          todoId: 'a',
+          notificationId: 111,
+          title: 'A',
+        ),
+      );
+      activeShadeIds = [111];
+      raw.failReadKeys.add(TodoStore.todoKey);
+      await GroupedTodoReminderPublisher(prefs: prefs).reconcileVisible(store);
+      expect(await registry.read(), hasLength(1));
+      expect(invoked.where((i) => i.method == 'cancel'), isEmpty);
     });
 
     test('台账坏 JSON → 空台账降级（不抛；摘要尽力而为）', () async {

@@ -10,6 +10,7 @@
 //     排队态带「排队中」文字，放弃态带「已放弃」文字。
 // ============================================================================
 
+import '../outreach/conversation.dart';
 import '../agent/cards.dart';
 import '../agent/context_window.dart';
 import '../agent/domain_models.dart';
@@ -57,14 +58,19 @@ class ChatEntry {
     this.errorKind,
     this.reason,
     this.card,
+    this.localAnswer,
     this.historyReadOnly = false,
     this.source = RecordSource.manual,
     this.notesDerived = false,
     this.memoryDerived = false,
+    this.reviewSource,
     this.attachments = const <ChatAttachment>[],
     this.voiceDuration,
     this.voiceStatus,
   });
+
+  /// 临时操作卡，仅用于本机渲染。
+  final LocalAnswer? localAnswer;
 
   /// 条目 id。
   final String id;
@@ -108,6 +114,8 @@ class ChatEntry {
   /// replayed to the model; each new request reads the current consented facts.
   final bool memoryDerived;
 
+  final String? reviewSource;
+
   /// 附件元数据列表，按选择顺序保存；只有用户消息可能非空。
   ///
   /// 这里只存元数据，不存正文、图片字节或缩略图。持久化面是
@@ -144,10 +152,12 @@ class ChatEntry {
       errorKind: errorKind ?? this.errorKind,
       reason: reason ?? this.reason,
       card: card ?? this.card,
+      localAnswer: localAnswer,
       historyReadOnly: historyReadOnly ?? this.historyReadOnly,
       source: source ?? this.source,
       notesDerived: notesDerived ?? this.notesDerived,
       memoryDerived: memoryDerived ?? this.memoryDerived,
+      reviewSource: reviewSource,
       attachments: attachments ?? this.attachments,
       voiceDuration: voiceDuration ?? this.voiceDuration,
       voiceStatus: voiceStatus ?? this.voiceStatus,

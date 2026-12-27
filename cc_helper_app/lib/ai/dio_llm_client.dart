@@ -49,6 +49,8 @@ import 'package:dio/dio.dart';
 import 'llm_client.dart';
 import 'sse_parser.dart';
 
+part 'review_call.dart';
+
 /// LLM 服务商标识（批 9 S7：首次出网说明的**身份组成部分**；与端点指纹配合，
 ///   **不以 API key 明文作身份**）。
 const String kLlmProviderId = 'minimax';

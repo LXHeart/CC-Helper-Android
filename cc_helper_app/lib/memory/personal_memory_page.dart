@@ -6,6 +6,8 @@ import '../data_center/data_center_widgets.dart'
     show DataCenterChip, DataCenterCard;
 import '../tokens/app_tokens.dart';
 import 'personal_memory.dart';
+import 'outreach_page.dart';
+import 'memory_policy.dart';
 import 'personal_memory_controller.dart';
 import 'personal_memory_store.dart';
 import 'preference_controller.dart';
@@ -46,6 +48,13 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         appBar: SettingsTopBar(
           title: '我的记忆',
           actions: <Widget>[
+            IconButton(
+              tooltip: '主动建议与临时记忆',
+              icon: const Icon(Icons.tune),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const OutreachPage()),
+              ),
+            ),
             TextButton(
               key: const Key('memory-add'),
               onPressed: _busy || result.asData?.value.readable != true
@@ -1304,7 +1313,14 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                '来源：你手动保存 · 更新于 ${_date(item.updatedAt)}',
+                '来源：${item.source == "conversation"
+                    ? "你确认的对话经历"
+                    : item.source == "correction"
+                    ? "你纠正的记忆"
+                    : "你手动保存"} · '
+                '${item.retainedFromChat ? "删除对话时保留 · " : ""}'
+                '${item.occurredOn == null ? "" : "发生于 ${item.occurredOn} · "}'
+                '更新于 ${_date(item.updatedAt)}',
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   color: tokens.color('sub'),
@@ -1552,7 +1568,22 @@ class _MemoryEditorState extends State<_MemoryEditor> {
     text: widget.item?.content,
   );
   late bool _enabled = widget.item?.enabled ?? false;
+  late MemoryPrivacy _privacy = widget.item?.privacy ?? MemoryPrivacy.ordinary;
+  late final Set<MemoryUse> _allowedUses = <MemoryUse>{
+    ...?widget.item?.allowedUses,
+  };
+  late int _expiryDays = _daysRemaining(widget.item?.expiresAt);
+  bool _expiryChanged = false;
+  bool _privateConfirmed = false;
   bool _saving = false;
+
+  int _daysRemaining(int? expiresAt) {
+    if (expiresAt == null) return 0;
+    final remaining = expiresAt - DateTime.now().millisecondsSinceEpoch;
+    if (remaining <= 0) return 0;
+    return (remaining / Duration.millisecondsPerDay).ceil();
+  }
+
   String? _error;
   @override
   void dispose() {
@@ -1602,6 +1633,91 @@ class _MemoryEditorState extends State<_MemoryEditor> {
                   ? null
                   : (value) => setState(() => _enabled = value == true),
             ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<MemoryPrivacy>(
+              key: const Key('memory-privacy'),
+              initialValue: _privacy,
+              decoration: const InputDecoration(labelText: '隐私等级'),
+              items: <DropdownMenuItem<MemoryPrivacy>>[
+                for (final privacy in <MemoryPrivacy>[
+                  MemoryPrivacy.ordinary,
+                  MemoryPrivacy.private,
+                  MemoryPrivacy.highlyConfidential,
+                ])
+                  DropdownMenuItem(value: privacy, child: Text(privacy.label)),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() {
+                          _privacy = value;
+                          _privateConfirmed = false;
+                        });
+                      }
+                    },
+            ),
+            if (_privacy == MemoryPrivacy.private)
+              CheckboxListTile(
+                key: const Key('memory-private-confirm'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('我确认将这条私密信息保存在本机'),
+                subtitle: const Text('是否发送仍由下方各项用途分别决定'),
+                value: _privateConfirmed,
+                onChanged: _saving
+                    ? null
+                    : (value) =>
+                          setState(() => _privateConfirmed = value == true),
+              ),
+            if (_privacy == MemoryPrivacy.highlyConfidential)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('高度机密内容不能保存为个人记忆。'),
+              ),
+            for (final use in <MemoryUse>[
+              MemoryUse.proactiveChat,
+              MemoryUse.backgroundReview,
+              MemoryUse.scheduleSuggestion,
+            ])
+              SwitchListTile(
+                key: Key('memory-use-${use.storageValue}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text('允许用于${use.label}'),
+                subtitle: const Text('与普通对话授权分开管理'),
+                value: _allowedUses.contains(use),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                        if (value == true) {
+                          _allowedUses.add(use);
+                        } else {
+                          _allowedUses.remove(use);
+                        }
+                      }),
+              ),
+            DropdownButtonFormField<int>(
+              key: const Key('memory-expiry'),
+              initialValue: _expiryDays == 0
+                  ? 0
+                  : (_expiryDays <= 30
+                        ? 30
+                        : _expiryDays <= 90
+                        ? 90
+                        : 365),
+              decoration: const InputDecoration(labelText: '有效期'),
+              items: const <DropdownMenuItem<int>>[
+                DropdownMenuItem(value: 0, child: Text('长期有效')),
+                DropdownMenuItem(value: 30, child: Text('30 天')),
+                DropdownMenuItem(value: 90, child: Text('90 天')),
+                DropdownMenuItem(value: 365, child: Text('1 年')),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() {
+                      _expiryDays = value ?? 0;
+                      _expiryChanged = true;
+                    }),
+            ),
             if (_error != null)
               Semantics(liveRegion: true, child: Text(_error!)),
           ],
@@ -1631,6 +1747,16 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         title: _title.text,
         content: _content.text,
         enabled: _enabled,
+        privacy: _privacy,
+        allowedUses: _allowedUses.toList(growable: false),
+        expiresAt: !_expiryChanged
+            ? widget.item?.expiresAt
+            : _expiryDays == 0
+            ? null
+            : DateTime.now()
+                  .add(Duration(days: _expiryDays))
+                  .millisecondsSinceEpoch,
+        confirmPrivate: _privacy == MemoryPrivacy.private && _privateConfirmed,
       );
       if (mounted) Navigator.pop(context, true);
     } on Object catch (error) {

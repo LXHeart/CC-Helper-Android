@@ -83,6 +83,7 @@ import 'device_id.dart';
 import 'envelope.dart';
 import 'maintenance_gate.dart';
 import 'memory_raw_store.dart';
+import 'outreach_state.dart';
 import 'migrate.dart';
 import 'queue.dart';
 import 'raw_store.dart';
@@ -970,7 +971,7 @@ class TodoStore {
 
   /// 发布认领、补投资格与任务共用同一目录事务。普通变更原样携带仍匹配的凭据。
   Future<Map<String, dynamic>> mutateWithDeliveries(
-    List<TodoTask>? Function(
+    FutureOr<List<TodoTask>?> Function(
       List<TodoTask> tasks,
       Map<String, TodoDelivery> deliveries,
     )
@@ -999,7 +1000,7 @@ class TodoStore {
         final deliveries = Map<String, TodoDelivery>.of(r.deliveries);
         List<TodoTask>? next;
         try {
-          next = fn(before, deliveries);
+          next = await fn(before, deliveries);
         } catch (_) {
           return <String, dynamic>{
             'ok': false,
@@ -1820,6 +1821,7 @@ class ScheduleStore {
       id: id,
       title: title,
       startDate: startDate.toString(),
+      originalStart: strOf(raw['originalStart']),
       startTime: strOf(raw['startTime']),
       endDate: raw['endDate'] is String ? raw['endDate']! as String : null,
       endTime: strOf(raw['endTime']),
@@ -1925,6 +1927,35 @@ class ScheduleStore {
               'reason': 'notFound',
               'events': <ScheduleEvent>[],
             };
+          }
+          // 只在用户允许后记录新场次，绝不把旧记录的最终时间当原计划。
+          final previous = {for (final e in r.events) e.id: e};
+          if (next.any(
+            (e) =>
+                e.originalStart != null ||
+                !previous.containsKey(e.id) &&
+                    (e.source == 'plan' || e.source == 'confirmedStudy'),
+          )) {
+            final enabled =
+                (await OutreachState(rawStore)
+                    .read(withClues: false))['history'] ==
+                true;
+            next = [
+              for (final e in next)
+                if (!enabled ||
+                    (previous[e.id] != null &&
+                        previous[e.id]!.title != e.title))
+                  e.copyWith(clearOriginal: true)
+                else if (!previous.containsKey(e.id) &&
+                    (e.source == 'plan' || e.source == 'confirmedStudy') &&
+                    RegExp(r'^(学英语|英语学习|学习英语|练英语)$').hasMatch(e.title) &&
+                    e.startTime != null &&
+                    e.startDate == e.endDate &&
+                    (e.repeat == null || e.repeat == 'none'))
+                  e.copyWith(originalStart: '${e.startDate} ${e.startTime}')
+                else
+                  e,
+            ];
           }
           final ok = await _write(next);
           return <String, dynamic>{
@@ -3580,6 +3611,8 @@ class StorageService {
   /// 对话和记忆各自跨多个文件，通过恢复快照保证中断后可以整体回滚。
   Future<bool> clearPersonalData({
     required bool conversations,
+    String? retainExperience,
+    ExperienceDeletion? experienceDecision,
     Future<bool> Function(Future<bool> Function())? withHistoryLock,
   }) async {
     if (!gate.isOpen) return false;
@@ -3605,9 +3638,16 @@ class StorageService {
                   StorageKeys.preferences,
                   StorageKeys.weeklySummaries,
                 };
+          final writeSet = {
+            ...targets,
+            OutreachState.key,
+            OutreachState.cluesKey,
+            'cc.proactive.inbox.v1',
+            StorageKeys.personalMemory,
+          };
           final snapshot = await RestoreSnapshot.snapshot(
             rawStore,
-            targets: targets,
+            targets: writeSet,
             archiveIds: archives.map((s) => s.slot.substring(8)),
           );
           try {
@@ -3616,6 +3656,12 @@ class StorageService {
                 throw StateError('deleteFailed');
               }
             }
+            await OutreachState.eraseSources(
+              rawStore,
+              memoryOnly: !conversations,
+              retain: retainExperience,
+              decision: experienceDecision,
+            );
             final state = await snapshot.discard();
             if (state == RawReadState.absent) return true;
             if (state == RawReadState.ioError) {
@@ -3625,7 +3671,7 @@ class StorageService {
           } on Object {
             // 下方统一回滚。
           }
-          if (!await snapshot.rollback(targets) ||
+          if (!await snapshot.rollback(writeSet) ||
               await snapshot.discard() != RawReadState.absent) {
             _blockPendingSnapshot();
           }
@@ -4115,6 +4161,7 @@ class StorageService {
   ///   → **必须在这里把保留的偏好重写回影子**（同一写队列临界体内）→
   ///   否则冷启动走 `fresh` 分支 → 偏好回落默认（阈值 30→7、deviceId 重生）。
   Future<StorageClearResult> _finishCleared() async {
+    await OutreachState.invalidateDeviceData(rawStore);
     todoStore._revisedAlarms.clear();
     // 重置库（**items 归零，默认分类保留** → 清空后应用仍可用）。
     final db = getDB() ?? coreDefaults();
@@ -4485,7 +4532,7 @@ class StorageService {
       if (settings.state != RawReadState.absent) {
         try {
           final raw = settings.value;
-          final envelope = SettingsBackup.normalize(
+          final envelope = SettingsBackup.forTransfer(
             raw is String ? jsonDecode(raw) : raw,
           );
           if (envelope == null) throw const FormatException();
@@ -4690,7 +4737,7 @@ class StorageService {
     ...injected,
     'settings': RestoreHandler(
       validate: (raw) {
-        final data = SettingsBackup.normalize(raw);
+        final data = SettingsBackup.forTransfer(raw);
         return data == null
             ? null
             : RestoreValue(data, (data['values'] as Map).length);
@@ -4947,6 +4994,21 @@ class StorageService {
 
   // 同一规则只前移消费水位，避免旧包让已执行的动作再次创建记录。
   Future<Object> _keepTaskProgress(Object value, Object? previous) async {
+    final incoming = value as Map<String, dynamic>;
+    for (final row
+        in (incoming['tasks'] as List).cast<Map<String, dynamic>>()) {
+      if (!(row['id'] as String).startsWith('follow-')) continue;
+      final trigger = row['trigger'] as Map;
+      final date = DateTime.tryParse(
+        '${trigger['onceDate']}T${trigger['time']}',
+      );
+      if (date == null ||
+          !date.isAfter(coreNow()) ||
+          row['lastRunAt'] != null) {
+        row['status'] = 'paused';
+        (row['action'] as Map)['shown'] = true;
+      }
+    }
     if (previous == null) return value;
     final read = await ScheduledTaskStore(
       rawStore: MemoryRawStore({StorageKeys.scheduledTasks: previous}),
@@ -4954,12 +5016,19 @@ class StorageService {
     ).loadState();
     if (ScheduledTaskStore.isReadError(read.state)) return value;
     final local = {for (final task in read.tasks) task.id: task};
-    final envelope = value as Map<String, dynamic>;
+    final envelope = incoming;
     final rows = (envelope['tasks'] as List).cast<Map<String, dynamic>>();
     for (final row in rows) {
       final old = local[row['id']];
       if (old == null || !sameRaw(old.trigger.toMap(), row['trigger'])) {
         continue;
+      }
+      if (old.id.startsWith('follow-') &&
+          (old.isPaused ||
+              old.lastRunAt != null ||
+              old.action['shown'] == true)) {
+        row['status'] = 'paused';
+        row['action'] = {...old.action, 'shown': true};
       }
       final last = row['lastRunAt'] as int?;
       final water =
@@ -5046,6 +5115,9 @@ class StorageService {
       ],
       if (plan.present.contains('chat')) StorageKeys.chat,
       if (plan.present.contains('settings')) SettingsBackup.key,
+      OutreachState.key,
+      OutreachState.cluesKey,
+      'cc.proactive.inbox.v1',
     };
     final RestoreSnapshot snapshot;
     try {
@@ -5114,6 +5186,23 @@ class StorageService {
           _ => await handler.write(value),
         };
         if (!ok) throw const FormatException('恢复写入失败');
+      }
+      if (plan.present.any(
+        {
+          'personalMemory',
+          'notes',
+          'todo',
+          'schedule',
+          'chat',
+          'chat.archives',
+        }.contains,
+      )) {
+        attempted.addAll([
+          OutreachState.key,
+          OutreachState.cluesKey,
+          'cc.proactive.inbox.v1',
+        ]);
+        await OutreachState.invalidateDeviceData(rawStore);
       }
       current = null;
       final commitState = await snapshot.discard();

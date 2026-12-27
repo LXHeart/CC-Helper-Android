@@ -154,7 +154,11 @@ Map<String, dynamic> _backup() => <String, dynamic>{
       'createdAt': 1,
       'updatedAt': 2,
       'revision': 1,
-      'source': 'manual',
+      'source': 'conversation',
+      'sourceRef': 'source-test-1',
+      'privacy': 'private',
+      'allowedUses': ['scheduleSuggestion','backgroundReview','proactiveChat'],
+      'expiresAt': 1893456000000,
     },
   ]),
   'preferences': _envelope('items', <dynamic>[
@@ -610,6 +614,7 @@ class _AlarmBridge extends FakeTodoAlarmGateway {
     TodoAlarmPayload payload,
     int atMs, {
     bool? exact,
+    bool timedTodo = false,
   }) async {
     if (pauseSchedule && !started.isCompleted) {
       started.complete();
@@ -623,7 +628,7 @@ class _AlarmBridge extends FakeTodoAlarmGateway {
     active[payload.todoId!] = (payload.deadlineRevision, atMs);
     final hook = afterSchedule;
     if (hook != null) hook(payload);
-    return super.schedule(payload, atMs, exact: exact);
+    return super.schedule(payload, atMs, exact: exact, timedTodo: timedTodo);
   }
 }
 
@@ -1242,6 +1247,8 @@ void main() {
     expect(payload.keys.length, 24);
     expect(payload.keys.toSet(), _keys);
     _expectBusinessValues(payload);
+    expect((payload['personalMemory'] as Map)['items'],
+        (data['personalMemory'] as Map)['items']);
     final archives = payload['chat.archives'] as Map<String, dynamic>;
     final source = data['chat.archives'] as Map<String, dynamic>;
     expect(archives['version'], 1);

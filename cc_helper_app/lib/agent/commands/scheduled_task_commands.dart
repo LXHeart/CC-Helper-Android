@@ -611,6 +611,17 @@ class ScheduledTaskCommands {
     if (current == null) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
+    if (taskId.startsWith('follow-')) {
+      if (current.action['response'] != null || current.lastRunAt != null) {
+        return CommandOutcome.failOf(errScheduledTaskOnceFinished);
+      }
+      if (trigger != null &&
+              (trigger.repeat != scheduledTaskRepeatNone ||
+                  trigger.onceDate == null) ||
+          actionKind != null && actionKind != scheduledTaskActionRemind) {
+        return CommandOutcome.failOf(errScheduledTaskRepeatToOnceUnsupported);
+      }
+    }
     final editAtMs = nowMs();
     if (trigger != null && trigger != current.trigger) {
       if (current.trigger.repeat != scheduledTaskRepeatNone &&
@@ -651,6 +662,12 @@ class ScheduledTaskCommands {
       final idx = tasks.indexWhere((ScheduledTaskRecord t) => t.id == taskId);
       if (idx < 0) return null;
       final live = tasks[idx];
+      if (taskId.startsWith('follow-') &&
+          (live.updatedAt != current!.updatedAt ||
+              live.action['response'] != null ||
+              live.lastRunAt != null)) {
+        return null;
+      }
       final next = List<ScheduledTaskRecord>.of(tasks);
       // 水位：只有「生效中的任务改了触发规则」才抬到编辑时刻；其余编辑不动
       // （`copyWith` 把改动前的水位显式落下，评审 C4）。

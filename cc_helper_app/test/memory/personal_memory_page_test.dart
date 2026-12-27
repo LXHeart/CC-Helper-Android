@@ -11,6 +11,7 @@ import 'package:cc_helper_app/memory/weekly_summary.dart';
 import 'package:cc_helper_app/memory/weekly_summary_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/outreach_state.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
@@ -58,6 +59,38 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('调节入口打开独立用途，关闭聊天联想须确认，取消不清除', (tester) async {
+    await initialize();
+    await open(tester, size: const Size(360, 900));
+    await tester.tap(find.byTooltip('主动建议与临时记忆'));
+    await tester.pumpAndSettle();
+    final state = OutreachState(raw);
+    await tester.tap(find.text('本机查阅日程'));
+    await tester.pumpAndSettle();
+    expect((await state.read())['calendar'], true);
+    expect((await state.read())['todos'], isNull);
+    final toggle = find.text('聊天联想 · 暂时记着');
+    await tester.scrollUntilVisible(
+      toggle,
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect((await state.read())['clues'], true);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect((await state.read())['clues'], true);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('关闭并清除'));
+    await tester.pumpAndSettle();
+    expect((await state.read())['clues'], false);
+  });
 
   List<PersonalMemory> saved() {
     final value = raw.disk[StorageKeys.personalMemory];
@@ -406,7 +439,7 @@ void main() {
       expect(edited.content, '周末也七点起床');
       expect(edited.revision, first.revision + 1);
       expect(await service.preferenceStore.readEnabled(), isEmpty);
-      await tester.drag(find.byType(Scrollable).first,const Offset(0,300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
       await tester.pumpAndSettle();
       expect(find.textContaining('偏好提议已修改，仍需确认'), findsOneWidget);
 

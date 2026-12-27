@@ -316,6 +316,13 @@ String todoTidyText(Object? s) {
   return s.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
+// 备注保留逐行追加的边界；标题仍然折叠全部空白。
+String _tidyNote(Object? value) => (value?.toString() ?? '')
+    .split(RegExp(r'\r?\n'))
+    .map(todoTidyText)
+    .where((line) => line.isNotEmpty)
+    .join('\n');
+
 /// 裁剪到上限（**按字符数**）。
 String todoClip(Object? s, int max) {
   final v = s == null ? '' : s.toString();
@@ -763,7 +770,7 @@ TodoTask todoMakeTask(Map<String, dynamic>? input) {
   var dueIso = (dueRaw == null || dueRaw == '') ? '' : dueRaw.toString();
   if (!todoIsRealDate(dueIso)) dueIso = '';
   final repeat = todoNormalizeRepeat(o['repeat']);
-  final note = todoClip(todoTidyText(o['note']), todoNoteMax);
+  final note = todoClip(_tidyNote(o['note']), todoNoteMax);
   final createdAt = todoToTimestamp(o['now']);
   final idRaw = o['id'];
   final task = <String, dynamic>{
@@ -815,7 +822,7 @@ TodoTask todoEditTask(Object? task, Map<String, dynamic>? patch) {
         : todoNormalizeRepeat(p['repeat']),
     'note': !p.containsKey('note')
         ? t['note']
-        : todoClip(todoTidyText(p['note']), todoNoteMax),
+        : todoClip(_tidyNote(p['note']), todoNoteMax),
     'source': t['source'],
     'done': !p.containsKey('done') ? t['done'] : p['done'] == true,
     'doneAt': !p.containsKey('doneAt')
@@ -919,7 +926,7 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
     'repeat': (repeat != todoRepeatNone && dueIso.isEmpty)
         ? todoRepeatNone
         : repeat,
-    'note': todoClip(todoTidyText(raw['note']), todoNoteMax),
+    'note': todoClip(_tidyNote(raw['note']), todoNoteMax),
     'source': todoNormalizeSource(raw['source']),
     'done': done,
     'doneAt': done

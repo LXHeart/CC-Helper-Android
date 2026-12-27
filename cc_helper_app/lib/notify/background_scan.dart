@@ -42,6 +42,8 @@ import 'notify_prefs.dart';
 import 'recovery_reconciler.dart';
 import 'reminder_planner.dart' show ReminderZone;
 import 'reminder_zone_tz.dart';
+import 'review_runtime.dart';
+import 'outreach_runtime.dart';
 import 'scheduled_task_engine.dart'
     show ScheduledTaskEngine, buildScheduledTaskEngine;
 import 'todo_alarm_bridge.dart';
@@ -66,15 +68,65 @@ const int kFallbackScanHours = 6;
 /// ⚠️ 必须标 `@pragma('vm:entry-point')`（否则 release 包会被裁掉 → 任务静默不跑）。
 @pragma('vm:entry-point')
 void notifyCallbackDispatcher() {
-  Workmanager().executeTask((taskName, inputData) async {
-    try {
-      await runHeadlessScan();
-      return true;
-    } on Object {
-      // 失败 → 如实返回 false（WorkManager 会按退避重试；不假装成功）。
-      return false;
+  Workmanager().executeTask(
+    (name, data) => dispatchBackgroundTask(name, data?['version']),
+  );
+}
+
+/// 专属回顾只处理本次授权。旧任务、无效任务或回顾异常均不触发全量扫描和重试。
+Future<bool> dispatchBackgroundTask(
+  String name,
+  Object? version, {
+  Future<void> Function(int) review = runHeadlessReview,
+  Future<void> Function() scan = runHeadlessScan,
+  Future<void> Function() outreach = runHeadlessOutreach,
+}) async {
+  if (name == reviewTaskName) {
+    final stamp = int.tryParse(version?.toString() ?? '');
+    if (stamp != null && stamp > 0) {
+      try {
+        await review(stamp);
+      } on Object {
+        // 已发请求可能计费，禁止 WorkManager 自动重投。
+      }
     }
-  });
+    return true;
+  }
+  if (name == localOutreachTaskName) {
+    try {
+      await outreach();
+    } on Object {
+      // 等下一次系统检查，不重放业务动作。
+    }
+    return true;
+  }
+  if (name != kDailyScanTaskName && name != kFallbackScanTaskName) return true;
+  try {
+    await scan();
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
+/// 检查约定跟进与仍来得及处理的本机事务。
+Future<void> runHeadlessOutreach() async {
+  final boot = await bootstrapStorage();
+  final prefs = await _loadSettingsPrefs();
+  if (prefs != null) {
+    final gateway = NotificationService();
+    if (await gateway.init()) {
+      await runScheduledTaskDueSegment(
+        session: boot.session,
+        gateway: gateway,
+        settingsPrefs: prefs,
+        run: (engine) async {
+          await engine.runDueTasks(followOnly: true);
+        },
+      );
+    }
+    await syncSuggestions(boot.session.service, prefs: prefs);
+  }
 }
 
 /// 通知动作按钮「知道了」的**后台回调**（**不打开应用** · PRO-AC-04）。
@@ -291,6 +343,8 @@ Future<SettingsPrefs?> _loadSettingsPrefs() async {
 Future<void> registerScanTasks() async {
   try {
     await Workmanager().initialize(notifyCallbackDispatcher);
+    unawaited(syncReviewWork());
+    unawaited(registerLocalOutreach().catchError((Object _) {}));
     await Workmanager().registerPeriodicTask(
       kDailyScanTaskName,
       kDailyScanTaskName,

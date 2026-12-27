@@ -409,12 +409,12 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    // 首帧后的历史装载 / 简报闸 / 晨间卡是异步链 → 给真实时间再晾一帧。
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pumpAndSettle();
+    // 灵岛长标题会循环滚动，等整页停止绘制可能永远等不到。以按钮实际可点击为准。
+    final openPlan = find.text('查看今日规划').hitTestable();
+    for (var frame = 0; frame < 40 && openPlan.evaluate().isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(openPlan, findsOneWidget);
     expect(find.text('查看今日规划'), findsOneWidget, reason: '前置：当日首次进对话出晨间卡');
 
     expect(

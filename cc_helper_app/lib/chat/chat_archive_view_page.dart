@@ -18,6 +18,7 @@ import '../agent/cards.dart';
 import '../agent/chat_history.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
+import '../notify/review_runtime.dart';
 import '../settings/settings_widgets.dart';
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
@@ -53,7 +54,14 @@ class _ChatArchiveViewPageState extends ConsumerState<ChatArchiveViewPage> {
     final source = ref.read(chatHistoryProvider);
     if (source case final ChatHistoryArchiver archiver) {
       final playback = ref.read(voicePlaybackServiceProvider);
-      final entries = await archiver.loadArchive(widget.summary.id);
+      final review = ref.read(proactiveReviewProvider);
+      final entries = <ChatHistoryEntry>[];
+      for (final item in await archiver.loadArchive(widget.summary.id)) {
+        final revision = item.proactiveDerived ? item.memorySource : null;
+        if (revision == null || await review.sourceStillAuthorized(revision)) {
+          entries.add(item);
+        }
+      }
       final voices = entries.where((item) => item.voiceStatus != null);
       if (voices.isNotEmpty) {
         await playback.restore(voices.map((item) => item.id));

@@ -1,3 +1,5 @@
+import 'memory_policy.dart';
+
 /// A fact the user deliberately saved in the personal-memory page.
 class PersonalMemory {
   /// Creates an immutable memory; AI use is opt-in for each item.
@@ -8,7 +10,14 @@ class PersonalMemory {
     required this.createdAt,
     required this.updatedAt,
     this.enabled = false,
+    this.source = 'manual',
+    this.sourceRef,
+    this.privacy = MemoryPrivacy.ordinary,
+    this.allowedUses = const <MemoryUse>[],
+    this.expiresAt,
     this.revision = 1,
+    this.retainedFromChat = false,
+    this.occurredOn,
   });
 
   /// Stable identity used for updates and revocation.
@@ -29,11 +38,45 @@ class PersonalMemory {
   /// Last saved timestamp in epoch milliseconds.
   final int updatedAt;
 
+  /// Explicitly known local calendar date of the experience, independent of saving.
+  final String? occurredOn;
+
+  static bool validOccurrenceDate(String value) {
+    if (!RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$').hasMatch(value)) return false;
+    final date = DateTime.tryParse(value);
+    return date != null && date.toIso8601String().startsWith(value + 'T');
+  }
+
   /// Monotonic revision for stale-editor and authorization checks.
   final int revision;
 
-  /// The sole supported source is a deliberate save in the local UI.
-  String get source => 'manual';
+  /// 用户删除对话时明确保留了摘要。
+  final bool retainedFromChat;
+
+  /// Origin category for this record.
+  final String source;
+
+  /// Optional stable origin identifier, never the source text itself.
+  final String? sourceRef;
+
+  /// Privacy level selected or established when saving.
+  final MemoryPrivacy privacy;
+
+  /// Additional use permissions. [enabled] remains the legacy conversation
+  /// permission so existing records keep their original narrow meaning.
+  final List<MemoryUse> allowedUses;
+
+  /// Optional absolute local epoch deadline. Expiry is checked before use.
+  final int? expiresAt;
+
+  /// Whether this record is authorized for [use] at [now].
+  bool allows(MemoryUse use, int now) {
+    if (memoryExpired(expiresAt, now) ||
+        privacy == MemoryPrivacy.highlyConfidential) {
+      return false;
+    }
+    return use == MemoryUse.conversation ? enabled : allowedUses.contains(use);
+  }
 
   /// Versioned-storage representation without inferred fields.
   Map<String, Object> toJson() => <String, Object>{
@@ -43,8 +86,14 @@ class PersonalMemory {
     'enabled': enabled,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
+    'occurredOn': ?occurredOn,
     'revision': revision,
+    if (retainedFromChat) 'retainedFromChat': true,
     'source': source,
+    'sourceRef': ?sourceRef,
+    'privacy': privacy.storageValue,
+    'allowedUses': allowedUses.map((use) => use.storageValue).toList(),
+    'expiresAt': ?expiresAt,
   };
 
   /// Strictly decodes an item; malformed records are not silently dropped.
@@ -56,7 +105,26 @@ class PersonalMemory {
     final enabled = raw['enabled'];
     final createdAt = raw['createdAt'];
     final updatedAt = raw['updatedAt'];
+    final occurredOn = raw['occurredOn'];
     final revision = raw['revision'];
+    final source = raw['source'];
+    final sourceRef = raw['sourceRef'];
+    final rawPrivacy = raw['privacy'];
+    if (rawPrivacy != null && rawPrivacy is! String) return null;
+    final privacy = rawPrivacy == null
+        ? MemoryPrivacy.ordinary
+        : MemoryPrivacy.fromStorage(rawPrivacy as String);
+    final rawUses = raw['allowedUses'];
+    final expiresAt = raw['expiresAt'];
+    final uses = <MemoryUse>[];
+    if (rawUses != null && rawUses is List) {
+      for (final value in rawUses) {
+        if (value is! String) return null;
+        final use = MemoryUse.fromStorage(value);
+        if (use == null || uses.contains(use)) return null;
+        uses.add(use);
+      }
+    }
     if (id is! String ||
         id.trim().isEmpty ||
         title is! String ||
@@ -70,9 +138,19 @@ class PersonalMemory {
         createdAt < 0 ||
         updatedAt is! int ||
         updatedAt < createdAt ||
+        (occurredOn != null &&
+            (occurredOn is! String || !validOccurrenceDate(occurredOn))) ||
         revision is! int ||
         revision < 1 ||
-        raw['source'] != 'manual') {
+        source is! String ||
+        !isMemorySource(source) ||
+        (sourceRef != null &&
+            (sourceRef is! String ||
+                sourceRef.isEmpty ||
+                sourceRef.length > 160)) ||
+        privacy == null ||
+        (rawUses != null && rawUses is! List) ||
+        (expiresAt != null && (expiresAt is! int || expiresAt <= 0))) {
       return null;
     }
     return PersonalMemory(
@@ -82,7 +160,14 @@ class PersonalMemory {
       enabled: enabled,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      occurredOn: occurredOn as String?,
       revision: revision,
+      retainedFromChat: raw['retainedFromChat'] == true,
+      source: source,
+      sourceRef: sourceRef is String ? sourceRef : null,
+      privacy: privacy,
+      allowedUses: List.unmodifiable(uses),
+      expiresAt: expiresAt is int ? expiresAt : null,
     );
   }
 }

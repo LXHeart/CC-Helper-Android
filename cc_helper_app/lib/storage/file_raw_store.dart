@@ -421,8 +421,20 @@ class FileRawStore implements RawStore {
       }
       final text = value is String ? value : jsonEncode(value);
       // ⚠️ **原子替换**：先写本次写入独有的 temp，再 rename 覆盖目标。
+      // Android 的备份排除规则只匹配具体文件或目录。随机后缀不能用固定 .tmp 路径覆盖。
+      var target = file.path;
+      if (const {
+        'cc.outreach.v1',
+        'cc.outreach.clues.v1',
+        'cc.proactive.inbox.v1',
+        'shelf-life-manager-v1_restore_snapshot',
+      }.contains(key)) {
+        final staging = Directory('${directory.path}/cc_outreach_staging');
+        await staging.create(recursive: true);
+        target = '${staging.path}/$key.json';
+      }
       temp = File(
-        '${file.path}.${pid}_${Isolate.current.hashCode}_'
+        '$target.${pid}_${Isolate.current.hashCode}_'
         '${DateTime.now().microsecondsSinceEpoch}_${_tempSequence++}.tmp',
       );
       await temp.writeAsString(text, flush: true);

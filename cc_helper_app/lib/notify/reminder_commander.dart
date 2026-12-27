@@ -603,6 +603,13 @@ class ReminderCommander {
             reason: 'noTarget',
           );
         }
+        // 仅明确指定时刻的待办通知适合显示为系统的下一次闹钟。
+        final reminder = todoNormalizeReminder(task['reminder']);
+        final timedTodo =
+            plan.state == 'scheduled' &&
+            reminder?['channel'] == 'notification' &&
+            (plan.mode == 'custom' ||
+                todoNormalizeDueTime(task['dueTime']) != null);
         // 同态、同目标沿用技术代。截止版本变更仍须覆盖闹钟的旧载荷。
         final sameTarget =
             state == plan.state &&
@@ -632,6 +639,7 @@ class ReminderCommander {
                   generation: generation,
                 ),
                 target,
+                timedTodo: timedTodo,
               );
               if (ok) {
                 _store.confirmAlarmRefresh(todoId, revision, generation);
@@ -687,6 +695,7 @@ class ReminderCommander {
               generation: nextGeneration,
             ),
             target,
+            timedTodo: timedTodo,
           ),
         );
         if (scheduled == null) return stale;

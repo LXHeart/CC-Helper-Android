@@ -4,7 +4,6 @@
 // 依据：docs/testing/defects/D-B6-07-exact-alarm-jump-false-failure-copy.md
 //       （设备走查 TC-B6-304：跳转**成功**却显示红色「跳不过去」兜底文案 · P3）
 //       + docs/android/requirements/aux-ui.md §2 通知组 + AUX-AC-13
-//       + proactive §1.2（未授权仍按「当日送达」承诺 · AF-1 两档口径）
 //       + requirements/overview.md OV-2（失败才用失败样式）
 //
 // 【根因（插件语义 · 已核源码）】
@@ -115,7 +114,8 @@ void main() {
         ExactAlarmJumpResult.returnedWithoutGrant,
       );
       expect(feedback.text, contains('还没授权'));
-      expect(feedback.text, contains('当日送达'));
+      expect(feedback.text, contains('后台提醒可能延迟'));
+      expect(feedback.text, contains('允许设置闹钟和提醒'));
       expect(
         feedback.text,
         isNot(contains('跳不过去')),
@@ -177,16 +177,16 @@ void main() {
 
       await _tapExactAlarmRow(tester);
 
-      // ① 如实文案在场（含「未授权仍按当日送达」的两档口径说明）。
+      // ① 显示当前授权状态和后台延迟提示。
       expect(
-        find.textContaining('还没授权就回来了'),
+        find.textContaining('还没授权准点提醒'),
         findsOneWidget,
         reason: '**中性如实**（D-B6-07：不要说「跳不过去」）',
       );
       expect(
         find.text(NotificationPermission.exactAlarmNotGrantedCopy),
         findsOneWidget,
-        reason: '完整如实文案在场（含「未授权仍按当日送达」的两档口径说明）',
+        reason: '完整说明后台延迟风险和授权路径',
       );
       // ② **不再说「跳不过去」**（缺陷本身）。
       expect(
@@ -205,7 +205,7 @@ void main() {
 
       // ④ 反馈**贴在「准时提醒」行下方**（就地反馈 · D-B3-05）。
       final rowY = tester.getTopLeft(find.text('准时提醒')).dy;
-      final noteY = tester.getTopLeft(find.textContaining('还没授权就回来了')).dy;
+      final noteY = tester.getTopLeft(find.textContaining('还没授权准点提醒')).dy;
       expect(noteY, greaterThan(rowY), reason: '反馈在**触发行下方**');
     });
 

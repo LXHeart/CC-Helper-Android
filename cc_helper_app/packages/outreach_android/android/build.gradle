@@ -1,0 +1,6 @@
+apply plugin: 'com.android.library'
+android {
+    namespace = 'com.cchelper.outreach'
+    compileSdk = 37
+    defaultConfig { minSdk = 26 }
+}

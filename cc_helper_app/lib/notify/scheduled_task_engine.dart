@@ -450,6 +450,7 @@ String? scheduledTaskActionTitleOf(ScheduledTaskRecord task) {
 ({String title, String body}) scheduledTaskReminderCopy(
   ScheduledTaskRecord task,
 ) {
+  if (task.id.startsWith('follow-')) return (title: 'CC', body: '有一件你让我跟进的事');
   final title = scheduledTaskActionTitleOf(task) ?? task.title;
   final rawBody = task.action['body'];
   final body = rawBody is String ? rawBody.trim() : '';
@@ -860,10 +861,14 @@ class ScheduledTaskEngineDeps {
     required this.nowMs,
     this.todoCommands,
     this.scheduleCommands,
+    this.inChat = false,
   });
 
   /// 定时任务存储层（独立键；写唯一入口 `mutate`）。
   final ScheduledTaskStore store;
+
+  /// 前台一次性跟进直接入对话，不重复推送。
+  final bool inChat;
 
   /// 既有通知通道口（`notify/notify_gateway.dart` 的平台能力抽象；不直接碰插件）。
   final NotifyGateway gateway;
@@ -896,7 +901,7 @@ class ScheduledTaskEngine {
   ///
   /// 读盘失败 → 报告 `readFailed`，**不执行、不写盘**（不把损坏档覆盖掉）。
   /// 单条任务抛异常 → 该条记 `failed`（不连累其它任务；异常文本不落盘）。
-  Future<ScheduledTaskDueReport> runDueTasks() async {
+  Future<ScheduledTaskDueReport> runDueTasks({bool followOnly = false}) async {
     final nowMs = deps.nowMs();
     final read = await deps.store.loadState();
     if (ScheduledTaskStore.isReadError(read.state)) {
@@ -905,6 +910,7 @@ class ScheduledTaskEngine {
     final scanDateKey = deps.zone.decompose(nowMs).dateKey;
     final runs = <ScheduledTaskDueRun>[];
     for (final task in read.tasks) {
+      if (followOnly && !task.id.startsWith('follow-')) continue;
       try {
         runs.add(await _runOne(task, nowMs: nowMs, scanDateKey: scanDateKey));
       } on Object {
@@ -1112,6 +1118,14 @@ class ScheduledTaskEngine {
       return ScheduledTaskStatusChange(
         state: scheduledTaskChangeNotFound,
         taskId: taskId,
+      );
+    }
+    if (task.id.startsWith('follow-') &&
+        (task.action['response'] != null || task.lastRunAt != null)) {
+      return ScheduledTaskStatusChange(
+        state: scheduledTaskChangeSaveFailed,
+        taskId: taskId,
+        reason: scheduledTaskSkipAlreadyRun,
       );
     }
     if (task.isActive) {
@@ -1422,6 +1436,12 @@ class ScheduledTaskEngine {
     final task = _findTask(read.tasks, taskId);
     if (task == null) {
       return refused(scheduledTaskRunSkipped, scheduledTaskSkipNotFound);
+    }
+    if (task.id.startsWith('follow-')) {
+      return refused(
+        scheduledTaskRunSkipped,
+        scheduledTaskSkipUnsupportedAction,
+      );
     }
     if (!task.isActionSupported) {
       return refused(
@@ -1739,6 +1759,10 @@ class ScheduledTaskEngine {
         );
 
     // ── ① 支持性 / 完整性 / 状态（不猜、不执行）──────────────────────────
+    if (task.id.startsWith('follow-') &&
+        (task.action['response'] != null || task.lastRunAt != null)) {
+      return skip(scheduledTaskSkipAlreadyRun);
+    }
     if (!task.isActionSupported) {
       return skip(scheduledTaskSkipUnsupportedAction);
     }
@@ -1787,10 +1811,11 @@ class ScheduledTaskEngine {
     }
 
     // ── ③ 补发窗口（系统边界：更早的执行点不补）───────────────────────────
-    if (!scheduledTaskWithinCatchUp(
-      executionDateKey: executionDateKey,
-      scanDateKey: scanDateKey,
-    )) {
+    if (task.id.startsWith('follow-') && executionDateKey != scanDateKey ||
+        !scheduledTaskWithinCatchUp(
+          executionDateKey: executionDateKey,
+          scanDateKey: scanDateKey,
+        )) {
       // 不补发，但在任务行留痕（评审 C6：这次未送达不能无痕消失）。
       final traced = await _traceExpiredPoint(
         task,
@@ -1922,6 +1947,14 @@ class ScheduledTaskEngine {
       final idx = tasks.indexWhere((ScheduledTaskRecord t) => t.id == task.id);
       if (idx < 0) return null;
       final current = tasks[idx];
+      if (current.id.startsWith('follow-') &&
+          (current.action['response'] != null ||
+              current.lastRunAt != null ||
+              current.actionKind != scheduledTaskActionRemind ||
+              current.trigger.onceDate != scanDateKey ||
+              current.trigger.repeat != scheduledTaskRepeatNone)) {
+        return null;
+      }
       if (current.lastRunAt == point) {
         alreadyClaimed = true;
         return null;
@@ -1999,12 +2032,14 @@ class ScheduledTaskEngine {
         executionDateKey: executionDateKey,
       );
     }
-    final published = await _publish(
-      taskId: task.id,
-      scanDateKey: scanDateKey,
-      title: action.title,
-      body: action.body,
-    );
+    final published =
+        (deps.inChat && task.id.startsWith('follow-')) ||
+        await _publish(
+          taskId: task.id.startsWith('follow-') ? '${task.id}:$point' : task.id,
+          scanDateKey: scanDateKey,
+          title: action.title,
+          body: action.body,
+        );
     if (!published) {
       final written = await _finalize(
         taskId: task.id,
@@ -2377,6 +2412,7 @@ class ScheduledTaskEngine {
 Future<ScheduledTaskEngine> buildScheduledTaskEngine({
   required StorageSession session,
   required NotifyGateway gateway,
+  bool inChat = false,
   SettingsPrefs? settingsPrefs,
   ReminderZone? zone,
   int Function()? nowMs,
@@ -2388,6 +2424,7 @@ Future<ScheduledTaskEngine> buildScheduledTaskEngine({
   return ScheduledTaskEngine(
     ScheduledTaskEngineDeps(
       store: session.service.scheduledTaskStore,
+      inChat: inChat,
       gateway: gateway,
       settings: () => buildTodoReminderSettings(settingsPrefs),
       zone: resolvedZone,

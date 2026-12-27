@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.cchelper.app.MainActivity
+import com.cchelper.app.widget.CcWidgetProvider
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -105,8 +107,9 @@ object TodoAlarmNative {
                     result.success(false)
                     return
                 }
-                val ok = scheduleAlarm(context, id, at, exact, payload)
-                Log.i(TAG, "schedule: id=$id at=$at exact=$exact ok=$ok")
+                val timedTodo = call.argument<Boolean>("timedTodo") == true
+                val ok = scheduleAlarm(context, id, at, exact, timedTodo, payload)
+                Log.i(TAG, "schedule: id=$id at=$at requestedExact=$exact ok=$ok")
                 result.success(ok)
             }
             "cancel" -> {
@@ -154,29 +157,49 @@ object TodoAlarmNative {
         )
     }
 
-    /**
-     * 排一条一次性闹钟（exact → `setExactAndAllowWhileIdle`；否则
-     * `setAndAllowWhileIdle`，工程设计 §3.2）。
-     *
-     * ⚠️ Dart 传入的 `exact` 已按授权态判定；若在排程瞬间授权恰好被撤
-     *   （SecurityException）→ **回落 inexact**（不抛、不假报失败——降级事实
-     *   可经 `canScheduleExactAlarms` 与 UI 状态如实呈现，PRO-AC-35）。
-     */
+    // 系统的下一次闹钟入口打开待办列表。到点仍由原来的广播走发布校验。
+    private fun showTodos(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = CcWidgetProvider.ACTION_WIDGET_OPEN
+            putExtra(CcWidgetProvider.EXTRA_WIDGET_TARGET, "todo")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+    }
+
     private fun scheduleAlarm(
         context: Context,
         id: Int,
         at: Long,
         exact: Boolean,
+        timedTodo: Boolean,
         payloadJson: String,
     ): Boolean {
         return try {
             val pi = pendingIntent(context, id, payloadJson)
             val am = alarmManager(context)
             if (exact && canScheduleExact(context)) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                // 真我 Android 17 即使已允许后台运行，也会扩大普通精确闹钟的时间窗。
+                if (timedTodo && Build.BRAND.equals("realme", ignoreCase = true) &&
+                    Build.VERSION.SDK_INT >= 37
+                ) {
+                    try {
+                        am.setAlarmClock(AlarmManager.AlarmClockInfo(at, showTodos(context)), pi)
+                        Log.i(TAG, "setAlarmClock: id=$id at=$at")
+                        return true
+                    } catch (error: RuntimeException) {
+                        Log.w(TAG, "setAlarmClock failed, retry exact: $error")
+                    }
+                }
+                try {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                    return true
+                } catch (error: SecurityException) {
+                    // 检查权限和提交之间可能被撤权，按原时刻退回普通提醒。
+                    Log.w(TAG, "exact alarm denied, retry inexact: $error")
+                }
             }
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
             true
         } catch (error: Exception) {
             Log.w(TAG, "schedule failed: $error")

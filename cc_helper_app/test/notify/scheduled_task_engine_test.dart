@@ -318,6 +318,34 @@ void main() {
     coreNow = DateTime.now;
   });
 
+  test('AL3 跟进扫描仅执行当天一次约定，普通任务不提前运行，过日不补问', () async {
+    final task = _remindTask(
+      id: 'follow-1234567890abcdef',
+      title: '跟进面试',
+      trigger: const ScheduledTaskTrigger(
+        repeat: scheduledTaskRepeatNone,
+        onceDate: _kScanDate,
+        time: '09:00',
+      ),
+      action: const {'body': '面试有消息了吗？', 'followUp': true},
+    );
+    final h = _Harness();
+    await h.seed([_remindTask(), task]);
+    final result = await h.engine.runDueTasks(followOnly: true);
+    expect(result.executedCount, 1);
+    expect((await h.taskOf('st1n0')).lastRunAt, isNull);
+    expect(h.gateway.shown.single.body, '有一件你让我跟进的事');
+    expect(
+      h.gateway.shown.single.itemId,
+      'scheduled-task:${task.id}:$_kPointMs',
+    );
+    expect((await h.engine.runDueTasks(followOnly: true)).executedCount, 0);
+    final late = _Harness()..nowMs = _kNextDayScanMs;
+    await late.seed([task]);
+    expect((await late.engine.runDueTasks(followOnly: true)).executedCount, 0);
+    expect(late.gateway.shown, isEmpty);
+  });
+
   test('E1 到点 remind：发一条提醒（经发布门）+ 写 lastRunAt / success', () async {
     final h = _Harness();
     await h.seed(<ScheduledTaskRecord>[_remindTask()]);
@@ -511,10 +539,7 @@ void main() {
     expect(event.note, '带垃圾下楼', reason: '正文进日程备注');
     expect(event.location, '厨房');
     expect(h.gateway.shown.single.title, '已自动建日程：收拾厨房');
-    expect(
-      h.gateway.shown.single.body,
-      '2026-12-14 23:45–00:15 · 厨房 · 带垃圾下楼',
-    );
+    expect(h.gateway.shown.single.body, '2026-12-14 23:45–00:15 · 厨房 · 带垃圾下楼');
   });
 
   test('E6 动作写盘失败 → failed + 原因原文；第二次扫描不重试', () async {

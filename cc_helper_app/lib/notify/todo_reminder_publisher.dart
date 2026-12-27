@@ -34,10 +34,12 @@ import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../core_logic/core/core.dart' show coreNow;
+import '../core_logic/todo/todo.dart' show todoNormalizeDeadlineRevision;
 import '../settings/settings_store.dart';
 import '../storage/storage_service.dart' show TodoStore;
 import 'notification_service.dart';
 import 'notify_copy.dart';
+import 'schedule_reminder.dart' show isScheduleAlarmId;
 import 'todo_alarm_bridge.dart'
     show
         loadTodoSettingsPrefs,
@@ -126,6 +128,7 @@ class TodoNotifyChildEntry {
     required this.todoId,
     required this.notificationId,
     required this.title,
+    this.deadlineRevision,
     this.atMs = 0,
   });
 
@@ -138,8 +141,18 @@ class TodoNotifyChildEntry {
   /// 发布时的标题（摘要只计数不展开；标题仅日志用途）。
   final String title;
 
+  /// 发布时的截止版本。旧台账没有此字段，不能据此判断改期。
+  final int? deadlineRevision;
+
   /// 本次登记时刻（毫秒；S5b shade 核账宽限期用。0 = 旧版本条目，无宽限）。
   final int atMs;
+
+  /// 同一待办改期后复用通知 ID，需同时核对截止版本和登记时间。
+  bool samePublication(TodoNotifyChildEntry other) =>
+      todoId == other.todoId &&
+      notificationId == other.notificationId &&
+      deadlineRevision == other.deadlineRevision &&
+      atMs == other.atMs;
 
   /// 解码一条（形状不对 → null，不猜）。
   static TodoNotifyChildEntry? tryDecode(Object? raw) {
@@ -149,10 +162,12 @@ class TodoNotifyChildEntry {
     if (todoId is! String || todoId.isEmpty) return null;
     if (notificationId is! num || !notificationId.isFinite) return null;
     final at = raw['atMs'];
+    final revision = raw['deadlineRevision'];
     return TodoNotifyChildEntry(
       todoId: todoId,
       notificationId: notificationId.toInt(),
       title: raw['title'] is String ? raw['title']! as String : '',
+      deadlineRevision: revision is int && revision > 0 ? revision : null,
       atMs: at is num && at.isFinite && at >= 0 ? at.toInt() : 0,
     );
   }
@@ -162,6 +177,7 @@ class TodoNotifyChildEntry {
     'todoId': todoId,
     'notificationId': notificationId,
     'title': title,
+    if (deadlineRevision != null) 'deadlineRevision': deadlineRevision,
     'atMs': atMs,
   };
 }
@@ -244,10 +260,7 @@ class TodoNotifyChildRegistry {
   ) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (a[i].todoId != b[i].todoId ||
-          a[i].notificationId != b[i].notificationId ||
-          a[i].title != b[i].title ||
-          a[i].atMs != b[i].atMs) {
+      if (!a[i].samePublication(b[i]) || a[i].title != b[i].title) {
         return false;
       }
     }
@@ -262,6 +275,7 @@ class TodoNotifyChildRegistry {
             todoId: entry.todoId,
             notificationId: entry.notificationId,
             title: entry.title,
+            deadlineRevision: entry.deadlineRevision,
             atMs: coreNow().millisecondsSinceEpoch,
           )
         : entry;
@@ -298,14 +312,14 @@ class TodoNotifyChildRegistry {
     return next;
   }
 
-  /// 收敛为给定集合（对账路径；返回收敛后的台账）。
-  Future<List<TodoNotifyChildEntry>> retainByTodoIds(
-    Set<String> keepIds,
+  /// 只移除本轮核对过的通知，保留期间新发布的条目。
+  Future<List<TodoNotifyChildEntry>> removePublications(
+    List<TodoNotifyChildEntry> retired,
   ) async {
     final current = await read();
     final next = <TodoNotifyChildEntry>[
       for (final e in current)
-        if (keepIds.contains(e.todoId)) e,
+        if (!retired.any(e.samePublication)) e,
     ];
     await _write(next);
     return next;
@@ -426,6 +440,7 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
           todoId: request.todoId,
           notificationId: todoNotificationIdFor(request.todoId),
           title: request.title,
+          deadlineRevision: request.deadlineRevision,
         ),
       );
       await _plugin.show(
@@ -553,7 +568,7 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
   }
 
   /// **可见通知对账**（todo 变更信号 / resume / 前台收敛轮询后跑）：
-  ///   · 台账里的子项若已不在权威库（删除）或已完成 → 撤通知 + 移除台账；
+  ///   · 待办已删除、已完成或已改期 → 撤通知 + 移除台账；
   ///   · 台账里的子项若**已不在系统栏**（用户划掉 / 系统清除；D-B9-01 的
   ///     收敛通道）→ 移除台账（通知本就不在，无需再撤）；
   ///   · 其余不动；末条移除后撤销空摘要（§4.1）。
@@ -567,21 +582,21 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
     final entries = await _registry.read();
     if (entries.isEmpty) return;
     final read = await store.loadState();
-    final tasks = TodoStore.isReadError(read.state)
-        ? const <Map<String, dynamic>>[]
-        : read.tasks;
+    if (TodoStore.isReadError(read.state)) return;
+    final tasks = {for (final task in read.tasks) task['id']: task};
     final activeIds = await _activeNotificationIds();
     final nowMs = coreNow().millisecondsSinceEpoch;
-    var changed = false;
-    var live = List<TodoNotifyChildEntry>.of(entries);
+    final retired = <TodoNotifyChildEntry>[];
     for (final entry in entries) {
-      Map<String, dynamic>? task;
-      for (final t in tasks) {
-        if (t['id'] == entry.todoId) {
-          task = t;
-          break;
-        }
-      }
+      final task = tasks[entry.todoId];
+      // 日程也使用本发布器，不能用待办库判定日程已删除。
+      final obsoleteTodo =
+          !isScheduleAlarmId(entry.todoId) &&
+          (task == null ||
+              task['done'] == true ||
+              (entry.deadlineRevision != null &&
+                  entry.deadlineRevision !=
+                      todoNormalizeDeadlineRevision(task['deadlineRevision'])));
       // ⚠️ 宽限期内的子通知不判「不在栏」（publish→系统栏可见存在并发交叠
       //   窗口，避免把刚登记的子项误摘——摘要会持续少计）。
       final withinGrace =
@@ -590,20 +605,17 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
           activeIds != null &&
           !withinGrace &&
           !activeIds.contains(entry.notificationId);
-      if (task == null || task['done'] == true || goneFromShade) {
+      if (obsoleteTodo || goneFromShade) {
         if (!goneFromShade) {
+          // 改期前后的通知共用系统 ID，核对期间可能已发布了新版。
+          if (!(await _registry.read()).any(entry.samePublication)) continue;
           await _plugin.cancel(id: entry.notificationId);
         }
-        live = live
-            .where((TodoNotifyChildEntry e) => e.todoId != entry.todoId)
-            .toList();
-        changed = true;
+        retired.add(entry);
       }
     }
-    if (changed) {
-      final next = await _registry.retainByTodoIds(
-        live.map((TodoNotifyChildEntry e) => e.todoId).toSet(),
-      );
+    if (retired.isNotEmpty) {
+      final next = await _registry.removePublications(retired);
       await _refreshSummary(next);
     }
     // ⚠️ 无变化时**不重发**摘要（S5b：前台收敛轮询每 15s 跑一次本方法，

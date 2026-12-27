@@ -22,6 +22,7 @@
 // ============================================================================
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,8 @@ import '../data_center/module_detail_page.dart';
 import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
+import '../notify/outreach_runtime.dart';
+import '../notify/review_runtime.dart' show reviewPayloadPrefix, validReviewId;
 import '../notify/habit_reminder.dart'
     show
         checkInHabitFromNotification,
@@ -172,6 +175,77 @@ class _ChatPageState extends ConsumerState<ChatPage>
     with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
+  final GlobalKey _localCard = GlobalKey();
+  final _reviewKeys = <String, GlobalKey>{};
+  final _seenReviews = <String>{};
+  var _reviewCheckQueued = false;
+
+  void _scheduleReviewVisibility() {
+    if (_reviewCheckQueued || _reviewKeys.isEmpty) return;
+    _reviewCheckQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reviewCheckQueued = false;
+      if (!mounted ||
+          !_foreground ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      final screen = MediaQuery.of(context);
+      for (final entry in _reviewKeys.entries) {
+        final item = entry.value.currentContext;
+        if (item == null || _seenReviews.contains(entry.key)) continue;
+        final box = item.findRenderObject();
+        final viewport = Scrollable.maybeOf(item)?.context.findRenderObject();
+        if (box is! RenderBox ||
+            !box.hasSize ||
+            viewport is! RenderBox ||
+            !viewport.hasSize)
+          continue;
+        final top = box.localToGlobal(Offset.zero).dy;
+        final viewTop = viewport.localToGlobal(Offset.zero).dy;
+        final first = math.max(viewTop, screen.padding.top + 64);
+        final last = math.min(
+          viewTop + viewport.size.height,
+          screen.size.height - screen.viewInsets.bottom - 90,
+        );
+        if (top < first || top + math.min(box.size.height, 48) > last) continue;
+        final id = entry.key;
+        _seenReviews.add(id);
+        unawaited(
+          ref.read(chatControllerProvider.notifier).reviewVisible(id).then((
+            saved,
+          ) {
+            if (!saved) _seenReviews.remove(id);
+          }, onError: (Object _) => _seenReviews.remove(id)),
+        );
+      }
+    });
+  }
+
+  void _checkVisibleCard() {
+    if (!mounted || !_foreground || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final box = _localCard.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final screen = MediaQuery.of(context);
+    if (top < screen.padding.top ||
+        top + 48 > screen.size.height - screen.viewInsets.bottom - 90) {
+      return;
+    }
+    final card = ref
+        .read(chatControllerProvider)
+        .entries
+        .where((e) => e.localAnswer?.visible != null)
+        .lastOrNull;
+    if (card != null) {
+      unawaited(
+        ref.read(chatControllerProvider.notifier).localVisible(card.id),
+      );
+    }
+  }
+
   VoiceRecordingDisplay _recordingDisplay = VoiceRecordingDisplay.hidden;
   final _liveTranscript = ValueNotifier<String?>('');
   double? _historyAnchor;
@@ -270,10 +344,18 @@ class _ChatPageState extends ConsumerState<ChatPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!mounted) return;
     _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) _scheduleReviewVisibility();
     final controller = ref.read(chatControllerProvider.notifier);
     controller.briefingForeground = _foreground;
     _scheduleBriefing();
-    if (_foreground && _historyReady) unawaited(controller.onAppResumed());
+    if (_foreground && _historyReady) {
+      unawaited(_resumeChat(controller));
+    }
+  }
+
+  Future<void> _resumeChat(ChatController controller) async {
+    if (_pendingPayloads.isNotEmpty) await _drainPendingPayloads();
+    if (mounted && _foreground) await controller.onAppResumed();
   }
 
   /// 通知响应 → **点击落点**（找卡片 / 现读合成 / 降级定位最新）。
@@ -301,7 +383,12 @@ class _ChatPageState extends ConsumerState<ChatPage>
     if (payload != null && payload.startsWith('todo-reminder|')) {
       return;
     }
-    if (!_historyReady) {
+    if (!_historyReady ||
+        (!_foreground &&
+            (payload?.startsWith(reviewPayloadPrefix) == true ||
+                payload?.startsWith(suggestionPrefix) == true ||
+                payload?.startsWith('expiry-alert|scheduled-task:follow-') ==
+                    true))) {
       _pendingPayloads.add(payload);
       return;
     }
@@ -346,6 +433,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
     _pendingPayloads.clear();
     final controller = ref.read(chatControllerProvider.notifier);
     for (final payload in payloads) {
+      if (!_foreground &&
+          (payload?.startsWith(reviewPayloadPrefix) == true ||
+              payload?.startsWith(suggestionPrefix) == true ||
+              payload?.startsWith('expiry-alert|scheduled-task:follow-') ==
+                  true)) {
+        _pendingPayloads.add(payload);
+        continue;
+      }
       await controller.handleNotificationPayload(payload);
     }
     if (!mounted) return;
@@ -357,8 +452,12 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// 滚动监听：到底判定 + 上滚加载更早历史。
   void _onScroll() {
     if (!_scrollController.hasClients) return;
+    _scheduleReviewVisibility();
     final position = _scrollController.position;
     final nearBottom = position.maxScrollExtent - position.pixels < 80;
+    if (_localCard.currentContext != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibleCard());
+    }
     if (nearBottom != _nearBottom) {
       setState(() => _nearBottom = nearBottom);
     }
@@ -433,6 +532,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final state = ref.watch(chatControllerProvider);
+    ref.read(chatControllerProvider.notifier).localViewReady =
+        _nearBottom && _recordingDisplay == VoiceRecordingDisplay.hidden;
     final availability = ref.watch(connectivityProvider);
     final showBanner =
         availability != AgentAvailability.normal &&
@@ -499,6 +600,15 @@ class _ChatPageState extends ConsumerState<ChatPage>
     //   （PRO-AC-03 / AF-6）。
     ref.listen<String?>(alertFocusProvider, (previous, next) {
       if (next == null || next.isEmpty) return;
+      // 仅在确认来信仍存在并实际点击通知时返回对话，尊重正在编辑页面的退出保护。
+      if ((validReviewId(next) || next.startsWith('local-')) &&
+          ModalRoute.of(context)?.isCurrent == false) {
+        Navigator.of(context).popUntil(
+          (route) =>
+              route.isFirst ||
+              route.popDisposition == RoutePopDisposition.doNotPop,
+        );
+      }
       _focusEntry(next);
     });
 
@@ -829,6 +939,12 @@ class _ChatPageState extends ConsumerState<ChatPage>
     );
     final extra = waitingForVoice || (state.processing && !replying) ? 1 : 0;
     final items = _flowItems(state);
+    final reviewIds = state.entries
+        .where((e) => validReviewId(e.id))
+        .map((e) => e.id)
+        .toSet();
+    _reviewKeys.removeWhere((id, _) => !reviewIds.contains(id));
+    _seenReviews.retainAll(reviewIds);
     final showBanner =
         availability != AgentAvailability.normal &&
         availability != AgentAvailability.noKey;
@@ -872,22 +988,69 @@ class _ChatPageState extends ConsumerState<ChatPage>
         }
         final offset = item.entryIndex!;
         final entry = state.entries[offset];
+        final answer = entry.localAnswer;
+        if (answer != null) {
+          return _highlight(
+            entry.id,
+            Builder(
+              builder: (context) {
+                if (answer.visible != null) {
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => _checkVisibleCard(),
+                  );
+                }
+                return Card(
+                  key: _localCard,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SelectableText(answer.text),
+                        if (answer.actions.isNotEmpty)
+                          const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final label in answer.actions.keys)
+                              OutlinedButton(
+                                onPressed: () => ref
+                                    .read(chatControllerProvider.notifier)
+                                    .chooseLocal(entry.id, label),
+                                child: Text(label),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            tokens,
+          );
+        }
         // 结果卡片：**占满内容宽，不用气泡包裹**（design-spec §2.3）。
         if (entry.card != null) {
           return _highlight(entry.id, _buildCard(entry, entry.card!), tokens);
         }
-        return _highlight(
-          entry.id,
-          MessageBubble(
-            entry: entry,
-            onRetry: () =>
-                ref.read(chatControllerProvider.notifier).retry(entry.id),
-            onAbandon: () =>
-                ref.read(chatControllerProvider.notifier).abandon(entry.id),
-            voicePlayback: ref.read(voicePlaybackServiceProvider),
-          ),
-          tokens,
+        Widget bubble = MessageBubble(
+          entry: entry,
+          onRetry: () =>
+              ref.read(chatControllerProvider.notifier).retry(entry.id),
+          onAbandon: () =>
+              ref.read(chatControllerProvider.notifier).abandon(entry.id),
+          voicePlayback: ref.read(voicePlaybackServiceProvider),
         );
+        if (validReviewId(entry.id)) {
+          bubble = KeyedSubtree(
+            key: _reviewKeys.putIfAbsent(entry.id, GlobalKey.new),
+            child: bubble,
+          );
+          _scheduleReviewVisibility();
+        }
+        return _highlight(entry.id, bubble, tokens);
       },
     );
   }
@@ -960,7 +1123,10 @@ class _ChatPageState extends ConsumerState<ChatPage>
       }
       if (!_scrollController.hasClients) return;
       final max = _scrollController.position.maxScrollExtent;
-      final estimate = (index * 96).toDouble().clamp(0.0, max).toDouble();
+      // 新来信可能在几张高度不定的简报之后，按行高估算会停在屏幕外。
+      final estimate = index == state.entries.length - 1
+          ? max
+          : (index * 96).toDouble().clamp(0.0, max).toDouble();
       _scrollController.jumpTo(estimate);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = key.currentContext;

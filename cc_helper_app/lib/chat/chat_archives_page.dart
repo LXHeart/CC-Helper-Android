@@ -26,6 +26,8 @@ import '../settings/settings_widgets.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_archive_view_page.dart';
 import 'chat_controller.dart';
+import 'experience_retention.dart';
+import '../storage/change_signal.dart';
 import 'voice_playback_service.dart';
 
 /// 删除已归档话题的强确认标题（PA-0C-gap · Q3）。
@@ -274,7 +276,27 @@ class _ChatArchivesPageState extends ConsumerState<ChatArchivesPage> {
             feedbackDanger = true;
           }
         }
-        await deleter.deleteArchive(summary.id);
+        if (source is PersistedChatHistorySource) {
+          if (!mounted) return;
+          final db = ref.read(storageSessionProvider).service;
+          final choice = await experienceChoice(
+            context,
+            db,
+            archive: summary.id,
+          );
+          if (!mounted) return;
+          if (!choice.proceed) {
+            setState(() => _busy = false);
+            return;
+          }
+          await source.deleteArchive(
+            summary.id,
+            experienceDecision: choice.decision,
+          );
+          db.changeSignal.emit(StorageChangeScope.personalMemory);
+        } else {
+          await deleter.deleteArchive(summary.id);
+        }
         for (final id in voices) {
           if (!await playback.remove(id)) feedbackDanger = true;
         }

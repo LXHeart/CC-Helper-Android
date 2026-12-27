@@ -20,6 +20,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/chat_history.dart';
+import '../storage/outreach_state.dart';
 import 'attachment_cache.dart';
 import 'chat_controller.dart';
 import 'voice_playback_service.dart';
@@ -58,7 +59,11 @@ enum ChatHistoryClearOutcome {
 ///    Element 上，`await` 期间用户可能已经返回离开 → 之后再用 `ref` 会抛
 ///    `StateError`（历史键已删、内存流却没重置）。内存流的重置改走**事先取出的
 ///    容器**，且只在容器仍可安全使用时执行（见 [resetChatStreamAfterHistoryChange]）。
-Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
+Future<ChatHistoryClearOutcome> clearChatHistory(
+  WidgetRef ref, {
+  String? retainExperience,
+  ExperienceDeletion? experienceDecision,
+}) async {
   // ⚠️ **先取后等**：对 `ref` 的读取**全部**放在第一个 `await` 之前。
   //   `container` 随应用存活、不随设置页卸载而失效 → 之后哪怕用户已经离开
   //   设置页，内存流重置照样生效。
@@ -77,6 +82,8 @@ Future<ChatHistoryClearOutcome> clearChatHistory(WidgetRef ref) async {
     final storage = ref.read(storageSessionProvider).service;
     ok = await storage.clearPersonalData(
       conversations: true,
+      retainExperience: retainExperience,
+      experienceDecision: experienceDecision,
       withHistoryLock: source.withRestoreLock<bool>,
     );
   } else if (source case final ChatHistoryClearer clearer) {

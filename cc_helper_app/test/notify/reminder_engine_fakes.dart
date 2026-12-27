@@ -36,8 +36,8 @@ class FakeTodoAlarmGateway implements TodoAlarmGateway {
   bool scheduleSucceeds;
 
   /// 已排的闹钟（按次序）。
-  final List<({TodoAlarmPayload payload, int atMs, bool exact})> scheduled =
-      <({TodoAlarmPayload payload, int atMs, bool exact})>[];
+  final List<({TodoAlarmPayload payload, int atMs, bool exact, bool timedTodo})>
+  scheduled = [];
 
   /// 已撤的 alarm id（= todoAlarmRequestCode(todoId)）。
   final List<int> cancelled = <int>[];
@@ -53,9 +53,15 @@ class FakeTodoAlarmGateway implements TodoAlarmGateway {
     TodoAlarmPayload payload,
     int atMs, {
     bool? exact,
+    bool timedTodo = false,
   }) async {
     final granted = exact ?? exactAllowed;
-    scheduled.add((payload: payload, atMs: atMs, exact: granted));
+    scheduled.add((
+      payload: payload,
+      atMs: atMs,
+      exact: granted,
+      timedTodo: timedTodo,
+    ));
     return scheduleSucceeds;
   }
 

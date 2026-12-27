@@ -2506,7 +2506,7 @@ void main() {
       expect(find.text('已删除归档话题。'), findsOneWidget);
     });
 
-    testWidgets('⑤ 删键 IO 失败：如实报错不假报成功，列表刷新移除已摘行且残留键不可见', (tester) async {
+    testWidgets('⑤ 删键 IO 失败：如实报错并回滚归档索引', (tester) async {
       final fixture = await seedTwoArchives(
         firstText: '删键失败话题',
         secondText: '保留话题',
@@ -2529,22 +2529,22 @@ void main() {
       final feedback = tester.widget<SettingsNoteText>(
         find.byKey(const Key('chat-archives-feedback')),
       );
-      expect(feedback.text, '已从列表移除，但内容文件删除失败');
+      expect(feedback.text, '删除归档失败');
       expect(feedback.danger, isTrue, reason: '删键失败必须如实走错误态，不假报成功');
       expect(feedback.text, isNot(contains('再次尝试')));
       expect(find.text('已删除归档话题。'), findsNothing);
 
-      // 索引已摘行并刷新 → 残留键不再出现在列表可见范围，另一归档仍在。
-      expect(find.text('删键失败话题'), findsNothing);
+      // 有关联删除确认时，内容删除失败后恢复索引，仍可重新尝试。
+      expect(find.text('删键失败话题'), findsOneWidget);
       expect(find.text('保留话题'), findsOneWidget);
       expect(
         fixture.store.has(StorageKeys.chatArchiveKey(fixture.first.id)),
         isTrue,
-        reason: '内容文件删除确实失败，残留键仍在盘上但已不在列表可见范围',
+        reason: '内容文件删除失败，索引和内容均保留',
       );
       expect(
         (await fixture.history.listArchives()).map((item) => item.id).toList(),
-        <String>[fixture.second.id],
+        <String>[fixture.second.id, fixture.first.id],
       );
     });
   });

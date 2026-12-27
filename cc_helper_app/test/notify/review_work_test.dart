@@ -1,0 +1,97 @@
+import 'package:cc_helper_app/notify/review_runtime.dart';
+import 'package:cc_helper_app/settings/background_budget.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart';
+
+class _Scheduler extends WorkmanagerPlatform {
+  final registered = <String>[];
+  final cancelled = <String>[];
+  Map<String, dynamic>? data;
+  NetworkType? network;
+  Duration? interval;
+  ExistingPeriodicWorkPolicy? policy;
+
+  @override
+  Future<void> registerPeriodicTask(
+    String uniqueName,
+    String taskName, {
+    Duration? frequency,
+    Duration? flexInterval,
+    Map<String, dynamic>? inputData,
+    Duration? initialDelay,
+    Constraints? constraints,
+    ExistingPeriodicWorkPolicy? existingWorkPolicy,
+    BackoffPolicy? backoffPolicy,
+    Duration? backoffPolicyDelay,
+    String? tag,
+    ForegroundServiceConfig? foregroundServiceConfig,
+  }) async {
+    registered.add('$uniqueName/$taskName');
+    data = inputData;
+    network = constraints?.networkType;
+    interval = frequency;
+    policy = existingWorkPolicy;
+  }
+
+  @override
+  Future<void> cancelByUniqueName(String uniqueName) async {
+    cancelled.add(uniqueName);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('后台启停实际调用独立 WorkManager 接口，只在授权版本仍有效时注册联网任务', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = SharedSettingsPrefs(await SharedPreferences.getInstance());
+    Workmanager();
+    final previous = WorkmanagerPlatform.instance;
+    final scheduler = _Scheduler();
+    WorkmanagerPlatform.instance = scheduler;
+    addTearDown(() => WorkmanagerPlatform.instance = previous);
+    await syncReviewWork();
+    expect(scheduler.registered, isEmpty);
+    expect(scheduler.cancelled, [reviewTaskName]);
+    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    final config = BackgroundBudgetConfig(
+      modelAssignment: model.assignment,
+      endpointId: model.endpoint,
+      enabled: true,
+      monthlyTokenLimit: 2000,
+      confirmedAt: DateTime.utc(2027, 1, 9),
+      reviewMode: ReviewMode.inApp,
+    );
+    await writeBackgroundBudget(prefs, config);
+    await syncReviewWork();
+    expect(scheduler.registered, ['$reviewTaskName/$reviewTaskName']);
+    expect(scheduler.network, NetworkType.connected);
+    expect(scheduler.policy, ExistingPeriodicWorkPolicy.update);
+    expect(scheduler.interval, const Duration(hours: 3));
+    expect(scheduler.data, {'version': config.reviewVersion.toString()});
+    await prefs.setString(
+      kModelPoolPref,
+      '{"providers":[],"assignments":{"text":"other"}}',
+    );
+    await syncReviewWork();
+    await writeBackgroundBudget(prefs, config.disabled());
+    await syncReviewWork();
+    expect(scheduler.cancelled, [
+      reviewTaskName,
+      reviewTaskName,
+      reviewTaskName,
+    ]);
+    expect(scheduler.registered, hasLength(1));
+  });
+
+  test('前台标记幂等，应用离开前台后解除', () {
+    addTearDown(() => ReviewForeground.mark(false));
+    ReviewForeground.mark(true);
+    ReviewForeground.mark(true);
+    expect(ReviewForeground.active, isTrue);
+    ReviewForeground.mark(false);
+    expect(ReviewForeground.active, isFalse);
+  });
+}

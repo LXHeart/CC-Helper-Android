@@ -37,6 +37,12 @@ import 'notify/alert_orchestrator.dart';
 import 'notify/notification_service.dart';
 import 'notify/notify_hooks.dart';
 import 'notify/reminder_engine.dart';
+import 'notify/review_runtime.dart';
+import 'notify/outreach_runtime.dart';
+import 'settings/background_budget.dart';
+import 'settings/model_pool.dart';
+import 'storage/change_signal.dart';
+import 'storage/storage_session.dart' show StorageSession;
 import 'records/record_image_cleanup.dart';
 import 'records/record_image_store.dart';
 import 'settings/key_store.dart' show fileKeyStoreProvider;
@@ -49,6 +55,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 先处理上次中断的恢复，再加载主题，避免使用回滚前的设置。
+  ReviewForeground.mark(true);
   final boot = await bootstrapStorage();
   final themeBoot = await bootstrapTheme();
 
@@ -121,10 +128,32 @@ class _BackupLifecycle extends ConsumerStatefulWidget {
 
 class _BackupLifecycleState extends ConsumerState<_BackupLifecycle> {
   late final AppLifecycleListener _listener;
+  late final StorageSession _session;
+
+  void _storageChanged(StorageChangeScope scope) {
+    if (scope.involves(StorageChangeScope.todo) ||
+        scope.involves(StorageChangeScope.schedule) ||
+        scope.involves(StorageChangeScope.scheduledTasks)) {
+      unawaited(syncSuggestions(_session.service));
+    }
+    if (scope.involves(StorageChangeScope.personalMemory)) {
+      unawaited(syncReviewWork(invalidate: true));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    _listener = AppLifecycleListener(onResume: _check);
+    _session = ref.read(storageSessionProvider);
+    _session.service.changeSignal.addListener(_storageChanged);
+    _listener = AppLifecycleListener(
+      onResume: _check,
+      onStateChange: (state) => ReviewForeground.mark(
+        state != AppLifecycleState.paused &&
+            state != AppLifecycleState.detached &&
+            state != AppLifecycleState.hidden,
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
   }
 
@@ -144,10 +173,27 @@ class _BackupLifecycleState extends ConsumerState<_BackupLifecycle> {
 
   @override
   void dispose() {
+    _session.service.changeSignal.removeListener(_storageChanged);
+    ReviewForeground.mark(false);
     _listener.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => const CcHelperApp();
+  Widget build(BuildContext context) {
+    ref.listen(backgroundBudgetProvider, (before, after) {
+      if (before?.hasValue == true &&
+          after.hasValue &&
+          before!.value?.reviewVersion != after.value?.reviewVersion) {
+        unawaited(syncReviewWork(invalidate: true));
+      }
+    });
+    ref.listen(modelPoolProvider, (before, after) {
+      if (before != null && before.encode() != after.encode()) {
+        // 冷启动加载模型池也会触发监听。只有与已确认模型不符才撤销。
+        unawaited(syncReviewWork());
+      }
+    });
+    return const CcHelperApp();
+  }
 }

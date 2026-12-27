@@ -47,6 +47,7 @@ import '../agent/context_window.dart';
 import '../chat/chat_archives_page.dart';
 import '../chat/chat_controller.dart';
 import '../chat/clear_chat_history.dart';
+import '../chat/experience_retention.dart';
 import '../chat/start_new_topic.dart';
 import '../chat/attachment_cache.dart';
 import '../chat/notes_egress_prefs.dart' show notesEgressStoreProvider;
@@ -76,6 +77,8 @@ import 'key_store.dart';
 import 'ai_service_controller.dart';
 import 'model_pool_page.dart';
 import 'model_pool.dart';
+import 'background_budget.dart';
+import 'background_budget_page.dart';
 import 'app_update_rows.dart';
 import 'battery_optimization.dart';
 import 'notification_permission.dart';
@@ -529,6 +532,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final check = ref.watch(aiServiceProvider);
     final availability = ref.watch(connectivityProvider);
     final pool = ref.watch(modelPoolProvider);
+    final model = budgetModel(pool, legacyConfigured: state.keyConfigured);
     // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
     //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
     return SettingsGroup(
@@ -547,6 +551,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
               ? null
               : () => Navigator.of(context).push<void>(
                   IslandRoute<void>(builder: (_) => const ModelPoolPage()),
+                ),
+        ),
+        SettingsRow(
+          title: '后台思考预算',
+          icon: 'wallet',
+          description: '按文字模型估算每月费用或用量',
+          valueText: switch (ref.watch(backgroundBudgetProvider)) {
+            AsyncData(:final value) when value.enabled =>
+              value.usableFor(model?.assignment, model?.endpoint)
+                  ? '已确认'
+                  : '需重新确认',
+            AsyncData() => '未开启',
+            AsyncError() => '读取失败',
+            _ => null,
+          },
+          onTap: _busy
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  IslandRoute<void>(
+                    builder: (_) => const BackgroundBudgetPage(),
+                  ),
                 ),
         ),
         if (widget._section != _Section.overview) _memoryRow(),
@@ -788,7 +813,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '准时提醒',
             icon: 'alert',
-            description: '可选增强：到点准时送达；未授权仍按当日送达',
+            description: '部分真我手机会显示待办的下次闹钟时间。后台受限时，提醒可能延迟。',
             // ⚠️ **批 6 · S-B6-03**：三态与权限行一致（null = 「状态未知」，
             //   **不假装未授权**；OV-3）。
             valueText: NotificationPermission.exactAlarmLabel(
@@ -1026,7 +1051,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   /// ⚠️ **批 6 / client-notify-b6 · fix-attempt-2 · D-B6-07**：插件回的 bool 是
   ///   **返回时的授权现状**（不是导航成败）→ **三态如实**（granted /
   ///   returnedWithoutGrant / failed）→ 文案按态给：
-  ///   · granted → 「已授权准点提醒，到点会准点送达。」；
+  ///   · granted → 已授权准点提醒；
   ///   · **回来了但没授权（导航成功 · 最常见）→ 中性如实说明，不说「跳不过去」、
   ///     也不走危险色**（OV-2：只有失败才用失败样式）；
   ///   · failed（真跳不动）→ 手动路径说明 + 危险色。
@@ -2576,7 +2601,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _busy = true;
       _clearFeedback();
     });
-    final outcome = await clearChatHistory(ref);
+    final choice = await experienceChoice(
+      context,
+      ref.read(storageSessionProvider).service,
+    );
+    if (!mounted) return;
+    if (!choice.proceed) {
+      setState(() => _busy = false);
+      return;
+    }
+    final outcome = await clearChatHistory(
+      ref,
+      experienceDecision: choice.decision,
+    );
     if (mounted && outcome != ChatHistoryClearOutcome.failed) {
       ref.invalidate(chatArchivesProvider);
       ref.invalidate(chatHistoryStatsProvider);
@@ -2599,7 +2636,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final ok = await showStrongConfirm(
       context,
       title: '清理本机缓存？',
-      scopeLines: const ['将移除待发送的附件和本机语音回放缓存。清理后，已发送的语音将无法回放。', '保留对话、归档、记录图片与密钥。'],
+      scopeLines: const [
+        '将移除待发送的附件和本机语音回放缓存。清理后，已发送的语音将无法回放。',
+        '保留对话、归档、记录图片与密钥。',
+      ],
       confirmLabel: '清理缓存',
     );
     if (!mounted || !ok) return;

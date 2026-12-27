@@ -69,50 +69,48 @@ const String kChatBackupTruncationMarker = '……（导出时已截断）';
 
 /// 清洗结果。
 class ChatBackupSanitizeResult {
-/// 构造清洗结果。
-const ChatBackupSanitizeResult({
-required this.ok,
-this.envelope,
-this.truncated = false,
-this.textTruncated = false,
-this.reason,
-});
+  /// 构造清洗结果。
+  const ChatBackupSanitizeResult({
+    required this.ok,
+    this.envelope,
+    this.truncated = false,
+    this.textTruncated = false,
+    this.reason,
+  });
 
-/// 是否通过（false = 损坏，调用方按「读失败 → 整体导出失败」处理）。
-final bool ok;
+  /// 是否通过（false = 损坏，调用方按「读失败 → 整体导出失败」处理）。
+  final bool ok;
 
-/// 清洗 + 封顶后的信封（ok 时非空；`{version, entries, updatedAt}`）。
-final Map<String, dynamic>? envelope;
+  /// 清洗 + 封顶后的信封（ok 时非空；`{version, entries, updatedAt}`）。
+  final Map<String, dynamic>? envelope;
 
-/// 是否因条数 / 体积上限丢掉了旧条目（ok 时才有意义）。
-final bool truncated;
+  /// 是否因条数 / 体积上限丢掉了旧条目（ok 时才有意义）。
+  final bool truncated;
 
-/// 本次清洗实际缩短了保留消息的正文，原文已带相同标记时为 false。
-final bool textTruncated;
+  /// 本次清洗实际缩短了保留消息的正文，原文已带相同标记时为 false。
+  final bool textTruncated;
 
-/// 失败原因码（`corrupted` / `futureVersion` / `partial`）。
-final String? reason;
+  /// 失败原因码（`corrupted` / `futureVersion` / `partial`）。
+  final String? reason;
 }
 
 /// 空对话备份信封（盘上无对话键时导出此形态；不是缺键）。
-Map<String, dynamic> emptyChatBackupEnvelope([int? now]) =>
-<String, dynamic>{
-'version': kChatBackupEnvelopeVersion,
-'entries': <dynamic>[],
-'updatedAt':
-now?? DateTime.now().millisecondsSinceEpoch,
+Map<String, dynamic> emptyChatBackupEnvelope([int? now]) => <String, dynamic>{
+  'version': kChatBackupEnvelopeVersion,
+  'entries': <dynamic>[],
+  'updatedAt': now ?? DateTime.now().millisecondsSinceEpoch,
 };
 
 /// 附件允许保留的字段（白名单；`data` / `base64` / `content` 等一律丢弃）。
 const Set<String> _attachmentKeys = <String>{
-'kind',
-'name',
-'bytes',
-'path',
-'width',
-'height',
-'pages',
-'totalPages',
+  'kind',
+  'name',
+  'bytes',
+  'path',
+  'width',
+  'height',
+  'pages',
+  'totalPages',
 };
 
 /// 附件单页允许保留的字段。
@@ -161,6 +159,7 @@ ChatBackupSanitizeResult _sanitizeChatEnvelope(
     if (item is! Map || !_validEntry(item)) {
       return const ChatBackupSanitizeResult(ok: false, reason: 'partial');
     }
+    if (item['proactiveDerived'] == true) continue;
     if (full || kept.length == kChatBackupMaxEntries) continue;
     final entry = _sanitizeEntry(item);
     if (countBytes) {
@@ -227,9 +226,11 @@ typedef _Json = Map<String, dynamic>;
 
 /// 校验索引及全部摘要，保留顺序和本机行内的扩展字段。缺席由读盘方单独处理。
 Map<String, Map<String, dynamic>>? parseChatArchiveIndex(Object? index) {
-  if (index is! Map || index['version'] is! int ||
+  if (index is! Map ||
+      index['version'] is! int ||
       index['version'] != kChatArchiveBackupVersion ||
-      (index.containsKey('updatedAt') && !_validArchiveTime(index['updatedAt']))) {
+      (index.containsKey('updatedAt') &&
+          !_validArchiveTime(index['updatedAt']))) {
     return null;
   }
   final rows = index['sessions'];
@@ -240,9 +241,15 @@ Map<String, Map<String, dynamic>>? parseChatArchiveIndex(Object? index) {
     final id = row['id'];
     final title = row['title'];
     final count = row['messageCount'];
-    if (id is! String || !isChatArchiveId(id) || result.containsKey(id) ||
-        title is! String || title.isEmpty || count is! int || count < 0 ||
-        !_validArchiveTime(row['createdAt']) || !_validArchiveTime(row['updatedAt'])) {
+    if (id is! String ||
+        !isChatArchiveId(id) ||
+        result.containsKey(id) ||
+        title is! String ||
+        title.isEmpty ||
+        count is! int ||
+        count < 0 ||
+        !_validArchiveTime(row['createdAt']) ||
+        !_validArchiveTime(row['updatedAt'])) {
       return null;
     }
     result[id] = Map<String, dynamic>.from(row);
@@ -343,7 +350,9 @@ class _ArchiveSelection {
     },
   };
 
-  _ArchiveSelection including(_Json summary, List<_Json> entries, {
+  _ArchiveSelection including(
+    _Json summary,
+    List<_Json> entries, {
     void Function(List<int> bytes)? onEncoded,
   }) {
     if (archives.length == kChatBackupMaxArchives ||
@@ -372,14 +381,20 @@ class _ArchiveSelection {
       updatedAt,
       archives: archives,
       sessions: sessions,
-      truncation: archives.isEmpty ? ChatArchiveTruncation.all : ChatArchiveTruncation.partial,
+      truncation: archives.isEmpty
+          ? ChatArchiveTruncation.all
+          : ChatArchiveTruncation.partial,
     );
   }
 }
 
-({List<_Json> entries, bool truncated})? _cleanArchiveEntries(Map<dynamic, dynamic> topic) {
+({List<_Json> entries, bool truncated})? _cleanArchiveEntries(
+  Map<dynamic, dynamic> topic,
+) {
   final raw = topic['entries'];
-  if (raw is! List || raw.isEmpty || !_validArchiveTime(topic['updatedAt']) ||
+  if (raw is! List ||
+      raw.isEmpty ||
+      !_validArchiveTime(topic['updatedAt']) ||
       raw.any((e) => e is! Map || !_validArchiveTime(e['createdAt']))) {
     return null;
   }
@@ -409,9 +424,12 @@ buildChatArchivesBackup(
   for (final row in mergeChatArchiveIndex(rows.values.toList(), const {})) {
     final id = row['id'] as String;
     final topic = await readArchive(id);
-    if (topic is! Map || topic['version'] is! int ||
-        topic['version'] != kChatArchiveBackupVersion || topic['id'] != id ||
-        topic['title'] is! String || (topic['title'] as String).isEmpty ||
+    if (topic is! Map ||
+        topic['version'] is! int ||
+        topic['version'] != kChatArchiveBackupVersion ||
+        topic['id'] != id ||
+        topic['title'] is! String ||
+        (topic['title'] as String).isEmpty ||
         !_validArchiveTime(topic['createdAt'])) {
       return null;
     }
@@ -421,7 +439,9 @@ buildChatArchivesBackup(
     final clean = _cleanArchiveEntries(topic);
     if (clean == null) return null;
     final summary = projectChatArchiveSummary(
-      id: id, title: row['title'] as String, entries: clean.entries,
+      id: id,
+      title: row['title'] as String,
+      entries: clean.entries,
     );
     onCleaned?.call(clean.entries);
     kept = kept.including(summary, clean.entries, onEncoded: onEncoded);
@@ -442,7 +462,8 @@ typedef ChatArchivesRestore = ({
 
 /// 归档备份 v1 的话题不单带版本和首条时间，写入时从信封和实际条目还原。
 ChatArchivesRestore? prepareChatArchivesRestore(Object? raw) {
-  if (raw is! Map || raw['version'] is! int ||
+  if (raw is! Map ||
+      raw['version'] is! int ||
       raw['version'] != kChatArchiveBackupVersion) {
     return null;
   }
@@ -458,10 +479,14 @@ ChatArchivesRestore? prepareChatArchivesRestore(Object? raw) {
     if (topic is! Map) return null;
     final id = topic['id'];
     final title = topic['title'];
-    if (id is! String || !isChatArchiveId(id) || !seen.add(id) ||
-        title is! String || title.isEmpty ||
-        (topic.containsKey('version') && (topic['version'] is! int ||
-            topic['version'] != kChatArchiveBackupVersion))) {
+    if (id is! String ||
+        !isChatArchiveId(id) ||
+        !seen.add(id) ||
+        title is! String ||
+        title.isEmpty ||
+        (topic.containsKey('version') &&
+            (topic['version'] is! int ||
+                topic['version'] != kChatArchiveBackupVersion))) {
       return null;
     }
     final clean = _cleanArchiveEntries(topic);
@@ -469,13 +494,20 @@ ChatArchivesRestore? prepareChatArchivesRestore(Object? raw) {
     // 先核对原包的摘要。导入时按 500 条上限正常裁剪，不算原包索引不一致。
     final copied = rows[id];
     final original = topic['entries'] as List<dynamic>;
-    if (!copiedIds.moveNext() || copiedIds.current != id || copied == null ||
-        copied['title'] != title || copied['messageCount'] != original.length ||
+    if (!copiedIds.moveNext() ||
+        copiedIds.current != id ||
+        copied == null ||
+        copied['title'] != title ||
+        copied['messageCount'] != original.length ||
         copied['createdAt'] != (original.first as Map)['createdAt'] ||
         copied['updatedAt'] != (original.last as Map)['createdAt']) {
       mismatch = true;
     }
-    final summary = projectChatArchiveSummary(id: id, title: title, entries: clean.entries);
+    final summary = projectChatArchiveSummary(
+      id: id,
+      title: title,
+      entries: clean.entries,
+    );
     candidates.add(summary, clean);
   }
   final kept = candidates.select((index as Map)['updatedAt'] as int?);
@@ -484,7 +516,9 @@ ChatArchivesRestore? prepareChatArchivesRestore(Object? raw) {
     sessions: kept.sessions,
     originalCount: topics.length,
     indexMismatch: mismatch,
-    messagesTruncated: kept.sessions.any((row) => candidates.shortened.contains(row['id'])),
+    messagesTruncated: kept.sessions.any(
+      (row) => candidates.shortened.contains(row['id']),
+    ),
   );
 }
 
@@ -543,29 +577,29 @@ String _truncateText(String text) {
 
 /// 清洗附件元数据；不是对象 → 当作没带附件（与 `_decodeAttachment` 同款宽容）。
 Map<String, dynamic>? _sanitizeAttachment(Object? raw) {
-if (raw is! Map) return null;
-final out = <String, dynamic>{};
-for (final key in _attachmentKeys) {
-if (!raw.containsKey(key)) continue;
-final value = raw[key];
-if (key == 'pages') {
-if (value is! List) continue;
-final pages = <Map<String, dynamic>>[];
-for (final page in value) {
-if (page is! Map) continue;
-final cleanPage = <String, dynamic>{};
-for (final pageKey in _attachmentPageKeys) {
-final pageValue = page[pageKey];
-if (pageValue is String || pageValue is num) {
-cleanPage[pageKey] = pageValue;
-}
-}
-pages.add(cleanPage);
-}
-out[key] = pages;
-} else if (value is String || value is num || value is bool) {
-out[key] = value;
-}
-}
-return out;
+  if (raw is! Map) return null;
+  final out = <String, dynamic>{};
+  for (final key in _attachmentKeys) {
+    if (!raw.containsKey(key)) continue;
+    final value = raw[key];
+    if (key == 'pages') {
+      if (value is! List) continue;
+      final pages = <Map<String, dynamic>>[];
+      for (final page in value) {
+        if (page is! Map) continue;
+        final cleanPage = <String, dynamic>{};
+        for (final pageKey in _attachmentPageKeys) {
+          final pageValue = page[pageKey];
+          if (pageValue is String || pageValue is num) {
+            cleanPage[pageKey] = pageValue;
+          }
+        }
+        pages.add(cleanPage);
+      }
+      out[key] = pages;
+    } else if (value is String || value is num || value is bool) {
+      out[key] = value;
+    }
+  }
+  return out;
 }

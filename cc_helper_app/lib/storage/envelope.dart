@@ -961,6 +961,7 @@ class ScheduleEnvelope {
 class ScheduleEvent {
   /// 构造日程事件。
   const ScheduleEvent({
+    this.originalStart,
     required this.id,
     required this.title,
     required this.startDate,
@@ -980,6 +981,9 @@ class ScheduleEvent {
     this.estimatedMinutes,
     this.images = const <String>[],
   });
+
+  /// 获得历史分析许可后创建的单场计划，首次排定的日期和时刻。
+  final String? originalStart;
 
   /// 事件 id。
   final String id;
@@ -1046,6 +1050,7 @@ class ScheduleEvent {
     'id': id,
     'title': title,
     'startDate': startDate,
+    if (originalStart != null) 'originalStart': originalStart,
     'startTime': startTime,
     'endDate': endDate,
     'endTime': endTime,
@@ -1066,6 +1071,7 @@ class ScheduleEvent {
   /// 存储形态 → 模型（**形状校验在 Store 层**：缺 id / 空标题 / 非法开始日
   ///   的条目按损坏算，「静默丢条目 = 损坏」纪律同 [TodoStore]）。
   static ScheduleEvent fromMap(Map<String, dynamic> map) => ScheduleEvent(
+    originalStart: map['originalStart'] as String?,
     id: map['id'] as String? ?? '',
     title: map['title'] as String? ?? '',
     startDate: map['startDate'] as String? ?? '',
@@ -1094,6 +1100,8 @@ class ScheduleEvent {
 
   /// 复制一份并替换给定字段。
   ScheduleEvent copyWith({
+    String? originalStart,
+    bool clearOriginal = false,
     String? title,
     String? startDate,
     String? startTime,
@@ -1121,6 +1129,7 @@ class ScheduleEvent {
     List<String>? images,
   }) {
     return ScheduleEvent(
+      originalStart: clearOriginal ? null : originalStart ?? this.originalStart,
       id: id,
       title: title ?? this.title,
       startDate: startDate ?? this.startDate,

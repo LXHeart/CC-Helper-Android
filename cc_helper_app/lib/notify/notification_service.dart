@@ -164,11 +164,32 @@ class NotificationService implements NotifyGateway, ReminderScheduler {
     final permission = await readPermission();
     if (permission != NotificationPermissionState.allowed) return false;
     try {
+      final follow = payload.itemId.startsWith('scheduled-task:follow-');
+      final time = DateTime.now();
+      if (follow &&
+          payload.dateKey != time.toIso8601String().substring(0, 10)) {
+        return false;
+      }
       await _plugin.show(
         id: notificationIdFor(payload.itemId, payload.bucket),
         title: payload.title,
         body: payload.body,
-        notificationDetails: _details(),
+        notificationDetails: follow
+            ? NotificationDetails(
+                android: AndroidNotificationDetails(
+                  timeoutAfter: DateTime(
+                    time.year,
+                    time.month,
+                    time.day + 1,
+                  ).difference(time).inMilliseconds,
+                  NotifyCopy.channelId,
+                  NotifyCopy.channelName,
+                  icon: 'ic_notification',
+                  visibility: NotificationVisibility.private,
+                  onlyAlertOnce: true,
+                ),
+              )
+            : _details(),
         payload: AlertPayloadCodec.encode(payload),
       );
       return true;

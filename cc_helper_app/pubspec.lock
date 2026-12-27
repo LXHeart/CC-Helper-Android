@@ -500,6 +500,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.6.4"
+  outreach_android:
+    dependency: "direct main"
+    description:
+      path: "packages/outreach_android"
+      relative: true
+    source: path
+    version: "1.0.0"
   package_config:
     dependency: transitive
     description:

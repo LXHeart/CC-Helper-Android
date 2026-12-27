@@ -7,7 +7,7 @@
 // （`_refreshNotificationStates` 的一次性引导）。
 //
 //
-// · 逻辑层：引导文案非空、含「当日送达」两档口径、不含「回来了」（与返回后
+// · 逻辑层：引导文案非空、说明后台延迟、不含「回来了」（与返回后
 // 文案 `exactAlarmNotGrantedCopy` 区分：引导时用户还没去过授权页）；
 // · 渲染层：打开设置页 → 引导出现（单测环境插件不可用 → `canScheduleExact`
 // 回 false，与行「去授权」口径一致）；点「关闭」→ 消失；
@@ -99,9 +99,9 @@ void main() {
   });
 
   group('准点引导文案（逻辑层）', () {
-    test('非空、含两档口径、不含「回来了」', () {
-      expect(NotificationPermission.exactAlarmGuideCopy, isNotEmpty);
-      expect(NotificationPermission.exactAlarmGuideCopy, contains('当日送达'));
+    test('说明后台提醒可能延迟并指明授权入口', () {
+      expect(NotificationPermission.exactAlarmGuideCopy, contains('准时提醒'));
+      expect(NotificationPermission.exactAlarmGuideCopy, contains('后台提醒可能延迟'));
       expect(
         NotificationPermission.exactAlarmGuideCopy,
         isNot(contains('回来了')),

@@ -1,7 +1,7 @@
 package com.cchelper.app.health
 
 import android.app.Activity
-import android.content.Intent
+import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -119,24 +119,25 @@ class HealthConnectNative(private val activity: Activity) {
                 "steps" -> setOf(stepsPermission)
                 else -> setOf(sleepPermission, stepsPermission)
             }
-            val intent = permissionContract.createIntent(activity, permissions)
-            activity.startActivityForResult(intent, REQUEST_HEALTH_PERMISSIONS)
+            // Android 14 起合约产生的是 Activity Result 内部权限请求，不能直接作为页面启动。
+            if (Build.VERSION.SDK_INT >= 34) {
+                activity.requestPermissions(permissions.toTypedArray(), REQUEST_HEALTH_PERMISSIONS)
+            } else {
+                val intent = permissionContract.createIntent(activity, permissions)
+                activity.startActivityForResult(intent, REQUEST_HEALTH_PERMISSIONS)
+            }
         } catch (error: Exception) {
             pendingPermissionResult = null
             result.error("health_connect_request_failed", error.message, null)
         }
     }
 
-    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+    /** 授权、拒绝和取消都重新查询系统，保留之前已授权的其他类型。 */
+    fun onPermissionResult(requestCode: Int): Boolean {
         if (requestCode != REQUEST_HEALTH_PERMISSIONS) return false
         val pending = pendingPermissionResult ?: return true
         pendingPermissionResult = null
-        try {
-            permissionContract.parseResult(resultCode, data)
-            readPermissions(pending)
-        } catch (error: Exception) {
-            pending.error("health_connect_request_failed", error.message, null)
-        }
+        readPermissions(pending)
         return true
     }
 

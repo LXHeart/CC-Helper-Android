@@ -29,6 +29,7 @@ import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/persisted_data.dart';
 import '../core_logic/core/core.dart';
+import '../core_logic/memory/background_budget.dart' show kBackgroundBudgetPref;
 import '../notify/dnd_window.dart' show parseHhMmToMinute;
 import '../storage/envelope.dart'
     show kNoteHistoryMaxLimit, kNoteHistoryMinLimit;
@@ -232,6 +233,9 @@ class SettingsPrefKeys {
   ///   journal 或 `ModuleKey`。
   static const String autoBackupRetentionCount =
       'cc_helper.auto_backup_retention_count';
+
+  /// 后台自主思考预算（版本化 JSON，包含用户确认的金额或 Token 上限）。
+  static const String backgroundBudget = kBackgroundBudgetPref;
 }
 
 /// 自动备份周期的合法轻偏好值（存盘代码为字符串）。

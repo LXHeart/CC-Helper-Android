@@ -47,6 +47,12 @@ class RestoreSnapshot {
     _blocked[store] = blocked ? true : null;
   }
 
+  // 旧快照允许缺少本机触达键。仅在显式写集涉及它们时随事务保存。
+  static const _optional = {
+    'cc.outreach.v1',
+    'cc.outreach.clues.v1',
+    'cc.proactive.inbox.v1',
+  };
   static const _fixedKeys = <String>{
     StorageKeys.main,
     StorageKeys.prefsShadow,
@@ -82,6 +88,7 @@ class RestoreSnapshot {
       final prefix = StorageKeys.chatArchiveKey('');
       bool validName(String name) =>
           fixed.contains(name) ||
+          _optional.contains(name) ||
           name == SettingsBackup.key ||
           (name.startsWith(prefix) &&
               RegExp(r'^[A-Za-z0-9_-]+$')
@@ -133,6 +140,9 @@ class RestoreSnapshot {
         throw const RestoreSnapshotException('snapshotPending');
       }
       for (final name in [..._fixedKeys, ...restoreStoreKeys.values]) {
+        await capture(name);
+      }
+      for (final name in targets.intersection(_optional)) {
         await capture(name);
       }
       if (targets.contains(SettingsBackup.key)) {

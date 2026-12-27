@@ -195,9 +195,13 @@ abstract class TodoAlarmGateway {
   /// 是否具备 exact 闹钟能力（`canScheduleExactAlarms`；读不出来 = false）。
   Future<bool> canScheduleExact();
 
-  /// 排一条一次性闹钟（exact 授权 → `setExactAndAllowWhileIdle`，否则
-  /// `setAndAllowWhileIdle`，§3.2）。返回 false = 没排上（**不假报已排**）。
-  Future<bool> schedule(TodoAlarmPayload payload, int atMs, {bool? exact});
+  /// [timedTodo] 标记指定时刻的待办通知，供系统选择调度方式。
+  Future<bool> schedule(
+    TodoAlarmPayload payload,
+    int atMs, {
+    bool? exact,
+    bool timedTodo = false,
+  });
 
   /// 撤掉一条待办的闹钟（按 todoId 稳定 id；幂等）。
   Future<bool> cancel(String todoId);
@@ -226,6 +230,7 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
     TodoAlarmPayload payload,
     int atMs, {
     bool? exact,
+    bool timedTodo = false,
   }) async {
     try {
       final granted = exact ?? await canScheduleExact();
@@ -235,6 +240,7 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
           'id': todoAlarmRequestCode(payload.todoId ?? ''),
           'at': atMs,
           'exact': granted,
+          if (granted && timedTodo) 'timedTodo': true,
           'payload': payload.encode(),
         },
       );

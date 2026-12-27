@@ -105,16 +105,29 @@ void main() {
         deadlineRevision: 1,
         generation: 1,
       );
-      final ok = await bridge.schedule(payload, 1234567890);
+      final ok = await bridge.schedule(payload, 1234567890, timedTodo: true);
       expect(ok, isTrue);
       final call = invoked.lastWhere((i) => i.method == 'schedule');
       final args = call.args! as Map<Object?, Object?>;
       expect(args['id'], todoAlarmRequestCode('t-1'));
       expect(args['at'], 1234567890);
       expect(args['exact'], isTrue);
+      expect(args['timedTodo'], isTrue);
+      expect(args['payload'], payload.encode());
       final decoded = TodoAlarmPayload.tryDecode(args['payload']! as String);
       expect(decoded?.todoId, 't-1');
       expect(decoded?.source, 'alarm');
+    });
+
+    test('默认排程不使用系统下一次闹钟入口', () async {
+      responder = (method, args) => true;
+      await MethodChannelTodoAlarmBridge().schedule(
+        const TodoAlarmPayload(source: 'alarm', todoId: 'ritual:morning'),
+        42,
+      );
+      final args = invoked.last.args! as Map<Object?, Object?>;
+      expect(args['exact'], isTrue);
+      expect(args.containsKey('timedTodo'), isFalse);
     });
 
     test('exact 未授权 → 降级 inexact（exact:false，PRO-AC-35 降级路径）', () async {
@@ -124,9 +137,14 @@ void main() {
       await bridge.schedule(
         const TodoAlarmPayload(source: 'alarm', todoId: 't-2'),
         42,
+        timedTodo: true,
       );
       final call = invoked.lastWhere((i) => i.method == 'schedule');
       expect((call.args! as Map<Object?, Object?>)['exact'], isFalse);
+      expect(
+        (call.args! as Map<Object?, Object?>).containsKey('timedTodo'),
+        isFalse,
+      );
     });
 
     test('cancel：按稳定 id 撤', () async {

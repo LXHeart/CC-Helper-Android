@@ -40,12 +40,14 @@ import '../../core_logic/todo/todo.dart'
         todoNormalizeReminder;
 import '../../core_logic/record_image_names.dart';
 import '../../storage/envelope.dart';
+import '../../outreach/planning.dart';
 import '../../storage/raw_store.dart' show sameRaw;
 import '../../storage/storage_service.dart';
 import '../date_utils.dart' show formatIsoDate, parseIsoDate;
 import '../schedule_rules.dart'
     show
         scheduleDayBlocksOf,
+        scheduleMinuteOfDay,
         kScheduleDefaultReminder,
         kScheduleRepeats,
         scheduleNextOccurrence;
@@ -133,6 +135,166 @@ class ScheduleCommands {
 
   /// 待办命令层（`toTodo` 用；null = 本服务包未接 → 转待办如实失败）。
   final TodoCommands? todoCommands;
+
+  /// 本机建议的唯一确认入口。在目录锁内重新推导整份方案，任何一项变化均不部分提交。
+  Future<bool> confirmMoves(
+    StorageService db,
+    List<Move> offered,
+    Set<String> chosen,
+    DateTime Function() clock, {
+    String? conflictId,
+    void Function(List<ScheduleEvent>)? onCommitted,
+  }) async {
+    if (chosen.isEmpty ||
+        offered.isEmpty ||
+        !identical(store, db.scheduleStore)) {
+      return false;
+    }
+    final result = await store.mutate((events) async {
+      final view = await PlanView.read(
+        db,
+        clock(),
+        current: events,
+        withMemory: true,
+      );
+      if (conflictId == null && view.englishMoves.length != offered.length) {
+        return null;
+      }
+      final changes = <String, Move>{};
+      for (final old in offered) {
+        final e = events.where((v) => v.id == old.event.id).firstOrNull;
+        if (e == null) return null;
+        final current = view.propose(e, conflictId: conflictId);
+        if (current == null ||
+            current.version != old.version ||
+            current.start != old.start ||
+            current.end != old.end) {
+          return null;
+        }
+        if (!chosen.contains(e.id)) continue;
+        if (changes.values.any(
+          (m) =>
+              m.event.startDate == e.startDate &&
+              m.start < old.end &&
+              m.end > old.start,
+        )) {
+          return null;
+        }
+        changes[e.id] = current;
+      }
+      if (changes.length != chosen.length) return null;
+      return [
+        for (final e in events)
+          if (changes[e.id] case final move?)
+            e.copyWith(
+              startTime: clockText(move.start),
+              endTime: clockText(move.end),
+              updatedAt: clock().millisecondsSinceEpoch > e.updatedAt
+                  ? clock().millisecondsSinceEpoch
+                  : e.updatedAt + 1,
+              clearLastRemindedAtMs: true,
+            )
+          else
+            e,
+      ];
+    });
+    if (result['ok'] != true) return false;
+    onCommitted?.call(
+      (result['events'] as List)
+          .cast<ScheduleEvent>()
+          .where((e) => chosen.contains(e.id))
+          .toList(),
+    );
+    return true;
+  }
+
+  /// 仅对同一版本的调整提供一次撤销。若原时段出现其他占用则不覆盖。
+  Future<bool> undoMoves(
+    StorageService db,
+    List<Move> original,
+    List<ScheduleEvent> committed,
+    DateTime Function() clock,
+  ) async {
+    if (!identical(store, db.scheduleStore) || committed.isEmpty) return false;
+    final result = await store.mutate((events) async {
+      final view = await PlanView.read(db, clock(), current: events);
+      if (!view.allowed || view.box['calendar'] != true) return null;
+      final undo = <String, ScheduleEvent>{};
+      for (final saved in committed) {
+        final current = events.where((e) => e.id == saved.id).firstOrNull;
+        final old = original
+            .where((m) => m.event.id == saved.id)
+            .firstOrNull
+            ?.event;
+        if (current == null ||
+            !sameRaw(current.toMap(), saved.toMap()) ||
+            old == null ||
+            !view.movable(old, study: true)) {
+          return null;
+        }
+        final start = scheduleMinuteOfDay(old.startTime)!;
+        final end = scheduleMinuteOfDay(old.endTime)!;
+        if (!view
+            .slots(
+              old.startDate,
+              end - start,
+              from: start,
+              until: end,
+              except: old.id,
+            )
+            .contains(start)) {
+          return null;
+        }
+        final ms = clock().millisecondsSinceEpoch;
+        undo[old.id] = current.copyWith(
+          startTime: old.startTime,
+          endTime: old.endTime,
+          updatedAt: ms > current.updatedAt ? ms : current.updatedAt + 1,
+          clearLastRemindedAtMs: true,
+        );
+      }
+      return [for (final e in events) undo[e.id] ?? e];
+    });
+    return result['ok'] == true;
+  }
+
+  /// 确认用户主动选择的一次学习时段。
+  Future<bool> addStudySlot(
+    StorageService db,
+    String day,
+    int start,
+    Object? epoch,
+    String evidenceVersion,
+    DateTime Function() clock,
+  ) async {
+    if (!identical(store, db.scheduleStore)) return false;
+    final result = await store.mutate((events) async {
+      final v = await PlanView.read(db, clock(), current: events);
+      if (v.evidenceVersion != evidenceVersion ||
+          dayOf(plusDays(clock(), 1)) != day ||
+          epoch != v.box['epoch'] ||
+          ![480, 1200].any((from) => v.studySlots(day, from).contains(start))) {
+        return null;
+      }
+      final ms = clock().millisecondsSinceEpoch;
+      return [
+        ...events,
+        ScheduleEvent(
+          id: 's$ms-s${_scheduleSeq++}',
+          title: '英语学习',
+          startDate: day,
+          endDate: day,
+          startTime: clockText(start),
+          endTime: clockText(start + 30),
+          source: 'confirmedStudy',
+          reminder: const {'mode': 'off'},
+          createdAt: ms,
+          updatedAt: ms,
+        ),
+      ];
+    });
+    return result['ok'] == true;
+  }
 
   /// 新建一场日程事件。
   ///

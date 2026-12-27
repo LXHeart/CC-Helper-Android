@@ -36,6 +36,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../storage/chat_backup.dart';
+import '../storage/outreach_state.dart';
 import '../storage/envelope.dart';
 import '../storage/raw_store.dart';
 import '../storage/restore_snapshot.dart';
@@ -53,6 +54,8 @@ class ChatHistoryEntry {
     required this.createdAt,
     this.notesDerived = false,
     this.memoryDerived = false,
+    this.proactiveDerived = false,
+    this.memorySource,
     this.attachments = const <Map<String, Object?>>[],
     this.voiceDurationMs,
     this.voiceStatus,
@@ -82,6 +85,13 @@ class ChatHistoryEntry {
 
   /// Personal-memory-derived replies are only for local history, never replay.
   final bool memoryDerived;
+
+  /// A local proactive opening. It may be shown on this device, but never
+  /// belongs in a user backup or a restored conversation.
+  final bool proactiveDerived;
+
+  /// Stable authorization revision for a proactive opening.
+  final String? memorySource;
 
   /// 附件元数据列表（JSON 形态；按选择顺序）。
   ///
@@ -527,6 +537,25 @@ class PersistedChatHistorySource
     operation: _HistoryWrite.remove,
   );
 
+  /// 按历史写入顺序接收来信。先排队，再持有目录锁，避免与清空、恢复互相等待。
+  /// 只有历史落盘成功或同一编号已存在，收件箱才能移除原件。
+  Future<T> receiveOnce<T>(
+    Future<T> Function(Future<bool> Function(ChatHistoryEntry) persist) receive,
+  ) {
+    final result = _writeChain.then(
+      (_) => _business.transaction(() {
+        return receive((entry) async {
+          final read = await _readEntriesForAppend();
+          if (read.fault != null) return false;
+          if (read.entries.any((item) => item.id == entry.id)) return true;
+          return _business.write(key, _encode([...read.entries, entry]));
+        });
+      }),
+    );
+    _writeChain = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   /// 以简报条目自身的日期与时段标识去重，和快照共用一次串行写入。
   Future<bool> appendBriefingOnce(ChatHistoryEntry entry) =>
       _writeEntry(entry, operation: _HistoryWrite.appendBriefing);
@@ -699,6 +728,10 @@ class PersistedChatHistorySource
           createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
           notesDerived: item['notesDerived'] == true,
           memoryDerived: item['memoryDerived'] == true,
+          proactiveDerived: item['proactiveDerived'] == true,
+          memorySource: item['memorySource'] is String
+              ? item['memorySource'] as String
+              : null,
           attachments: _decodeAttachments(item),
           voiceDurationMs: item['voiceDurationMs'] is int
               ? (item['voiceDurationMs'] as int).clamp(0, 60000).toInt()
@@ -721,7 +754,9 @@ class PersistedChatHistorySource
   }
 
   /// 信封里的附件 → 列表；旧版的单个 `attachment` 只在这里转换一次。
-  static List<Map<String, Object?>> _decodeAttachments(Map<dynamic, dynamic> item) {
+  static List<Map<String, Object?>> _decodeAttachments(
+    Map<dynamic, dynamic> item,
+  ) {
     final rawList = item['attachments'];
     if (rawList is List) {
       return <Map<String, Object?>>[
@@ -784,6 +819,8 @@ class PersistedChatHistorySource
           'createdAt': entry.createdAt.millisecondsSinceEpoch,
           if (entry.notesDerived) 'notesDerived': true,
           if (entry.memoryDerived) 'memoryDerived': true,
+          if (entry.proactiveDerived) 'proactiveDerived': true,
+          if (entry.memorySource != null) 'memorySource': entry.memorySource,
           if (entry.attachments.isNotEmpty) 'attachments': entry.attachments,
           if (entry.voiceDurationMs != null)
             'voiceDurationMs': entry.voiceDurationMs,
@@ -867,7 +904,34 @@ class PersistedChatHistorySource
     final completer = Completer<bool>();
     _writeChain = _writeChain.then((_) async {
       try {
-        final ok = await _business.remove(key);
+        final ok = await _business.guarded(false, () async {
+          if ((await rawStore.read(OutreachState.key)).state ==
+              RawReadState.absent) {
+            return rawStore.remove(key);
+          }
+          final targets = {
+            key,
+            OutreachState.key,
+            OutreachState.cluesKey,
+            StorageKeys.personalMemory,
+            'cc.proactive.inbox.v1',
+          };
+          final snapshot = await RestoreSnapshot.snapshot(
+            rawStore,
+            targets: targets,
+          );
+          try {
+            await OutreachState.eraseSources(rawStore, activeOnly: true);
+            if (!await rawStore.remove(key) ||
+                await snapshot.discard() != RawReadState.absent) {
+              throw StateError('清空失败');
+            }
+            return true;
+          } on Object {
+            if (await snapshot.rollback(targets)) await snapshot.discard();
+            rethrow;
+          }
+        });
         lastError = ok ? null : '清空失败';
         if (!completer.isCompleted) completer.complete(ok);
       } on Object catch (error) {
@@ -941,6 +1005,8 @@ class PersistedChatHistorySource
           }
           return;
         }
+        await OutreachState(rawStore)
+            .sourceChange(archive: id, ids: entries.map((e) => e.id).toSet());
         final removed = await _business.remove(key);
         if (!removed) {
           lastError = '归档已保存，但当前对话没清掉；旧对话原样保留';
@@ -1012,7 +1078,11 @@ class PersistedChatHistorySource
   ///   不包含这类残留键，清空全部也不处理归档键。
   /// ⚠️ 绝不先删键后摘索引，避免留下「列表可点、内容已失」的悬空入口。
   @override
-  Future<void> deleteArchive(String id) async {
+  Future<void> deleteArchive(
+    String id, {
+    String? retainExperience,
+    ExperienceDeletion? experienceDecision,
+  }) async {
     final completer = Completer<void>();
     _writeChain = _writeChain.then((_) async {
       try {
@@ -1026,6 +1096,61 @@ class PersistedChatHistorySource
           if (!completer.isCompleted) {
             completer.completeError(ToolReadException(lastError!));
           }
+          return;
+        }
+        final local = await _business.read(OutreachState.key);
+        if (local.state == RawReadState.ioError) {
+          throw const ToolReadException('无法核对关联记忆');
+        }
+        if (local.state == RawReadState.present ||
+            retainExperience != null ||
+            experienceDecision != null) {
+          await rawStore.transaction(() async {
+            final latest = await rawStore.read(StorageKeys.chatArchiveIndex);
+            if (!sameRaw(
+              (jsonDecode(latest.value as String) as Map)['sessions'],
+              [for (final s in index) s.toJson()],
+            )) {
+              throw const ToolReadException('归档已变化，请重新查看');
+            }
+            final archiveKey = StorageKeys.chatArchiveKey(id);
+            final targets = {
+              archiveKey,
+              StorageKeys.chatArchiveIndex,
+              StorageKeys.personalMemory,
+              OutreachState.key,
+              OutreachState.cluesKey,
+              'cc.proactive.inbox.v1',
+            };
+            final snapshot = await RestoreSnapshot.snapshot(
+              rawStore,
+              targets: targets,
+              archiveIds: [id],
+            );
+            try {
+              await OutreachState.eraseSources(
+                rawStore,
+                archive: id,
+                retain: retainExperience,
+                decision: experienceDecision,
+              );
+              if (!await rawStore.write(
+                    StorageKeys.chatArchiveIndex,
+                    _encodeIndex(remaining),
+                  ) ||
+                  !await rawStore.remove(archiveKey)) {
+                throw const ToolReadException('删除归档失败');
+              }
+              if (await snapshot.discard() != RawReadState.absent) {
+                throw const ToolReadException('删除结果待核对');
+              }
+            } on Object {
+              if (await snapshot.rollback(targets)) await snapshot.discard();
+              rethrow;
+            }
+          });
+          lastError = null;
+          completer.complete();
           return;
         }
         bool indexWrote;
