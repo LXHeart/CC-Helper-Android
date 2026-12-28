@@ -31,6 +31,10 @@ android {
     // §1.2：compileSdk 37（flutter_local_notifications 23.0.3 前提：compileSdk ≥ 37）
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
+    externalNativeBuild.cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "3.22.1"
+    }
 
     // GitHub 直接分发 APK。压缩原生库，安装时由 Android 解压本机所需的架构。
     packaging.jniLibs {
@@ -50,12 +54,26 @@ android {
     }
 
     defaultConfig {
+        externalNativeBuild.cmake {
+            abiFilters += "arm64-v8a"
+            arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release")
+            targets += "cc_local"
+        }
         // 应用 id：计划 §1.2 未指定 → 按仓库约定取 `com.cchelper.app`
         // （org=com.cchelper 与 `flutter create --org` 一致；**待主理人/用户确认**）。
         val widgetTestApp = providers.gradleProperty("widgetTestApp").orNull == "true"
-        manifestPlaceholders["appLabel"] = if (widgetTestApp) "CC 测试版" else "CC"
-        applicationId = if (widgetTestApp)
-            "com.cchelper.app.widgettest" else "com.cchelper.app"
+        val localBench = providers.gradleProperty("localBench").orNull == "true"
+        require(!localBench || !widgetTestApp)
+        manifestPlaceholders["appLabel"] = when {
+            localBench -> "CC 推理测试"
+            widgetTestApp -> "CC 测试版"
+            else -> "CC"
+        }
+        applicationId = when {
+            localBench -> "com.cchelper.app.localbench"
+            widgetTestApp -> "com.cchelper.app.widgettest"
+            else -> "com.cchelper.app"
+        }
         testInstrumentationRunner = "com.cchelper.app.widget.WidgetRenderInstrumentation"
         // §1.2：minSdk 26（AD-013 兼容底线；<API 26 存量占比已吸收，见计划 §5 未核项⑥）
         minSdk = 26

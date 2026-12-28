@@ -164,6 +164,7 @@ final _islandRoutes = <String, WidgetBuilder>{
   for (final destination in islandDefaultOrder)
     if (destination.module case final module?)
       destination.route: (_) => ModuleListPage(module: module),
+  '/local-assistant': (_) => const LocalAssistantEntry(),
   '/personal-memory': (_) => const PersonalMemoryPage(),
   '/hub': (_) => const TodayPage(),
 };

@@ -115,22 +115,30 @@ class ChatRuleEngine implements RuleFallback {
     if (_matchesSecret(text)) {
       return const RuleSecretRequest(_secret);
     }
-    if (_matchesOutOfScope(text)) {
+    final amount = _singleLedgerAmount(text);
+    if (amount == null && _matchesOutOfScope(text)) {
       return const RuleOutOfScope(_outOfScope);
     }
 
-    // ⚠️ **优先级**：物品/保质期（L1 `parseVoiceText` 命中「期限或日期」）→
-    //   记账（L1 `rule_ledger` 抽出金额）→ 体重（L1 `weight` 抽出值+单位）。
-    //   理由：保质期是**强信号**（说了「保质期 6 个月」就不该被当成一笔 6 元的账）；
-    //   而「记一笔午餐 35」没有期限信号 → 落到记账路径。
+    // 未经确认的规则写入只接受单一、肯定的陈述。拒绝后不再试其他写工具。
+    if (_ambiguous.hasMatch(text)) {
+      return const RuleNotUnderstood(_notUnderstood);
+    }
+    if (_ledgerAction.hasMatch(text)) {
+      if (amount != null) {
+        final ledger = _parseLedger(text, amount);
+        if (ledger != null) {
+          return RuleToolCall(result: ledger.$1, replyText: ledger.$2);
+        }
+      }
+      if (!RegExp('保质期|生产日期|到期日').hasMatch(text) ||
+          RegExp('记一笔|花了|付了|消费|[元块]').hasMatch(text)) {
+        return const RuleNotUnderstood(_notUnderstood);
+      }
+    }
     final expiry = _parseExpiry(text);
     if (expiry != null) {
       return RuleToolCall(result: expiry.$1, replyText: expiry.$2);
-    }
-
-    final ledger = _parseLedger(text);
-    if (ledger != null) {
-      return RuleToolCall(result: ledger.$1, replyText: ledger.$2);
     }
 
     final weight = _parseWeight(text);
@@ -141,15 +149,59 @@ class ChatRuleEngine implements RuleFallback {
     return const RuleNotUnderstood(_notUnderstood);
   }
 
-  /// 记账句式（**L1 `rule_ledger.dart` 接管解析**）。
-  (RuleParseResult, String)? _parseLedger(String text) {
-    // ⚠️ **必须出现记账动作词**才走记账路径（L1 兜底只负责「抽字段」，
-    //   「这句话是不是在记账」由本层判定 —— 与小程序「用户点了记账入口」的口径同源）。
-    if (!RegExp(r'记|记一笔|花了|花掉|花费|付了|消费|买了|买了|买|收入|工资|报销').hasMatch(text)) {
+  static final _ambiguous = RegExp(
+    r'忘记|不|没|别|取消|撤回|改成|如果|假如|打算|准备|计划|本来|想要|想买|可能|预计|预算|'
+    r'他|她|说|转述|例如|朋友|同事|[？?吗呢嘛]|多少|几[元块]|怎么|是否|查|搜|统计|笔记|'
+    r'顺便|同时|然后再|另外|以及|再帮|日程|待办|开会|提醒|[「」\u201c\u201d]|[\r\n]',
+  );
+  static final _ledgerAction = RegExp(
+    r'记(?:一?笔|账|下支出|一下账)|花了|花掉|花费|付了|消费|买了|收入|工资到账|报销',
+  );
+  static final _moneyToken = RegExp(
+    r'(?:\d+[块元]\d|[零一二两三四五六七八九十百千万]+[块元][零一二三四五六七八九]|'
+    r'(?:\d+(?:\.\d{1,2})?|[零一二两三四五六七八九十百千万]+)[元块]?钱?)',
+  );
+
+  // 只把有依据的金额片段传给 L1。量词、日期或第二笔金额不能参与推算。
+  String? _singleLedgerAmount(String text) {
+    if (!_ledgerAction.hasMatch(text) || _ambiguous.hasMatch(text)) return null;
+    if (RegExp(
+      r'\d\s+\d|\d[元块]\d[元块]|明天|后天|下周|下月|上月|上个月|本月|这个月|每[天周月年]|[时点]钟|保质期|生产日期|到期日|体重|公斤|千克|[斤磅]',
+    ).hasMatch(text)) {
       return null;
     }
+    final dates = RegExp(
+      r'今天|昨天|前天|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}月\d{1,2}[日号]',
+    ).allMatches(text);
+    if (dates.length > 1) return null;
+    if (dates.isNotEmpty &&
+        ruleLedgerResolveDate('', today, text)['date']!.isEmpty) {
+      return null;
+    }
+    final body = text
+        .replaceAll(RegExp(r'一笔|一下|一共|\s'), '')
+        .replaceFirst(dates.firstOrNull?[0] ?? '', '');
+    if (RegExp(r'\d[年月日号]').hasMatch(body)) return null;
+    final matches = _moneyToken.allMatches(body);
+    if (matches.length != 1) return null;
+    final match = matches.single;
+    final token = match[0]!;
+    final tail = body.substring(match.end);
+    if (RegExp(r'[-+.负]$').hasMatch(body.substring(0, match.start)) ||
+        !RegExp(r'^[，,。！!]*(?:帮我)?(?:记账|记笔支出|记笔账)?[。！!]*$').hasMatch(tail)) {
+      return null;
+    }
+    if (!RegExp('[元块]').hasMatch(token) &&
+        (!RegExp(r'^\d').hasMatch(token) ||
+            !RegExp(r'记一笔|花了|花掉|花费|付了|消费|收入|工资到账|报销').hasMatch(text))) {
+      return null;
+    }
+    return token;
+  }
+
+  (RuleParseResult, String)? _parseLedger(String text, String amountText) {
     final parsed = ruleLedgerFallback(text, today);
-    final fen = parsed['amountFen'];
+    final fen = ruleLedgerFallbackAmount(amountText)['fen'];
     if (fen is! int || fen <= 0) return null;
 
     final type = parsed['type'] as String;
@@ -281,23 +333,8 @@ class ChatRuleEngine implements RuleFallback {
     return RegExp(r'口令|密码|token|token值').hasMatch(text);
   }
 
-  /// 范围外话题（CHAT-AC-16）。
-  ///
-  /// ⚠️ C05-3 **让位条件**：「基金 / 股票」等词同时是记账 invest 类关键词；
-  ///   句中同时命中**记账动作词**与**金额数字**时不判范围外（「买基金花了
-  ///   五百块」是记账句，不是行情问句）→ 交记账路径按金额判定；纯行情问句
-  ///   （「今天股市怎么样」）仍礼貌引导。
-  bool _matchesOutOfScope(String text) {
-    if (!RegExp(r'股市|股票|行情|涨跌|天气|新闻|汇率|油价|基金|彩票|球赛|明星').hasMatch(text)) {
-      return false;
-    }
-    // 记账动作词（与 _parseLedger 入口同一张表，保持让位与接管一致）。
-    final hasLedgerAction = RegExp(r'记|记一笔|花了|花掉|花费|付了|消费|买了|买|收入|工资|报销')
-        .hasMatch(text);
-    // 金额数字：阿拉伯数字或中文数词 / 货币单位（「五百块」「500」「花了50」）。
-    final hasAmount = RegExp(r'\d|[零一二两三四五六七八九十百千万]|[块元]钱?').hasMatch(text);
-    return !(hasLedgerAction && hasAmount);
-  }
+  bool _matchesOutOfScope(String text) =>
+      RegExp(r'股市|股票|行情|涨跌|天气|新闻|汇率|油价|基金|彩票|球赛|明星').hasMatch(text);
 }
 
 /// 保质期单位的中文标签。

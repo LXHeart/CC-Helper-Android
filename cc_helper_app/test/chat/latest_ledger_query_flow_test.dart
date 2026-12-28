@@ -59,6 +59,7 @@ ProviderContainer _harness(
 Future<void> _sendAndWait(
   ProviderContainer container,
   String text, {
+  bool allowFailure = false,
   List<ChatAttachment> attachments = const <ChatAttachment>[],
 }) async {
   final done = Completer<void>();
@@ -66,7 +67,8 @@ Future<void> _sendAndWait(
     final users = next.entries.where((e) => e.role == ChatRole.user);
     if (users.isNotEmpty &&
         users.last.text == text &&
-        users.last.status == ChatStatus.done &&
+        (users.last.status == ChatStatus.done ||
+            (allowFailure && users.last.status == ChatStatus.failed)) &&
         !done.isCompleted) {
       done.complete();
     }
@@ -150,11 +152,7 @@ class _AttachmentLoader extends AttachmentPayloadLoader {
       notes.addAll(payload.notes);
     }
     return AttachmentLoadResult.loaded(
-      AttachmentPayload(
-        text: texts.join('\n\n'),
-        images: images,
-        notes: notes,
-      ),
+      AttachmentPayload(text: texts.join('\n\n'), images: images, notes: notes),
     );
   }
 
@@ -169,6 +167,74 @@ class _AttachmentLoader extends AttachmentPayloadLoader {
 }
 
 void main() {
+  for (final offline in [true, false]) {
+    test('${offline ? "无密钥" : "网络失败"}时不把查询、歧义或转述当成记账', () async {
+      final unexpected = <String>[];
+      for (final text in [
+        '帮我记一下',
+        '搜一下关于露营的笔记',
+        '这个月一共花了多少',
+        '午饭本来要花18元，朋友请客了，别记账',
+        '他说他花了35元吃饭',
+        '明天十点开会，顺便记一笔午饭20元',
+        '午饭花了18元晚饭花了22元',
+        '假如买了20元的书',
+        '今天花了30元吗',
+        '记一笔',
+        '买了3个苹果',
+        '明天记一笔午饭20元',
+        '记一笔午饭20 30',
+        '忘记一笔午餐35',
+        '记一笔花了3元5元',
+        '记午饭 20 打车 15',
+        '昨天今天记一笔晚餐35元',
+        '记一笔2026-02-30午餐35',
+        '记一笔今天体重65公斤',
+        '记一笔保质期3天的牛奶20元',
+      ]) {
+        final repo = _WriteCountingLedger(seed: const [_record]);
+        final llm = ScriptedLlmClient(
+          responses: [
+            [const Fail(Network())],
+          ],
+        );
+        final container = _harness(
+          llm,
+          repo,
+          key: offline ? null : 'test-only',
+        );
+        try {
+          await _sendAndWait(container, text, allowFailure: !offline);
+          if (repo.addAttempts != 0 || (await repo.list()).length != 1) {
+            unexpected.add(text);
+          }
+          expect((await repo.list()).contains(_record), isTrue);
+        } finally {
+          container.dispose();
+        }
+      }
+      expect(unexpected, isEmpty);
+    });
+  }
+  test('明确的口语金额只记一笔，量词不能改变金额', () async {
+    for (final item in {
+      '午饭花了18块，记一下账': 1800,
+      '坐地铁三块五，帮我记笔支出': 350,
+      '记一笔地铁 6': 600,
+    }.entries) {
+      final repo = _WriteCountingLedger();
+      final container = _harness(
+        ScriptedLlmClient(responses: []),
+        repo,
+        key: null,
+      );
+      addTearDown(container.dispose);
+      await _sendAndWait(container, item.key);
+      expect(repo.addAttempts, 1, reason: item.key);
+      expect((await repo.list()).single.amountCents, item.value);
+    }
+  });
+
   for (final error in <LlmError>[
     const Network(),
     const Timeout(),

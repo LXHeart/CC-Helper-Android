@@ -1,0 +1,146 @@
+import 'dart:typed_data';
+
+import 'package:cc_helper_app/local_agent/planner.dart';
+import 'package:cc_helper_app/local_agent/retrieval.dart';
+import 'package:cc_helper_app/local_agent/runtime.dart';
+import 'package:cc_helper_app/memory/personal_memory.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+PersonalMemory _doc(int i, {int rev = 1, bool on = true, int? expires}) =>
+    PersonalMemory(
+      id: '$i',
+      title: '运动$i',
+      content: '周末骑行 $i',
+      enabled: on,
+      createdAt: 1,
+      updatedAt: rev,
+      revision: rev,
+      expiresAt: expires,
+    );
+Float32List _unit() => Float32List(512)..[0] = 1;
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('50 条授权记录首次、复查和修改一次分别调用 51、1、2 次，撤权立即失效', () async {
+    final cache = MemoryVectors();
+    final docs = List.generate(50, _doc);
+    var n = 0;
+    Future<List<MemoryHit>> query(String term) => findMemories(
+      term,
+      docs,
+      active: () => true,
+      now: () => 5,
+      cache: cache,
+      embed: (s) async {
+        n++;
+        return _unit();
+      },
+    );
+    expect(await query('远足'), hasLength(50));
+    expect(n, 51);
+    await query('散步');
+    expect(n, 52);
+    docs[0] = _doc(0, rev: 2);
+    await query('慢跑');
+    expect(n, 54);
+    docs[1] = _doc(1, on: false);
+    docs[2] = _doc(2, expires: 5);
+    docs.removeAt(3);
+    expect(await query('户外'), hasLength(47));
+    expect(n, 55);
+    docs[1] = _doc(1);
+    await query('游泳');
+    expect(n, 57);
+    await query('骑行');
+    expect(n, 57);
+    cache.clear();
+    await query('爬山');
+    expect(n, 106);
+  });
+  test('取消或清空时，旧推理回调不能复活向量', () async {
+    final cache = MemoryVectors();
+    var count = 0;
+    Future<List<MemoryHit>> query() => findMemories(
+      '游泳',
+      [_doc(0)],
+      active: () => true,
+      now: () => 1,
+      cache: cache,
+      embed: (s) async {
+        if (++count == 2) cache.clear();
+        return _unit();
+      },
+    );
+    expect(await query(), isEmpty);
+    expect(await query(), hasLength(1));
+    expect(count, 4);
+  });
+  test('询问年份或次数时，只有相似描述的记录不能作答', () async {
+    for (final q in ['骑行几次', '骑行具体是哪年']) {
+      final list = await findMemories(
+        q,
+        [
+          const PersonalMemory(
+            id: 'a',
+            title: '骑行',
+            content: '沿湖骑行',
+            enabled: true,
+            createdAt: 1,
+            updatedAt: 1,
+          ),
+        ],
+        active: () => true,
+        now: () => 5,
+        embed: (_) async => _unit(),
+      );
+      expect(list, isEmpty);
+    }
+  });
+  test('分词器加载失败后可重试，取消复用，释放和删除后重新加载', () async {
+    const channel = MethodChannel('cc/local_models');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var count = 0;
+    messenger.setMockMethodCallHandler(channel, (c) async {
+      if (c.method == 'vocab') {
+        if (++count == 1) throw PlatformException(code: 'runtime');
+        return List<String>.filled(21128, '我');
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final r = LocalRuntime();
+    await expectLater(r.encoder(), throwsA(isA<PlatformException>()));
+    await Future.wait([r.encoder(), r.encoder()]);
+    await r.cancel();
+    await r.encoder();
+    expect(count, 2);
+    await r.release();
+    await r.encoder();
+    expect(count, 3);
+    await r.delete('bge');
+    await r.encoder();
+    expect(count, 4);
+  });
+  test('追问不调用模型、不可见操作不会成为选项、范围冲突不任选其一', () async {
+    final p = LocalPlanner((_, _) async => fail('不应推理'));
+    final a = await p.advise('帮我记一下', [LocalAction.note, LocalAction.todo]);
+    expect(a.code, 'clarify');
+    expect(a.choices, unorderedEquals([LocalAction.note, LocalAction.todo]));
+    expect(
+      (await p.advise('查询上月和本月的支出', LocalAction.values)).choices,
+      unorderedEquals([LocalAction.current, LocalAction.last]),
+    );
+    expect(await p.action('照旧', LocalAction.values), 'clarify');
+    expect(await p.action('查待办和笔记', LocalAction.values), 'clarify');
+  });
+  test('缩小候选以后仍对模型输出重新检查', () async {
+    final p = LocalPlanner((_, grammar) async {
+      expect(grammar, contains('schedule.add'));
+      expect(grammar, isNot(contains('schedule.today')));
+      expect(grammar, isNot(contains('todo.add')));
+      return 'todo.add';
+    });
+    expect(await p.action('新建周五的日程', LocalAction.values), 'none');
+  });
+}

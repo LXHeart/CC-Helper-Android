@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/settings_widgets.dart';
+import '../local_agent/local_assistant_page.dart';
 import '../data_center/data_center_widgets.dart'
     show DataCenterChip, DataCenterCard;
 import '../tokens/app_tokens.dart';
@@ -15,6 +16,30 @@ import 'preference_store.dart';
 import 'user_preference.dart';
 import 'weekly_summary_controller.dart';
 import 'weekly_summary_store.dart';
+
+/// 从聊天、记忆或设置进入，共用当前会话的来源编辑器。
+class LocalAssistantEntry extends ConsumerWidget {
+  /// 默认打开记忆查找。
+  const LocalAssistantEntry({super.key, this.showModels = false});
+
+  /// 从设置进入时直接打开模型管理。
+  final bool showModels;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => LocalAssistantPage(
+    showModels: showModels,
+    openSource: (item) async {
+      await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _MemoryEditor(
+          item: item,
+          controller: ref.read(personalMemoryControllerProvider),
+        ),
+      );
+    },
+  );
+}
 
 /// Explicit memories are local by default, with per-item AI authorization.
 class PersonalMemoryPage extends ConsumerStatefulWidget {
@@ -48,6 +73,17 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         appBar: SettingsTopBar(
           title: '我的记忆',
           actions: <Widget>[
+            IconButton(
+              tooltip: '本机助手',
+              icon: const Icon(Icons.search),
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LocalAssistantEntry(),
+                      ),
+                    ),
+            ),
             IconButton(
               tooltip: '主动建议与临时记忆',
               icon: const Icon(Icons.tune),

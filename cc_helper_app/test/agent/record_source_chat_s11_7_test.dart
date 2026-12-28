@@ -450,6 +450,9 @@ void main() {
       final controller = container.read(chatControllerProvider.notifier);
       controller.send('记午饭 25 打车 15');
       await _settle();
+      expect(await ledger.list(), isEmpty, reason: '多笔歧义时不写入部分账目');
+      controller.send('记一笔午饭 25');
+      await _settle();
 
       // 消息条目来源 = chat（chat_state 层）。
       final entries = container.read(chatControllerProvider).entries;
@@ -478,6 +481,9 @@ void main() {
 
       final controller = container.read(chatControllerProvider.notifier);
       controller.send('记午饭 20 打车 15', source: RecordSource.voice);
+      await _settle();
+      expect(await ledger.list(), isEmpty, reason: '多笔歧义时不写入部分账目');
+      controller.send('记一笔午饭 20', source: RecordSource.voice);
       await _settle();
 
       final entries = container.read(chatControllerProvider).entries;

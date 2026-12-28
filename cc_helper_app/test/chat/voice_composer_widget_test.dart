@@ -1529,7 +1529,7 @@ void main() {
       });
     });
 
-    test('TOOL-AC-06 语音路径复验：一句话两笔 → **只取第一笔**', () async {
+    test('无密钥语音不截取多笔中的第一笔，明确的单笔仍可记账', () async {
       final ledger = InMemoryLedgerRepository();
       final services = ToolServices(
         ledger: ledger,
@@ -1552,10 +1552,12 @@ void main() {
       controller.send('记午饭 20 打车 15', source: RecordSource.voice);
       await _settle();
 
-      final records = await ledger.list();
-      expect(records.length, 1, reason: 'TOOL-AC-06：多笔只取第一笔');
-      expect(records.first.source, RecordSource.voice);
-      expect(records.first.amountCents, 2000, reason: '取的是**第一笔**');
+      expect(await ledger.list(), isEmpty, reason: '离线规则无法完整处理多笔，不能只保存部分内容');
+      controller.send('记一笔午饭 20', source: RecordSource.voice);
+      await _settle();
+      final record = (await ledger.list()).single;
+      expect(record.source, RecordSource.voice);
+      expect(record.amountCents, 2000);
     });
 
     testWidgets('识别失败 → 保留本条语音失败气泡，不落库也不发模型', (tester) async {

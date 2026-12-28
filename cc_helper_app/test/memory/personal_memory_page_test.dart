@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -19,6 +21,7 @@ import 'package:cc_helper_app/storage/outreach_state.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,6 +71,139 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('本机助手不需要模型即可查找已授权记忆，取消草稿不会新增', (tester) async {
+    await initialize();
+    await service.personalMemoryStore.save(
+      title: '露营地点',
+      content: '城北湖边',
+      enabled: true,
+    );
+    await open(tester);
+    await tester.tap(find.byTooltip('本机助手'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '露营');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('按关键词查找'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('城北湖边'), findsOneWidget);
+    await tester.tap(find.text('办事情'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('新增待办'));
+    await tester.tap(find.text('新增待办'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '取快递');
+    await tester.tap(find.text('预览'));
+    await tester.pumpAndSettle();
+    expect(find.text('确认提交'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(
+      await ProviderScope.containerOf(
+        tester.element(find.text('办事情')),
+        listen: false,
+      ).read(toolServicesProvider).todo.list(),
+      isEmpty,
+    );
+  });
+
+  testWidgets('页面只重算新增记录，撤权后不再展示或编码旧内容', (tester) async {
+    await initialize();
+    final store = service.personalMemoryStore;
+    await store.save(title: '晨练', content: '湖边骑行', enabled: true);
+    final original = (await store.loadState()).items.single;
+    const channel = MethodChannel('cc/local_models');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var count = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return {'bge': true, 'qwen': false};
+      if (call.method == 'vocab') return List<String>.filled(21128, '我');
+      if (call.method == 'embed') {
+        count++;
+        return Float32List(512)..[0] = 1;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await open(tester);
+    await tester.tap(find.byTooltip('本机助手'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '出门');
+    Future<void> search() async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('关键词和语义查找'));
+      await tester.pumpAndSettle();
+    }
+
+    await search();
+    expect(count, 2);
+    await store.save(title: '午后', content: '公园散步', enabled: true);
+    await search();
+    expect(count, 4);
+    await store.setEnabled(original, false);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('湖边骑行'), findsNothing);
+    await search();
+    expect(count, 5);
+    expect(find.textContaining('公园散步'), findsOneWidget);
+  });
+
+  testWidgets('取消后忽略迟到识别，只写入用户最后确认的一版', (tester) async {
+    await initialize();
+    final delayed = Completer<String>();
+    var requests = 0;
+    const channel = MethodChannel('cc/local_models');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return {'bge': false, 'qwen': true};
+      if (call.method == 'plan') {
+        requests++;
+        if (requests == 1) return delayed.future;
+        return 'todo.add';
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await open(tester);
+    Future<void> press(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await press(find.byTooltip('本机助手'));
+    await press(find.text('办事情'));
+    final todo = ProviderScope.containerOf(
+      tester.element(find.text('办事情')),
+      listen: false,
+    ).read(toolServicesProvider).todo;
+    await tester.enterText(find.byType(TextField), '帮我记一下');
+    await tester.pumpAndSettle();
+    await press(find.text('试着识别'));
+    expect(find.textContaining('想记一笔支出'), findsOneWidget);
+    expect(requests, 0);
+    await press(find.text('新增待办'));
+    await press(find.text('取消'));
+    expect(await todo.list(), isEmpty);
+    await tester.enterText(find.byType(TextField), '帮我加个待办取快递');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('试着识别'));
+    await tester.pump();
+    await press(find.text('停止'));
+    delayed.complete('ledger.out');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('核对 ·'), findsNothing);
+    await press(find.text('试着识别'));
+    await press(find.text('核对 · 新增待办'));
+    await press(find.text('预览'));
+    expect(await todo.list(), isEmpty);
+    await press(find.text('返回修改'));
+    await tester.enterText(find.byType(TextField).first, '去南门取快递');
+    await press(find.text('预览'));
+    await press(find.text('确认提交'));
+    expect((await todo.list()).single.title, '去南门取快递');
+    expect(requests, 2);
+  });
 
   testWidgets('G4 L3 手工笔记外发单独确认，取消不授权，撤销不关闭本机查阅', (tester) async {
     await initialize();

@@ -181,6 +181,31 @@ void main() {
       expect(llm.callCount, 0);
     });
 
+    testWidgets('从对话打开本机助手，导航不调用云服务或写聊天历史', (tester) async {
+      final llm = ScriptedLlmClient();
+      final history = InMemoryChatHistorySource();
+      await tester.pumpWidget(
+        _app(<Override>[
+          storageSessionProvider.overrideWithValue(await _session()),
+          llmClientProvider.overrideWithValue(llm),
+          keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+          chatHistoryProvider.overrideWithValue(history),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatPage)),
+        listen: false,
+      );
+      final before = _snapshotEntries(container);
+      final historyBefore = history.length;
+      await _typeAndSend(tester, '打开本机助手');
+      expect(find.text('找记忆'), findsOneWidget);
+      _expectStreamUntouched(container, before, reason: '只跳转');
+      expect(history.length, historyBefore);
+      expect(llm.callCount, 0);
+    });
+
     testWidgets('无密钥（规则模式）下同样跳转：不走规则引擎、不入流', (tester) async {
       final llm = ScriptedLlmClient();
       final history = InMemoryChatHistorySource();

@@ -100,6 +100,7 @@ void main() {
     controller.setDraft('待清除的草稿');
 
     expect(controller.send('打开数据中心'), ChatNavTarget.dataCenter);
+    expect(controller.send('打开本机助手'), ChatNavTarget.localAssistant);
 
     final state = container.read(chatControllerProvider);
     expect(state.entries, isEmpty);

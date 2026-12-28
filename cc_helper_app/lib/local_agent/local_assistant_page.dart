@@ -1,0 +1,748 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../agent/tool_registry.dart';
+import '../agent/data_repositories.dart';
+import '../agent/domain_models.dart';
+import '../chat/chat_controller.dart';
+import '../chat/widgets/result_card.dart';
+import '../memory/personal_memory.dart';
+import '../memory/personal_memory_controller.dart';
+import '../settings/settings_widgets.dart';
+import '../storage/change_signal.dart';
+import 'confirmed_action.dart';
+import 'planner.dart';
+import 'retrieval.dart';
+import 'runtime.dart';
+
+/// 独立本机入口。不会构造聊天消息，也不向云端续发。
+class LocalAssistantPage extends ConsumerStatefulWidget {
+  /// 复用记忆页的来源编辑器。
+  const LocalAssistantPage({
+    super.key,
+    required this.openSource,
+    this.showModels = false,
+  });
+
+  /// 从设置进入时直接打开模型管理。
+  final bool showModels;
+
+  /// 打开原有条目，不保存新的副本。
+  final Future<void> Function(PersonalMemory) openSource;
+
+  @override
+  ConsumerState<LocalAssistantPage> createState() => _LocalAssistantState();
+}
+
+enum _Mode { recall, tools, memory, models }
+
+class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
+    with WidgetsBindingObserver {
+  final _runtime = LocalRuntime();
+  final _vectors = MemoryVectors();
+  Timer? _cacheExpiry;
+  StorageChangeSignal? _signal;
+
+  void _onStorageChange(StorageChangeScope scope) {
+    if (scope == StorageChangeScope.all) _dropCache();
+    if (_mode == _Mode.recall &&
+        scope.involves(StorageChangeScope.personalMemory)) {
+      setState(_clear);
+    }
+  }
+
+  final _input = TextEditingController();
+  late _Mode _mode;
+  int _statusRequest = 0;
+  bool _checking = true;
+  String? _statusError;
+  Map<String, bool> _models = {};
+  int _epoch = 0;
+  bool _busy = false;
+  bool _semantic = true;
+  String? _message;
+  List<MemoryHit> _hits = [];
+  LocalAction? _proposal;
+  List<LocalAction> _alternatives = const [];
+  ToolResult? _result;
+  Timer? _expiry;
+
+  int _now() => DateTime.now().millisecondsSinceEpoch;
+  @override
+  void initState() {
+    super.initState();
+    _mode = widget.showModels ? _Mode.models : _Mode.recall;
+    WidgetsBinding.instance.addObserver(this);
+    ref.listenManual(storageSessionProvider, (previous, session) {
+      _signal?.removeListener(_onStorageChange);
+      _signal = session.service.changeSignal..addListener(_onStorageChange);
+      if (previous != null) setState(_release);
+    }, fireImmediately: true);
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final request = ++_statusRequest;
+    if (!_checking) setState(() => _checking = true);
+    var models = <String, bool>{};
+    String? error;
+    try {
+      models = await _runtime.status();
+    } catch (e) {
+      error = localFailure(e);
+    }
+    if (!mounted || request != _statusRequest) return;
+    setState(() {
+      _checking = false;
+      _models = models;
+      _statusError = error;
+    });
+  }
+
+  void _clear() {
+    if (_busy) unawaited(_runtime.cancel());
+    _epoch++;
+    _busy = false;
+    _message = null;
+    _proposal = null;
+    _alternatives = const [];
+    _hits = [];
+    _result = null;
+    _expiry?.cancel();
+  }
+
+  void _dropCache() {
+    _cacheExpiry?.cancel();
+    _vectors.clear();
+  }
+
+  void _release() {
+    _clear();
+    _dropCache();
+    unawaited(_runtime.release());
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    setState(_release);
+  }
+
+  @override
+  void dispose() {
+    _signal?.removeListener(_onStorageChange);
+    WidgetsBinding.instance.removeObserver(this);
+    _release();
+    _input.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      setState(_release);
+    }
+  }
+
+  Future<void> _run(Future<void> Function(bool Function()) task) async {
+    if (_busy) return;
+    setState(() {
+      _clear();
+      _busy = true;
+    });
+    final ticket = _epoch;
+    bool active() => mounted && ticket == _epoch;
+    try {
+      await task(active);
+    } catch (e) {
+      if (active()) _message = localFailure(e);
+    } finally {
+      if (active()) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _search(bool Function() active) async {
+    final term = _input.text.trim();
+    if (term.isEmpty) return;
+    final store = ref.read(personalMemoryControllerProvider).store;
+    final snapshot = await store.loadState();
+    if (!active()) return;
+    if (!snapshot.readable) {
+      _dropCache();
+      _message = '暂时无法读取记忆，请稍后再试。';
+      return;
+    }
+    Future<List<MemoryHit>> search(Embed? embed) => findMemories(
+      term,
+      snapshot.items,
+      active: active,
+      now: _now,
+      embed: embed,
+      cache: _vectors,
+    );
+    _cacheExpiry?.cancel();
+    final ends =
+        snapshot.items
+            .where((m) => searchable(m, _now()))
+            .map((m) => m.expiresAt)
+            .whereType<int>()
+            .toList()
+          ..sort();
+    if (ends.isNotEmpty) {
+      _cacheExpiry = Timer(
+        Duration(milliseconds: ends.first - _now()),
+        _dropCache,
+      );
+    }
+    List<MemoryHit> hits;
+    var fallback = false;
+    try {
+      hits = await search(
+        _semantic && _models['bge'] == true ? await _runtime.encoder() : null,
+      );
+    } catch (_) {
+      if (!active()) return;
+      hits = await search(null);
+      fallback = true;
+    }
+    if (!active()) return;
+    final current = await store.loadState();
+    if (!active()) return;
+    if (!current.readable || current.updatedAt != snapshot.updatedAt) {
+      _dropCache();
+      _message = '记忆已变化，请重新查找。';
+      return;
+    }
+    _hits = hits;
+    final shown = resolveHits(hits, current.items, _now());
+    final deadlines = shown.map((m) => m.expiresAt).whereType<int>().toList()
+      ..sort();
+    if (deadlines.isNotEmpty) {
+      _expiry = Timer(Duration(milliseconds: deadlines.first - _now()), () {
+        if (active()) setState(_clear);
+      });
+    }
+    _message =
+        (fallback ? '语义检索暂不可用，已按关键词查找。' : '') +
+        (shown.isEmpty ? '没有找到足够的依据。可以换个关键词再查。' : '以下仅为相关原文，请核对是否包含答案。');
+  }
+
+  List<LocalAction> get _available => LocalAction.values
+      .where((a) => a.allowed(ref.read(toolRegistryProvider)))
+      .toList();
+
+  Future<void> _identify(bool Function() active) async {
+    final text = _input.text.trim();
+    final planner = LocalPlanner(_runtime.classify);
+    if (_mode == _Mode.memory) {
+      final kind = await planner.memory(text);
+      if (!active()) return;
+      _message = '${kind.label}。仅显示本次判断，没有保存或修改记忆，也不会开启主动提醒。';
+    } else {
+      final choices = _available;
+      final advice = await planner.advise(text, choices);
+      final code = advice.code;
+      if (!active()) return;
+      _alternatives = advice.choices;
+      _proposal = choices.where((a) => a.code == code).firstOrNull;
+      _message = switch (code) {
+        'none' => '没有识别出明确操作。',
+        'unsupported' => '一次只支持一个操作，请手动选择。',
+        'clarify' => advice.question ?? '请补充或手动选择。',
+        _ => '建议操作，请先核对范围和内容。',
+      };
+    }
+  }
+
+  Future<void> _open(LocalAction action) async {
+    final text = _input.text.trim();
+    setState(_clear);
+    final ticket = _epoch;
+    final result = await Navigator.of(context).push<ToolResult>(
+      MaterialPageRoute(
+        builder: (_) => _ActionEditor(action: action, source: text),
+      ),
+    );
+    if (mounted && ticket == _epoch && result != null) {
+      setState(() {
+        _result = result;
+        _input.clear();
+      });
+    }
+  }
+
+  Widget _model(String key, String label, String detail) {
+    final installed = _models[key] == true;
+    final available = !_checking && _models.containsKey(key);
+    final status = installed ? '已安装' : '未安装';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label),
+      subtitle: Text(available ? '$status · $detail' : detail),
+      trailing: TextButton(
+        onPressed: _busy || !available
+            ? null
+            : () => _run((active) async {
+                _dropCache();
+                if (installed) {
+                  await _runtime.delete(key);
+                } else {
+                  await _runtime.install(key);
+                }
+                if (!active()) return;
+                await _refresh();
+                if (active() && _models[key] == !installed) {
+                  _message = installed ? '已删除模型，原始资料保留。' : '模型校验和自检通过，可以离线使用。';
+                }
+              }),
+        child: Text(installed ? '删除' : '安装'),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final memories = ref.watch(personalMemoriesProvider);
+    ref.listen(personalMemoriesProvider, (_, next) {
+      if (next.isLoading || next.asData?.value.readable != true) {
+        if (!next.isLoading) _dropCache();
+        if (_mode == _Mode.recall && (_hits.isNotEmpty || _busy)) {
+          setState(_clear);
+        }
+      } else {
+        _vectors.retain(next.requireValue.items, _now());
+      }
+    });
+    final data = memories.asData?.value;
+    final shown = data != null && data.readable
+        ? resolveHits(_hits, data.items, _now())
+        : <PersonalMemory>[];
+    final search = _mode == _Mode.recall;
+    final models = _mode == _Mode.models;
+    final colors = Theme.of(context).colorScheme;
+    final actionStyle = TextStyle(
+      color: _busy ? colors.onSurfaceVariant : colors.onSurface,
+    );
+    final enabled = search || _models['qwen'] == true;
+    return Scaffold(
+      appBar: const SettingsTopBar(title: '本机助手'),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final mode in _Mode.values)
+                  ChoiceChip(
+                    label: Text(
+                      ['找记忆', '办事情', '识别体验', '模型'][mode.index],
+                      style: TextStyle(
+                        color: mode == _mode
+                            ? colors.onPrimary
+                            : colors.onSurface,
+                      ),
+                    ),
+                    selected: mode == _mode,
+                    onSelected: (selected) {
+                      if (!selected) return;
+                      setState(() {
+                        _clear();
+                        _input.clear();
+                        _mode = mode;
+                      });
+                      if (mode == _Mode.models) unawaited(_refresh());
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (search && _models['bge'] == true)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('用语义查找补充关键词结果'),
+                value: _semantic,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() {
+                        _clear();
+                        if (!value) _dropCache();
+                        _semantic = value;
+                      }),
+              ),
+            if (models) ...[
+              const Text(
+                '按需从 ModelScope 下载，仅限 Wi-Fi。安装后可离线使用，搜索词和输入内容留在本机。请保持前台，离开会停止下载。',
+              ),
+              if (_checking)
+                const Text('正在检查模型状态…')
+              else if (_statusError != null) ...[
+                Text(_statusError!),
+                TextButton(onPressed: _refresh, child: const Text('重新检查')),
+              ] else if (_models.isEmpty)
+                const Text('当前设备未提供本机推理，仍可使用关键词和手动选择。'),
+              _model('bge', '语义查找 · BGE small zh', '约 95 MB · 中文记忆检索 · MIT'),
+              _model(
+                'qwen',
+                '意图识别 · Qwen3 0.6B',
+                '约 639 MB · 实验功能 · Apache 2.0',
+              ),
+            ] else ...[
+              Text(
+                search
+                    ? '只查允许普通对话使用、仍在有效期内的普通记忆。'
+                    : _mode == _Mode.memory
+                    ? '试辨认偏好、经历、心愿和进展。不会保存或主动联系你。'
+                    : '选择要办的事，也可以先让本机模型试着识别。不会自动执行。',
+              ),
+              if (!enabled) const Text('到「模型」安装 Qwen 后可试用识别。'),
+              if (enabled) ...[
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _input,
+                  enabled: !_busy,
+                  maxLength: 240,
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: search ? '查找记忆' : '输入一句话',
+                    hintText: search ? '例如 露营' : '只输入本次内容',
+                  ),
+                  onChanged: (_) => setState(_clear),
+                  onSubmitted: (_) {
+                    if (_input.text.trim().isNotEmpty) {
+                      _run(search ? _search : _identify);
+                    }
+                  },
+                ),
+                FilledButton(
+                  onPressed: _busy || _input.text.trim().isEmpty
+                      ? null
+                      : () => _run(search ? _search : _identify),
+                  child: Text(
+                    search
+                        ? (_semantic && _models['bge'] == true
+                              ? '关键词和语义查找'
+                              : '按关键词查找')
+                        : '试着识别',
+                  ),
+                ),
+              ],
+            ],
+            if (_busy) ...[
+              const LinearProgressIndicator(),
+              TextButton(
+                onPressed: () => setState(_clear),
+                child: const Text('停止'),
+              ),
+            ],
+            if (_message != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(_message!),
+              ),
+            for (final m in shown)
+              Card(
+                child: ListTile(
+                  title: Text(m.title),
+                  subtitle: Text(
+                    '${m.content}\n${_hits.any((h) => h.id == m.id && h.exact) ? '关键词匹配' : '语义相关'} · ${switch (m.source) {
+                      "conversation" => "对话经历",
+                      "review" => "本机回顾",
+                      "correction" => "手动纠正",
+                      "import" => "导入",
+                      _ => "手动保存",
+                    }} · ${DateTime.fromMillisecondsSinceEpoch(m.updatedAt).toString().substring(0, 10)}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final ticket = _epoch;
+                    final live = await ref
+                        .read(personalMemoryControllerProvider)
+                        .store
+                        .loadState();
+                    if (!mounted || ticket != _epoch) return;
+                    final item = resolveHits(
+                      _hits,
+                      live.items,
+                      _now(),
+                    ).where((r) => r.id == m.id).firstOrNull;
+                    setState(_clear);
+                    if (live.readable && item != null) {
+                      await widget.openSource(item);
+                    }
+                  },
+                ),
+              ),
+            if (_mode == _Mode.tools) ...[
+              if (_alternatives.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final a in _alternatives)
+                      ActionChip(
+                        label: Text(a.label, style: actionStyle),
+                        onPressed: () => _open(a),
+                      ),
+                  ],
+                ),
+              if (_proposal case final a?)
+                FilledButton(
+                  onPressed: () => _open(a),
+                  child: Text('核对 · ${a.label}'),
+                ),
+              if (_result case final r?)
+                ResultCard(card: r.card.copyWith(actions: const [])),
+              for (final write in [false, true]) ...[
+                const SizedBox(height: 16),
+                Text(
+                  write ? '新建和打卡' : '查询',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final a in _available.where(
+                      (a) => a.write == write && !_alternatives.contains(a),
+                    ))
+                      ActionChip(
+                        label: Text(a.label, style: actionStyle),
+                        onPressed: _busy ? null : () => _open(a),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionEditor extends ConsumerStatefulWidget {
+  const _ActionEditor({required this.action, required this.source});
+  final LocalAction action;
+  final String source;
+  @override
+  ConsumerState<_ActionEditor> createState() => _ActionEditorState();
+}
+
+class _ActionEditorState extends ConsumerState<_ActionEditor>
+    with WidgetsBindingObserver {
+  LocalAction get action => widget.action;
+  late final _content = TextEditingController(
+    text:
+        [LocalAction.note, LocalAction.todo, LocalAction.event].contains(action)
+        ? widget.source
+        : '',
+  );
+  final _date = TextEditingController();
+  final _time = TextEditingController();
+  final _amount = TextEditingController();
+  bool _income = false, _busy = false;
+  String? _error;
+  ConfirmedAction? _review;
+  int _version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (action.tool == 'ledger.add') {
+      final draft = LocalForm.ledgerDraft(
+        action,
+        widget.source,
+        const ToolContext().todayIso(),
+      );
+      _date.text = draft.date;
+      _amount.text = draft.amount;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _version++;
+      if (!_busy) setState(() => _review = null);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    for (final field in [_content, _date, _time, _amount]) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final version = _version;
+    final review = _review;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final services = ref.read(toolServicesProvider);
+      if (review != null) {
+        final result = await review.confirm(
+          ref.read(toolExecutorProvider),
+          services,
+          DateTime.now(),
+          active: () => mounted && version == _version,
+        );
+        if (mounted) Navigator.pop(context, result);
+        return;
+      }
+      final draft = await ConfirmedAction.preview(
+        LocalForm(
+          action,
+          text: _content.text,
+          date: _date.text.trim(),
+          time: _time.text.trim(),
+          amount: _amount.text.trim(),
+          incomeBreakdown: _income,
+        ),
+        services,
+        const ToolContext().todayIso(),
+      );
+      if (mounted && version == _version) _review = draft;
+    } on FormatException catch (e) {
+      _error = e.message;
+      _review = null;
+    } catch (_) {
+      _error = review != null && action.write
+          ? '结果未知，请到原列表核对。不会自动重试。'
+          : '无法读取，请稍后再试。';
+      _review = null;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label, {int lines = 1}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: TextField(
+          controller: c,
+          enabled: !_busy && _review == null,
+          maxLines: lines,
+          decoration: InputDecoration(
+            labelText: label,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final readOnly = _review != null;
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: SettingsTopBar(title: action.label),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (widget.source.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text('原话　${widget.source}'),
+                ),
+              if (action.tool == 'ledger.stats')
+                SwitchListTile(
+                  title: const Text('按收入分类'),
+                  subtitle: const Text('关闭时按支出分类，均显示当月收支汇总。'),
+                  value: _income,
+                  onChanged: readOnly || _busy
+                      ? null
+                      : (v) => setState(() => _income = v),
+                )
+              else if (action.tool == 'ledger.add') ...[
+                _field(_amount, '金额（元）'),
+                DropdownButtonFormField<String>(
+                  initialValue: _content.text.isEmpty ? null : _content.text,
+                  decoration: const InputDecoration(
+                    labelText: '分类',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final c in kLedgerCategories)
+                      if (c.direction ==
+                          (action == LocalAction.income
+                              ? LedgerDirection.income
+                              : LedgerDirection.out))
+                        DropdownMenuItem(value: c.name, child: Text(c.name)),
+                  ],
+                  onChanged: readOnly || _busy
+                      ? null
+                      : (v) => _content.text = v ?? '',
+                ),
+                const SizedBox(height: 16),
+                _field(_date, '记账日期 YYYY-MM-DD'),
+                if (!readOnly && !_busy)
+                  TextButton(
+                    onPressed: () =>
+                        _date.text = const ToolContext().todayIso(),
+                    child: const Text('填入今天'),
+                  ),
+              ] else if (action == LocalAction.note)
+                _field(_content, '笔记正文', lines: 5)
+              else if (action == LocalAction.checkIn)
+                _field(_content, '完整习惯名')
+              else if (action.write) ...[
+                _field(_content, '标题'),
+                _field(
+                  _date,
+                  action == LocalAction.todo ? '到期日期（选填）' : '开始日期 YYYY-MM-DD',
+                ),
+                _field(_time, '时刻 HH:mm（选填）'),
+                Text(
+                  action == LocalAction.todo
+                      ? '不重复，不设置提醒。'
+                      : '不重复，不设置提醒。时刻留空将作为全天日程。',
+                ),
+              ] else
+                _field(
+                  _content,
+                  action == LocalAction.search ? '笔记关键词（必填）' : '关键词（留空查询范围内全部）',
+                ),
+              if (_error != null) Text(_error!),
+              if (readOnly) Text('请核对以上内容。确认后将${action.label}。'),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: Text(
+                  !readOnly
+                      ? '预览'
+                      : action.write
+                      ? '确认提交'
+                      : '确认查询',
+                ),
+              ),
+              if (readOnly)
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _review = null),
+                  child: const Text('返回修改'),
+                ),
+              TextButton(
+                onPressed: _busy ? null : () => Navigator.pop(context),
+                child: const Text('取消'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

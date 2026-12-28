@@ -554,6 +554,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
         ),
         SettingsRow(
+          title: '本地模型',
+          icon: 'brain',
+          description: '管理记忆检索和意图识别模型',
+          onTap: _busy
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  IslandRoute<void>(
+                    builder: (_) => const LocalAssistantEntry(showModels: true),
+                  ),
+                ),
+        ),
+        SettingsRow(
           title: '后台思考预算',
           icon: 'wallet',
           description: '按文字模型估算每月费用或用量',

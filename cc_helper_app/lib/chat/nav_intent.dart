@@ -10,7 +10,10 @@ enum ChatNavTarget {
   today('/today'),
 
   /// Explicit personal memory managed by the user.
-  personalMemory('/personal-memory');
+  personalMemory('/personal-memory'),
+
+  /// 本机助手只接收显式导航，不附带对话或附件。
+  localAssistant('/local-assistant');
 
   /// Creates a target with its route path.
   const ChatNavTarget(this.route);
@@ -93,6 +96,7 @@ const Map<ChatNavTarget, List<String>> _destinations =
       ChatNavTarget.settings: <String>['设置'],
       ChatNavTarget.dataCenter: <String>['数据中心'],
       ChatNavTarget.today: <String>['今天', '今日事项', '日常安排'],
+      ChatNavTarget.localAssistant: <String>['本机助手', '本地助手'],
       ChatNavTarget.personalMemory: <String>['个人记忆', '我的记忆'],
     };
 

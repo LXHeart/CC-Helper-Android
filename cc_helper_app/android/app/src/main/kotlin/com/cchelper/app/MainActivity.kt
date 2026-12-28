@@ -95,6 +95,17 @@ import java.nio.charset.StandardCharsets
  *   · SAF 保存失败回 `false`，读取失败回平台错误，只有取消读取时回 `null`。
  */
 class MainActivity : FlutterActivity() {
+    private var localModels: LocalModels? = null
+    override fun onStop() {
+        localModels?.cancel()
+        super.onStop()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        if (level >= 10) localModels?.cancel()
+        super.onTrimMemory(level)
+    }
+
     private var brandImageNative: BrandImageNative? = null
     private var healthConnectNative: HealthConnectNative? = null
 
@@ -109,6 +120,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        localModels?.close()
+        localModels = LocalModels(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         healthConnectNative = HealthConnectNative(this).also {
             it.attach(flutterEngine.dartExecutor.binaryMessenger)
         }
@@ -605,6 +618,8 @@ class MainActivity : FlutterActivity() {
      * Activity 销毁 → **把悬空的待回复调用结掉**（不让 Dart 侧一直等）。
      */
     override fun onDestroy() {
+        localModels?.close()
+        localModels = null
         healthConnectNative?.dispose()
         healthConnectNative = null
         brandImageNative?.dispose()
