@@ -65,7 +65,7 @@ const List<String> _currencyHints = <String>[
 ];
 
 /// L1 单位 id → 中文名（**仅用于展示**；换算本身一律走 L1 的表）。
-const Map<String, String> _unitNames = <String, String>{
+const Map<String, String> kitUnitNames = <String, String>{
   'mm': '毫米',
   'cm': '厘米',
   'm': '米',
@@ -533,7 +533,7 @@ class L1KitService implements KitService {
   }
 
   /// 单位中文名（查不到 → 原样回显 id）。
-  String _nameOf(String unitId) => _unitNames[unitId] ?? unitId;
+  String _nameOf(String unitId) => kitUnitNames[unitId] ?? unitId;
 
   /// 是否货币相关（含汇率）。
   bool _isCurrency(String unit) {

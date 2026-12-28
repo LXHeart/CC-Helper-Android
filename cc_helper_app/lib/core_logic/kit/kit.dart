@@ -539,9 +539,12 @@ Map<String, dynamic>? kitDateDiff(Object? startStr, Object? endStr) {
   final b = kitParseYmd(endStr);
   if (a == null || b == null) return null;
   final days = kitDayIndex(b) - kitDayIndex(a);
-  var workdays = 0;
+  // 整周有五个工作日。近代有时区跨国际日期变更线跳过整天，
+  // 对可能覆盖这些历史变更的区间沿用逐日计算。
+  final weeks = days > 0 && a.year >= 2012 ? days ~/ 7 : 0;
+  var workdays = weeks * 5;
   var cur = DateTime(a.year, a.month, a.day + 1);
-  for (var i = 0; i < days; i++) {
+  for (var i = weeks * 7; i < days; i++) {
     final w = cur.weekday; // 1 = 周一 … 7 = 周日
     if (w != 6 && w != 7) workdays++;
     cur = DateTime(cur.year, cur.month, cur.day + 1);

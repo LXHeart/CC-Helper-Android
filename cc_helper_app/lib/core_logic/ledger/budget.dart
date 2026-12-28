@@ -191,14 +191,18 @@ int budgetSumSpentInRange({
   required String periodStart,
   required String periodEnd,
 }) {
+  if (!budgetIsDateKey(periodStart) ||
+      !budgetIsDateKey(periodEnd) ||
+      periodStart.compareTo(periodEnd) > 0) {
+    return 0;
+  }
   var total = 0;
   for (final entry in entries) {
-    if (!entry.isExpense) continue;
-    if (!budgetRangeContainsDate(
-      periodStart: periodStart,
-      periodEnd: periodEnd,
-      dateKey: entry.dateKey,
-    )) {
+    final date = entry.dateKey;
+    if (!entry.isExpense ||
+        date.compareTo(periodStart) < 0 ||
+        date.compareTo(periodEnd) > 0 ||
+        !budgetIsDateKey(date)) {
       continue;
     }
     total += entry.amountCents;
@@ -279,11 +283,7 @@ List<String> budgetWeeklyDueDatesInMonth({
   if (!budgetIsDateKey(firstDueDate) || !budgetIsMonthKey(monthKey)) {
     return const <String>[];
   }
-  final first = DateTime.utc(
-    int.parse(firstDueDate.substring(0, 4)),
-    int.parse(firstDueDate.substring(5, 7)),
-    int.parse(firstDueDate.substring(8, 10)),
-  );
+  final first = _budgetDay(firstDueDate);
   final year = int.parse(monthKey.substring(0, 4));
   final month = int.parse(monthKey.substring(5, 7));
   final monthStart = DateTime.utc(year, month, 1);
@@ -335,23 +335,23 @@ String budgetNextSubscriptionDueDate({
   if (!budgetIsDateKey(fromDateKey)) return '';
   if (period == 'weekly') {
     if (!budgetIsDateKey(firstDueDate)) return '';
-    var day = DateTime.utc(
-      int.parse(firstDueDate.substring(0, 4)),
-      int.parse(firstDueDate.substring(5, 7)),
-      int.parse(firstDueDate.substring(8, 10)),
-    );
-    final from = _budgetDayNumber(fromDateKey);
-    while (_budgetDayNumber(_budgetIsoDate(day)) < from) {
-      day = day.add(const Duration(days: 7));
-    }
-    return _budgetIsoDate(day);
+    final first = _budgetDay(firstDueDate);
+    final gap = _budgetDay(fromDateKey).difference(first).inDays;
+    if (gap <= 0) return firstDueDate;
+    return _budgetIsoDate(first.add(Duration(days: ((gap + 6) ~/ 7) * 7)));
   }
   if (!budgetIsMonthKey(startMonthKey) || !budgetIsPeriod(period)) return '';
-  var monthKey = startMonthKey;
-  for (var i = 0; i < 1200; i++) {
+  // 跳过整期，只需核对当期和下一期。保留原来的 1200 期上限。
+  final step = budgetPeriodMonths(period);
+  final span = budgetMonthIndex(fromDateKey) - budgetMonthIndex(startMonthKey);
+  final skip = startMonthKey.startsWith('0') || span <= 0 ? 0 : span ~/ step;
+  var monthKey = skip == 0
+      ? startMonthKey
+      : budgetAddMonths(startMonthKey, skip * step);
+  for (var i = skip; i < 1200; i++) {
     final due = budgetDueDateKey(monthKey: monthKey, dayOfMonth: dayOfMonth);
     if (due.isNotEmpty && due.compareTo(fromDateKey) >= 0) return due;
-    monthKey = budgetAddMonths(monthKey, budgetPeriodMonths(period));
+    monthKey = budgetAddMonths(monthKey, step);
     if (monthKey.isEmpty) return '';
   }
   return '';
@@ -384,22 +384,12 @@ String budgetPendingBillId(String subscriptionId, String monthKey) =>
 String budgetPendingBillIdForDate(String subscriptionId, String dueDateKey) =>
     'bill_${subscriptionId}_$dueDateKey';
 
-/// 日期键 → 连续天数（只用于周枚举的比较；真实日期已校验）。
-int _budgetDayNumber(String dateKey) {
-  final year = int.parse(dateKey.substring(0, 4));
-  final month = int.parse(dateKey.substring(5, 7));
-  final day = int.parse(dateKey.substring(8, 10));
-  final a = (14 - month) ~/ 12;
-  final y = year + 4800 - a;
-  final m = month + 12 * a - 3;
-  return day +
-      (153 * m + 2) ~/ 5 +
-      365 * y +
-      y ~/ 4 -
-      y ~/ 100 +
-      y ~/ 400 -
-      32045;
-}
+// 日期键已通过日历校验，使用 UTC 零点避免夏令时影响周数。
+DateTime _budgetDay(String key) => DateTime.utc(
+  int.parse(key.substring(0, 4)),
+  int.parse(key.substring(5, 7)),
+  int.parse(key.substring(8, 10)),
+);
 
 /// `DateTime`（UTC 日历日）→ `YYYY-MM-DD`。
 String _budgetIsoDate(DateTime day) =>

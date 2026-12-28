@@ -211,6 +211,21 @@ void main() {
     expect(Directory('${cache.path}/updates').listSync(), isEmpty);
 
     valid = true;
+    final upper = AndroidRelease.newerThan(
+      _latest()..['tag_name'] = 'V0.0.0008-alpha',
+      26,
+    )!;
+    await updates.prepare(upper, (_) {});
+    expect(
+      github.requests.last.uri.path,
+      endsWith('/V0.0.0008-alpha/CC-Android.apk'),
+    );
+    expect(checks.last.arguments, {
+      'sha256': _hash,
+      'version': '0.0.0008-alpha',
+      'versionCode': 27,
+    });
+    await Directory('${cache.path}/updates').delete(recursive: true);
     final data = _latest();
     (data['assets'] as List).last['name'] = 'CC-Android-arm64-v8a.apk';
     final arm = AndroidRelease.newerThan(data, 99, abi: Abi.androidArm64)!;
@@ -228,10 +243,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('0.0.0001-alpha'), findsOneWidget);
+      expect(find.text('V0.0.0001-alpha'), findsOneWidget);
       expect(updates.checks, 0);
       await tester.tap(find.text('检查更新'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('CC V0.2.1+100'), findsOneWidget);
       expect(find.textContaining('修复提醒'), findsOneWidget);
       await tester.tap(find.text('立即更新'));
       await tester.pumpAndSettle();

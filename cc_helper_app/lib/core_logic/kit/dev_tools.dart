@@ -11,10 +11,10 @@
 // 【关键口径（照搬，不得简化）】
 //   · **JSON 报错位置 = V8 自己报的**（只取 `position N`，行列自己算）→ 本文件
 //     自带一个 **V8 口径的 JSON 解析器**（错误位置与 V8 逐条对齐）；
-//   · **UTF-8 手写**（不用 TextEncoder / btoa）；孤立代理对 → U+FFFD；
+//   · UTF-8 编码将孤立代理项转为 U+FFFD，解码保留开头的 BOM；
 //   · **时间一律带显式时区偏移**（不依赖设备默认时区）；
 //   · **解析失败一律返回错误码**（E_XXX），**绝不返回半成品**；
-//   · **进制转换用十进制数字数组**做算术（**不经过 double** → 任意精度）；
+//   · 进制转换使用 BigInt 保持整数精度；
 //   · **哈希**：MD5 / SHA-1 / SHA-256 **自己实现**（小程序逻辑层没有 Web Crypto）。
 // ============================================================================
 
@@ -526,42 +526,8 @@ const String devB64Alphabet =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 /// 字符串 → UTF-8 字节数组（**孤立代理对按 U+FFFD 处理**）。
-List<int> devUtf8Bytes(Object? str) {
-  final s = str == null ? '' : str.toString();
-  final out = <int>[];
-  var i = 0;
-  while (i < s.length) {
-    var cp = s.codeUnitAt(i);
-    if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < s.length) {
-      final lo = s.codeUnitAt(i + 1);
-      if (lo >= 0xDC00 && lo <= 0xDFFF) {
-        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
-        i++;
-      }
-    }
-    if (cp >= 0xD800 && cp <= 0xDFFF) cp = 0xFFFD; // 孤立代理 → 替换字符
-    if (cp < 0x80) {
-      out.add(cp);
-    } else if (cp < 0x800) {
-      out
-        ..add(0xC0 | (cp >> 6))
-        ..add(0x80 | (cp & 0x3F));
-    } else if (cp < 0x10000) {
-      out
-        ..add(0xE0 | (cp >> 12))
-        ..add(0x80 | ((cp >> 6) & 0x3F))
-        ..add(0x80 | (cp & 0x3F));
-    } else {
-      out
-        ..add(0xF0 | (cp >> 18))
-        ..add(0x80 | ((cp >> 12) & 0x3F))
-        ..add(0x80 | ((cp >> 6) & 0x3F))
-        ..add(0x80 | (cp & 0x3F));
-    }
-    i++;
-  }
-  return out;
-}
+List<int> devUtf8Bytes(Object? str) =>
+    utf8.encode(str?.toString() ?? '').toList();
 
 /// UTF-8 字节数组 → 字符串；**非法字节序列返回 null**。
 ///
@@ -626,29 +592,11 @@ String? devUtf8String(List<int> bytes) {
 
 /// Base64 编码（**UTF-8 安全**）。
 Map<String, dynamic> devBase64Encode(Object? text, [Object? opts]) {
-  final bytes = devUtf8Bytes(text ?? '');
+  final bytes = utf8.encode(text?.toString() ?? '');
   final urlSafe = opts is Map && opts['urlSafe'] == true;
-  final buf = StringBuffer();
-  var i = 0;
-  while (i < bytes.length) {
-    final b0 = bytes[i];
-    final b1 = i + 1 < bytes.length ? bytes[i + 1] : -1;
-    final b2 = i + 2 < bytes.length ? bytes[i + 2] : -1;
-    final n = (b0 << 16) | ((b1 < 0 ? 0 : b1) << 8) | (b2 < 0 ? 0 : b2);
-    buf
-      ..write(devB64Alphabet[(n >> 18) & 63])
-      ..write(devB64Alphabet[(n >> 12) & 63])
-      ..write(b1 < 0 ? '=' : devB64Alphabet[(n >> 6) & 63])
-      ..write(b2 < 0 ? '=' : devB64Alphabet[n & 63]);
-    i += 3;
-  }
-  var out = buf.toString();
-  if (urlSafe) {
-    out = out
-        .replaceAll('+', '-')
-        .replaceAll('/', '_')
-        .replaceFirst(RegExp(r'=+$'), '');
-  }
+  final out = urlSafe
+      ? base64Url.encode(bytes).replaceFirst(RegExp(r'=+$'), '')
+      : base64.encode(bytes);
   return <String, dynamic>{'ok': true, 'out': out, 'urlSafe': urlSafe};
 }
 
@@ -1127,12 +1075,7 @@ Map<String, dynamic> devCronParse(Object? expr) {
     if (i == 4) {
       arr = arr.map((int v) => v == 7 ? 0 : v).toList();
     }
-    final uniq = <int>[];
-    for (final v in arr) {
-      if (!uniq.contains(v)) uniq.add(v);
-    }
-    uniq.sort();
-    sets.add(uniq);
+    sets.add(arr.toSet().toList()..sort());
   }
   return <String, dynamic>{
     'ok': true,
@@ -1171,27 +1114,10 @@ Map<String, dynamic> devCronNext(
       'times': <dynamic>[],
     };
   }
-  final sets = (p['sets']! as List).cast<List<int>>();
-  final minuteSet = <int, bool>{};
-  final hourSet = <int, bool>{};
-  final monthSet = <int, bool>{};
-  final domSet = <int, bool>{};
-  final dowSet = <int, bool>{};
-  for (final v in sets[0]) {
-    minuteSet[v] = true;
-  }
-  for (final v in sets[1]) {
-    hourSet[v] = true;
-  }
-  for (final v in sets[2]) {
-    domSet[v] = true;
-  }
-  for (final v in sets[3]) {
-    monthSet[v] = true;
-  }
-  for (final v in sets[4]) {
-    dowSet[v] = true;
-  }
+  final [minutes, hours, days, months, weekdays] =
+      p['sets']! as List<List<int>>;
+  final bothRestricted =
+      p['domRestricted'] == true && p['dowRestricted'] == true;
   final times = <int>[];
   final wallFrom = from + tz * 60000;
   final wallMin = (wallFrom / 60000).floor() * 60000 + 60000;
@@ -1202,27 +1128,21 @@ Map<String, dynamic> devCronNext(
       dayBase.toInt(),
       isUtc: true,
     );
-    if (!monthSet.containsKey(dd.month)) continue;
-    final domOk = p['domRestricted'] == true
-        ? domSet.containsKey(dd.day)
-        : true;
-    final dowOk = p['dowRestricted'] == true
-        ? dowSet.containsKey(dd.weekday % 7)
-        : true;
-    // ⚠️ 标准 cron 语义：两者**都**被限定 → 取「或」。
-    final dayOk = (p['domRestricted'] == true && p['dowRestricted'] == true)
-        ? (domOk || dowOk)
-        : (domOk && dowOk);
-    if (!dayOk) continue;
-    for (var hi = 0; hi < 24 && times.length < want; hi++) {
-      if (!hourSet.containsKey(hi)) continue;
-      for (var mi = 0; mi < 60 && times.length < want; mi++) {
-        if (!minuteSet.containsKey(mi)) continue;
+    if (!months.contains(dd.month)) continue;
+    final dom = days.contains(dd.day);
+    final dow = weekdays.contains(dd.weekday % 7);
+    // 日与周都限定时满足任意一个即可，通配字段已展开成完整范围。
+    if (bothRestricted ? !(dom || dow) : !(dom && dow)) continue;
+    for (final hi in hours) {
+      if (times.length == want) break;
+      if (dayBase + (hi + 1) * 3600000 <= wallMin) continue;
+      for (final mi in minutes) {
         final wallMs = dayBase + hi * 3600000 + mi * 60000;
         if (wallMs < wallMin) continue;
         final utcMs = wallMs - tz * 60000;
         if (utcMs <= from) continue;
         times.add(utcMs);
+        if (times.length == want) break;
       }
     }
   }
@@ -1811,68 +1731,16 @@ const String devRadixErr = 'E_RADIX';
 /// 输入字符数上限。
 const int devRadixMaxInput = 512;
 
-/// 中间十进制数字数组的位数上限。
+/// 中间十进制位数上限。
 const int devRadixMaxDec = 1024;
 
 /// 输出位数上限。
 const int devRadixMaxOut = 4096;
 
-/// 大于 10 的进制用字母表示（大写）。
-const String _radixAlphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-/// 一个字符在给定进制下的数值；非法 → -1。
-int _devRadixDigitValue(String ch, int base) {
-  var v = -1;
-  final c = ch.codeUnitAt(0);
-  if (c >= 0x30 && c <= 0x39) {
-    v = c - 48;
-  } else if (c >= 0x41 && c <= 0x5A) {
-    v = c - 55;
-  } else if (c >= 0x61 && c <= 0x7A) {
-    v = c - 87;
-  }
-  return (v >= 0 && v < base) ? v : -1;
-}
-
-/// 十进制数字数组（**低位在前**）去掉**高位**的 0。
-List<int> _devDecTrim(List<int> d) {
-  var n = d.length;
-  while (n > 1 && d[n - 1] == 0) {
-    n--;
-  }
-  return d.sublist(0, n);
-}
-
-/// 十进制数字数组 × 小整数 `m`，再加 `a`。
-List<int> _devDecMulAdd(List<int> d, int m, int a) {
-  final out = <int>[];
-  var carry = a;
-  for (final digit in d) {
-    final v = digit * m + carry;
-    out.add(v % 10);
-    carry = v ~/ 10;
-  }
-  while (carry > 0) {
-    out.add(carry % 10);
-    carry = carry ~/ 10;
-  }
-  return out;
-}
-
-/// 十进制数字数组 ÷ 小整数 `dv` → `{q, r}`。
-Map<String, dynamic> _devDecDivSmall(List<int> d, int dv) {
-  final out = <int>[];
-  var rem = 0;
-  for (var i = d.length - 1; i >= 0; i--) {
-    final cur = rem * 10 + d[i];
-    out.add(cur ~/ dv);
-    rem = cur % dv;
-  }
-  return <String, dynamic>{'q': _devDecTrim(out.reversed.toList()), 'r': rem};
-}
-
-/// 字符串（`base` 进制）→ `{digits, neg}`；非法 → null。
-Map<String, dynamic>? _devRadixParse(String str, int base) {
+// 512 位 36 进制数最多 797 位十进制、2648 位二进制，均在输出限制内。
+// 符号单独保留，确保 -0 的 negative 元数据与显示值仍各自正确。
+({BigInt magnitude, bool negative})? _devRadixParse(String str, int base) {
+  if (!devRadixBases.contains(base)) return null;
   var s = str.replaceAll(RegExp(r'\s'), '');
   if (s.isEmpty) return null;
   var neg = false;
@@ -1889,99 +1757,65 @@ Map<String, dynamic>? _devRadixParse(String str, int base) {
   } else if (base == 8 && (s.startsWith('0o') || s.startsWith('0O'))) {
     s = s.substring(2);
   }
-  if (s.isEmpty) return null;
-  if (s.length > devRadixMaxInput) return null;
-  var d = <int>[0];
-  for (var i = 0; i < s.length; i++) {
-    final v = _devRadixDigitValue(s[i], base);
-    if (v < 0) return null;
-    d = _devDecMulAdd(d, base, v);
-    if (d.length > devRadixMaxDec) return null;
+  if (s.isEmpty ||
+      s.length > devRadixMaxInput ||
+      RegExp(r'[^0-9A-Za-z]').hasMatch(s)) {
+    return null;
   }
-  return <String, dynamic>{'digits': _devDecTrim(d), 'neg': neg};
+  final magnitude = BigInt.tryParse(s, radix: base);
+  return magnitude == null ? null : (magnitude: magnitude, negative: neg);
 }
 
-/// 十进制数字数组 → `base` 进制字符串（不含符号）；位数超限 → null。
-String? _devRadixFormat(List<int> digits, int base) {
-  if (digits.length == 1 && digits[0] == 0) return '0';
-  final out = <String>[];
-  var d = digits;
-  while (true) {
-    final r = _devDecDivSmall(d, base);
-    out.add(_radixAlphabet[r['r']! as int]);
-    d = (r['q']! as List).cast<int>();
-    if (d.length == 1 && d[0] == 0) break;
-    if (out.length > devRadixMaxOut) return null;
-  }
-  return out.reversed.join();
+String _devRadixFormat(({BigInt magnitude, bool negative}) value, int base) {
+  final digits = value.magnitude.toRadixString(base).toUpperCase();
+  return value.negative && value.magnitude != BigInt.zero ? '-$digits' : digits;
 }
 
-/// 进制转换：字符串（`fromBase` 进制）→ **全部支持进制**的表示。
+/// 进制转换，按界面顺序返回全部支持进制的表示。
 Map<String, dynamic> devRadixConvert(Object? text, Object? fromBase) {
-  final base = coreJsNumber(fromBase);
-  if (!devRadixBases.contains(base.toInt())) {
+  final base = coreJsNumber(fromBase).toInt();
+  final value = _devRadixParse(text?.toString() ?? '', base);
+  if (value == null) {
     return <String, dynamic>{
       'ok': false,
       'err': devRadixErr,
       'list': <dynamic>[],
     };
   }
-  final b = base.toInt();
-  final parsed = _devRadixParse(text?.toString() ?? '', b);
-  if (parsed == null) {
-    return <String, dynamic>{
-      'ok': false,
-      'err': devRadixErr,
-      'list': <dynamic>[],
-    };
-  }
-  final digits = (parsed['digits']! as List).cast<int>();
-  final neg = parsed['neg']! as bool;
-  final isZero = digits.length == 1 && digits[0] == 0;
   final list = <Map<String, dynamic>>[];
-  for (var i = 0; i < devRadixBases.length; i++) {
-    final target = devRadixBases[i];
-    final s = _devRadixFormat(digits, target);
-    if (s == null) {
-      return <String, dynamic>{
-        'ok': false,
-        'err': devRadixErr,
-        'list': <dynamic>[],
-      };
-    }
-    list.add(<String, dynamic>{
-      'base': target,
-      'idx': i,
-      'value': (neg && !isZero) ? '-$s' : s,
-    });
+  var digits = 0;
+  for (final (i, target) in devRadixBases.indexed) {
+    final output = _devRadixFormat(value, target);
+    if (target == 10) digits = output.length - (output.startsWith('-') ? 1 : 0);
+    list.add({'base': target, 'idx': i, 'value': output});
   }
   return <String, dynamic>{
     'ok': true,
-    'from': b,
-    'negative': neg,
-    'digits': digits.length,
+    'from': base,
+    'negative': value.negative,
+    'digits': digits,
     'list': list,
   };
 }
 
-/// 进制转换（只取一个目标进制）。
+/// 单目标转换只格式化所需的进制。
 Map<String, dynamic> devRadixConvertTo(
   Object? text,
   Object? fromBase,
   Object? toBase,
 ) {
-  final r = devRadixConvert(text, fromBase);
-  if (r['ok'] != true) {
+  final value = _devRadixParse(
+    text?.toString() ?? '',
+    coreJsNumber(fromBase).toInt(),
+  );
+  final target = coreJsNumber(toBase);
+  if (value == null || !devRadixBases.contains(target)) {
     return <String, dynamic>{'ok': false, 'err': devRadixErr, 'value': ''};
   }
-  final t = coreJsNumber(toBase);
-  final list = (r['list']! as List).cast<Map<String, dynamic>>();
-  for (final item in list) {
-    if (item['base'] == t) {
-      return <String, dynamic>{'ok': true, 'value': item['value']};
-    }
-  }
-  return <String, dynamic>{'ok': false, 'err': devRadixErr, 'value': ''};
+  return <String, dynamic>{
+    'ok': true,
+    'value': _devRadixFormat(value, target.toInt()),
+  };
 }
 
 // ============================================================================
@@ -2042,24 +1876,7 @@ const List<List<int>> devHanRanges = <List<int>>[
 ];
 
 /// 字符串 → **码位数组**（一个 Unicode 码位一个数）。
-List<int> devCodePoints(Object? s) {
-  final str = s == null ? '' : s.toString();
-  final out = <int>[];
-  var i = 0;
-  while (i < str.length) {
-    var cp = str.codeUnitAt(i);
-    if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < str.length) {
-      final lo = str.codeUnitAt(i + 1);
-      if (lo >= 0xDC00 && lo <= 0xDFFF) {
-        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
-        i++;
-      }
-    }
-    out.add(cp);
-    i++;
-  }
-  return out;
-}
+List<int> devCodePoints(Object? s) => (s?.toString() ?? '').runes.toList();
 
 /// 码位 → 字符串（孤立代理对也能原样还原）。
 String devCpToStr(int cp) {
@@ -2083,20 +1900,17 @@ bool devIsWsCp(int cp) => devWsCp.contains(cp);
 
 /// 去首尾空白（用 [devWsCp] 那套码位）。
 String devTrimWs(Object? s) {
-  final cps = devCodePoints(s);
-  var a = 0;
-  var b = cps.length;
-  while (a < b && devIsWsCp(cps[a])) {
-    a++;
+  // 这组空白字符都在基本多文种平面，按 UTF-16 码元裁剪不会拆开代理对。
+  final text = s?.toString() ?? '';
+  var start = 0;
+  var end = text.length;
+  while (start < end && devIsWsCp(text.codeUnitAt(start))) {
+    start++;
   }
-  while (b > a && devIsWsCp(cps[b - 1])) {
-    b--;
+  while (end > start && devIsWsCp(text.codeUnitAt(end - 1))) {
+    end--;
   }
-  final buf = StringBuffer();
-  for (var i = a; i < b; i++) {
-    buf.write(devCpToStr(cps[i]));
-  }
-  return buf.toString();
+  return text.substring(start, end);
 }
 
 /// 比较键用的小写化（**Unicode 默认大小写映射**）。
@@ -2111,41 +1925,14 @@ bool devIsHanCp(int cp) {
 }
 
 /// 全角 → 半角（**只认那两组映射**）。
-Map<String, dynamic> devFullToHalf(Object? text) {
-  final s = text?.toString() ?? '';
-  if (s.length > devTextMaxInput) {
-    return <String, dynamic>{
-      'ok': false,
-      'err': devTextErr,
-      'text': '',
-      'changed': 0,
-      'count': 0,
-    };
-  }
-  final cps = devCodePoints(s);
-  var changed = 0;
-  final buf = StringBuffer();
-  for (final cp0 in cps) {
-    var cp = cp0;
-    if (cp >= devFullStart && cp <= devFullEnd) {
-      cp -= devFullOffset;
-      changed++;
-    } else if (cp == devIdeoSpace) {
-      cp = devAsciiSpace;
-      changed++;
-    }
-    buf.write(devCpToStr(cp));
-  }
-  return <String, dynamic>{
-    'ok': true,
-    'text': buf.toString(),
-    'changed': changed,
-    'count': cps.length,
-  };
-}
+Map<String, dynamic> devFullToHalf(Object? text) =>
+    _convertWidth(text, toFull: false);
 
-/// 半角 → 全角（**只认那两组映射**）。
-Map<String, dynamic> devHalfToFull(Object? text) {
+/// 半角 → 全角。
+Map<String, dynamic> devHalfToFull(Object? text) =>
+    _convertWidth(text, toFull: true);
+
+Map<String, dynamic> _convertWidth(Object? text, {required bool toFull}) {
   final s = text?.toString() ?? '';
   if (s.length > devTextMaxInput) {
     return <String, dynamic>{
@@ -2156,25 +1943,30 @@ Map<String, dynamic> devHalfToFull(Object? text) {
       'count': 0,
     };
   }
-  final cps = devCodePoints(s);
+  final start = toFull ? devHalfStart : devFullStart;
+  final end = toFull ? devHalfEnd : devFullEnd;
+  final space = toFull ? devAsciiSpace : devIdeoSpace;
+  final offset = toFull ? devFullOffset : -devFullOffset;
   var changed = 0;
+  var count = 0;
   final buf = StringBuffer();
-  for (final cp0 in cps) {
-    var cp = cp0;
-    if (cp >= devHalfStart && cp <= devHalfEnd) {
-      cp += devFullOffset;
+  for (final cp in s.runes) {
+    count++;
+    if (cp >= start && cp <= end) {
+      buf.writeCharCode(cp + offset);
       changed++;
-    } else if (cp == devAsciiSpace) {
-      cp = devIdeoSpace;
+    } else if (cp == space) {
+      buf.writeCharCode(toFull ? devIdeoSpace : devAsciiSpace);
       changed++;
+    } else {
+      buf.writeCharCode(cp);
     }
-    buf.write(devCpToStr(cp));
   }
   return <String, dynamic>{
     'ok': true,
     'text': buf.toString(),
     'changed': changed,
-    'count': cps.length,
+    'count': count,
   };
 }
 
@@ -2198,9 +1990,8 @@ Map<String, dynamic> devDedupeSort(Object? text, [Object? opts]) {
   }
   final norm = s.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final raw = norm.split('\n');
-  final kept = <String>[];
-  final keys = <List<int>>[];
-  final seen = <String, bool>{};
+  final kept = <({String line, List<int> key})>[];
+  final seen = <String>{};
   var blank = 0;
   var dup = 0;
   for (final rawLine in raw) {
@@ -2211,20 +2002,14 @@ Map<String, dynamic> devDedupeSort(Object? text, [Object? opts]) {
       continue;
     }
     final key = ignoreCase ? devToLower(line) : line;
-    if (seen.containsKey(key)) {
+    if (!seen.add(key)) {
       dup++;
       continue;
     }
-    seen[key] = true;
-    kept.add(line);
-    keys.add(devCodePoints(key));
+    kept.add((line: line, key: devCodePoints(key)));
   }
-  final order = List<int>.generate(kept.length, (int i) => i);
-  order.sort((int a, int b) {
-    final c = devCmpCodePoints(keys[a], keys[b]);
-    return c;
-  });
-  final lines = order.map((int i) => kept[i]).toList();
+  kept.sort((a, b) => devCmpCodePoints(a.key, b.key));
+  final lines = [for (final row in kept) row.line];
   return <String, dynamic>{
     'ok': true,
     'lines': lines,
@@ -2252,12 +2037,26 @@ Map<String, dynamic> devCharCount(Object? text) {
       'bytes': 0,
     };
   }
-  final cps = devCodePoints(s);
+  var count = 0;
+  var bytes = 0;
+  var lines = s.isEmpty ? 0 : 1;
+  var afterCR = false;
   var spaces = 0;
   var han = 0;
   var words = 0;
   var inWord = false;
-  for (final cp in cps) {
+  for (final cp in s.runes) {
+    count++;
+    // 孤立代理项编码为 U+FFFD，也占三个字节。
+    bytes += cp < 0x80
+        ? 1
+        : cp < 0x800
+        ? 2
+        : cp < 0x10000
+        ? 3
+        : 4;
+    if (cp == 13 || (cp == 10 && !afterCR)) lines++;
+    afterCR = cp == 13;
     if (devIsWsCp(cp)) {
       spaces++;
       inWord = false;
@@ -2269,18 +2068,16 @@ Map<String, dynamic> devCharCount(Object? text) {
     }
     if (devIsHanCp(cp)) han++;
   }
-  final norm = s.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-  final lines = s.isEmpty ? 0 : norm.split('\n').length;
   return <String, dynamic>{
     'ok': true,
-    'codePoints': cps.length,
+    'codePoints': count,
     'utf16': s.length,
-    'chars': cps.length - spaces,
+    'chars': count - spaces,
     'spaces': spaces,
     'words': words,
     'han': han,
     'lines': lines,
-    'bytes': devUtf8Bytes(s).length,
+    'bytes': bytes,
   };
 }
 

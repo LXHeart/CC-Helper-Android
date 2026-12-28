@@ -123,7 +123,7 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
         SettingsRow(
           title: '版本',
           icon: 'info',
-          valueText: (_version ?? kAppVersion).split('+').first,
+          valueText: 'V${(_version ?? kAppVersion).split('+').first}',
           showChevron: false,
         ),
         SettingsRow(
@@ -133,7 +133,7 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
           description: release == null
               ? _message ?? '从 GitHub 获取最新正式版'
               : [
-                  'CC ${release.version} · ${(release.size / 1048576).toStringAsFixed(1)} MB',
+                  'CC V${release.version} · ${(release.size / 1048576).toStringAsFixed(1)} MB',
                   if (_message != null)
                     _message!
                   else if (release.notes.isNotEmpty)

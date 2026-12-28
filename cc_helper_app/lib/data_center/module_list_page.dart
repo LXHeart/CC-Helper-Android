@@ -595,56 +595,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
           ],
         ),
         if (_searchOpen || _scheduleQuery.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sp4,
-              AppSpacing.sp2,
-              AppSpacing.sp4,
-              AppSpacing.sp2,
-            ),
-            child: TextField(
-              key: const Key('schedule-search'),
-              controller: _scheduleSearchController,
-              style: TextStyle(
-                fontSize: AppFontScale.body.size,
-                color: tokens.color('text'),
-              ),
-              decoration: InputDecoration(
-                hintText: '本地查找日程',
-                isDense: true,
-                prefixIcon: Align(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: LineIcon(
-                    'search',
-                    size: 18,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-                filled: true,
-                fillColor: tokens.color('card'),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sp3,
-                  vertical: AppSpacing.sp3,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              onChanged: (String value) => setState(() {
-                _scheduleQuery = value.trim();
-                _pageIndex = 0;
-              }),
-            ),
+          _searchField(
+            tokens,
+            key: const Key('schedule-search'),
+            controller: _scheduleSearchController,
+            hint: '本地查找日程',
+            update: (value) => _scheduleQuery = value,
           ),
       ],
     );
@@ -681,57 +637,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (_searchOpen || _notesQuery.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sp4,
-              AppSpacing.sp2,
-              AppSpacing.sp4,
-              AppSpacing.sp2,
-            ),
-            child: TextField(
-              key: const Key('notes-search'),
-              controller: _notesSearchController,
-              style: TextStyle(
-                fontSize: AppFontScale.body.size,
-                color: tokens.color('text'),
-              ),
-              decoration: InputDecoration(
-                hintText: '本地查找笔记',
-                isDense: true,
-                prefixIcon: Align(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: LineIcon(
-                    'search',
-                    size: 18,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-                filled: true,
-                // dc 镜头 .search：白卡底 r14、无描边（C4：描边只给必要边界）。
-                fillColor: tokens.color('card'),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sp3,
-                  vertical: AppSpacing.sp3,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              onChanged: (String value) => setState(() {
-                _notesQuery = value.trim();
-                _pageIndex = 0;
-              }),
-            ),
+          _searchField(
+            tokens,
+            key: const Key('notes-search'),
+            controller: _notesSearchController,
+            hint: '本地查找笔记',
+            update: (value) => _notesQuery = value,
           ),
         _chipRow(
           context,
@@ -860,13 +771,31 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             ],
           ),
         if (_searchOpen || _expiryFilter.keyword.isNotEmpty)
-          _searchField(context, tokens),
+          _searchField(
+            tokens,
+            controller: _searchController,
+            hint: '搜物品名',
+            update: (value) => _expiryFilter = ExpiryFilter(
+              status: _expiryFilter.status,
+              categoryId: _expiryFilter.categoryId,
+              keyword: value,
+            ),
+          ),
       ],
     );
   }
 
-  /// 搜索框（**物品按名称搜**）。
-  Widget _searchField(BuildContext context, AppTokenSet tokens) {
+  Widget _searchField(
+    AppTokenSet tokens, {
+    Key? key,
+    required TextEditingController controller,
+    required String hint,
+    required ValueChanged<String> update,
+  }) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.all(tokens.radius('r-md')),
+      borderSide: BorderSide.none,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
@@ -875,13 +804,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
         AppSpacing.sp2,
       ),
       child: TextField(
-        controller: _searchController,
+        key: key,
+        controller: controller,
         style: TextStyle(
           fontSize: AppFontScale.body.size,
           color: tokens.color('text'),
         ),
         decoration: InputDecoration(
-          hintText: '搜物品名',
+          hintText: hint,
           isDense: true,
           prefixIcon: Align(
             widthFactor: 1,
@@ -895,25 +825,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             horizontal: AppSpacing.sp3,
             vertical: AppSpacing.sp3,
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.all(tokens.radius('r-md')),
-            borderSide: BorderSide.none,
-          ),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border,
         ),
         onChanged: (String value) => setState(() {
-          _expiryFilter = ExpiryFilter(
-            status: _expiryFilter.status,
-            categoryId: _expiryFilter.categoryId,
-            keyword: value.trim(),
-          );
+          update(value.trim());
           _pageIndex = 0;
         }),
       ),

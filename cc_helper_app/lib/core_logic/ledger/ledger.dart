@@ -681,32 +681,27 @@ List<Map<String, dynamic>> ledgerTrendMonths(
       int.parse(today.substring(0, 4)) * 12 +
       int.parse(today.substring(5, 7)) -
       1;
-  final list = entries is List ? entries.cast<dynamic>() : <dynamic>[];
-  final out = <Map<String, dynamic>>[];
+  final months = <String, Map<String, dynamic>>{};
   for (var i = ledgerTrendMonthCount - 1; i >= 0; i--) {
     final total = cur - i;
-    final y = (total / 12).floor();
-    final m = ((total % 12) + 12) % 12 + 1;
-    final key = '$y-${m.toString().padLeft(2, '0')}';
-    var expenseFen = 0;
-    var incomeFen = 0;
-    for (final e in list) {
-      if (e is! Map) continue;
-      if (ledgerMonthKey(e['date']) != key) continue;
-      final v = coreJsNumber(e['amountFen']).toInt();
-      if (e['type'] == ledgerTypeIncome) {
-        incomeFen += v;
-      } else {
-        expenseFen += v;
-      }
-    }
-    out.add(<String, dynamic>{
-      'monthKey': key,
-      'expenseFen': expenseFen,
-      'incomeFen': incomeFen,
-    });
+    final year = total ~/ 12;
+    final month = total % 12 + 1;
+    final key = '$year-${month.toString().padLeft(2, '0')}';
+    months[key] = {'monthKey': key, 'expenseFen': 0, 'incomeFen': 0};
   }
-  return out;
+  if (entries is List) {
+    for (final entry in entries) {
+      if (entry is! Map) continue;
+      final row = months[ledgerMonthKey(entry['date'])];
+      if (row == null) continue;
+      final field = entry['type'] == ledgerTypeIncome
+          ? 'incomeFen'
+          : 'expenseFen';
+      row[field] =
+          (row[field] as int) + coreJsNumber(entry['amountFen']).toInt();
+    }
+  }
+  return months.values.toList();
 }
 
 /// 把 `wx.chooseMedia` 的 fail 回调归成三类。

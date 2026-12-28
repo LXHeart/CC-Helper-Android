@@ -204,12 +204,14 @@ String todoFmtIso(int y, int m, int d) =>
     '$y-${m < 10 ? '0' : ''}$m-${d < 10 ? '0' : ''}$d';
 
 /// `YYYY-MM-DD` 是否是**真实日历日**。
-bool todoIsRealDate(Object? iso) {
+bool todoIsRealDate(Object? iso) => _validDateParts(iso) != null;
+
+Map<String, int>? _validDateParts(Object? iso) {
   final p = todoParseIsoParts(iso);
-  if (p == null) return false;
-  if (p['m']! < 1 || p['m']! > 12) return false;
-  if (p['d']! < 1) return false;
-  return p['d']! <= todoDaysInMonth(p['y']!, p['m']!);
+  if (p == null || p['d']! < 1 || p['d']! > todoDaysInMonth(p['y']!, p['m']!)) {
+    return null;
+  }
+  return p;
 }
 
 /// 任意时间输入 → 本地 DateTime（**设备本地**）。
@@ -531,55 +533,69 @@ bool _todoHasPostponeField(Object? raw) =>
 ///   完整 v4 形状（缺字段补 `0`）走 [todoMigrateTaskToV4]。
 TodoTask? todoMigrateTaskToV2(Object? raw, [int? seq, Object? now]) {
   final base = todoNormTask(raw, seq, now);
-  if (base == null) return null;
-  base['dueTime'] = todoNormalizeDueTime(raw is Map ? raw['dueTime'] : null);
-  base['reminder'] = todoNormalizeReminder(raw is Map ? raw['reminder'] : null);
-  base['deadlineRevision'] = todoNormalizeDeadlineRevision(
-    raw is Map ? raw['deadlineRevision'] : null,
-  );
-  base['ledger'] = todoNormalizeLedger(raw is Map ? raw['ledger'] : null);
+  // 只要有任一提醒字段，todoNormTask 就已归一化全部四项。
+  if (base == null || base.containsKey('deadlineRevision')) return base;
+  base['dueTime'] = null;
+  base['reminder'] = null;
+  base['deadlineRevision'] = 1;
+  base['ledger'] = null;
   return base;
+}
+
+typedef _NormalizeTask = TodoTask? Function(Object?, int, Object?);
+
+// 序号只计成功归一化的条目，同名 id 按输入顺序追加下划线。
+List<TodoTask> _normalizeTasks(
+  Object? arr,
+  Object? now,
+  _NormalizeTask normalize,
+) {
+  final out = <TodoTask>[];
+  if (arr is! List) return out;
+  final used = <String>{};
+  for (final raw in arr) {
+    final task = normalize(raw, out.length, now);
+    if (task == null) continue;
+    var id = task['id'] as String;
+    while (!used.add(id)) {
+      id = '${id}_';
+    }
+    task['id'] = id;
+    out.add(task);
+  }
+  return out;
+}
+
+Map<String, dynamic>? _migrateEnvelope(
+  Object? raw,
+  Object? now,
+  _NormalizeTask normalize,
+) {
+  if (raw is! Map) return null;
+  final tasks = raw['tasks'];
+  if (tasks is! List) return null;
+  final migrated = _normalizeTasks(tasks, now, normalize);
+  if (migrated.length != tasks.length) return null;
+  final updatedAt = raw['updatedAt'];
+  return <String, dynamic>{
+    'version': todoSchemaVersion,
+    'tasks': migrated,
+    'updatedAt': updatedAt is num ? updatedAt.toInt() : 0,
+  };
 }
 
 /// 任务列表迁移（**id 冲突加后缀**，与 [todoNormTasks] 同款；**幂等**）。
 ///
 /// ⚠️ 归一化丢条目由调用方按「静默丢条目 = 损坏」判定
 ///   （`TodoStore.loadState`：迁移前后条数必须一致）。
-List<TodoTask> todoMigrateTasksToV2(Object? arr, [Object? now]) {
-  final out = <TodoTask>[];
-  if (arr is! List) return out;
-  final used = <String>{};
-  for (final raw in arr) {
-    final t = todoMigrateTaskToV2(raw, out.length, now);
-    if (t == null) continue;
-    var id = t['id'] as String;
-    while (used.contains(id)) {
-      id = '${id}_';
-    }
-    used.add(id);
-    t['id'] = id;
-    out.add(t);
-  }
-  return out;
-}
+List<TodoTask> todoMigrateTasksToV2(Object? arr, [Object? now]) =>
+    _normalizeTasks(arr, now, todoMigrateTaskToV2);
 
 /// 信封迁移 1 → 2（**幂等**；`{version, tasks, updatedAt}` 原样保留 `updatedAt`）。
 ///
 /// ⚠️ 输入不是 Map / `tasks` 不是数组 → 返回 null（调用方按损坏处理）。
-Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) {
-  if (raw is! Map) return null;
-  final tasks = raw['tasks'];
-  if (tasks is! List) return null;
-  final migrated = todoMigrateTasksToV2(tasks, now);
-  if (migrated.length != tasks.length) return null;
-  return <String, dynamic>{
-    'version': todoSchemaVersion,
-    'tasks': migrated,
-    'updatedAt': raw['updatedAt'] is num
-        ? (raw['updatedAt']! as num).toInt()
-        : 0,
-  };
-}
+Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) =>
+    _migrateEnvelope(raw, now, todoMigrateTaskToV2);
 
 /// 单条任务迁移到 v3 形状（**幂等**；v2 四字段原样，只补 `estimatedMinutes`）。
 ///
@@ -591,10 +607,7 @@ Map<String, dynamic>? todoMigrateEnvelopeToV2(Object? raw, [Object? now]) {
 ///   （不判损坏、不静默丢条目）。已排程 / 已消费状态不受影响。
 TodoTask? todoMigrateTaskToV3(Object? raw, [int? seq, Object? now]) {
   final base = todoMigrateTaskToV2(raw, seq, now);
-  if (base == null) return null;
-  base['estimatedMinutes'] = todoNormalizeEstimatedMinutes(
-    raw is Map ? raw['estimatedMinutes'] : null,
-  );
+  base?.putIfAbsent('estimatedMinutes', () => null);
   return base;
 }
 
@@ -603,41 +616,14 @@ TodoTask? todoMigrateTaskToV3(Object? raw, [int? seq, Object? now]) {
 ///
 /// ⚠️ 归一化丢条目由调用方按「静默丢条目 = 损坏」判定
 ///   （`TodoStore.loadState`：迁移前后条数必须一致）。
-List<TodoTask> todoMigrateTasksToV3(Object? arr, [Object? now]) {
-  final out = <TodoTask>[];
-  if (arr is! List) return out;
-  final used = <String>{};
-  for (final raw in arr) {
-    final t = todoMigrateTaskToV3(raw, out.length, now);
-    if (t == null) continue;
-    var id = t['id'] as String;
-    while (used.contains(id)) {
-      id = '${id}_';
-    }
-    used.add(id);
-    t['id'] = id;
-    out.add(t);
-  }
-  return out;
-}
+List<TodoTask> todoMigrateTasksToV3(Object? arr, [Object? now]) =>
+    _normalizeTasks(arr, now, todoMigrateTaskToV3);
 
 /// 信封迁移到 v3（**幂等**；`{version, tasks, updatedAt}` 原样保留 `updatedAt`）。
 ///
 /// ⚠️ 输入不是 Map / `tasks` 不是数组 → 返回 null（调用方按损坏处理）。
-Map<String, dynamic>? todoMigrateEnvelopeToV3(Object? raw, [Object? now]) {
-  if (raw is! Map) return null;
-  final tasks = raw['tasks'];
-  if (tasks is! List) return null;
-  final migrated = todoMigrateTasksToV3(tasks, now);
-  if (migrated.length != tasks.length) return null;
-  return <String, dynamic>{
-    'version': todoSchemaVersion,
-    'tasks': migrated,
-    'updatedAt': raw['updatedAt'] is num
-        ? (raw['updatedAt']! as num).toInt()
-        : 0,
-  };
-}
+Map<String, dynamic>? todoMigrateEnvelopeToV3(Object? raw, [Object? now]) =>
+    _migrateEnvelope(raw, now, todoMigrateTaskToV3);
 
 /// 单条任务迁移到 v4 形状（**幂等**；v2 四字段与 v3 `estimatedMinutes` 原样，
 /// 只补 `postponeCount`）。
@@ -652,10 +638,7 @@ Map<String, dynamic>? todoMigrateEnvelopeToV3(Object? raw, [Object? now]) {
 ///   **不排程、不建账、不追发**。
 TodoTask? todoMigrateTaskToV4(Object? raw, [int? seq, Object? now]) {
   final base = todoMigrateTaskToV3(raw, seq, now);
-  if (base == null) return null;
-  base['postponeCount'] = todoNormalizePostponeCount(
-    raw is Map ? raw['postponeCount'] : null,
-  );
+  base?['postponeCount'] ??= 0;
   return base;
 }
 
@@ -664,41 +647,14 @@ TodoTask? todoMigrateTaskToV4(Object? raw, [int? seq, Object? now]) {
 ///
 /// ⚠️ 归一化丢条目由调用方按「静默丢条目 = 损坏」判定
 ///   （`TodoStore.loadState`：迁移前后条数必须一致）。
-List<TodoTask> todoMigrateTasksToV4(Object? arr, [Object? now]) {
-  final out = <TodoTask>[];
-  if (arr is! List) return out;
-  final used = <String>{};
-  for (final raw in arr) {
-    final t = todoMigrateTaskToV4(raw, out.length, now);
-    if (t == null) continue;
-    var id = t['id'] as String;
-    while (used.contains(id)) {
-      id = '${id}_';
-    }
-    used.add(id);
-    t['id'] = id;
-    out.add(t);
-  }
-  return out;
-}
+List<TodoTask> todoMigrateTasksToV4(Object? arr, [Object? now]) =>
+    _normalizeTasks(arr, now, todoMigrateTaskToV4);
 
 /// 信封迁移到 v4（**幂等**；`{version, tasks, updatedAt}` 原样保留 `updatedAt`）。
 ///
 /// ⚠️ 输入不是 Map / `tasks` 不是数组 → 返回 null（调用方按损坏处理）。
-Map<String, dynamic>? todoMigrateEnvelopeToV4(Object? raw, [Object? now]) {
-  if (raw is! Map) return null;
-  final tasks = raw['tasks'];
-  if (tasks is! List) return null;
-  final migrated = todoMigrateTasksToV4(tasks, now);
-  if (migrated.length != tasks.length) return null;
-  return <String, dynamic>{
-    'version': todoSchemaVersion,
-    'tasks': migrated,
-    'updatedAt': raw['updatedAt'] is num
-        ? (raw['updatedAt']! as num).toInt()
-        : 0,
-  };
-}
+Map<String, dynamic>? todoMigrateEnvelopeToV4(Object? raw, [Object? now]) =>
+    _migrateEnvelope(raw, now, todoMigrateTaskToV4);
 
 /// 新建任务并落成 **v2 形状**（命令层入口；deadlineRevision 初始 1、无账）。
 ///
@@ -981,23 +937,8 @@ TodoTask? todoNormTask(Object? raw, [int? seq, Object? now]) {
 }
 
 /// 脏数据归一化（**读盘的入口**；id 冲突自动加后缀）。
-List<TodoTask> todoNormTasks(Object? arr, [Object? now]) {
-  final out = <TodoTask>[];
-  if (arr is! List) return out;
-  final used = <String>{};
-  for (final raw in arr) {
-    final t = todoNormTask(raw, out.length, now);
-    if (t == null) continue;
-    var id = t['id'] as String;
-    while (used.contains(id)) {
-      id = '${id}_';
-    }
-    used.add(id);
-    t['id'] = id;
-    out.add(t);
-  }
-  return out;
-}
+List<TodoTask> todoNormTasks(Object? arr, [Object? now]) =>
+    _normalizeTasks(arr, now, todoNormTask);
 
 /// 只留下「能看」的条目（**不改写**条目本身）。
 List<TodoTask> todoUsableTasks(Object? tasks) {
@@ -1011,30 +952,26 @@ List<TodoTask> todoUsableTasks(Object? tasks) {
   return out;
 }
 
-/// 录入顺序比较（createdAt 升序 → 数组下标升序）。
-int _byCreatedAt(
-  Map<String, dynamic> a,
-  Map<String, dynamic> b,
-  int ia,
-  int ib,
-) {
-  final ta = todoToMillis(a['createdAt']);
-  final tb = todoToMillis(b['createdAt']);
-  if (ta != tb) return ta - tb;
-  return ia - ib;
+// 同组按到期日升序或完成时间倒序，再以录入时间和原始下标打平。
+typedef _TaskRow = ({
+  TodoTask task,
+  int index,
+  String due,
+  int doneAt,
+  int createdAt,
+});
+
+int _compareTasks(_TaskRow a, _TaskRow b) {
+  if (a.due != b.due) return a.due.compareTo(b.due);
+  if (a.doneAt != b.doneAt) return b.doneAt.compareTo(a.doneAt);
+  if (a.createdAt != b.createdAt) return a.createdAt.compareTo(b.createdAt);
+  return a.index.compareTo(b.index);
 }
 
-/// 到期日升序 + 录入顺序。
-int _byDueThenCreated(
-  Map<String, dynamic> a,
-  Map<String, dynamic> b,
-  int ia,
-  int ib,
-) {
-  final da = (a['dueISO'] ?? '').toString();
-  final db = (b['dueISO'] ?? '').toString();
-  if (da != db) return da.compareTo(db) < 0 ? -1 : 1;
-  return _byCreatedAt(a, b, ia, ib);
+String _pendingGroup(String due, String today) {
+  if (due.isEmpty) return 'someday';
+  if (today.isEmpty || due.compareTo(today) < 0) return 'overdue';
+  return due == today ? 'today' : 'later';
 }
 
 /// 到期状态（`overdue` / `today` / `later` / `none`）。
@@ -1053,103 +990,34 @@ Map<String, dynamic> todoDueStatus(Object? iso, Object? todayIso) {
 
 /// 分组（**唯一的分组真相**）。
 Map<String, List<TodoTask>> todoGroupTasks(Object? tasks, Object? todayIso) {
-  final list = todoUsableTasks(tasks);
-  final out = <String, List<Map<String, dynamic>>>{
-    'overdue': <Map<String, dynamic>>[],
-    'today': <Map<String, dynamic>>[],
-    'someday': <Map<String, dynamic>>[],
-    'later': <Map<String, dynamic>>[],
-    'done': <Map<String, dynamic>>[],
+  final groups = <String, List<_TaskRow>>{
+    for (final key in ['overdue', 'today', 'someday', 'later', 'done']) key: [],
   };
   final today = todoIsRealDate(todayIso) ? todayIso.toString() : '';
-  final keepFrom = today.isNotEmpty
-      ? todoAddDaysIso(today, -todoDoneKeepDays)
-      : '';
-  final indexed = <Map<String, dynamic>>[];
-  for (var i = 0; i < list.length; i++) {
-    indexed.add(<String, dynamic>{'t': list[i], 'i': i});
-  }
-  for (final x in indexed) {
-    final t = x['t'] as Map<String, dynamic>;
-    if (t['done'] == true) {
-      final d = todoLocalDateOf(t['doneAt']);
-      if (keepFrom.isEmpty || d.isEmpty || d.compareTo(keepFrom) >= 0) {
-        out['done']!.add(x);
-      }
-      continue;
+  final keepFrom = today.isEmpty
+      ? ''
+      : todoAddDaysIso(today, -todoDoneKeepDays);
+  for (final (index, task) in todoUsableTasks(tasks).indexed) {
+    final done = task['done'] == true;
+    final completed = done ? todoToDate(task['doneAt']) : null;
+    if (completed != null) {
+      final day = todoFmtIso(completed.year, completed.month, completed.day);
+      if (day.compareTo(keepFrom) < 0) continue;
     }
-    final dueRaw = t['dueISO'];
-    final due = (dueRaw == null || dueRaw == '') ? '' : dueRaw.toString();
-    if (due.isEmpty) {
-      out['someday']!.add(x);
-    } else if (today.isEmpty || due.compareTo(today) < 0) {
-      out['overdue']!.add(x);
-    } else if (due == today) {
-      out['today']!.add(x);
-    } else {
-      out['later']!.add(x);
-    }
+    final due = done ? '' : (task['dueISO'] ?? '').toString();
+    final key = done ? 'done' : _pendingGroup(due, today);
+    groups[key]!.add((
+      task: task,
+      index: index,
+      due: due,
+      doneAt: completed?.millisecondsSinceEpoch ?? 0,
+      createdAt: todoToMillis(task['createdAt']),
+    ));
   }
-  out['overdue']!.sort(
-    (Map<String, dynamic> a, Map<String, dynamic> b) => _byDueThenCreated(
-      a['t'] as Map<String, dynamic>,
-      b['t'] as Map<String, dynamic>,
-      (a['i'] as num).toInt(),
-      (b['i'] as num).toInt(),
-    ),
-  );
-  out['later']!.sort(
-    (Map<String, dynamic> a, Map<String, dynamic> b) => _byDueThenCreated(
-      a['t'] as Map<String, dynamic>,
-      b['t'] as Map<String, dynamic>,
-      (a['i'] as num).toInt(),
-      (b['i'] as num).toInt(),
-    ),
-  );
-  out['today']!.sort(
-    (Map<String, dynamic> a, Map<String, dynamic> b) => _byCreatedAt(
-      a['t'] as Map<String, dynamic>,
-      b['t'] as Map<String, dynamic>,
-      (a['i'] as num).toInt(),
-      (b['i'] as num).toInt(),
-    ),
-  );
-  out['someday']!.sort(
-    (Map<String, dynamic> a, Map<String, dynamic> b) => _byCreatedAt(
-      a['t'] as Map<String, dynamic>,
-      b['t'] as Map<String, dynamic>,
-      (a['i'] as num).toInt(),
-      (b['i'] as num).toInt(),
-    ),
-  );
-  out['done']!.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
-    final ta = todoToMillis((a['t'] as Map<String, dynamic>)['doneAt']);
-    final tb = todoToMillis((b['t'] as Map<String, dynamic>)['doneAt']);
-    if (ta != tb) return tb - ta; // 完成时间倒序
-    return _byCreatedAt(
-      a['t'] as Map<String, dynamic>,
-      b['t'] as Map<String, dynamic>,
-      (a['i'] as num).toInt(),
-      (b['i'] as num).toInt(),
-    );
+  return groups.map((key, rows) {
+    rows.sort(_compareTasks);
+    return MapEntry(key, [for (final row in rows) row.task]);
   });
-  return <String, List<TodoTask>>{
-    'overdue': out['overdue']!
-        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
-        .toList(),
-    'today': out['today']!
-        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
-        .toList(),
-    'someday': out['someday']!
-        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
-        .toList(),
-    'later': out['later']!
-        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
-        .toList(),
-    'done': out['done']!
-        .map((Map<String, dynamic> x) => x['t'] as TodoTask)
-        .toList(),
-  };
 }
 
 /// 未完成条数。
@@ -1163,8 +1031,14 @@ int todoPendingCount(Object? tasks) {
 
 /// 到期或逾期的未完成条数。
 int todoDueSoonCount(Object? tasks, Object? todayIso) {
-  final g = todoGroupTasks(tasks, todayIso);
-  return g['overdue']!.length + g['today']!.length;
+  final today = todoIsRealDate(todayIso) ? todayIso.toString() : '';
+  var count = 0;
+  for (final task in todoUsableTasks(tasks)) {
+    if (task['done'] == true) continue;
+    final group = _pendingGroup((task['dueISO'] ?? '').toString(), today);
+    if (group == 'overdue' || group == 'today') count++;
+  }
+  return count;
 }
 
 /// 候选日 = `原到期日 + k × 周期`（**每次都从原到期日重算**）。
@@ -1178,21 +1052,36 @@ String _stepDue(String iso, String repeat, int k) {
 
 /// 下一条的到期日（**基于原到期日推算**）。
 String todoNextDue(Object? iso, Object? repeat, Object? todayIso) {
-  if (!todoIsRealDate(iso)) return '';
+  final start = _validDateParts(iso);
+  if (start == null) return '';
+  final origin = iso.toString();
   final r = todoNormalizeRepeat(repeat);
-  if (r == todoRepeatNone) return iso.toString(); // 不重复 → 原样返回（不生成）
-  final today = todoIsRealDate(todayIso) ? todayIso.toString() : '';
+  if (r == todoRepeatNone) return origin;
+  final target = _validDateParts(todayIso);
+  final today = target == null ? '' : todayIso.toString();
+  // 原逻辑先走一期，再最多顺延 20000 次。只在四位年份内直接跳期，
+  // 早期年份保留原格式化后按字符串比较的行为。
+  const limit = 20001;
   var k = 1;
-  var cand = _stepDue(iso.toString(), r, k);
-  var guard = 0;
-  // ⚠️ 顺延：**始终基于原到期日**推进 → 日号不漂移。
-  while (cand.isNotEmpty &&
-      today.isNotEmpty &&
-      cand.compareTo(today) < 0 &&
-      guard < 20000) {
-    k++;
-    cand = _stepDue(iso.toString(), r, k);
-    guard++;
+  if (target != null && start['y']! >= 1000 && today.compareTo(origin) > 0) {
+    final y = start['y']!;
+    final m = start['m']!;
+    final d = start['d']!;
+    if (r == todoRepeatDaily || r == todoRepeatWeekly) {
+      final to = DateTime.utc(target['y']!, target['m']!, target['d']!);
+      final gap = to.difference(DateTime.utc(y, m, d)).inDays;
+      if (r == todoRepeatDaily) {
+        return gap <= limit ? today : todoAddDaysIso(origin, limit);
+      }
+      k = ((gap + 6) ~/ 7).clamp(1, limit);
+    } else {
+      final months = (target['y']! - y) * 12 + target['m']! - m;
+      k = (r == todoRepeatMonthly ? months : months ~/ 12).clamp(1, limit);
+    }
+  }
+  var cand = _stepDue(origin, r, k);
+  while (k < limit && cand.isNotEmpty && cand.compareTo(today) < 0) {
+    cand = _stepDue(origin, r, ++k);
   }
   return cand;
 }

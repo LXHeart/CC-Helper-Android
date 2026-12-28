@@ -397,48 +397,6 @@ class _LocalToolFormPageState extends State<LocalToolFormPage> {
     'storage': '存储',
     'time': '时间',
   };
-  static const _names = <String, String>{
-    'mm': '毫米',
-    'cm': '厘米',
-    'm': '米',
-    'km': '千米',
-    'in': '英寸',
-    'ft': '英尺',
-    'li': '市里',
-    'chi': '市尺',
-    'g': '克',
-    'kg': '千克',
-    't': '吨',
-    'jin': '斤',
-    'liang': '两',
-    'lb': '磅',
-    'oz': '盎司',
-    'mm2': '平方毫米',
-    'cm2': '平方厘米',
-    'm2': '平方米',
-    'km2': '平方千米',
-    'mu': '亩',
-    'ft2': '平方英尺',
-    'ml': '毫升',
-    'l': '升',
-    'm3': '立方米',
-    'gal': '加仑',
-    'cup': '杯',
-    'b': '字节',
-    'kb': '千字节',
-    'mb': '兆字节',
-    'gb': '吉字节',
-    'tb': '太字节',
-    'ms': '毫秒',
-    's': '秒',
-    'min': '分钟',
-    'h': '小时',
-    'd': '天',
-    'wk': '周',
-    'c': '摄氏度',
-    'f': '华氏度',
-    'k': '开尔文',
-  };
   List<String> get _units => _category == 'temp'
       ? <String>['c', 'f', 'k']
       : kitUnits[_category]!.items.map((unit) => unit.id).toList();
@@ -550,31 +508,30 @@ class _LocalToolFormPageState extends State<LocalToolFormPage> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final result = _result;
+    final options = <String, String>{
+      if (widget.kind == 'convert')
+        for (final unit in _units) unit: '${kitUnitNames[unit] ?? unit} ($unit)',
+    };
     return ToolForm(
       title: widget.title,
       children: [
           if (widget.kind == 'convert') ...[
             _choice('类别', _category, _categories, (value) {
               _category = value;
-              _from = _units.first;
-              _to = _units.length > 1 ? _units[1] : _units.first;
+              final units = _units;
+              _from = units.first;
+              _to = units.length > 1 ? units[1] : units.first;
             }),
             _input(_first, '数值', number: true),
             const SizedBox(height: 16),
             KeyedSubtree(
               key: ValueKey('from-$_category-$_from'),
-              child: _choice('从', _from, {
-                for (final unit in _units)
-                  unit: '${_names[unit] ?? unit} ($unit)',
-              }, (value) => _from = value),
+              child: _choice('从', _from, options, (value) => _from = value),
             ),
             const SizedBox(height: 16),
             KeyedSubtree(
               key: ValueKey('to-$_category-$_to'),
-              child: _choice('换算为', _to, {
-                for (final unit in _units)
-                  unit: '${_names[unit] ?? unit} ($unit)',
-              }, (value) => _to = value),
+              child: _choice('换算为', _to, options, (value) => _to = value),
             ),
           ] else if (widget.kind == 'date') ...[
             _input(_first, '开始日期', hint: '例如 2026-12-07'),

@@ -333,8 +333,53 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
   }
 
   /// 摘要页的一条事实：标题 / 内容 / 来源与创建时间；可编辑、停用、删除。
-  Widget _aboutFactItem(AppTokenSet tokens, PersonalMemory item) => Container(
+  Widget _aboutFactItem(AppTokenSet tokens, PersonalMemory item) => _aboutCard(
+    tokens,
     key: ValueKey<String>('about-fact-${item.id}'),
+    title: item.title,
+    content: item.content,
+    meta:
+        '来源：${_sourceLabel(item, overview: true)} · 创建于 ${_date(item.createdAt)}',
+    actions: Row(
+      children: <Widget>[
+        TextButton(
+          key: ValueKey<String>('about-fact-edit-${item.id}'),
+          onPressed: _busy ? null : () => _edit(item),
+          style: _linkStyle(tokens, 'blue-d'),
+          child: const Text('编辑'),
+        ),
+        TextButton(
+          key: ValueKey<String>('about-fact-disable-${item.id}'),
+          onPressed: _busy
+              ? null
+              : () => _run(
+                  () => ref
+                      .read(personalMemoryControllerProvider)
+                      .setEnabled(item, false),
+                  '已停用，这条记忆保留在本机。',
+                ),
+          style: _linkStyle(tokens, 'blue-d'),
+          child: const Text('停用'),
+        ),
+        TextButton(
+          key: ValueKey<String>('about-fact-forget-${item.id}'),
+          onPressed: _busy ? null : () => _forget(item),
+          style: _linkStyle(tokens, 'danger'),
+          child: const Text('忘记'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _aboutCard(
+    AppTokenSet tokens, {
+    required Key key,
+    required String title,
+    required String content,
+    required String meta,
+    required Widget actions,
+  }) => Container(
+    key: key,
     margin: const EdgeInsets.only(bottom: 12),
     decoration: BoxDecoration(
       color: tokens.color('card'),
@@ -350,7 +395,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                item.title,
+                title,
                 style: TextStyle(
                   fontSize: AppFontScale.body.size,
                   fontWeight: FontWeight.w600,
@@ -359,12 +404,12 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                item.content,
+                content,
                 style: TextStyle(height: 1.5, color: tokens.color('text')),
               ),
               const SizedBox(height: 8),
               Text(
-                '来源：${_sourceLabel(item, overview: true)} · 创建于 ${_date(item.createdAt)}',
+                meta,
                 style: TextStyle(
                   fontSize: AppFontScale.bodySmall.size,
                   color: tokens.color('sub'),
@@ -373,38 +418,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-          child: Row(
-            children: <Widget>[
-              TextButton(
-                key: ValueKey<String>('about-fact-edit-${item.id}'),
-                onPressed: _busy ? null : () => _edit(item),
-                style: _linkStyle(tokens, 'blue-d'),
-                child: const Text('编辑'),
-              ),
-              TextButton(
-                key: ValueKey<String>('about-fact-disable-${item.id}'),
-                onPressed: _busy
-                    ? null
-                    : () => _run(
-                        () => ref
-                            .read(personalMemoryControllerProvider)
-                            .setEnabled(item, false),
-                        '已停用，这条记忆保留在本机。',
-                      ),
-                style: _linkStyle(tokens, 'blue-d'),
-                child: const Text('停用'),
-              ),
-              TextButton(
-                key: ValueKey<String>('about-fact-forget-${item.id}'),
-                onPressed: _busy ? null : () => _forget(item),
-                style: _linkStyle(tokens, 'danger'),
-                child: const Text('忘记'),
-              ),
-            ],
-          ),
-        ),
+        Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 4), child: actions),
       ],
     ),
   );
@@ -436,10 +450,12 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               style: TextStyle(color: tokens.color('text')),
             );
           }
-          final active = <UserPreference>[
-            for (final item in value.items)
-              if (item.isActive && !_isExpired(item)) item,
-          ];
+          final active = <PreferenceCategory, List<UserPreference>>{};
+          for (final item in value.items) {
+            if (item.isActive && !_isExpired(item)) {
+              (active[item.category] ??= []).add(item);
+            }
+          }
           if (active.isEmpty) {
             return Text(
               '还没有已生效的偏好。确认一条偏好提议后，它会出现在这里。',
@@ -450,12 +466,8 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               for (final category in PreferenceCategory.values)
-                if (active.any((item) => item.category == category))
-                  _aboutPreferenceGroup(
-                    tokens,
-                    category,
-                    _inCategory(active, category),
-                  ),
+                if (active[category] case final items?)
+                  _aboutPreferenceGroup(tokens, category, items),
             ],
           );
         },
@@ -467,15 +479,6 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       ),
     ],
   );
-
-  /// 某一分类下的条目（保持原有顺序）。
-  List<UserPreference> _inCategory(
-    List<UserPreference> items,
-    PreferenceCategory category,
-  ) => <UserPreference>[
-    for (final item in items)
-      if (item.category == category) item,
-  ];
 
   /// 一档分类的分组标题 + 组内条目（空分类不出现）。
   Widget _aboutPreferenceGroup(
@@ -511,72 +514,33 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         '来源：${item.source == 'correction' ? '对话纠错' : '你手动记录'}'
         ' · 提议于 ${_date(item.createdAt)}';
     if (confirmedAt != null) meta = '$meta · 生效于 ${_date(confirmedAt)}';
-    return Container(
+    return _aboutCard(
+      tokens,
       key: ValueKey<String>('about-preference-${item.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: tokens.color('card'),
-        borderRadius: BorderRadius.all(tokens.radius('r-xl')),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      title: item.title,
+      content: item.content,
+      meta: meta,
+      actions: Wrap(
+        spacing: 4,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  item.title,
-                  style: TextStyle(
-                    fontSize: AppFontScale.body.size,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.color('text'),
+          TextButton(
+            key: ValueKey<String>('about-preference-disable-${item.id}'),
+            onPressed: _busy
+                ? null
+                : () => _run(
+                    () => ref
+                        .read(preferenceControllerProvider)
+                        .setEnabled(item, false),
+                    '偏好已停用，保留在本机。',
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  item.content,
-                  style: TextStyle(height: 1.5, color: tokens.color('text')),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  meta,
-                  style: TextStyle(
-                    fontSize: AppFontScale.bodySmall.size,
-                    color: tokens.color('sub'),
-                  ),
-                ),
-              ],
-            ),
+            style: _linkStyle(tokens, 'blue-d'),
+            child: const Text('停用'),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-            child: Wrap(
-              spacing: 4,
-              children: <Widget>[
-                TextButton(
-                  key: ValueKey<String>('about-preference-disable-${item.id}'),
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () => ref
-                              .read(preferenceControllerProvider)
-                              .setEnabled(item, false),
-                          '偏好已停用，保留在本机。',
-                        ),
-                  style: _linkStyle(tokens, 'blue-d'),
-                  child: const Text('停用'),
-                ),
-                TextButton(
-                  key: ValueKey<String>('about-preference-forget-${item.id}'),
-                  onPressed: _busy ? null : () => _forgetPreference(item),
-                  style: _linkStyle(tokens, 'danger'),
-                  child: const Text('忘记'),
-                ),
-              ],
-            ),
+          TextButton(
+            key: ValueKey<String>('about-preference-forget-${item.id}'),
+            onPressed: _busy ? null : () => _forgetPreference(item),
+            style: _linkStyle(tokens, 'danger'),
+            child: const Text('忘记'),
           ),
         ],
       ),

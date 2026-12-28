@@ -114,21 +114,12 @@ List<String> scheduleOccurrencesInRange(
   if (firstDate.compareTo(to) > 0) return const <String>[];
   final out = <String>[first];
   final repeat = event.repeat;
-  if (repeat == null || repeat == 'none') return out;
+  if (repeat == null || repeat == 'none' || !kScheduleRepeats.contains(repeat)) {
+    return out;
+  }
   var cursor = firstDate;
   for (var i = 0; i < 370; i++) {
-    switch (repeat) {
-      case 'daily':
-        cursor = addDays(cursor, 1);
-      case 'weekly':
-        cursor = addDays(cursor, 7);
-      case 'monthly':
-        cursor = addMonths(cursor, 1);
-      case 'yearly':
-        cursor = addYears(cursor, 1);
-      default:
-        return out;
-    }
+    cursor = _stepRepeat(cursor, repeat);
     if (cursor.compareTo(to) > 0) return out;
     out.add(formatIsoDate(cursor));
   }
@@ -313,17 +304,26 @@ List<DateTime> _occurrencesBetween(
   String? repeat,
 }) {
   final text = repeat?.trim() ?? '';
-  final known =
-      text == 'daily' ||
-      text == 'weekly' ||
-      text == 'monthly' ||
-      text == 'yearly';
-  if (!known) {
-    final inRange = start.isBefore(from) || start.isAfter(to);
-    return inRange ? const <DateTime>[] : <DateTime>[start];
+  if (text == 'none' || !kScheduleRepeats.contains(text)) {
+    final outside = start.isBefore(from) || start.isAfter(to);
+    return outside ? const <DateTime>[] : <DateTime>[start];
   }
   var cursor = start;
-  for (var guard = 0; guard < 4000 && cursor.isBefore(from); guard++) {
+  var skipped = 0;
+  if ((text == 'daily' || text == 'weekly') &&
+      start.isBefore(from) &&
+      start.year >= 2012) {
+    // 以日历日计算间隔，夏令时切换日并非固定 24 小时。
+    final gap = DateTime.utc(
+      from.year,
+      from.month,
+      from.day,
+    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+    final step = text == 'daily' ? 1 : 7;
+    skipped = ((gap + step - 1) ~/ step).clamp(0, 4000);
+    cursor = addDays(start, skipped * step);
+  }
+  for (var guard = skipped; guard < 4000 && cursor.isBefore(from); guard++) {
     cursor = _stepRepeat(cursor, text);
   }
   final out = <DateTime>[];

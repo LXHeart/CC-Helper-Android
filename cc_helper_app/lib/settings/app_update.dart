@@ -17,7 +17,7 @@ const _channel = MethodChannel('cc_helper/app_update');
 /// GitHub 正式版。版本标签保持纯版本名，更新比较使用 Android 内部版本码。
 class AndroidRelease {
   const AndroidRelease._(
-    this.version,
+    this._tag,
     this.versionCode,
     this.notes,
     this.apk,
@@ -26,7 +26,10 @@ class AndroidRelease {
   );
 
   /// 发布版本名，例如 0.0.0001-alpha。
-  final String version;
+  String get version => _tag.substring(1);
+
+  // 下载地址区分大小写，保留 GitHub 返回的原始标签。
+  final String _tag;
 
   /// APK 必须携带的 Android 升级序号。
   final int versionCode;
@@ -55,7 +58,7 @@ class AndroidRelease {
         tag is! String) {
       throw const FormatException('GitHub 版本信息不完整，请稍后重试。');
     }
-    final alpha = RegExp(r'^v0\.0\.(\d{4})-alpha$').firstMatch(tag);
+    final alpha = RegExp(r'^[vV]0\.0\.(\d{4})-alpha$').firstMatch(tag);
     final legacy = RegExp(r'^v\d+\.\d+\.\d+\+([1-9]\d{0,9})$').firstMatch(tag);
     if ((alpha == null && legacy == null) || alpha?.group(1) == '0000') {
       throw const FormatException('无法识别 GitHub 版本号。');
@@ -82,7 +85,7 @@ class AndroidRelease {
           if (!RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(digest)) continue;
           final body = data['body'];
           final release = AndroidRelease._(
-            tag.substring(1),
+            tag,
             build,
             body is String ? body.trim() : '',
             name,
@@ -172,7 +175,7 @@ class AppUpdates {
       final part = File(
         '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
       );
-      final tag = Uri.encodeComponent('v${release.version}');
+      final tag = Uri.encodeComponent(release._tag);
       try {
         await _client.download(
           'https://github.com/$_repo/releases/download/$tag/${release.apk}',

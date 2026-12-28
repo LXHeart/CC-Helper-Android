@@ -614,24 +614,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           _ctrl('dueTime', record.dueTime ?? '');
           _pickPut('repeat', record.repeat ?? '');
           _ctrl('note', record.note);
-          _pickPut('reminderMode', _reminderModeOf(record.reminder));
-          final custom = record.reminder?['customAt'];
-          if (custom is Map) {
-            _ctrl('customDate', custom['dateKey']?.toString() ?? '');
-            _ctrl('customTime', custom['time']?.toString() ?? '');
-          }
-          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'silent');
-          _pickPut(
-            'channel',
-            _reminderModeOf(record.reminder) == 'off'
-                ? 'off'
-                : record.reminder?['channel']?.toString() ?? 'notification',
+          _loadReminderFields(
+            record.reminder,
+            record.estimatedMinutes,
+            record.images,
           );
-          _ctrl(
-            'estimatedMinutes',
-            record.estimatedMinutes == null ? '' : '${record.estimatedMinutes}',
-          );
-          _images = List<String>.of(record.images);
           break;
         case DataCenterModule.weight:
           final list = await ref.read(weightListProvider.future);
@@ -706,24 +693,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           _ctrl('location', record.location ?? '');
           _ctrl('note', record.note);
           _pickPut('repeat', record.repeat ?? 'none');
-          _pickPut('reminderMode', _reminderModeOf(record.reminder));
-          final custom = record.reminder?['customAt'];
-          if (custom is Map) {
-            _ctrl('customDate', custom['dateKey']?.toString() ?? '');
-            _ctrl('customTime', custom['time']?.toString() ?? '');
-          }
-          _pickPut('sound', record.reminder?['sound']?.toString() ?? 'silent');
-          _pickPut(
-            'channel',
-            _reminderModeOf(record.reminder) == 'off'
-                ? 'off'
-                : record.reminder?['channel']?.toString() ?? 'notification',
+          _loadReminderFields(
+            record.reminder,
+            record.estimatedMinutes,
+            record.images,
           );
-          _ctrl(
-            'estimatedMinutes',
-            record.estimatedMinutes == null ? '' : '${record.estimatedMinutes}',
-          );
-          _images = List<String>.of(record.images);
           break;
         case DataCenterModule.sleep:
           final list = await ref.read(sleepListProvider.future);
@@ -782,6 +756,29 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     }
     if (record.openDate != null || record.openLifeValue != null) return 'open';
     return 'direct';
+  }
+
+  void _loadReminderFields(
+    Map<String, dynamic>? reminder,
+    int? minutes,
+    List<String> images,
+  ) {
+    final mode = _reminderModeOf(reminder);
+    _pickPut('reminderMode', mode);
+    final custom = reminder?['customAt'];
+    if (custom is Map) {
+      _ctrl('customDate', custom['dateKey']?.toString() ?? '');
+      _ctrl('customTime', custom['time']?.toString() ?? '');
+    }
+    _pickPut('sound', reminder?['sound']?.toString() ?? 'silent');
+    _pickPut(
+      'channel',
+      mode == 'off'
+          ? 'off'
+          : reminder?['channel']?.toString() ?? 'notification',
+    );
+    _ctrl('estimatedMinutes', minutes?.toString() ?? '');
+    _images = List<String>.of(images);
   }
 
   /// 编辑时的提醒模式（null = 未配置 → off，保持零追发；其余按 mode）。
@@ -1304,33 +1301,16 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           mode: _reminderMode(),
         );
       }
-      if (failure == null)
-        switch (widget.module) {
-          case DataCenterModule.expiry:
-            failure = await _saveExpiry();
-            break;
-          case DataCenterModule.ledger:
-            failure = await _saveLedger();
-            break;
-          case DataCenterModule.todo:
-            failure = await _saveTodo();
-            break;
-          case DataCenterModule.weight:
-            failure = await _saveWeight();
-            break;
-          case DataCenterModule.sleep:
-            failure = await _saveSleep();
-            break;
-          case DataCenterModule.notes:
-            failure = await _saveNotes();
-            break;
-          case DataCenterModule.habits:
-            failure = await _saveHabits();
-            break;
-          case DataCenterModule.schedule:
-            failure = await _saveSchedule();
-            break;
-        }
+      failure ??= await switch (widget.module) {
+        DataCenterModule.expiry => _saveExpiry(),
+        DataCenterModule.ledger => _saveLedger(),
+        DataCenterModule.todo => _saveTodo(),
+        DataCenterModule.weight => _saveWeight(),
+        DataCenterModule.sleep => _saveSleep(),
+        DataCenterModule.notes => _saveNotes(),
+        DataCenterModule.habits => _saveHabits(),
+        DataCenterModule.schedule => _saveSchedule(),
+      };
     } on ToolWriteException catch (error) {
       failure = error.reason;
     } on ToolReadException {
