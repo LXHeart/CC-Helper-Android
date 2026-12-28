@@ -490,25 +490,30 @@ void main() {
       find.byKey(const ValueKey<String>('note-editor-body')),
       '带标签的笔记正文',
     );
+    await tester.ensureVisible(find.byKey(const Key('note-tag-selector')));
+    await tester.tap(find.byKey(const Key('note-tag-selector')));
+    await _settle(tester);
     for (final tag in <String>['购物', '冰箱', '待办']) {
       await tester.enterText(find.byKey(const Key('note-tag-input')), tag);
-      await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+      await tester.pumpAndSettle();
       await tester.pump();
       await tester.tap(find.byKey(const Key('note-tag-add')));
       await _settle(tester);
       expect(
-        find.byKey(ValueKey<String>('note-tag-chip-$tag')),
+        find.byKey(ValueKey<String>('note-tag-checked-$tag')),
         findsOneWidget,
       );
     }
     await tester.enterText(find.byKey(const Key('note-tag-input')), '第四个');
-    await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+    await tester.pumpAndSettle();
     await tester.pump();
     await tester.tap(find.byKey(const Key('note-tag-add')));
     await _settle(tester);
     expect(find.byKey(const Key('note-tag-error')), findsOneWidget);
     expect(find.text('每条笔记最多 3 个标签。'), findsOneWidget);
 
+    await tester.tapAt(const Offset(5, 5));
+    await _settle(tester);
     await tester.tap(find.byKey(const Key('dc-form-save')));
     await _settle(tester);
     expect(find.text('带标签的笔记正文'), findsOneWidget);
@@ -528,14 +533,17 @@ void main() {
     await tester.tap(find.text('新增记录'));
     await _settle(tester);
 
+    await tester.ensureVisible(find.byKey(const Key('note-tag-selector')));
+    await tester.tap(find.byKey(const Key('note-tag-selector')));
+    await _settle(tester);
     for (final tag in <String>['购物', '冰箱', '待办', '工作', '周报']) {
       await tester.enterText(find.byKey(const Key('note-tag-input')), tag);
-      await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+      await tester.pumpAndSettle();
       await tester.pump();
       await tester.tap(find.byKey(const Key('note-tag-add')));
       await _settle(tester);
       expect(
-        find.byKey(ValueKey<String>('note-tag-chip-$tag')),
+        find.byKey(ValueKey<String>('note-tag-checked-$tag')),
         findsOneWidget,
         reason: '上限设 5 后，第 $tag 个标签应能正常添加（默认 3 时第 4 个就会报错）',
       );
@@ -544,19 +552,21 @@ void main() {
 
     // 第 6 个就地报错，文案为**设置值** 5（不是默认 3）。
     await tester.enterText(find.byKey(const Key('note-tag-input')), '第六个');
-    await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
+    await tester.pumpAndSettle();
     await tester.pump();
     await tester.tap(find.byKey(const Key('note-tag-add')));
     await _settle(tester);
     expect(find.byKey(const Key('note-tag-error')), findsOneWidget);
     expect(find.text('每条笔记最多 5 个标签。'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('note-tag-chip-第六个')),
+      find.byKey(const ValueKey<String>('note-tag-checked-第六个')),
       findsNothing,
       reason: '超上限的标签不进草稿',
     );
 
-    // 满上限后 hintText 同步显示设置值（hint 无句号、报错文案有句号）。
-    expect(find.text('每条笔记最多 5 个标签'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
+    await tester.enterText(find.byKey(const Key('note-tag-input')), '');
+    await _settle(tester);
+    expect(find.byIcon(Icons.check), findsNWidgets(5));
   });
 }

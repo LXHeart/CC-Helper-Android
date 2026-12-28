@@ -53,6 +53,10 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
@@ -62,6 +66,9 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:networkSecurityConfig="@xml/network_security_config"
         android:forceDarkAllowed="false">
+        <service android:name=".notify.RingService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <activity android:name=".notify.RingActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

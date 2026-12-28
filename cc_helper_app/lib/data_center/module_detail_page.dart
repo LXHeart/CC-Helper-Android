@@ -29,7 +29,7 @@ import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
 import '../agent/schedule_rules.dart'
     show scheduleDisplayDates, scheduleDisplayTime, scheduleRepeatLabel;
-import '../agent/tools/alarm_tools.dart';
+
 import '../agent/tools/expiry_tools.dart' show guardedStatusOf;
 import '../agent/tools/ledger_tools.dart';
 import '../core_logic/core/core.dart';
@@ -83,13 +83,7 @@ class _DetailAction {
 /// 解析后的详情（展示数据 + 动作行 + 可选正文，如笔记正文）。
 class _ResolvedDetail {
   /// 构造解析结果。
-  const _ResolvedDetail(
-    this.detail,
-    this.actions, [
-    this.body,
-    this.todoDone,
-    this.alarmPrefill,
-  ]);
+  const _ResolvedDetail(this.detail, this.actions, [this.body, this.todoDone]);
 
   /// 详情数据。
   final DataCenterDetail detail;
@@ -102,42 +96,6 @@ class _ResolvedDetail {
 
   /// todo 域：任务当前是否已完成（「通知完成」状态行的掩蔽条件；其余域 null）。
   final bool? todoDone;
-
-  /// 「设为系统闹钟」的参数（批 11 S11-4 · AD-036）。
-  ///
-  /// ⚠️ 仅 todo 且**有截止时刻**的条目才给（`dueTime` 非空且能解析成
-  ///   HH:mm）；仅日期条目为 null → 页脚不出按钮。
-  final _AlarmPrefill? alarmPrefill;
-}
-
-/// 「设为系统闹钟」按钮参数（时刻 + 标签；批 11 S11-4 · AD-036）。
-class _AlarmPrefill {
-  /// 构造系统闹钟参数。
-  const _AlarmPrefill({
-    required this.hour,
-    required this.minute,
-    required this.label,
-  });
-
-  /// 小时（0-23，取自 `dueTime`）。
-  final int hour;
-
-  /// 分钟（0-59，取自 `dueTime`）。
-  final int minute;
-
-  /// 闹钟标签（= 待办标题）。
-  final String label;
-}
-
-/// 「HH:mm」→ (hour, minute)（认不出 → null，出按钮的前提是时刻可解析）。
-(int, int)? _parseDueTimeParts(String? dueTime) {
-  if (dueTime == null) return null;
-  final m = RegExp(r'^(\d{1,2}):(\d{1,2})$').firstMatch(dueTime.trim());
-  if (m == null) return null;
-  final hour = int.parse(m.group(1)!);
-  final minute = int.parse(m.group(2)!);
-  if (hour > 23 || minute > 59) return null;
-  return (hour, minute);
 }
 
 /// 详情页预览的占位值（**不编数字**；与 `_kNotComputable` 同一语义）。
@@ -310,107 +268,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      // 普通记录从顶栏编辑；习惯的名称编辑按钮放在详情标题旁。
-      // 对象不在时不给编辑入口，避免对着失效对象开表单。
-      appBar: DataCenterAppBar(
-        title: widget.module.detailTitle,
-        actions: widget.module != DataCenterModule.habits && _alive()
-            ? <Widget>[
-                TextButton(
-                  key: const Key('dc-detail-edit'),
-                  onPressed: _busy ? null : () => _openForm(context),
-                  style: TextButton.styleFrom(
-                    foregroundColor: tokens.color('blue-d'),
-                    minimumSize: const Size(44, 44),
-                  ),
-                  child: const Text('编辑'),
-                ),
-              ]
-            : null,
-      ),
+      appBar: DataCenterAppBar(title: widget.module.detailTitle),
       body: SafeArea(child: _buildBody(context, tokens)),
     );
-  }
-
-  /// 当前对象是否可编辑（同步探针：provider 已落定且记录还在）。
-  bool _alive() {
-    final id = widget.id;
-    switch (widget.module) {
-      case DataCenterModule.expiry:
-        return _findInRead(
-          expiryListProvider,
-          id,
-          (ExpiryRecord r) => r.id,
-          (ExpiryListData d) => d.records,
-        );
-      case DataCenterModule.ledger:
-        return _findInRead(
-          ledgerListProvider,
-          id,
-          (LedgerRecord r) => r.id,
-          (LedgerListData d) => d.records,
-        );
-      case DataCenterModule.todo:
-        return _findInRead(
-          todoListProvider,
-          id,
-          (TodoRecord r) => r.id,
-          (List<TodoRecord> d) => d,
-        );
-      case DataCenterModule.weight:
-        return _findInRead(
-          weightListProvider,
-          id,
-          (WeightEntry r) => r.id,
-          (WeightListData d) => d.entries,
-        );
-      case DataCenterModule.notes:
-        return _findInRead(
-          notesListProvider,
-          id,
-          (Note r) => r.id,
-          (List<Note> d) => d,
-        );
-      case DataCenterModule.habits:
-        return _findInRead(
-          habitsListProvider,
-          id,
-          (Habit r) => r.id,
-          (HabitsListData d) => d.habits,
-        );
-      case DataCenterModule.schedule:
-        return _findInRead(
-          scheduleListProvider,
-          id,
-          (ScheduleEvent r) => r.id,
-          (List<ScheduleEvent> d) => d,
-        );
-      case DataCenterModule.sleep:
-        return _findInRead(
-          sleepListProvider,
-          id,
-          (SleepEntry r) => r.id,
-          (SleepListData d) => d.entries,
-        );
-    }
-  }
-
-  /// 从已落定的读结果里找 id（读失败 / 加载中 / 已删 → 假）。
-  /// 泛型 D / R 均由 provider 与闭包实参推断（显式只给一个类型实参是编译错）。
-  bool _findInRead<D, R>(
-    FutureProvider<DataCenterRead<D>> provider,
-    String id,
-    String Function(R record) keyOf,
-    List<R> Function(D data) recordsOf,
-  ) {
-    final read = ref.watch(provider).value;
-    if (read == null || read.failed) return false;
-    final data = read.value;
-    if (data == null) return false;
-    for (final record in recordsOf(data)) {
-      if (keyOf(record) == id) return true;
-    }
-    return false;
   }
 
   // ── 主体（按模块取详情） ──────────────────────────────────────────────
@@ -483,17 +343,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
             final record = _find(records, widget.id, (TodoRecord r) => r.id);
             if (record == null) return null;
             final done = record.completedAt != null;
-            // ⚠️ **批 11 S11-4 · AD-036**：有截止时刻的条目 → 页脚给
-            //   「设为系统闹钟」（用截止时刻 + 标题请求系统设置）；
-            //   仅日期条目（dueTime 为空）不出按钮。
-            final parts = _parseDueTimeParts(record.dueTime);
-            final alarmPrefill = parts == null
-                ? null
-                : _AlarmPrefill(
-                    hour: parts.$1,
-                    minute: parts.$2,
-                    label: record.title,
-                  );
             return _ResolvedDetail(
               _todoDetail(record),
               <_DetailAction>[
@@ -509,7 +358,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
               ],
               null,
               done,
-              alarmPrefill,
             );
           },
           retryTargets: <ProviderOrFamily>[todoListProvider],
@@ -649,7 +497,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           resolved.actions,
           resolved.body,
           resolved.todoDone,
-          resolved.alarmPrefill,
         );
       },
       loading: () => const DataCenterSkeleton(rows: 5),
@@ -668,7 +515,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     List<_DetailAction> actions, [
     String? body,
     bool? todoDone,
-    _AlarmPrefill? alarmPrefill,
   ]) {
     final pillKind =
         detail.pillKind ??
@@ -705,17 +551,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
                             ),
                           ),
                         ),
-                        if (widget.module == DataCenterModule.habits)
-                          IconButton(
-                            key: const Key('dc-detail-edit'),
-                            tooltip: '修改习惯名称',
-                            onPressed: _busy ? null : () => _openForm(context),
-                            icon: Icon(
-                              Icons.edit_outlined,
-                              size: 18,
-                              color: tokens.color('sub'),
-                            ),
-                          ),
                       ],
                     ),
                     if (detail.statusLabel != null ||
@@ -810,14 +645,14 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
                 ..._noteHistorySection(tokens),
               // dc-detail 镜头：动作钮随内容滚动（ghost 胶囊同排 + 删除整宽）。
               ..._recordImageSection(tokens),
-              _actionsSection(tokens, actions),
             ],
           ),
         ),
         if (_errorText != null || _noticeText != null) _feedbackBar(tokens),
+        _actionsSection(tokens, actions),
         if (widget.module != DataCenterModule.weight &&
             widget.module != DataCenterModule.habits)
-          _footer(context, ref, tokens, detail, alarmPrefill),
+          _footer(context, ref, tokens, detail),
       ],
     );
   }
@@ -1114,6 +949,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         spacing: 6,
         runSpacing: 4,
         children: [
+          FilledButton(
+            key: const Key('dc-detail-edit'),
+            onPressed: _busy ? null : () => _openForm(context),
+            style: recordActionStyle(tokens, primary: true),
+            child: const Text('编辑'),
+          ),
           for (final action in actions)
             FilledButton(
               onPressed: _busy ? null : action.onTap,
@@ -1542,7 +1383,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       module: DataCenterModule.ledger,
       title:
           '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
-      statusLabel: record.edited ? '已修改' : null,
       headlineNote: record.dateKey,
       guideDraft: DataCenterModule.ledger.guideDraft(
         formatMoney(record.amountCents),
@@ -1560,8 +1400,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           label: '备注',
           value: record.note.isEmpty ? '无' : record.note,
         ),
-        DataCenterField(label: '来源', value: _sourceLabel(record.source)),
-        DataCenterField(label: '是否修改过', value: record.edited ? '是' : '否'),
       ],
     );
   }
@@ -1596,7 +1434,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           label: '备注',
           value: record.note.isEmpty ? '无' : record.note,
         ),
-        DataCenterField(label: '来源', value: _sourceLabel(record.source)),
         DataCenterField(
           label: '完成时刻',
           value: record.completedAt == null
@@ -1699,7 +1536,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       title: value == null
           ? '—'
           : '${value.toStringAsFixed(decimals)} ${_unitLabel(unit)}',
-      statusLabel: record.edited ? '已修改' : null,
       // dc-detail-weight 镜头副行：日期（无状态胶囊时只给日期）。
       headlineNote: record.dateKey,
       guideDraft: DataCenterModule.weight.guideDraft(record.dateKey),
@@ -1719,8 +1555,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           label: '备注',
           value: record.note.isEmpty ? '无' : record.note,
         ),
-        DataCenterField(label: '来源', value: _sourceLabel(record.source)),
-        DataCenterField(label: '是否修改过', value: record.edited ? '是' : '否'),
       ],
     );
   }
@@ -1730,7 +1564,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     return DataCenterDetail(
       module: DataCenterModule.sleep,
       title: sleepFormatDuration(record.minutes),
-      statusLabel: record.edited ? '已修改' : null,
       headlineNote: record.dateKey,
       guideDraft: DataCenterModule.sleep.guideDraft(record.dateKey),
       fields: <DataCenterField>[
@@ -1748,8 +1581,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           label: '备注',
           value: record.note.isEmpty ? '无' : record.note,
         ),
-        DataCenterField(label: '来源', value: _sourceLabel(record.source)),
-        DataCenterField(label: '是否修改过', value: record.edited ? '是' : '否'),
       ],
     );
   }
@@ -1761,14 +1592,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       module: DataCenterModule.notes,
       // ⚠️ 空显式标题 → 派生标题 = 正文首行（不落库，NOTE-AC-06）。
       title: noteDisplayTitle(record),
-      // ⚠️ AD-039①：笔记 source 是自由 String（manual / voice / chat）。
-      //   statusLabel 与下方「来源」行/列表徽标同口径（chat 不再缺标——
-      //   正确性审 F-03：voice 有标而 chat 无标不一致）。
-      statusLabel: record.source == 'voice'
-          ? '语音'
-          : record.source == 'chat'
-          ? '对话'
-          : null,
       headlineNote: '更新于 ${_millisLabel(record.updatedAt)}',
       guideDraft: DataCenterModule.notes.guideDraft(noteDisplayTitle(record)),
       fields: <DataCenterField>[
@@ -1777,16 +1600,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           value: explicitTitle ? record.title! : '未填（按正文首行显示）',
         ),
         DataCenterField(label: '更新时间', value: _millisLabel(record.updatedAt)),
-        // ⚠️ Note.source 是 String（manual / voice / chat），与 RecordSource
-        //   不是一套枚举；标签映射与 `_sourceLabel` 同口径（AD-039①）。
-        DataCenterField(
-          label: '来源',
-          value: record.source == 'voice'
-              ? '语音'
-              : record.source == 'chat'
-              ? '对话'
-              : '手动',
-        ),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
         // ⚠️ P1-6：标签与附件摘要（字段值完整可见，不截断，AUX-AC-09）。
         DataCenterField(
@@ -1825,10 +1638,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         DataCenterField(
           label: '提醒方式',
           value: reminderChannelLabel(record.reminder),
-        ),
-        DataCenterField(
-          label: '提醒声音',
-          value: reminderSoundLabel(record.reminder),
         ),
         DataCenterField(
           label: '关联待办',
@@ -1916,16 +1725,11 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
 
   /// 页脚固定条（**次要可选出口**：到对话中修改这条；只填输入框，不自动发送）。
   ///
-  /// ⚠️ **批 11 S11-4 · AD-036**：todo 且有截止时刻的条目追加次级按钮
-  ///   「设为系统闹钟」（截止时刻 + 标题请求系统设置）；
-  ///   仅日期条目（[alarmPrefill] 为 null）不出该按钮。
-  ///   窄屏 / 大字号下用 Wrap（放不下自动换行，与动作行同口径）。
   Widget _footer(
     BuildContext context,
     WidgetRef ref,
     AppTokenSet tokens,
     DataCenterDetail detail,
-    _AlarmPrefill? alarmPrefill,
   ) {
     return Container(
       key: const Key('dc-detail-footer'),
@@ -1945,35 +1749,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
             style: recordActionStyle(tokens),
             child: const Text('到对话中修改这条'),
           ),
-          if (alarmPrefill != null)
-            OutlinedButton(
-              onPressed: () => _launchSystemAlarm(alarmPrefill),
-              style: recordActionStyle(tokens),
-              child: const Text('设为系统闹钟'),
-            ),
         ],
       ),
     );
-  }
-
-  /// 系统时钟只反馈请求是否发出。
-  Future<void> _launchSystemAlarm(_AlarmPrefill prefill) async {
-    final launched = await launchSystemAlarmClock(
-      hour: prefill.hour,
-      minute: prefill.minute,
-      label: prefill.label,
-    );
-    if (!mounted) return;
-    setState(() {
-      if (launched) {
-        final time = alarmTimeLabel(prefill.hour, prefill.minute);
-        _noticeText = '已向系统时钟发送 $time 的闹钟请求。';
-        _errorText = null;
-      } else {
-        _errorText = '没能打开系统时钟应用，请手动到系统时钟里设置。';
-        _noticeText = null;
-      }
-    });
   }
 
   // ── 工具 ──────────────────────────────────────────────────────────────
@@ -1991,14 +1769,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     final value = getDB()?['threshold'];
     return value is num ? value.toInt() : 7;
   }
-
-  /// 来源标签（AD-039①：chat = 对话）。
-  String _sourceLabel(RecordSource source) => switch (source) {
-    RecordSource.voice => '语音',
-    RecordSource.chat => '对话',
-    RecordSource.device => '设备同步',
-    RecordSource.manual => '手动',
-  };
 
   /// 重复规则标签。
   String _repeatLabel(String? repeat) {

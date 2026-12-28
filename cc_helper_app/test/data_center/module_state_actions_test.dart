@@ -156,7 +156,10 @@ void main() {
       // ⚠️ S03-1：详情此前只有编辑 / 删除两动作 → 状态操作入口补齐。
       //   「编辑」已移顶栏（dc 镜头）；状态动作在滚动内容里。
       expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('编辑')),
+        find.descendant(
+          of: find.byKey(const Key('dc-detail-action-bar')),
+          matching: find.text('编辑'),
+        ),
         findsOneWidget,
       );
       await revealAction(tester, '先别提醒');

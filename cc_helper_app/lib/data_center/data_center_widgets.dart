@@ -182,7 +182,6 @@ class DataCenterRowTile extends StatelessWidget {
     this.onTap,
     this.onCheck,
     this.trailingAction,
-    this.hideTrailing = false,
   });
 
   /// 行数据。
@@ -200,14 +199,11 @@ class DataCenterRowTile extends StatelessWidget {
   /// Optional direct action, independent from tapping the row's detail link.
   final Widget? trailingAction;
 
-  /// 左滑时为编辑和删除按钮留出空间。
-  final bool hideTrailing;
-
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final tag = row.tag;
-    final value = hideTrailing ? null : row.value;
+    final value = row.value;
     final pill = row.pill;
     final isDateValue =
         value != null && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value);
@@ -310,7 +306,7 @@ class DataCenterRowTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (!hideTrailing && trailingAction != null) ...<Widget>[
+                    if (trailingAction != null) ...<Widget>[
                       const SizedBox(width: AppSpacing.sp2),
                       trailingAction!,
                     ] else if (value != null && !compactTrailing) ...<Widget>[
@@ -405,8 +401,8 @@ class DataCenterSwipeDeleteRow extends StatefulWidget {
   /// 打开本条记录的编辑表单。
   final VoidCallback onEdit;
 
-  /// 构建记录内容。拖动或已展开时隐藏行尾。
-  final Widget Function(bool hideTrailing) rowBuilder;
+  /// 拖动时整行平移，内容宽度保持不变。
+  final Widget Function() rowBuilder;
 
   /// Optional clipping radius matching the surrounding card.
   final BorderRadius? borderRadius;
@@ -506,10 +502,12 @@ class _DataCenterSwipeDeleteRowState extends State<DataCenterSwipeDeleteRow> {
             ),
           ),
         );
-    final row = AnimatedPadding(
+    final row = TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: _offset),
+      builder: (_, value, child) =>
+          Transform.translate(offset: Offset(value, 0), child: child),
       duration: _dragging ? Duration.zero : const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
-      padding: EdgeInsets.only(right: -_offset),
       child: ColoredBox(
         color: tokens.color('bg'),
         child: GestureDetector(
@@ -525,10 +523,7 @@ class _DataCenterSwipeDeleteRowState extends State<DataCenterSwipeDeleteRow> {
               _offset = widget.open ? -_actionWidth : 0;
             });
           },
-          child: IgnorePointer(
-            ignoring: revealed,
-            child: widget.rowBuilder(revealed),
-          ),
+          child: IgnorePointer(ignoring: revealed, child: widget.rowBuilder()),
         ),
       ),
     );

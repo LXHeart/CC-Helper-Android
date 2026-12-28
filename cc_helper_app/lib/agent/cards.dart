@@ -465,14 +465,10 @@ class CardPayload {
           <String, Object?>{'text': confirm!.scope},
           <String, Object?>{'text': confirm!.irreversible, 'tone': 'danger'},
         ],
-        if (hasLiveActions &&
-            (!supportsRecordActions || quickRecordId == null))
-          <String, Object?>{
-            'text': '历史卡片仅供查看，请在新消息中重新发起操作。',
-          },
+        if (hasLiveActions && (!supportsRecordActions || quickRecordId == null))
+          <String, Object?>{'text': '历史卡片仅供查看，请在新消息中重新发起操作。'},
       ],
       if (failureReason != null) 'failureReason': failureReason,
-      if (edited) 'edited': true,
       if (pageHint != null) 'pageHint': pageHint,
       'trend': <Map<String, Object?>>[
         for (final point in trend)

@@ -794,7 +794,7 @@ void main() {
       expect(h.prefs.getString(DailyRitualPrefKeys.morningSentDate), isNull);
     });
 
-    test('只有待办 → push；正文是标题行整句（X / Y / Z / N 四数）', () async {
+    test('只有待办 → push；正文是省略空分类的标题行', () async {
       final h = _Harness();
       h.clock.now = DateTime(2026, 12, 13, 7, 30);
       await _addTodo(h, '交周报');
@@ -814,7 +814,7 @@ void main() {
       expect(sent.dateKey, _today);
       expect(
         sent.body,
-        '今天有 0 个日程、1 个待办、0 个习惯，空闲 14.0 小时，'
+        '今天有 1 个待办，空闲 14.0 小时，'
         '要排哪 3 件最重要的事？',
       );
       expect(h.prefs.getString(DailyRitualPrefKeys.morningSentDate), _today);
@@ -834,7 +834,7 @@ void main() {
       expect(outcome.verdict, DailyRitualVerdict.push);
       expect(
         h.gateway.shown.single.body,
-        '今天有 1 个日程、0 个待办、0 个习惯，空闲 13.0 小时，'
+        '今天有 1 个日程，空闲 13.0 小时，'
         '要排哪 3 件最重要的事？',
       );
     });
@@ -850,7 +850,7 @@ void main() {
       expect(outcome.verdict, DailyRitualVerdict.push);
       expect(
         h.gateway.shown.single.body,
-        '今天有 0 个日程、0 个待办、1 个习惯，空闲 14.0 小时，'
+        '今天有 1 个习惯，空闲 14.0 小时，'
         '要排哪 3 件最重要的事？',
       );
     });

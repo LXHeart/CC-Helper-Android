@@ -267,7 +267,6 @@ class _TodayPageState extends ConsumerState<_TodayContent>
     final scheduledTaskEntry = _scheduledTaskEntry(tokens);
     // E1 · 今日空态口径：五个来源都读成功（不在读、无失败）且都没有事项。
     final allSourcesEmpty =
-        _range == ScheduleRange.today &&
         <_ScheduleSource>[todos, schedule, expiry, habits, sleep].every(
           (_ScheduleSource s) =>
               !s.loading && s.error == null && s.items.isEmpty,
@@ -326,28 +325,32 @@ class _TodayPageState extends ConsumerState<_TodayContent>
             ),
             // E1：五个来源都读成功且都没有事项 → 只显示一张空态卡
             // （任一来源失败或仍在读时，由该 section 的失败行 / 加载行说明）。
-            if (allSourcesEmpty && grouping == ScheduleGrouping.module)
-              _emptyCard(tokens)
+            if (allSourcesEmpty)
+              if (_range == ScheduleRange.today)
+                _emptyCard(tokens)
+              else
+                const Center(child: Text('当前范围暂无安排'))
             else ...<Widget>[
               // PA-1A：时间轴排布与冲突提示（新增分支；不改下面五个常驻
               // section 与未送达置顶区的既有结构）。
 
               if (grouping == ScheduleGrouping.module) ...<Widget>[
-                _section(
-                  switch (_range) {
-                    ScheduleRange.today => '到期与逾期待办',
-                    ScheduleRange.next7Days => '待办',
-                    ScheduleRange.undated => '未定日期的待办',
-                  },
-                  _sourceRows(todos, switch (_range) {
-                    ScheduleRange.today => '今天没有到期或逾期的待办',
-                    ScheduleRange.next7Days => '未来7天没有到期待办',
-                    ScheduleRange.undated => '没有未定日期的待办',
-                  }),
-                  sectionId: 'todos',
-                  trailing: _countText(tokens, todos, '项', 'todos'),
-                ),
-                if (_range != ScheduleRange.undated)
+                if (todos.visible)
+                  _section(
+                    switch (_range) {
+                      ScheduleRange.today => '到期与逾期待办',
+                      ScheduleRange.next7Days => '待办',
+                      ScheduleRange.undated => '未定日期的待办',
+                    },
+                    _sourceRows(todos, switch (_range) {
+                      ScheduleRange.today => '今天没有到期或逾期的待办',
+                      ScheduleRange.next7Days => '未来7天没有到期待办',
+                      ScheduleRange.undated => '没有未定日期的待办',
+                    }),
+                    sectionId: 'todos',
+                    trailing: _countText(tokens, todos, '项', 'todos'),
+                  ),
+                if (_range != ScheduleRange.undated && schedule.visible)
                   _section(
                     switch (_range) {
                       ScheduleRange.today => '今天的日程',
@@ -362,7 +365,7 @@ class _TodayPageState extends ConsumerState<_TodayContent>
                     sectionId: 'schedule',
                     trailing: _countText(tokens, schedule, '项', 'schedule'),
                   ),
-                if (_range != ScheduleRange.undated)
+                if (_range != ScheduleRange.undated && expiry.visible)
                   _section(
                     '物品到期',
                     _sourceRows(
@@ -376,14 +379,14 @@ class _TodayPageState extends ConsumerState<_TodayContent>
                   ),
               ] else
                 ..._dateSections(todos, expiry, schedule),
-              if (_range == ScheduleRange.today)
+              if (_range == ScheduleRange.today && habits.visible)
                 _section(
                   '今天的习惯',
                   _sourceRows(habits, '今天没有习惯'),
                   sectionId: 'habits',
                   trailing: _countText(tokens, habits, '项', 'habits'),
                 )
-              else
+              else if (_range != ScheduleRange.today)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sp4,
@@ -395,7 +398,7 @@ class _TodayPageState extends ConsumerState<_TodayContent>
                     child: const Text('查看今天的习惯'),
                   ),
                 ),
-              if (_range == ScheduleRange.today)
+              if (_range == ScheduleRange.today && sleep.visible)
                 _section(
                   '昨晚睡眠',
                   _sourceRows(sleep, '昨晚还没有睡眠记录'),
@@ -405,8 +408,7 @@ class _TodayPageState extends ConsumerState<_TodayContent>
             // 原型 today / today-empty 的两个新增入口（只在「今天」范围出现：
             // 未来七天与未定日期不猜新记录的归属日）。
             if (_range == ScheduleRange.today) _addRow(tokens),
-            if (!allSourcesEmpty || grouping != ScheduleGrouping.module)
-              timelineSection,
+            if (!allSourcesEmpty) timelineSection,
             if (ritualEnabled) _dailyPlanEntry(tokens),
             ?scheduledTaskEntry,
           ],
@@ -462,27 +464,13 @@ class _TodayPageState extends ConsumerState<_TodayContent>
         color: tokens.color('card'),
         borderRadius: BorderRadius.all(tokens.radius('r-xl')),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            '今天暂无安排',
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              fontWeight: FontWeight.w600,
-              color: tokens.color('text'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sp1),
-          Text(
-            '待办、日程、物品到期、习惯与昨晚睡眠都没有新内容，可直接新增。',
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              height: 1.45,
-              color: tokens.color('sub'),
-            ),
-          ),
-        ],
+      child: Text(
+        '今天暂无安排',
+        style: TextStyle(
+          fontSize: AppFontScale.bodySmall.size,
+          fontWeight: FontWeight.w600,
+          color: tokens.color('text'),
+        ),
       ),
     ),
   );
@@ -546,21 +534,6 @@ class _TodayPageState extends ConsumerState<_TodayContent>
         _section(
           '${_dateLabel(group.date)} · ${group.items.length} 项',
           _rows(group.items, null, ''),
-        ),
-      if (groups.isEmpty &&
-          !todos.loading &&
-          !expiry.loading &&
-          !schedule.loading &&
-          todos.error == null &&
-          expiry.error == null &&
-          schedule.error == null)
-        _section(
-          _range == ScheduleRange.undated ? '未定日期的待办' : '待办、物品与日程',
-          _rows(
-            const <TodayItem>[],
-            null,
-            _range == ScheduleRange.undated ? '没有未定日期的待办' : '此范围没有待处理的待办、物品或日程',
-          ),
         ),
     ];
   }
@@ -1916,6 +1889,7 @@ class _TodayPageState extends ConsumerState<_TodayContent>
 
 /// Source availability is kept separate from an honestly empty result.
 class _ScheduleSource {
+  bool get visible => loading || error != null || items.isNotEmpty;
   const _ScheduleSource({
     this.items = const <TodayItem>[],
     this.loading = false,

@@ -42,6 +42,8 @@ import 'notify_copy.dart';
 import 'schedule_reminder.dart' show isScheduleAlarmId;
 import 'todo_alarm_bridge.dart'
     show
+        kTodoAlarmChannel,
+        todoAlarmRequestCode,
         loadTodoSettingsPrefs,
         todoGroupSummaryNotificationId,
         todoNotificationIdFor;
@@ -69,6 +71,7 @@ class TodoReminderPublishRequest {
     required this.title,
     this.body = '',
     this.sound = 'silent',
+    this.ringing = false,
   });
 
   /// 待办 id。
@@ -88,6 +91,9 @@ class TodoReminderPublishRequest {
 
   /// 单条声音覆盖（`inherit` / `silent` / `sound`；渠道路由用）。
   final String sound;
+
+  /// 由应用内闹钟服务独占响铃，不进入普通通知组。
+  final bool ringing;
 }
 
 /// todo 提醒发布口（发布门第 8 关的唯一出口）。
@@ -432,6 +438,16 @@ class GroupedTodoReminderPublisher implements TodoReminderPublishPort {
   Future<bool> publish(TodoReminderPublishRequest request) async {
     if (!await ensureReady()) return false;
     try {
+      if (request.ringing) {
+        return await kTodoAlarmChannel.invokeMethod<bool>('ring', {
+              'id': todoAlarmRequestCode(request.todoId),
+              'title': request.title,
+              'body': request.body,
+              'revision': request.deadlineRevision,
+              'schedule': isScheduleAlarmId(request.todoId),
+            }) ??
+            false;
+      }
       final channelId = todoChannelIdFor(sound: request.sound);
       // ⚠️ **先登记台账再发**：发不出去会回滚（下同），反过来「先发后登记」
       //   中间崩溃会留下摘要计数与可见条目不一致的窗口。

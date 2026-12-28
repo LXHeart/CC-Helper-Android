@@ -186,11 +186,7 @@ class _ResultCardState extends State<ResultCard> {
   /// 卡头行：模块归属标记、名称与可换行状态胶囊。
   Widget _head(AppTokenSet tokens) {
     final card = widget.card;
-    final pills = <Widget>[
-      if (card.edited)
-        _pill(tokens, '已修改', tokens.color('text-2'), tokens.color('block')),
-      _statusPill(tokens),
-    ];
+    final pills = <Widget>[_statusPill(tokens)];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[

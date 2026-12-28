@@ -88,6 +88,24 @@ class HabitReminderNotification {
   final int minute;
 }
 
+/// 按本地日历推进，跨夏令时也保持原钟点。
+DateTime nextHabitReminder(
+  DateTime now,
+  int minute, {
+  required bool checkedToday,
+}) {
+  final today = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    minute ~/ 60,
+    minute % 60,
+  );
+  return !checkedToday && today.isAfter(now)
+      ? today
+      : DateTime(now.year, now.month, now.day + 1, minute ~/ 60, minute % 60);
+}
+
 /// 按当前习惯设置重排每日提醒，并撤掉已关闭或已删除习惯的提醒。
 Future<bool> syncHabitReminders(
   HabitsStore store, {
@@ -147,16 +165,12 @@ Future<bool> _syncHabitReminders(
   for (final habit in state.habits) {
     final minute = habit.reminderMinute;
     if (minute == null) continue;
-    var target = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      minute ~/ 60,
-      minute % 60,
+    final target = nextHabitReminder(
+      now,
+      minute,
+      checkedToday: checkedToday.contains(habit.id),
     );
-    if (!target.isAfter(now)) {
-      target = target.add(const Duration(days: 1));
-    }
+    scheduled.add(habit.id);
     final scheduledOk = await bridge.schedule(
       TodoAlarmPayload(
         source: 'alarm',
@@ -167,9 +181,7 @@ Future<bool> _syncHabitReminders(
       ),
       target.millisecondsSinceEpoch,
     );
-    if (scheduledOk) {
-      scheduled.add(habit.id);
-    } else {
+    if (!scheduledOk) {
       ok = false;
     }
   }
@@ -201,9 +213,30 @@ Future<Map<String, Object?>> runHabitReminderAlarm(
   final habitId = payload.habitId;
   final minute = payload.reminderMinute;
   final dateKey = payload.dateKey;
-  if (habitId == null || minute == null || dateKey == null) {
+  if (habitId == null ||
+      minute == null ||
+      minute < 0 ||
+      minute > 1439 ||
+      dateKey == null) {
     return <String, Object?>{'ok': false, 'reason': 'payload_invalid'};
   }
+  // 先排下一天。读库、通知授权或发布失败都不应切断后续提醒。
+  final now = (deps.now ?? coreNow)();
+  final next = nextHabitReminder(
+    now,
+    minute,
+    checkedToday: _dayKey(now) == dateKey,
+  );
+  await deps.bridge.schedule(
+    TodoAlarmPayload(
+      source: 'alarm',
+      todoId: _alarmKey(habitId),
+      habitId: habitId,
+      dateKey: _dayKey(next),
+      reminderMinute: minute,
+    ),
+    next.millisecondsSinceEpoch,
+  );
   final state = await deps.session.service.habitsStore.loadState();
   if (HabitsStore.isReadError(state.state)) {
     return <String, Object?>{'ok': false, 'reason': 'store_unavailable'};
@@ -216,6 +249,7 @@ Future<Map<String, Object?>> runHabitReminderAlarm(
     }
   }
   if (habit == null || habit.reminderMinute != minute) {
+    await deps.bridge.cancel(_alarmKey(habitId));
     await syncHabitReminders(
       deps.session.service.habitsStore,
       bridge: deps.bridge,
@@ -223,7 +257,7 @@ Future<Map<String, Object?>> runHabitReminderAlarm(
     );
     return <String, Object?>{'ok': true, 'stale': true};
   }
-  if (dateKey != habitTodayKey()) {
+  if (dateKey != _dayKey((deps.now ?? coreNow)())) {
     await syncHabitReminders(
       deps.session.service.habitsStore,
       bridge: deps.bridge,
@@ -242,7 +276,6 @@ Future<Map<String, Object?>> runHabitReminderAlarm(
     );
     return <String, Object?>{'ok': true, 'alreadyChecked': true};
   }
-  final now = (deps.now ?? coreNow)();
   final settings = deps.settings();
   final dndActive = isWithinDndWindow(
     enabled: settings.dndEnabled,

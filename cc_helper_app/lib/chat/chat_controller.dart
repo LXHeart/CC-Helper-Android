@@ -128,7 +128,8 @@ import '../storage/change_signal.dart';
 
 import 'package:outreach_android/outreach_android.dart';
 
-import '../settings/background_budget.dart' show readBackgroundBudget, reviewDestination;
+import '../settings/background_budget.dart'
+    show readBackgroundBudget, reviewDestination;
 import '../notify/scheduled_task_engine.dart' show buildScheduledTaskEngine;
 import '../settings/settings_store.dart';
 import '../settings/model_pool.dart';
@@ -137,6 +138,7 @@ import '../storage/storage_service.dart' show NotesStore;
 import '../storage/storage_session.dart';
 import 'attachment.dart';
 import 'attachment_cache.dart';
+import '../storage/image_bundle.dart';
 import 'attachment_payload.dart';
 import 'attachment_rules.dart';
 import '../notify/reminder_preview.dart' show loadReminderPreviewInputs;
@@ -638,6 +640,7 @@ class ChatController extends Notifier<ChatState> {
   /// 时消费一次 → 落占位文案（消除真机实测的空白气泡）。
   /// ⚠️ 占位**只影响气泡显示，不入历史**；门槛三态（待确认 / 补答 / 多候选）
   /// **不登记**——操作尚未发生，不得谎报「已执行」。
+  final Set<String> _emptyArrangementTurns = {};
   final Set<String> _turnsWithToolExecution = <String>{};
 
   /// 规则路已命中的轮次（用户条目 id；P1-D 裁决 5「规则路先跑、命中即结束
@@ -760,6 +763,7 @@ class ChatController extends Notifier<ChatState> {
     _memoryUsedTurns.clear();
     _memoryFailures.clear();
     _memoryFailurePending = false;
+    _emptyArrangementTurns.clear();
     _turnsWithToolExecution.clear();
     _candidateRuleTurns.clear();
     _attachmentFailures.clear();
@@ -833,6 +837,28 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(draft: value);
   }
 
+  List<ChatAttachment>? _retainImages(List<ChatAttachment> input) {
+    if (!input.any((item) => item.isImage())) return input;
+    final store = ref.read(storageSessionProvider).service.rawStore;
+    final dir = chatImageDirectory(store);
+    if (dir == null) return input;
+    final moved = <String>[];
+    try {
+      return input
+          .map((item) {
+            if (!item.isImage()) return item;
+            final path = retainChatImage(dir, item.path ?? '');
+            if (path != item.path) moved.add(path);
+            return item.copyWith(path: path);
+          })
+          .toList(growable: false);
+    } on Object {
+      unawaited(removeChatImages(store, moved));
+      _appendAgentReply('图片没有保存成功，这条消息未发送。请检查存储空间后重新添加图片。');
+      return null;
+    }
+  }
+
   /// 发送一条消息。
   ///
   /// · 纯空白 → **不发送**（CHAT-AC-03）；
@@ -873,6 +899,9 @@ class ChatController extends Notifier<ChatState> {
       hasAttachment: attachments.isNotEmpty,
     );
     if (!composer.canSend) return null;
+    final retained = _retainImages(attachments);
+    if (retained == null) return null;
+    attachments = retained;
     unawaited(_recordReviewActivity(attachments.isEmpty ? raw : ''));
     // 原话为空（只发了附件）→ 存真实文件名或数量摘要占位。
     final text = raw.trim().isEmpty && attachments.isNotEmpty
@@ -915,6 +944,9 @@ class ChatController extends Notifier<ChatState> {
   }) async {
     if (_disposed) return null;
     if (!attachmentsWithinQuota(attachments)) return null;
+    final retained = _retainImages(attachments);
+    if (retained == null) return null;
+    attachments = retained;
     final generation = _voiceGeneration;
     final id = _nextId();
     final entry = ChatEntry(
@@ -2598,7 +2630,7 @@ class ChatController extends Notifier<ChatState> {
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
         _update(agentId, (entry) => entry.copyWith(text: entry.text + text));
-      case QueueTextDone(:final message, :final text):
+      case QueueTextDone(:final message, text: final rawReply):
         final id = _entryIdByMessage[message];
         if (id == null) return;
         final agentId = _agentEntryByUserEntry[id];
@@ -2609,6 +2641,19 @@ class ChatController extends Notifier<ChatState> {
         //   若照常 `copyWith(text: '')` 会**清空**已流式累积的正文，生成一条
         //   空白气泡（真机实测：发消息后只见空白气泡）。空串时保留现有文本、
         //   只把状态收口为 done。
+        final request = _find(id)?.text ?? '';
+        final reply = rawReply.isEmpty && _arrangementRequest.hasMatch(request)
+            ? _find(agentId)?.text ?? ''
+            : rawReply;
+        final toolExecuted = _turnsWithToolExecution.remove(id);
+        final onlyEmpty = _emptyArrangementTurns.remove(id) && !toolExecuted;
+        final text = reply.trim().isEmpty && onlyEmpty
+            ? '今天暂无安排'
+            : cleanArrangementReply(
+                reply,
+                request,
+                hasResultCards: toolExecuted,
+              );
         final hasText = text.isNotEmpty;
         // ⚠️ **批 9 S7 · notesDerived 标记**（§6.2 隔离点）：「明确按笔记回答」
         //   轮的 assistant 派生回复在持久化时打标记；后续请求组装按**当前轮
@@ -2622,7 +2667,6 @@ class ChatController extends Notifier<ChatState> {
         //   ① 气泡已有流式累积文本 → 维持（批 10 语义，不覆盖、不落占位）；
         //   ② 气泡仍空 + 有工具执行 → 落占位（只影响气泡显示）；
         //   ③ 气泡仍空 + 无工具执行 → 维持空（没有卡片可指，不谎称有操作）。
-        final toolExecuted = _turnsWithToolExecution.remove(id);
         final agentEntry = _find(agentId);
         final bubbleStillEmpty =
             agentEntry == null || agentEntry.text.trim().isEmpty;
@@ -2631,6 +2675,8 @@ class ChatController extends Notifier<ChatState> {
         final String? nextText;
         if (hasText) {
           nextText = text;
+        } else if (reply.trim().isNotEmpty && text.isEmpty) {
+          nextText = '';
         } else if (usePlaceholder) {
           nextText = kToolOnlyTurnPlaceholder;
         } else {
@@ -2768,6 +2814,11 @@ class ChatController extends Notifier<ChatState> {
               //   卡片）。待确认 / 补答 / 多候选是**等用户表态**的门槛卡，
               //   操作尚未发生 → 不登记，结算空串时不落「已执行」占位
               //   （避免谎报；气泡维持空，见 `QueueTextDone` 分支）。
+              if (_arrangementRequest.hasMatch(entry?.text ?? '') &&
+                  isEmptyArrangementCard(result)) {
+                _emptyArrangementTurns.add(id);
+                return;
+              }
               if (result.status == ToolStatus.ok ||
                   result.status == ToolStatus.failed ||
                   result.status == ToolStatus.cancelled) {
@@ -3486,7 +3537,9 @@ class ChatController extends Notifier<ChatState> {
   ) async {
     if (_find(entryId) == null) return;
     await deleteAttachmentArtifacts(
-      attachments,
+      attachments.where(
+        (a) => !a.isImage() || _find(entryId)?.status == ChatStatus.abandoned,
+      ),
       cacheDirectory: ref.read(attachmentCacheDirectoryProvider),
     );
   }
@@ -4847,4 +4900,54 @@ class _AttachmentUnavailable implements Exception {
 
   @override
   String toString() => '_AttachmentUnavailable(${failure.code})';
+}
+
+final _arrangementRequest = RegExp(
+  r'日常安排|今日安排|今天的?安排|安排了?什么|每日规划|今天.*(做什么|什么事|有哪些|有啥)|日程.*待办|待办.*日程',
+);
+
+/// 只隐藏成功且没有内容的分类查询，保留错误和独立查询的反馈。
+bool isEmptyArrangementCard(ToolResult result) {
+  final card = result.card;
+  if (result.status != ToolStatus.ok ||
+      card.kind != CardKind.query ||
+      card.rows.isNotEmpty ||
+      card.fields.isNotEmpty)
+    return false;
+  return const {
+    '没有符合条件的日程',
+    '没有符合条件的待办',
+    '没有符合条件的物品',
+    '还没有习惯',
+    '这段时间没有睡眠记录',
+  }.contains(card.summary);
+}
+
+/// 综合安排的回复只省略明确为空的分类。
+String cleanArrangementReply(
+  String text,
+  String request, {
+  bool hasResultCards = false,
+}) {
+  if (text.trim().isEmpty || !_arrangementRequest.hasMatch(request))
+    return text;
+  const category = r'(?:日程(?:安排)?|待办(?:事项)?|习惯|物品(?:到期)?|睡眠)';
+  const none = r'(?:暂无|没有|无)';
+  const today = r'(?:今天的?|今日)?';
+  final empty = RegExp(
+    r'(^|[，,；;。！!\n])[ \t>*#•\-]*(?:\d+[.、][ \t]*)?'
+    '(?:$today$category'
+    r'[ *]*[：:][ *]*'
+    '$none'
+    r'(?:相关)?(?:安排|记录|日程|待办|事项)?|'
+    '$today(?:也|都)?$none(?:任何|到期的?|已到期的?)?$category'
+    r'(?:记录)?)[ *]*(?=[，,；;。！!\n]|$)',
+    multiLine: true,
+  );
+  if (!empty.hasMatch(text)) return text;
+  final clean = text
+      .replaceAll(empty, '')
+      .replaceAll(RegExp(r'^[，,；;。！!\s]+|[，,；;\s]+$'), '')
+      .trim();
+  return clean.isEmpty && !hasResultCards ? '今天暂无安排' : clean;
 }

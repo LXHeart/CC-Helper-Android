@@ -1,12 +1,4 @@
-// ============================================================================
-// test/data_center/reminder_alarm_channel_test.dart —— 提醒方式「系统闹钟」保存链路
-// ----------------------------------------------------------------------------
-// 口径（第 2 批提醒体系）：
-//   · 提醒方式默认通知栏通知；可选「自动设置系统闹钟」，不弹时钟页面直接设；
-//   · 选闹钟时通知栏照常排（兜底）；设不上要当场明示并回落通知栏；
-//   · 只有今天 / 明天可设闹钟，远期选项置灰并说明原因；
-//   · 待办只有日期没有时刻时，系统闹钟固定 09:00，表单里明示。
-// ============================================================================
+import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
 
 import 'dart:convert';
 
@@ -166,6 +158,8 @@ void main() {
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(kTodoAlarmChannel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel(kAlarmClockChannel),
           null,
@@ -174,8 +168,14 @@ void main() {
 
   void installAlarmHandler({
     required bool result,
+    bool notifications = true,
     required List<MethodCall> calls,
   }) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          kTodoAlarmChannel,
+          (call) async => call.method == "canShowRing" ? notifications : result,
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel(kAlarmClockChannel), (
           MethodCall call,
@@ -190,49 +190,30 @@ void main() {
       tester,
       find.byKey(const ValueKey<String>('module-form-choice-channel')),
     );
-    await tester.tap(find.text('自动设置系统闹钟'));
+    await tester.tap(find.text('闹钟'));
     await tester.pumpAndSettle();
   }
 
   final tomorrow = _dateKey(DateTime.now().add(const Duration(days: 1)));
   final farFuture = _dateKey(DateTime.now().add(const Duration(days: 2)));
 
-  testWidgets('选系统闹钟保存：直接拉起时钟（不弹确认页），保留 alarm 并有提示', (tester) async {
-    final calls = <MethodCall>[];
-    installAlarmHandler(result: true, calls: calls);
-
-    final container = await _pumpForm(
-      tester,
-      dueISO: tomorrow,
-      dueTime: '10:00',
-    );
-    await pickAlarmChannel(tester);
-
-    expect(
-      find.textContaining('系统闹钟设为 09:50'),
-      findsOneWidget,
-      reason: '选好方式后表单明示闹钟时刻与通知兜底',
-    );
-    await _tapVisible(tester, find.byKey(const Key('dc-form-save')));
-    await _settle(tester);
-
-    expect(calls, hasLength(1), reason: '只拉起一次系统时钟');
-    expect(calls.single.method, 'set');
-    final args = Map<String, Object?>.from(calls.single.arguments as Map);
-    expect(args['hour'], 9);
-    expect(args['minute'], 50);
-    expect(find.textContaining('已设置系统闹钟 09:50'), findsOneWidget);
-    expect(find.textContaining('通知栏提醒按所选的提醒规则另行安排'), findsOneWidget);
-
-    final record = await container.read(todoRepositoryProvider).find('t-1');
-    expect(record, isNotNull);
-    expect(record!.reminder?['channel'], 'alarm', reason: '闹钟设成功 → 保留 alarm');
-  });
-
-  testWidgets('系统闹钟没设上：当场明示并回落通知栏（落库改回 notification）', (tester) async {
+  for (final date in [tomorrow, farFuture]) {
+    testWidgets('保存 $date 的应用内闹钟不打开系统时钟', (tester) async {
+      final calls = <MethodCall>[];
+      installAlarmHandler(result: true, calls: calls);
+      final container = await _pumpForm(tester, dueISO: date, dueTime: '10:00');
+      await pickAlarmChannel(tester);
+      expect(find.text('提醒声音'), findsNothing);
+      await _tapVisible(tester, find.byKey(const Key('dc-form-save')));
+      await _settle(tester);
+      expect(calls, isEmpty);
+      final record = await container.read(todoRepositoryProvider).find('t-1');
+      expect(record!.reminder?['channel'], 'alarm');
+    });
+  }
+  testWidgets('没有精确权限时保留闹钟草稿，明确报错，不修改原记录', (tester) async {
     final calls = <MethodCall>[];
     installAlarmHandler(result: false, calls: calls);
-
     final container = await _pumpForm(
       tester,
       dueISO: tomorrow,
@@ -241,55 +222,46 @@ void main() {
     await pickAlarmChannel(tester);
     await _tapVisible(tester, find.byKey(const Key('dc-form-save')));
     await _settle(tester);
-
-    expect(calls, hasLength(1));
-    expect(find.textContaining('系统闹钟没设上，已改用通知栏提醒'), findsOneWidget);
-
+    expect(calls, isEmpty);
+    expect(find.textContaining('闹钟和提醒权限'), findsOneWidget);
     final record = await container.read(todoRepositoryProvider).find('t-1');
-    expect(record!.reminder?['channel'], 'notification', reason: '设不上回落通知栏');
-    expect(record.reminder?['mode'], 'offset', reason: '只改方式，提醒时机不动');
-    expect(record.reminder?['offset'], '10m');
+    expect(record!.reminder?['channel'], 'notification');
   });
-
-  testWidgets('后天及以后：系统闹钟选项置灰并提示远期用通知栏', (tester) async {
+  testWidgets('通知权限被拒时保留闹钟草稿，明确报错，不修改原记录', (tester) async {
     final calls = <MethodCall>[];
-    installAlarmHandler(result: true, calls: calls);
-
-    await _pumpForm(tester, dueISO: farFuture, dueTime: '10:00');
+    installAlarmHandler(result: true, notifications: false, calls: calls);
+    final container = await _pumpForm(
+      tester,
+      dueISO: tomorrow,
+      dueTime: '10:00',
+    );
+    await pickAlarmChannel(tester);
+    await _tapVisible(tester, find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
+    expect(calls, isEmpty);
+    expect(find.textContaining('通知权限'), findsOneWidget);
+    final record = await container.read(todoRepositoryProvider).find('t-1');
+    expect(record!.reminder?['channel'], 'notification');
+  });
+  testWidgets('关闭提醒不再展示时间声音，也不创建闹钟', (tester) async {
+    final calls = <MethodCall>[];
+    installAlarmHandler(result: false, calls: calls);
+    final container = await _pumpForm(
+      tester,
+      dueISO: tomorrow,
+      dueTime: '10:00',
+    );
     await _tapVisible(
       tester,
-      find.byKey(const ValueKey<String>('module-form-choice-channel')),
+      find.byKey(const Key('module-form-choice-channel')),
     );
-
-    expect(find.text('自动设置系统闹钟'), findsOneWidget);
-    expect(
-      find.text('系统闹钟只能设今天或明天，远期请用通知栏提醒。'),
-      findsOneWidget,
-      reason: '禁用项旁给原因',
-    );
-    // 点灰掉的选项不生效：仍停在「通知栏通知」，弹窗还在。
-    await tester.tap(find.text('自动设置系统闹钟'));
+    await tester.tap(find.text('关闭提醒'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(
-      find.descendant(of: find.byType(AlertDialog), matching: find.text('取消')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('通知栏通知'), findsOneWidget);
+    expect(find.text('提醒时间'), findsNothing);
+    await _tapVisible(tester, find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
     expect(calls, isEmpty);
-  });
-
-  testWidgets('只有日期没有时刻：系统闹钟固定 09:00，表单里明示', (tester) async {
-    final calls = <MethodCall>[];
-    installAlarmHandler(result: true, calls: calls);
-
-    await _pumpForm(tester, dueISO: tomorrow);
-    await pickAlarmChannel(tester);
-    expect(
-      find.textContaining('系统闹钟设为 09:00'),
-      findsOneWidget,
-      reason: '无时刻待办的闹钟默认 09:00 要显示在表单里',
-    );
-    expect(find.textContaining('通知栏提醒按下方预览时间另行安排'), findsOneWidget);
+    final record = await container.read(todoRepositoryProvider).find('t-1');
+    expect(record!.reminder?['mode'], 'off');
   });
 }

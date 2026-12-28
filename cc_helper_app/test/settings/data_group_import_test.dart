@@ -346,8 +346,8 @@ void main() {
       await f.mount(tester);
       final description = _row(tester, '导出数据').description;
       expect(description, contains('联动记录已包含在内'));
-      expect(description, contains('最近 500 条、约 512KB 以内'));
-      expect(description, contains('不含密钥与图片内容'));
+      expect(description, contains('最近 500 条，文字和附件信息约 512KB 以内'));
+      expect(description, contains('记录和对话图片另计，备份不含密钥'));
     });
   });
 

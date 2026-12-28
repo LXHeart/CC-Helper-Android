@@ -138,7 +138,7 @@ void main() {
       expect(over.pill!.kind, DataCenterPillKind.ok);
     });
 
-    test('ledgerRow：标题 = 条目名、副行 =「MM-dd · 分类 · 方向」、右值 = 带符号金额、修改过带胶囊', () {
+    test('ledgerRow：标题 = 条目名、副行 =「MM-dd · 分类 · 方向」、右值 = 带符号金额、不显示修改标记', () {
       final row = ledgerRow(
         const LedgerRecord(
           id: 'led_1',
@@ -181,11 +181,10 @@ void main() {
           edited: true,
         ),
       );
-      expect(edited.pill!.label, '已修改');
-      expect(edited.pill!.kind, DataCenterPillKind.neutral);
+      expect(edited.pill, isNull);
     });
 
-    test('noteRow：语音 / 对话来源并入副行标签化，右值不再出来源；手动不加段', () {
+    test('noteRow：各录入方式均不显示来源', () {
       final voice = noteRow(
         Note(
           id: 'n1',
@@ -195,7 +194,7 @@ void main() {
           source: 'voice',
         ),
       );
-      expect(voice.subtitle, contains(' · 来源 语音'));
+      expect(voice.subtitle, isNot(contains('来源')));
       expect(voice.value, isNull);
 
       final chat = noteRow(
@@ -207,7 +206,7 @@ void main() {
           source: 'chat',
         ),
       );
-      expect(chat.subtitle, contains(' · 来源 对话'));
+      expect(chat.subtitle, isNot(contains('来源')));
       expect(chat.value, isNull);
 
       final manual = noteRow(
@@ -292,7 +291,7 @@ void main() {
       await tester.tap(add);
       await _settle(tester);
       expect(find.byKey(const Key('dc-form-save')), findsOneWidget);
-      expect(find.byKey(const Key('dc-form-save-top')), findsOneWidget);
+      expect(find.byKey(const Key('dc-form-save-top')), findsNothing);
     });
 
     testWidgets('习惯列表镜头未画 FAB → 不给', (tester) async {
@@ -369,7 +368,7 @@ void main() {
       // 带符号金额 + 已修改胶囊（dc-list-ledger 行形态）。
       expect(find.text('-28.00'), findsOneWidget);
       expect(find.text('+8,500.00'), findsOneWidget);
-      expect(find.text('已修改'), findsOneWidget);
+      expect(find.text('已修改'), findsNothing);
 
       // 点卡 → 居中选择器 → 选「2026年12月」（对话框里的那一项）。
       await tester.tap(find.byKey(const Key('dc-ledger-month-card')));

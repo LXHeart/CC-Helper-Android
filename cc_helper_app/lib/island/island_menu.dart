@@ -13,9 +13,7 @@ const Duration islandMenuCloseDuration = Duration(milliseconds: 100);
 
 /// 菜单统一动效：从顶部锚点轻微放大并淡入，不回弹、不过冲。
 Widget islandMenuTransition(Widget child, Animation<double> animation) {
-  final curved = animation.drive(
-    CurveTween(curve: Curves.easeOutCubic),
-  );
+  final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
   return FadeTransition(
     opacity: curved,
     child: ScaleTransition(
@@ -53,7 +51,7 @@ class IslandMenu extends StatelessWidget {
       width: width,
       child: Container(
         key: const Key('island-menu-panel'),
-        constraints: const BoxConstraints(maxHeight: 162),
+        constraints: const BoxConstraints(maxHeight: 215),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: tokens.color('island').withValues(alpha: 0.96),

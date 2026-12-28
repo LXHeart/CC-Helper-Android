@@ -7,11 +7,12 @@ import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/widgets/briefing_card.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/storage/envelope.dart' show Habit;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Size;
+import 'package:material_ui/material_ui.dart' show Size, ValueKey;
 
 import '../notify/notify_fakes.dart';
 import '../support/fake_raw_store.dart';
@@ -51,12 +52,24 @@ class _RecordingHistorySource implements ChatHistorySource, ChatHistoryWriter {
 }
 
 void main() {
-  testWidgets('早报默认显示四块彩色拼图及日常安排入口，将原始内容写进历史', (tester) async {
+  testWidgets('早报只展示有数据的色块及日常安排入口，将原始内容写进历史', (tester) async {
     tester.view.physicalSize = const Size(900, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     final session = await _buildSession();
+    await session.service.habitsStore.mutate(
+      (habits, checkins) => (
+        habits: [
+          const Habit(
+            id: 'habit-1',
+            name: '读书',
+            createdAtLocalDay: '2026-12-23',
+          ),
+        ],
+        checkins: checkins,
+      ),
+    );
     final history = _RecordingHistorySource();
     final container = ProviderContainer(
       overrides: [
@@ -100,6 +113,10 @@ void main() {
     expect(find.text('07:30 · 12 月 23 日'), findsOneWidget);
     expect(find.text('本周（截至昨晚）记账'), findsNothing);
     expect(find.text('查看日常安排'), findsOneWidget);
+    for (final tag in ['todo', 'schedule', 'sleep']) {
+      expect(find.byKey(ValueKey('briefing-$tag')), findsNothing);
+    }
+    expect(find.byKey(const ValueKey('briefing-habits')), findsOneWidget);
     expect(history.appended.first.card!.rows.map((r) => r.tag), [
       'todo',
       'schedule',

@@ -138,7 +138,7 @@ const List<String> todoReminderOffsets = <String>['10m', '1h', '1d', '7d'];
 /// ⚠️ 不再有 `inherit`：默认取第一项 `silent`，与迁移前「未指定默认静默」一致。
 const List<String> todoReminderSounds = <String>['silent', 'sound'];
 
-/// 提醒方式闭集（`notification` 通知栏 / `alarm` 系统时钟闹钟）。
+/// 提醒方式闭集（`notification` 通知栏 / `alarm` 应用内闹钟）。
 const List<String> todoReminderChannels = <String>['notification', 'alarm'];
 
 /// 提醒账状态闭集（§2.2）。

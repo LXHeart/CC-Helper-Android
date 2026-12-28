@@ -14,7 +14,7 @@
 // 【批 2 收尾 · 本机持久化】
 //   · 实装见本文件末尾的 `PersistedChatHistorySource`：**独立存储键**
 //     （`StorageKeys.chat`），经 `RawStore` 通道读写（原子写）；
-//   · **进导出备份**（P0-5：`exportBackup` 第 16 键 `chat`；去图片数据、
+//   · **进导出备份**（P0-5：`exportBackup` 第 16 键 `chat`；图片单独打包、
 //     去密钥，最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
 //   · **不归 `StorageService.clearAll` 管**（清空对话是批 7 的独立动作）；
 //   · **首期单一持续会话** → 不分会话 id，一个键存一条时间线。
@@ -34,6 +34,8 @@
 
 import 'dart:async';
 import 'dart:convert';
+
+import '../storage/image_bundle.dart';
 
 import '../storage/chat_backup.dart';
 import '../storage/outreach_state.dart';
@@ -564,6 +566,17 @@ class PersistedChatHistorySource
   Future<bool> upgradeBriefingOnce(ChatHistoryEntry entry) =>
       _writeEntry(entry, operation: _HistoryWrite.upgradeBriefing);
 
+  Future<void> _removeImages(Iterable<ChatHistoryEntry> rows) async {
+    await removeUnusedChatImages(
+      rawStore,
+      rows
+          .expand((row) => row.attachments)
+          .where((a) => a['kind'] == 'image')
+          .map((a) => a['path'])
+          .whereType<String>(),
+    );
+  }
+
   Future<bool> _writeEntry(
     ChatHistoryEntry entry, {
     _HistoryWrite operation = _HistoryWrite.append,
@@ -596,6 +609,7 @@ class PersistedChatHistorySource
           }
           return;
         }
+        ChatHistoryEntry? removed;
         final entries = read.entries;
         if (operation == _HistoryWrite.append ||
             operation == _HistoryWrite.appendBriefing) {
@@ -621,12 +635,13 @@ class PersistedChatHistorySource
             }
           }
           if (operation == _HistoryWrite.remove) {
-            entries.removeAt(index);
+            removed = entries.removeAt(index);
           } else {
             entries[index] = entry;
           }
         }
         final ok = await _business.write(key, _encode(entries));
+        if (ok && removed != null) await _removeImages([removed]);
         committed = ok;
         lastError = ok ? null : '写入失败';
       } on Object catch (error) {
@@ -904,6 +919,7 @@ class PersistedChatHistorySource
     final completer = Completer<bool>();
     _writeChain = _writeChain.then((_) async {
       try {
+        final deleted = await referencedChatImages(rawStore);
         final ok = await _business.guarded(false, () async {
           if ((await rawStore.read(OutreachState.key)).state ==
               RawReadState.absent) {
@@ -932,6 +948,7 @@ class PersistedChatHistorySource
             rethrow;
           }
         });
+        if (ok) await removeUnusedChatImages(rawStore, deleted);
         lastError = ok ? null : '清空失败';
         if (!completer.isCompleted) completer.complete(ok);
       } on Object catch (error) {
@@ -1098,6 +1115,14 @@ class PersistedChatHistorySource
           }
           return;
         }
+        List<ChatHistoryEntry> deleted = [];
+        if (chatImageDirectory(rawStore) != null) {
+          try {
+            deleted = await loadArchive(id);
+          } on ToolReadException {
+            /* 损坏归档仍允许删除。 */
+          }
+        }
         final local = await _business.read(OutreachState.key);
         if (local.state == RawReadState.ioError) {
           throw const ToolReadException('无法核对关联记忆');
@@ -1149,6 +1174,7 @@ class PersistedChatHistorySource
               rethrow;
             }
           });
+          await _removeImages(deleted);
           lastError = null;
           completer.complete();
           return;
@@ -1182,6 +1208,7 @@ class PersistedChatHistorySource
           }
           return;
         }
+        await _removeImages(deleted);
         lastError = null;
         if (!completer.isCompleted) completer.complete();
       } on ToolReadException catch (error) {

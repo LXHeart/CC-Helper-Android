@@ -267,7 +267,10 @@ class TodoPublishGate {
     }
     final task = _taskOf(read.tasks, todoId);
     final nowMs = _deps.nowMs();
-    final settings = _deps.settings();
+    final settings =
+        todoNormalizeReminder(task?['reminder'])?['channel'] == 'alarm'
+        ? const ReminderGlobalSettings(dndEnabled: false)
+        : _deps.settings();
     final plan = planTodoReminder(
       task: reminderTaskSpecOf(task),
       settings: settings,
@@ -330,11 +333,14 @@ class TodoPublishGate {
       if (candidate.id == eventId) event = candidate;
     }
     final nowMs = _deps.nowMs();
-    final settings = _deps.settings();
+    final settings = event?.reminder?['channel'] == 'alarm'
+        ? const ReminderGlobalSettings(dndEnabled: false)
+        : _deps.settings();
     final plan = event == null
         ? const ReminderPlan(state: 'none', mode: 'off')
         : planScheduleReminder(
             event: event,
+            occurrenceDate: payload.dateKey,
             settings: settings,
             zone: _deps.zone,
             nowMs: nowMs,
@@ -364,11 +370,17 @@ class TodoPublishGate {
         reminderSwitchOn: await _switchReader(),
       ),
     );
-    return _applySchedule(event: event, plan: plan, outcome: outcome);
+    return _applySchedule(
+      event: event,
+      plan: plan,
+      outcome: outcome,
+      occurrenceDate: payload.dateKey,
+    );
   }
 
   /// 按裁决落日程效果。顺延未排上时回报 drop，不能把过期的目标报成已排。
   Future<GateOutcome> _applySchedule({
+    String? occurrenceDate,
     required ScheduleEvent? event,
     required ReminderPlan plan,
     required GateOutcome outcome,
@@ -406,7 +418,11 @@ class TodoPublishGate {
         return outcome;
       case 'claimAndPublish':
         if (event == null || plan.basePointEpoch == null) return outcome;
-        await _claimAndPublishSchedule(event: event, plan: plan);
+        await _claimAndPublishSchedule(
+          event: event,
+          plan: plan,
+          occurrenceDate: occurrenceDate,
+        );
         return outcome;
       default:
         return outcome;
@@ -417,6 +433,7 @@ class TodoPublishGate {
   ///
   /// ⚠️ 标题 / 时间文案全部**重读权威库**取（不信任触发时的快照，§3.6）。
   Future<void> _claimAndPublishSchedule({
+    String? occurrenceDate,
     required ScheduleEvent event,
     required ReminderPlan plan,
   }) async {
@@ -428,6 +445,7 @@ class TodoPublishGate {
       expectedEvent: event,
       currentBasePoint: (live) => planScheduleReminder(
         event: live,
+        occurrenceDate: occurrenceDate,
         settings: _deps.settings(),
         zone: _deps.zone,
         nowMs: _deps.nowMs(),
@@ -449,6 +467,7 @@ class TodoPublishGate {
         title: title,
         body: _scheduleCopyOf(current),
         sound: _scheduleSoundOf(current),
+        ringing: current.reminder?['channel'] == 'alarm',
       ),
     );
     if (!ok) {
@@ -521,6 +540,9 @@ class TodoPublishGate {
             TodoAlarmPayload(
               source: 'alarm',
               todoId: todoId,
+              ringing:
+                  todoNormalizeReminder(task?['reminder'])?['channel'] ==
+                  'alarm',
               deadlineRevision: task == null
                   ? null
                   : todoNormalizeDeadlineRevision(task['deadlineRevision']),
@@ -640,6 +662,8 @@ class TodoPublishGate {
           title: task['title'] is String ? task['title'] as String : '',
           body: _deadlineCopyOf(task),
           sound: _soundOf(task),
+          ringing:
+              todoNormalizeReminder(task['reminder'])?['channel'] == 'alarm',
         ),
       );
       await _store.mutateWithDeliveries((tasks, deliveries) {

@@ -944,21 +944,11 @@ String noteDisplayTitle(Note note) {
 
 /// 笔记列表行。
 ///
-/// ⚠️ dc-notes 镜头：行右值不再放来源——语音 / 对话来源**并入副行标签化**
-///   （「更新于 … · 来源 语音」），信息不丢；手动来源本就无标，不追加。
-/// ⚠️ P1-6：有标签的笔记在行内小标签位展示标签（`tag`，多个用 ` · ` 连接）。
 DataCenterRow noteRow(Note note) {
-  final sourceLabel = note.source == 'voice'
-      ? '语音'
-      : note.source == 'chat'
-      ? '对话'
-      : null;
   return DataCenterRow(
     id: note.id,
     title: noteDisplayTitle(note),
-    subtitle: sourceLabel == null
-        ? '更新于 ${_millisLabel(note.updatedAt)}'
-        : '更新于 ${_millisLabel(note.updatedAt)} · 来源 $sourceLabel',
+    subtitle: '更新于 ${_millisLabel(note.updatedAt)}',
     tag: note.tags.isEmpty ? null : note.tags.join(' · '),
   );
 }
@@ -1050,10 +1040,11 @@ String reminderLabel(Map<String, dynamic>? reminder) {
   }
 }
 
-/// 提醒方式 → 可读标签（通知栏通知 / 系统闹钟）。
+/// 提醒方式 → 可读标签（通知 / 闹钟）。
 String reminderChannelLabel(Map<String, dynamic>? reminder) {
   final normalized = todoNormalizeReminder(reminder);
-  return normalized?['channel'] == 'alarm' ? '系统闹钟' : '通知栏通知';
+  if (normalized == null || normalized['mode'] == 'off') return '关闭提醒';
+  return normalized['channel'] == 'alarm' ? '闹钟' : '通知';
 }
 
 /// 提醒声音 → 可读标签（仅通知方式下有意义；选闹钟时作为兜底通知的声音）。
@@ -1437,7 +1428,6 @@ String ledgerSignedAmount(LedgerRecord record) {
 ///
 /// ⚠️ dc-list-ledger 镜头排布：标题 = 条目名（备注优先，空则用分类名）、
 ///   副行 =「MM-dd · 分类 · 支出/收入」、右值 = 带符号金额；
-///   修改过的行带「已修改」中性胶囊（`LedgerRecord.edited`）。备注即条目名
 ///   时不再重复进副行（信息不丢）。
 DataCenterRow ledgerRow(LedgerRecord record) {
   final dateKey = record.dateKey;
@@ -1454,7 +1444,6 @@ DataCenterRow ledgerRow(LedgerRecord record) {
     title: title,
     subtitle: subtitle,
     value: ledgerSignedAmount(record),
-    pill: record.edited ? const DataCenterPillData('已修改') : null,
   );
 }
 
@@ -1466,7 +1455,7 @@ String _todoReminderShort(Map<String, dynamic>? reminder) {
     case 'off':
       return '不提醒';
     default:
-      final channel = normalized['channel'] == 'alarm' ? ' · 系统闹钟' : '';
+      final channel = normalized['channel'] == 'alarm' ? ' · 闹钟' : '';
       return '提醒：${reminderLabel(normalized)}$channel';
   }
 }
@@ -1515,7 +1504,6 @@ DataCenterRow weightRow(WeightEntry entry, String unit) {
         ? '—'
         : '${value.toStringAsFixed(unit == 'lb' ? 2 : 1)} ${_unitLabel(unit)}',
     subtitle: entry.note.isEmpty ? recorded : '$recorded · ${entry.note}',
-    value: entry.edited ? '已修改' : null,
     groupLabel: entry.dateKey,
   );
 }

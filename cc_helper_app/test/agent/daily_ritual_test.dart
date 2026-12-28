@@ -687,15 +687,11 @@ void main() {
       expect(rig.raw.has(StorageKeys.dailyPlan), isFalse);
     });
 
-    test('空库：三域皆空 → quiet；标题行四数全 0', () async {
+    test('空库：三域皆空 → quiet；标题行省略空分类', () async {
       final rig = _Rig();
       final ritual = await _builder(rig).build(DailyRitualPhase.morning);
       _expectNoWrite(rig, reason: '空库读盘不写默认值');
-      expect(
-        ritual.title,
-        '今天有 0 个日程、0 个待办、0 个习惯，空闲 14.0 小时，'
-        '要排哪 3 件最重要的事？',
-      );
+      expect(ritual.title, '今天暂无安排。');
       expect(ritual.quiet, isTrue);
       expect(ritual.recommendations, isEmpty);
     });
@@ -752,7 +748,7 @@ void main() {
 
       expect(
         ritual.title,
-        '今天有 0 个日程、1 个待办、习惯读取失败，'
+        '今天有 1 个待办、习惯读取失败，'
         '空闲 14.0 小时（按可读数据估算），要排哪 3 件最重要的事？',
       );
       expect(ritual.quiet, isFalse);
@@ -781,7 +777,7 @@ void main() {
       // 8h − 1h = 7h。
       expect(
         ritual.title,
-        '今天有 1 个日程、0 个待办、0 个习惯，空闲 7.0 小时，'
+        '今天有 1 个日程，空闲 7.0 小时，'
         '要排哪 3 件最重要的事？',
       );
       expect(ritual.morning!.windowStartMinute, 9 * 60);

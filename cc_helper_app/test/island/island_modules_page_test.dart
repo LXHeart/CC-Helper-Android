@@ -55,12 +55,12 @@ void main() {
     expect(saved.hidden, contains(IslandDestination.tools));
     expect(saved.order.take(3), [
       IslandDestination.today,
+      IslandDestination.schedule,
       IslandDestination.todo,
-      IslandDestination.ledger,
     ]);
     expect(
       saved.configurable.indexOf(IslandDestination.tasks),
-      lessThan(saved.configurable.indexOf(IslandDestination.plan)),
+      lessThan(saved.configurable.indexOf(IslandDestination.tools)),
     );
   });
 
@@ -68,7 +68,7 @@ void main() {
     tester,
   ) async {
     final container = await _pumpPage(tester);
-    await _tapControl(tester, 'island-module-visible-plan');
+    await _tapControl(tester, 'island-module-visible-tools');
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('island-module-reset')),
@@ -100,7 +100,7 @@ void main() {
         findsOneWidget,
       );
 
-      await _tapControl(tester, 'island-module-visible-plan');
+      await _tapControl(tester, 'island-module-visible-tools');
       await _tapControl(tester, 'island-module-visible-tasks');
 
       await tester.ensureVisible(
@@ -120,11 +120,11 @@ void main() {
       final saved = first.read(islandPreferencesProvider).requireValue;
       expect(
         saved.configurable.indexOf(IslandDestination.tasks),
-        lessThan(saved.configurable.indexOf(IslandDestination.plan)),
+        lessThan(saved.configurable.indexOf(IslandDestination.tools)),
       );
       expect(saved.visible, <IslandDestination>[
         IslandDestination.tasks,
-        IslandDestination.plan,
+        IslandDestination.tools,
         IslandDestination.settings,
       ]);
       final encoded = saved.encode();
@@ -148,16 +148,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('island-menu-tasks')), findsOneWidget);
-      expect(find.byKey(const Key('island-menu-plan')), findsOneWidget);
+      expect(find.byKey(const Key('island-menu-tools')), findsOneWidget);
       expect(find.byKey(const Key('island-menu-settings')), findsOneWidget);
       expect(find.byKey(const Key('island-menu-today')), findsNothing);
-      expect(find.byKey(const Key('island-menu-tools')), findsNothing);
+      expect(find.byKey(const Key('island-menu-plan')), findsNothing);
       expect(find.byKey(const Key('island-menu-data')), findsNothing);
       final tasksLeft = tester.getTopLeft(
         find.byKey(const Key('island-menu-tasks')),
       );
       final planLeft = tester.getTopLeft(
-        find.byKey(const Key('island-menu-plan')),
+        find.byKey(const Key('island-menu-tools')),
       );
       final settingsLeft = tester.getTopLeft(
         find.byKey(const Key('island-menu-settings')),

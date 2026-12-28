@@ -1611,12 +1611,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             title: '导出数据',
             icon: 'down',
             // ⚠️ **P0-5**：对话历史已进备份（`chat`；最近 500 条、
-            //   约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）→
+            //   约 512KB 以内；正文和附件信息限量，图片单独打包，不含密钥）→
             //   行描述与通道 sheet 同口径写明。
             // ⚠️ **P1-1**：日程已进备份（九类业务数据）；**P1-4**：睡眠已进备份；
             //   **P1-3**：预算与订阅已进备份（`ledgerBudget` 独立键）。
             description:
-                'JSON 含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。'
+                'JSON 含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条，文字和附件信息约 512KB 以内）。记录和对话图片另计，备份不含密钥。'
                 '联动记录已包含在内。',
             valueText: '导出',
             onTap: _busy ? null : _exportBackup,
@@ -2488,7 +2488,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
                 child: Text(
                   // ⚠️ **P0-5**：与行描述同口径（含对话历史；上限与排除项写明）。
-                  '导出为 JSON 文本，含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内；仅含文字与附件信息，不含密钥与图片内容）。',
+                  '导出为 JSON 文本，含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条，文字和附件信息约 512KB 以内）。记录和对话图片另计，备份不含密钥。',
                   style: TextStyle(
                     fontSize: AppFontScale.bodySmall.size,
                     color: tokens.color('sub'),
@@ -2638,7 +2638,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       title: '清理本机缓存？',
       scopeLines: const [
         '将移除待发送的附件和本机语音回放缓存。清理后，已发送的语音将无法回放。',
-        '保留对话、归档、记录图片与密钥。',
+        '保留对话、归档、已发送的聊天图片、记录图片与密钥。',
       ],
       confirmLabel: '清理缓存',
     );

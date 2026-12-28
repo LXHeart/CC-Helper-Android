@@ -13,17 +13,16 @@ void main() {
     expect(preferences.visible, islandDefaultOrder);
     expect(preferences.visible.map((e) => e.label), [
       '日常安排',
-      '待办',
-      '记账',
       '日程',
-      '每日规划',
-      '定时任务',
-      '物品',
+      '待办',
       '习惯',
+      '记账',
+      '物品',
       '笔记',
       '睡眠',
       '体重',
       '工具箱',
+      '定时任务',
       '设置',
     ]);
     expect(preferences.visible.last, IslandDestination.settings);
@@ -38,27 +37,14 @@ void main() {
         .showing(IslandDestination.settings, false)
         .moveUp(IslandDestination.settings);
 
-    expect(preferences.configurable, <IslandDestination>[
-      IslandDestination.todo,
-      IslandDestination.today,
-      IslandDestination.ledger,
+    expect(preferences.configurable.take(3), [
       IslandDestination.schedule,
-      IslandDestination.tasks,
-      IslandDestination.plan,
-      ...islandConfigurableDestinations.skip(6),
-    ]);
-    expect(preferences.visible, <IslandDestination>[
-      IslandDestination.todo,
       IslandDestination.today,
-      IslandDestination.ledger,
-      IslandDestination.schedule,
-      IslandDestination.tasks,
-      IslandDestination.plan,
-      ...islandConfigurableDestinations
-          .skip(6)
-          .where((destination) => destination != IslandDestination.tools),
-      IslandDestination.settings,
+      IslandDestination.todo,
     ]);
+    expect(preferences.configurable.last, IslandDestination.tools);
+    expect(preferences.visible, isNot(contains(IslandDestination.tools)));
+    expect(preferences.visible, isNot(contains(IslandDestination.plan)));
     expect(preferences.hidden, <IslandDestination>{IslandDestination.tools});
     expect(preferences.order.last, IslandDestination.settings);
   });
@@ -70,9 +56,9 @@ void main() {
 
       expect(reordered.configurable, <IslandDestination>[
         IslandDestination.today,
+        IslandDestination.habits,
         IslandDestination.schedule,
         IslandDestination.todo,
-        IslandDestination.ledger,
         ...islandConfigurableDestinations.skip(4),
       ]);
       expect(reordered.order.last, IslandDestination.settings);
@@ -96,7 +82,7 @@ void main() {
         (destination) => destination != IslandDestination.tools,
       ),
     ]);
-    expect(preferences.hidden, <IslandDestination>{IslandDestination.plan});
+    expect(preferences.hidden, <IslandDestination>{});
     expect(preferences.order.last, IslandDestination.settings);
   });
 

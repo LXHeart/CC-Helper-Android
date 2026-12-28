@@ -500,7 +500,10 @@ void main() {
       // §4.3 矩阵：未完成待办可编辑、可完成、可删（不强加归档状态）。
       // 「编辑」在顶栏（dc 镜头）；完成 / 删除随内容滚动且懒建 → 逐一滚到。
       expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('编辑')),
+        find.descendant(
+          of: find.byKey(const Key('dc-detail-action-bar')),
+          matching: find.text('编辑'),
+        ),
         findsOneWidget,
       );
       final scrollable = find

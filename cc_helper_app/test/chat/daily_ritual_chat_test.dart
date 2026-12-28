@@ -203,7 +203,7 @@ void main() {
     expect(cards, hasLength(1), reason: '当日首次进对话出且只出一张');
     expect(cards.single.text, kDailyRitualChatEntryText);
     expect(cards.single.card!.statusLabel, '待确认');
-    expect(cards.single.card!.summary, startsWith('今天有 0 个日程、1 个待办、0 个习惯'));
+    expect(cards.single.card!.summary, startsWith('今天有 1 个待办'));
     expect(
       rig.prefs.getString(DailyRitualPrefKeys.morningSentDate),
       '2026-12-13',

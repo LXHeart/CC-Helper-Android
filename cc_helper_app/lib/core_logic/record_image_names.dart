@@ -1,7 +1,7 @@
 /// 业务记录（物品、记账、待办、日程）的图片引用规则。
 ///
 /// 记录只保存应用自己生成的文件名，不保存选择器返回的临时路径，也不把
-/// 图片字节写进业务 JSON 或备份。
+/// 图片字节写进业务 JSON。备份另行打包图片。
 const int kMaxRecordImages = 3;
 
 final RegExp _recordImageName = RegExp(

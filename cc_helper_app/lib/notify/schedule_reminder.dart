@@ -20,12 +20,12 @@
 //   · 本文件不跑门、不写账——只算计划 + 调桥排程（效果在门里）；
 //   · 排程失败不反推业务失败（写成功已是事实；下次任意日程写入 / 启动
 //     对账会补齐排程，幂等）；
-//   · 删事件不逐条撤闹钟：残留闹钟触发时门按「事件已不在库」判 drop
-//     （与待办删除后残留闹钟同一处置），不产生误提醒。
+//   · 按事件版本同步撤销已删除或变更的闹钟。触发时再次检查事件和版本。
 // ============================================================================
 
 import 'dart:async' show Completer, unawaited;
 
+import '../agent/date_utils.dart' show parseIsoDate, formatIsoDate, addDays;
 import '../agent/persisted_data.dart' show StorageSession;
 import '../agent/schedule_rules.dart' show scheduleNextOccurrence;
 import '../core_logic/todo/todo.dart' show todoNormalizeReminder;
@@ -58,8 +58,9 @@ ReminderPlan planScheduleReminder({
   required ReminderGlobalSettings settings,
   required ReminderZone zone,
   required int nowMs,
+  String? occurrenceDate,
 }) {
-  final todayKey = zone.decompose(nowMs).dateKey;
+  final todayKey = occurrenceDate ?? zone.decompose(nowMs).dateKey;
   final occurrence = _nextOccurrence(event, todayKey);
   final normalized = todoNormalizeReminder(
     event.reminder,
@@ -87,6 +88,7 @@ ReminderConfigSpec _configSpecOf(Map<String, dynamic> normalized) {
   final customAt = normalized['customAt'];
   return ReminderConfigSpec(
     mode: normalized['mode']! as String,
+    ringing: normalized['channel'] == 'alarm',
     offset: normalized['offset'] as String?,
     customDateKey: customAt is Map ? customAt['dateKey'] as String? : null,
     customTime: customAt is Map ? customAt['time'] as String? : null,
@@ -98,6 +100,34 @@ ReminderConfigSpec _configSpecOf(Map<String, dynamic> normalized) {
 class ScheduleReminderSync {
   /// 构造同步器。
   const ScheduleReminderSync();
+
+  /// 后台发布后只重排本次触发的重复事件，避免影响同时到点的其他事件。
+  Future<void> syncNext(TodoAlarmDeps deps, String alarmId) async {
+    final store = deps.session.service.scheduleStore;
+    final read = await store.loadState();
+    if (ScheduleStore.isReadError(read.state)) return;
+    for (final event in read.events) {
+      if (scheduleAlarmIdOf(event.id) != alarmId ||
+          event.repeat == null ||
+          event.repeat == 'none')
+        continue;
+      final round = _nextRound();
+      _inFlight.add(round);
+      try {
+        await _syncEvent(
+          store,
+          event,
+          deps.zone,
+          deps.settings,
+          deps.bridge,
+          deps.nowMs,
+          round: round,
+        );
+      } finally {
+        _leave(round);
+      }
+    }
+  }
 
   /// 全量同步：读当前日程库 → 逐场规划 → 排 / 撤闹钟。
   ///
@@ -117,6 +147,16 @@ class ScheduleReminderSync {
       final store = session.service.scheduleStore;
       final read = await store.loadState();
       if (ScheduleStore.isReadError(read.state)) return 0;
+      if (bridge is MethodChannelTodoAlarmBridge) {
+        await bridge.syncRevisions('syncSchedules', {
+          for (final event in read.events)
+            todoAlarmRequestCode(scheduleAlarmIdOf(event.id)).toString():
+                event.reminder?['channel'] == 'alarm' &&
+                    event.reminder?['mode'] != 'off'
+                ? event.updatedAt
+                : -1,
+        });
+      }
       var scheduled = 0;
       for (final event in read.events) {
         try {
@@ -259,14 +299,41 @@ class ScheduleReminderSync {
       var initial = true;
       while (true) {
         // 回调已过基础点，首轮只能用发布门算出的顺延时间。改期后按新事件重算。
+        String? day;
         var target = initial ? deferredTarget : null;
         if (target == null && event != null) {
-          final plan = planScheduleReminder(
+          final now = nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
+          final prefs = settings();
+          day = _nextOccurrence(event, zone.decompose(now).dateKey);
+          var plan = planScheduleReminder(
             event: event,
-            settings: settings(),
+            settings: prefs,
             zone: zone,
-            nowMs: nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch,
+            nowMs: now,
           );
+          // 到点校验必须仍然看到本场。只有重新排程时才前进到下一场。
+          // 最大提前量七天，最多检查今天到第八天。
+          for (
+            var i = 0;
+            i < 8 &&
+                day != null &&
+                plan.state == 'unplanned' &&
+                plan.mode != 'custom';
+            i++
+          ) {
+            day = _nextOccurrence(
+              event,
+              formatIsoDate(addDays(parseIsoDate(day)!, 1)),
+            );
+            if (day == null) break;
+            plan = planScheduleReminder(
+              event: event,
+              settings: prefs,
+              zone: zone,
+              nowMs: now,
+              occurrenceDate: day,
+            );
+          }
           target = switch (plan.state) {
             'scheduled' => plan.basePointEpoch,
             'deferred' => plan.deferredToEpoch,
@@ -282,6 +349,8 @@ class ScheduleReminderSync {
             TodoAlarmPayload(
               source: 'alarm',
               todoId: alarmId,
+              dateKey: day,
+              ringing: event.reminder?['channel'] == 'alarm',
               deadlineRevision: event.updatedAt,
               generation: 0,
             ),

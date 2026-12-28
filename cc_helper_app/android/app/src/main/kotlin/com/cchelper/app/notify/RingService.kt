@@ -1,0 +1,181 @@
+package com.cchelper.app.notify
+
+import android.app.*
+import android.content.*
+import android.graphics.Color
+import android.media.*
+import android.os.*
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.*
+import com.cchelper.app.R
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Only a validated reminder may start playback. Snoozes use a separate PendingIntent. */
+class RingService : Service() {
+    companion object {
+        private const val CHANNEL = "cc_ringing_v1"
+        fun canShow(c: Context): Boolean {
+            val manager = c.getSystemService(NotificationManager::class.java)
+            return manager.areNotificationsEnabled() &&
+                manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
+        private const val RING = "ring"
+        const val STOP = "stop"
+        const val LATER = "later"
+        private var active: RingService? = null
+        private const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        private fun screen(c: Context, id: Int, info: Intent) = PendingIntent.getActivity(c, id,
+            Intent(c, RingActivity::class.java).putExtras(info).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), IMMUTABLE)
+        private fun later(c: Context, id: Int, info: Intent) = PendingIntent.getForegroundService(c,id,
+            Intent(c,RingService::class.java).putExtras(info).setAction(RING), IMMUTABLE)
+        fun cancel(c: Context, id: Int) {
+            val pi = PendingIntent.getForegroundService(c,id,Intent(c,RingService::class.java).setAction(RING),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+            if (pi != null) {
+                c.getSystemService(AlarmManager::class.java).cancel(pi)
+                pi.cancel()
+            }
+            active?.finishAlarm(id, false)
+        }
+        fun start(c: Context,id: Int,title: String,body: String): Boolean = try {
+            c.startForegroundService(Intent(c,RingService::class.java).setAction(RING)
+                .putExtra("id",id).putExtra("title",title).putExtra("body",body)) != null
+        } catch (_: RuntimeException) { false }
+        fun control(id: Int, snooze: Boolean) { active?.finishAlarm(id,snooze) }
+        fun isRinging(id: Int) = active?.alarms?.containsKey(id) == true
+    }
+    private val alarms = linkedMapOf<Int, Intent>()
+    private val handler = Handler(Looper.getMainLooper())
+    private var player: MediaPlayer? = null
+    private val vibrator by lazy { getSystemService(Vibrator::class.java) }
+    private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    private val audio = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+    override fun onBind(intent: Intent?) = null
+    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
+        val id = intent.getIntExtra("id",0)
+        if (intent.action != RING) {
+            finishAlarm(id,intent.action == LATER)
+            if (alarms.isEmpty()) stopSelf()
+            return START_NOT_STICKY
+        }
+        active = this
+        notifications.createNotificationChannel(NotificationChannel(CHANNEL,"闹钟响铃",NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null,null)
+            enableVibration(false)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        })
+        alarms[id] = intent
+        startForeground(notificationId(id),notification(id,intent))
+        if (player == null) {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            try {
+                val p = MediaPlayer()
+                player = p
+                p.also {
+                    p.setAudioAttributes(audio)
+                    p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
+                    p.setDataSource(this,uri)
+                    p.isLooping = true
+                    p.setOnPreparedListener { if (player === it) it.start() }
+                    p.setOnErrorListener { m,_,_ -> m.release(); if (player === m) player=null; true }
+                    p.prepareAsync()
+                }
+            } catch (_: Exception) { player?.release(); player=null }
+            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0,600,900),0),audio)
+        }
+        handler.postDelayed({ if (alarms[id] === intent) finishAlarm(id,false) },180_000)
+        return START_NOT_STICKY
+    }
+    private fun notificationId(id:Int) = id or Int.MIN_VALUE
+    private fun notification(id:Int, info:Intent):Notification {
+        fun action(key:String,label:String) = Notification.Action.Builder(null,label,
+            PendingIntent.getService(this,id,Intent(this,RingService::class.java).setAction(key).putExtra("id",id),IMMUTABLE)).build()
+        val open=screen(this,id,info)
+        return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_notification)
+            .apply {
+                if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            }
+            .setContentTitle(info.getStringExtra("title")).setContentText(info.getStringExtra("body"))
+            .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentIntent(open).setFullScreenIntent(open,true)
+            .addAction(action(LATER,"稍后 10 分钟")).addAction(action(STOP,"关闭闹钟")).build()
+    }
+    private fun finishAlarm(id:Int,snooze:Boolean) {
+        val info=alarms[id] ?: return
+        if(snooze) {
+            try {
+                getSystemService(AlarmManager::class.java).setAlarmClock(
+                    AlarmManager.AlarmClockInfo(System.currentTimeMillis()+600_000,null),later(this,id,info))
+            } catch (_: SecurityException) {
+                Toast.makeText(this,"请先允许闹钟和提醒权限",Toast.LENGTH_LONG).show()
+                return
+            }
+        }
+        alarms.remove(id)
+        if(alarms.isEmpty()) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        } else {
+            val other=alarms.entries.last()
+            startForeground(notificationId(other.key),notification(other.key,other.value))
+        }
+        notifications.cancel(notificationId(id))
+    }
+    override fun onDestroy() {
+        if (active === this) active=null
+        handler.removeCallbacksAndMessages(null)
+        player?.release()
+        vibrator.cancel()
+        alarms.keys.forEach { notifications.cancel(notificationId(it)) }
+        super.onDestroy()
+    }
+}
+
+class RingActivity : Activity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val check = object: Runnable {
+        override fun run() {
+            if(!RingService.isRinging(intent.getIntExtra("id",0))) finish()
+            else handler.postDelayed(this,400)
+        }
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if(Build.VERSION.SDK_INT>=27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+        else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_SECURE)
+        render()
+        handler.post(check)
+    }
+    override fun onNewIntent(next:Intent) { super.onNewIntent(next); setIntent(next); render() }
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    private fun render() {
+        val id=intent.getIntExtra("id",0)
+        val layout=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            gravity=Gravity.CENTER
+            setPadding(64,80,64,80)
+            setBackgroundColor(Color.rgb(18,24,31))
+        }
+        fun caption(value:String?,size:Float) {
+            layout.addView(TextView(this).apply {
+                text=value; textSize=size; gravity=Gravity.CENTER; maxLines=3
+                setTextColor(Color.WHITE); setPadding(0,16,0,32)
+            })
+        }
+        caption("CC Helper  ·  闹钟",16f)
+        caption(SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date()),56f)
+        caption(intent.getStringExtra("title"),25f)
+        caption(intent.getStringExtra("body"),16f)
+        for (snooze in listOf(true,false)) {
+            layout.addView(Button(this).apply {
+                text=if(snooze) "稍后 10 分钟" else "关闭闹钟"
+                setOnClickListener { RingService.control(id,snooze); if(!RingService.isRinging(id)) finish() }
+            },-1,-2)
+        }
+        setContentView(layout)
+    }
+}

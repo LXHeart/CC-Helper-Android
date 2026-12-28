@@ -592,7 +592,8 @@ class Note {
     'body': body,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
-    'source': source,
+    // 仅独立笔记可以作为删除对话后仍保留个人记忆的依据。
+    if (source == 'manual') 'independentNote': true,
     'tags': tags,
     'attachmentSummary': attachmentSummary,
   };
@@ -607,7 +608,9 @@ class Note {
     body: map['body'] as String? ?? '',
     createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
     updatedAt: map['updatedAt'] is num ? (map['updatedAt']! as num).toInt() : 0,
-    source: map['source'] as String? ?? 'manual',
+    source:
+        map['source'] as String? ??
+        (map['independentNote'] == true ? 'manual' : 'derived'),
     tags: normalizeNoteTags(map['tags']),
     attachmentSummary: normalizeNoteAttachmentSummary(map['attachmentSummary']),
   );
@@ -902,8 +905,9 @@ class SleepRecord {
     'wakeTime': wakeTime,
     'minutes': minutes,
     'note': note,
-    'source': source,
-    'edited': edited,
+    if (!const {'voice', 'chat', 'manual', 'image', 'text'}.contains(source))
+      'source': source,
+
     'createdAt': createdAt,
   };
 
@@ -1062,7 +1066,8 @@ class ScheduleEvent {
     'linkedExpiryId': linkedExpiryId,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
-    'source': source,
+    if (!const {'voice', 'chat', 'manual', 'image', 'text'}.contains(source))
+      'source': source,
     'lastRemindedAtMs': lastRemindedAtMs,
     'estimatedMinutes': estimatedMinutes,
     if (images.isNotEmpty) 'images': images,

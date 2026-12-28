@@ -81,6 +81,34 @@ object TodoAlarmNative {
 
     private fun handleAlarmCall(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "canShowRing" -> result.success(RingService.canShow(context))
+            "ring" -> {
+                val id = call.argument<Number>("id")!!.toInt()
+                val prefix = if (call.argument<Boolean>("schedule")==true) "schedule:" else "todo:"
+                val revision = call.argument<Number>("revision")!!.toLong()
+                context.getSharedPreferences(PREFS,0).edit().putLong(prefix+id,revision).apply()
+                result.success(RingService.start(context,id,call.argument<String>("title").orEmpty(),call.argument<String>("body").orEmpty()))
+            }
+            "syncSchedules", "syncTodos" -> {
+                val records = call.argument<Map<String,Number>>("records").orEmpty()
+                val prefix = if (call.method=="syncSchedules") "schedule:" else "todo:"
+                val prefs=context.getSharedPreferences(PREFS,0)
+                val edit=prefs.edit()
+                for ((key,old) in prefs.all) {
+                    if (!key.startsWith(prefix)) continue
+                    val name=key.removePrefix(prefix)
+                    val id=name.toIntOrNull() ?: continue
+                    val current=records[name]?.toLong()
+                    if (current==null) {
+                        alarmManager(context).cancel(pendingIntent(context,id,""))
+                        edit.remove(key)
+                    }
+                    if (current!=old) RingService.cancel(context,id)
+                }
+                for ((id,revision) in records) edit.putLong(prefix+id,revision.toLong())
+                edit.apply()
+                result.success(true)
+            }
             "configure" -> {
                 val handle = call.argument<Number>("handle")?.toLong()
                 // ⚠️ debug（JIT）句柄是**负数**（kernel blob 偏移），release 是正数
@@ -147,7 +175,7 @@ object TodoAlarmNative {
         val intent = Intent(context, TodoAlarmReceiver::class.java)
             .setAction(ACTION_ALARM_FIRE)
         if (payloadJson.isNotEmpty()) {
-            intent.putExtra(EXTRA_PAYLOAD, payloadJson)
+            intent.putExtra(EXTRA_PAYLOAD, payloadJson).putExtra("requestId",id)
         }
         return PendingIntent.getBroadcast(
             context,
@@ -167,6 +195,24 @@ object TodoAlarmNative {
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 
+    // Keep tomorrow scheduled even if engine startup times out. Dart reconciles edits and DND.
+    fun renewHabit(context: Context, intent: Intent, payload: String) {
+        if (!intent.hasExtra("requestId")) return
+        val json=org.json.JSONObject(payload)
+        if (!json.has("habitId")) return
+        val minute=json.getInt("reminderMinute")
+        if (minute !in 0..1439) return
+        val next=java.util.Calendar.getInstance().apply {
+            add(java.util.Calendar.DAY_OF_MONTH,1)
+            set(java.util.Calendar.HOUR_OF_DAY,minute/60)
+            set(java.util.Calendar.MINUTE,minute%60)
+            set(java.util.Calendar.SECOND,0)
+            set(java.util.Calendar.MILLISECOND,0)
+        }
+        json.put("dateKey",java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(next.time))
+        scheduleAlarm(context,intent.getIntExtra("requestId",0),next.timeInMillis,true,false,json.toString())
+    }
+
     private fun scheduleAlarm(
         context: Context,
         id: Int,
@@ -178,6 +224,14 @@ object TodoAlarmNative {
         return try {
             val pi = pendingIntent(context, id, payloadJson)
             val am = alarmManager(context)
+            if (org.json.JSONObject(payloadJson).optBoolean("ringing")) {
+                if (!canScheduleExact(context)) {
+                    am.cancel(pi)
+                    return false
+                }
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(at,null),pi)
+                return true
+            }
             if (exact && canScheduleExact(context)) {
                 // 真我 Android 17 即使已允许后台运行，也会扩大普通精确闹钟的时间窗。
                 if (timedTodo && Build.BRAND.equals("realme", ignoreCase = true) &&
@@ -216,7 +270,7 @@ object TodoAlarmNative {
     fun startHeadless(context: Context, payloadJson: String, onDone: () -> Unit): Boolean {
         val appContext = context.applicationContext
         val handle = callbackHandle(appContext)
-        Log.i(TAG, "startHeadless: handle=$handle payload=$payloadJson")
+        Log.i(TAG, "startHeadless")
         if (handle == 0L) {
             Log.w(TAG, "no callback handle; skip headless dispatch (scan will reconcile)")
             onDone()
@@ -267,7 +321,6 @@ object TodoAlarmNative {
                             mapOf("payload" to payloadJson),
                             object : MethodChannel.Result {
                                 override fun success(p0: Any?) {
-                                    Log.i(TAG, "headless run finished (ok)")
                                     finishOnce.run()
                                 }
                                 override fun error(p0: String, p1: String?, p2: Any?) =

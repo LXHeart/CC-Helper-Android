@@ -297,11 +297,11 @@ void main() {
         addTearDown(() {
           if (!gate.isCompleted) gate.complete();
         });
-        await tester.tap(find.byKey(const Key('dc-form-save-top')));
+        await tester.tap(find.byKey(const Key('dc-form-save')));
         await tester.pump();
         expect(
           tester
-              .widget<TextButton>(find.byKey(const Key('dc-form-save-top')))
+              .widget<FilledButton>(find.byKey(const Key('dc-form-save')))
               .onPressed,
           isNull,
         );
@@ -340,7 +340,7 @@ void main() {
           );
           expect(
             tester
-                .widget<TextButton>(find.byKey(const Key('dc-form-save-top')))
+                .widget<FilledButton>(find.byKey(const Key('dc-form-save')))
                 .onPressed,
             isNotNull,
           );

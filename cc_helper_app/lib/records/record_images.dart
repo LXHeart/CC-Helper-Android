@@ -52,7 +52,7 @@ class _RecordImagePickerState extends ConsumerState<RecordImagePicker> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '图片附件（最多 3 张）',
+            '图片附件',
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               color: tokens.color('sub'),
@@ -90,14 +90,6 @@ class _RecordImagePickerState extends ConsumerState<RecordImagePicker> {
                   child: Text(_adding ? '选择中…' : '添加图片'),
                 ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.sp1),
-          Text(
-            '图片只保存在这台设备，备份保留引用但不包含图片内容。',
-            style: TextStyle(
-              fontSize: AppFontScale.micro.size,
-              color: tokens.color('sub'),
-            ),
           ),
         ],
       ),

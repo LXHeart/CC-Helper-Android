@@ -105,10 +105,12 @@ void main() {
       final swipeRow = find.byKey(Key('dc-swipe-row-${target.id}'));
       final content = find.byKey(Key('dc-row-container-${target.id}'));
       final start = tester.getTopLeft(content).dx;
+      final size = tester.getSize(content);
       await tester.drag(swipeRow, const Offset(-120, 0));
       await tester.pumpAndSettle();
       final edit = find.byKey(Key('dc-swipe-edit-${target.id}'));
-      expect(tester.getTopLeft(content).dx, start);
+      expect(tester.getTopLeft(content).dx, lessThan(start));
+      expect(tester.getSize(content), size);
       expect(
         tester.getTopRight(content).dx,
         lessThan(tester.getTopLeft(edit).dx),

@@ -610,7 +610,7 @@ void main() {
       expect(find.text('标题必填（1–50 字），不能是空的。'), findsOneWidget);
       // dc-form 双保存入口（顶栏 + 底部主钮）都在 → 就地报错、留在表单。
       expect(find.byKey(const Key('dc-form-save')), findsOneWidget);
-      expect(find.byKey(const Key('dc-form-save-top')), findsOneWidget);
+      expect(find.byKey(const Key('dc-form-save-top')), findsNothing);
       final tasks = await container.read(todoRepositoryProvider).list();
       expect(tasks, isEmpty, reason: '空标题不落库');
     });

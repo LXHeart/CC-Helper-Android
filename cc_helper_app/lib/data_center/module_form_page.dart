@@ -30,12 +30,13 @@ import 'package:material_ui/material_ui.dart';
 import '../agent/commands/notes_commands.dart' show noteCodePoints;
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
-import '../agent/tools/alarm_tools.dart' show launchSystemAlarmClock;
+import '../notify/todo_alarm_bridge.dart';
+import '../widgets/anchored_panel.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../core_logic/expiry/expiry_guard.dart' as expiry_fn;
 import '../core_logic/sleep/sleep.dart' as sleep_fn;
 import '../core_logic/weight/weight.dart' as weight_fn;
-import '../notify/reminder_alarm_policy.dart';
+
 import '../notify/reminder_planner.dart'
     show ReminderConfigSpec, ReminderTaskSpec;
 import '../notify/reminder_preview.dart';
@@ -118,9 +119,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   bool _busy = false;
   String? _errorText;
   String? _errorFieldKey;
-
-  /// 系统闹钟的执行结果说明（保存成功后当场提示一次；null = 不提示）。
-  String? _alarmNote;
 
   /// 笔记标签输入框（P1-6；**不在 `_text` 表里**——它是临时输入、不是
   /// 草稿字段，进 `_text` 会让「只敲了字还没添加」也被判成脏稿）。
@@ -452,6 +450,15 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   void _setChoice(String key, String? value) {
     if (!mounted || _busy) return;
     setState(() {
+      if (key == 'channel') {
+        if (value == 'off') {
+          _choice['reminderMode'] = 'off';
+        } else if (_reminderMode() == 'off') {
+          _choice['reminderMode'] = widget.module == DataCenterModule.schedule
+              ? 'atDeadline'
+              : '10m';
+        }
+      }
       _choice[key] = value;
       _errorText = null;
       _errorFieldKey = null;
@@ -616,7 +623,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           _pickPut('sound', record.reminder?['sound']?.toString() ?? 'silent');
           _pickPut(
             'channel',
-            record.reminder?['channel']?.toString() ?? 'notification',
+            _reminderModeOf(record.reminder) == 'off'
+                ? 'off'
+                : record.reminder?['channel']?.toString() ?? 'notification',
           );
           _ctrl(
             'estimatedMinutes',
@@ -706,7 +715,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           _pickPut('sound', record.reminder?['sound']?.toString() ?? 'silent');
           _pickPut(
             'channel',
-            record.reminder?['channel']?.toString() ?? 'notification',
+            _reminderModeOf(record.reminder) == 'off'
+                ? 'off'
+                : record.reminder?['channel']?.toString() ?? 'notification',
           );
           _ctrl(
             'estimatedMinutes',
@@ -1286,32 +1297,40 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     _saveInFlight = true;
     String? failure;
     try {
-      switch (widget.module) {
-        case DataCenterModule.expiry:
-          failure = await _saveExpiry();
-          break;
-        case DataCenterModule.ledger:
-          failure = await _saveLedger();
-          break;
-        case DataCenterModule.todo:
-          failure = await _saveTodo();
-          break;
-        case DataCenterModule.weight:
-          failure = await _saveWeight();
-          break;
-        case DataCenterModule.sleep:
-          failure = await _saveSleep();
-          break;
-        case DataCenterModule.notes:
-          failure = await _saveNotes();
-          break;
-        case DataCenterModule.habits:
-          failure = await _saveHabits();
-          break;
-        case DataCenterModule.schedule:
-          failure = await _saveSchedule();
-          break;
+      if (widget.module == DataCenterModule.todo ||
+          widget.module == DataCenterModule.schedule) {
+        failure = await managedAlarmError(
+          channel: _pick('channel'),
+          mode: _reminderMode(),
+        );
       }
+      if (failure == null)
+        switch (widget.module) {
+          case DataCenterModule.expiry:
+            failure = await _saveExpiry();
+            break;
+          case DataCenterModule.ledger:
+            failure = await _saveLedger();
+            break;
+          case DataCenterModule.todo:
+            failure = await _saveTodo();
+            break;
+          case DataCenterModule.weight:
+            failure = await _saveWeight();
+            break;
+          case DataCenterModule.sleep:
+            failure = await _saveSleep();
+            break;
+          case DataCenterModule.notes:
+            failure = await _saveNotes();
+            break;
+          case DataCenterModule.habits:
+            failure = await _saveHabits();
+            break;
+          case DataCenterModule.schedule:
+            failure = await _saveSchedule();
+            break;
+        }
     } on ToolWriteException catch (error) {
       failure = error.reason;
     } on ToolReadException {
@@ -1344,12 +1363,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       final fieldKey = _errorFieldKey;
       if (fieldKey != null) _revealAndFocusField(fieldKey);
       return;
-    }
-    final alarmNote = _alarmNote;
-    _alarmNote = null;
-    if (alarmNote != null) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(alarmNote)));
     }
     final savedImages = List<String>.of(_images);
     final retiredImages = <String>{..._initialImages, ..._addedImages}
@@ -1554,19 +1567,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         estimatedMinutes: estimated,
       );
       if (!outcome.ok) return todoReasonText(outcome.reason);
-      final created =
-          (outcome.data as Map<String, dynamic>?)?['task']
-              as Map<String, dynamic>?;
-      if (created != null) {
-        await _syncSystemAlarm(
-          title: title,
-          reminder: reminder,
-          fallback: (next) async => (await commands.edit(
-            created['id']! as String,
-            {'reminder': next},
-          )).ok,
-        );
-      }
       return null;
     }
     final outcome = await commands.edit(widget.id!, <String, dynamic>{
@@ -1583,14 +1583,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         'estimatedMinutes': estimated,
     });
     if (!outcome.ok) return todoReasonText(outcome.reason);
-    await _syncSystemAlarm(
-      title: title,
-      reminder: reminder,
-      fallback: (next) async => (await commands.edit(
-        widget.id!,
-        <String, dynamic>{'reminder': next},
-      )).ok,
-    );
     return null;
   }
 
@@ -1646,57 +1638,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       default:
         return null;
     }
-  }
-
-  /// 当前草稿算出来的提醒目标时刻（系统闹钟能不能选、几点响都看它）。
-  DateTime? _alarmTarget() {
-    final isSchedule = widget.module == DataCenterModule.schedule;
-    return reminderTargetDateTime(
-      dueDate: _draftText(isSchedule ? 'startDate' : 'due'),
-      dueTime: _draftText(isSchedule ? 'startTime' : 'dueTime'),
-      reminder: _reminderPayload(),
-    );
-  }
-
-  static String _twoDigits(int value) => value.toString().padLeft(2, '0');
-
-  /// 保存成功后设置系统闹钟；设不上就把这条记录改回通知栏提醒。
-  ///
-  /// 通知栏提醒一直都在排（提醒方式不参与排程判定），所以「选闹钟同时发
-  /// 通知兜底」不需要额外动作；这里只负责系统时钟那一条。
-  Future<void> _syncSystemAlarm({
-    required String title,
-    required Map<String, dynamic>? reminder,
-    required Future<bool> Function(Map<String, dynamic> reminder) fallback,
-  }) async {
-    if (reminder == null ||
-        reminder['mode'] == 'off' ||
-        reminder['channel'] != 'alarm') {
-      return;
-    }
-    final target = _alarmTarget();
-    final notificationOnly = <String, dynamic>{
-      ...reminder,
-      'channel': 'notification',
-    };
-    if (target == null || !systemAlarmEligible(target, DateTime.now())) {
-      final ok = await fallback(notificationOnly);
-      _alarmNote = ok ? '这个时间设不了系统闹钟，已改用通知栏提醒。' : '这个时间设不了系统闹钟，请改用通知栏提醒。';
-      return;
-    }
-    final launched = await launchSystemAlarmClock(
-      hour: target.hour,
-      minute: target.minute,
-      label: title,
-    );
-    if (launched) {
-      _alarmNote =
-          '已设置系统闹钟 ${_twoDigits(target.hour)}:${_twoDigits(target.minute)}，'
-          '通知栏提醒按所选的提醒规则另行安排。';
-      return;
-    }
-    final ok = await fallback(notificationOnly);
-    _alarmNote = ok ? '系统闹钟没设上，已改用通知栏提醒。' : '系统闹钟没设上，请到时钟里手动设置。';
   }
 
   Future<String?> _saveWeight() async {
@@ -1923,19 +1864,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         estimatedMinutes: estimated,
       );
       if (!outcome.ok) return scheduleReasonText(outcome.reason);
-      final created =
-          (outcome.data as Map<String, dynamic>?)?['event']
-              as Map<String, dynamic>?;
-      if (created != null) {
-        await _syncSystemAlarm(
-          title: title,
-          reminder: reminder,
-          fallback: (next) async => (await commands.update(
-            created['id']! as String,
-            reminder: next,
-          )).ok,
-        );
-      }
       return null;
     }
     final outcome = await commands.update(
@@ -1958,12 +1886,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       clearEstimatedMinutes: estimated == null,
     );
     if (!outcome.ok) return scheduleReasonText(outcome.reason);
-    await _syncSystemAlarm(
-      title: title,
-      reminder: reminder,
-      fallback: (next) async =>
-          (await commands.update(widget.id!, reminder: next)).ok,
-    );
     return null;
   }
 
@@ -1978,115 +1900,138 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     });
   }
 
-  /// 笔记标签栏（P1-6：画布可滚动区底部；已有标签 chips 可摘 + 输入框添加）。
-  ///
-  /// ⚠️ 画布本身已有左右 `sp5` 内边距，这里只留上下间距，不再加左右边距。
+  final _tagOverlay = OverlayPortalController();
+  final _newTags = <String>{};
+  void _closeTags() {
+    _tagOverlay.hide();
+    _noteTagController.clear();
+    setState(() => _noteTagError = null);
+  }
+
   Widget _buildNoteTagBar(AppTokenSet tokens) {
     final tags = _noteTags;
-    // ⚠️ 满上限判定读**设置值**（PA-0B-gap Q2）：watch `noteMaxTagsProvider`
-    //   ——设置改动 → Provider 失效 → 本栏重建（hintText 跟随）；与
-    //   `_addNoteTag` / `_saveNotes` 的 read 同源，同一上限口径。
-    final maxTags = ref.watch(noteMaxTagsProvider);
-    final full = tags.length >= maxTags;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(0, AppSpacing.sp2, 0, AppSpacing.sp3),
-      decoration: BoxDecoration(
+    final notes = ref.watch(notesListProvider);
+    final names = <String>{
+      for (final note in notes.value?.value ?? const <Note>[]) ...note.tags,
+      ..._newTags,
+      ...tags,
+    };
+    final query = _noteTagController.text.trim();
+    final visible = names
+        .where((name) => name.toLowerCase().contains(query.toLowerCase()))
+        .toList();
+    void add() {
+      _addNoteTag();
+      if (_noteTags.contains(query)) _newTags.add(query);
+    }
+
+    return AnchoredPanel(
+      controller: _tagOverlay,
+      onDismiss: _closeTags,
+      panel: Material(
         color: tokens.color('card'),
-        border: Border(top: BorderSide(color: tokens.color('line'))),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (tags.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sp2),
-              child: Wrap(
-                spacing: AppSpacing.sp2,
-                runSpacing: AppSpacing.sp1,
-                children: <Widget>[
-                  for (final tag in tags)
-                    InputChip(
-                      key: ValueKey<String>('note-tag-chip-$tag'),
-                      label: Text(tag),
-                      labelStyle: TextStyle(
-                        fontSize: AppFontScale.bodySmall.size,
-                        color: tokens.color('text'),
-                      ),
-                      backgroundColor: tokens.color('card'),
-                      deleteIconColor: tokens.color('sub'),
-                      visualDensity: VisualDensity.compact,
-                      onDeleted: () => _removeNoteTag(tag),
-                    ),
-                ],
-              ),
-            ),
-          Row(
-            children: <Widget>[
-              Expanded(
+        elevation: 6,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(10),
                 child: TextField(
                   key: const Key('note-tag-input'),
                   controller: _noteTagController,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _addNoteTag(),
-                  style: TextStyle(
-                    fontSize: AppFontScale.body.size,
-                    color: tokens.color('text'),
-                  ),
+                  onChanged: (_) => setState(() => _noteTagError = null),
+                  onSubmitted: (_) => add(),
                   decoration: InputDecoration(
-                    hintText: full ? '每条笔记最多 $maxTags 个标签' : '加个标签（1–10 个字）',
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: '搜索或创建标签…',
                     isDense: true,
-                    filled: true,
-                    fillColor: tokens.color('bg'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sp3,
-                      vertical: AppSpacing.sp3,
-                    ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                      borderSide: BorderSide.none,
-                    ),
-                    disabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                      borderSide: BorderSide.none,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sp2),
-              TextButton(
-                key: const Key('note-tag-add'),
-                // ⚠️ 满上限也不禁用按钮（上限为设置值）：点添加时
-                //   `_addNoteTag` 就地报错（禁用会让「为什么加不上」零反馈）。
-                onPressed: _addNoteTag,
-                style: TextButton.styleFrom(
-                  foregroundColor: tokens.color('blue-d'),
-                  minimumSize: const Size(44, 44),
+              if (_noteTagError != null)
+                Text(
+                  _noteTagError!,
+                  key: const Key('note-tag-error'),
+                  style: TextStyle(color: tokens.color('danger')),
                 ),
-                child: const Text('添加'),
+              if (notes.value?.failed == true || notes.hasError)
+                const Text('已有标签读取失败'),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  primary: false,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    if (query.isNotEmpty && !names.contains(query))
+                      ListTile(
+                        key: const Key('note-tag-add'),
+                        leading: const Icon(Icons.add),
+                        title: Text('创建标签「$query」'),
+                        onTap: add,
+                      ),
+                    for (final tag in visible)
+                      ListTile(
+                        key: ValueKey('note-tag-item-$tag'),
+                        dense: true,
+                        leading: SizedBox(
+                          width: 22,
+                          child: tags.contains(tag)
+                              ? Icon(
+                                  Icons.check,
+                                  key: ValueKey('note-tag-checked-$tag'),
+                                  color: tokens.color('green'),
+                                )
+                              : null,
+                        ),
+                        title: Text(tag),
+                        onTap: () {
+                          if (tags.contains(tag)) {
+                            _removeNoteTag(tag);
+                          } else {
+                            _noteTagController.text = tag;
+                            _addNoteTag();
+                          }
+                        },
+                      ),
+                    if (visible.isEmpty && query.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text('输入名称创建第一个标签'),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
-          if (_noteTagError != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.sp1),
-            Text(
-              _noteTagError!,
-              key: const Key('note-tag-error'),
-              style: TextStyle(
-                fontSize: AppFontScale.bodySmall.size,
-                color: tokens.color('danger'),
-              ),
+        ),
+      ),
+      child: InkWell(
+        key: const Key('note-tag-selector'),
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          _tagOverlay.show();
+        },
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            border: Border.all(color: tokens.color('line')),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            tags.isEmpty ? '选择或创建标签' : tags.join('、'),
+            style: TextStyle(
+              color: tokens.color(tags.isEmpty ? 'sub' : 'green'),
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -2108,24 +2053,9 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       },
       child: Scaffold(
         backgroundColor: tokens.color('bg'),
-        // dc-form 镜头：保存 = 顶栏「保存」tbtn + 内容底部整宽主钮**两处**，
-        // 共用同一 `_save`（同源校验、同一次提交）；载入失败不给任何保存口。
         appBar: DataCenterAppBar(
           title: '$verb${widget.module.title}',
           backgroundColor: tokens.color('bg'),
-          actions: (!_loaded || _loadFailed)
-              ? null
-              : <Widget>[
-                  TextButton(
-                    key: const Key('dc-form-save-top'),
-                    onPressed: _busy ? null : _save,
-                    style: TextButton.styleFrom(
-                      foregroundColor: tokens.color('blue-d'),
-                      minimumSize: const Size(44, 44),
-                    ),
-                    child: const Text('保存'),
-                  ),
-                ],
         ),
         body: SafeArea(
           child: !_loaded
@@ -2779,8 +2709,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   List<Widget> _todoFields(BuildContext context, AppTokenSet tokens) {
     final mode = _reminderMode();
     final channel = _pick('channel') ?? 'notification';
-    final alarmTarget = _alarmTarget();
-    final alarmDisabled = !systemAlarmEligible(alarmTarget, DateTime.now());
     final fields = <Widget>[
       _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：领快递'),
       _dateField(
@@ -2814,46 +2742,30 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       _choiceField(
         context,
         tokens,
-        label: '提醒',
-        key: 'reminderMode',
-        options: const <(String, String)>[
-          ('10m', '提前 10 分钟'),
-          ('1h', '提前 1 小时'),
-          ('1d', '提前 1 天'),
-          ('7d', '提前 7 天'),
-          ('atDeadline', '截止时提醒'),
-          ('custom', '自定义日期和时刻'),
+        label: '提醒方式',
+        key: 'channel',
+        options: const [
+          ('notification', '通知'),
+          ('alarm', '闹钟'),
           ('off', '关闭提醒'),
         ],
       ),
-      if (mode != 'off') ...<Widget>[
+      if (mode != 'off')
         _choiceField(
           context,
           tokens,
-          label: '提醒方式',
-          key: 'channel',
+          label: '提醒时间',
+          key: 'reminderMode',
           options: const <(String, String)>[
-            ('notification', '通知栏通知'),
-            ('alarm', '自动设置系统闹钟'),
+            ('10m', '提前 10 分钟'),
+            ('1h', '提前 1 小时'),
+            ('1d', '提前 1 天'),
+            ('7d', '提前 7 天'),
+            ('atDeadline', '截止时提醒'),
+            ('custom', '自定义日期和时刻'),
           ],
-          disabledValues: alarmDisabled ? const <String>{'alarm'} : const {},
-          disabledReasonOf: alarmDisabled
-              ? (String _) =>
-                    systemAlarmDisabledReason(alarmTarget, DateTime.now())
-              : null,
         ),
-        if (channel == 'alarm' && alarmTarget != null && !alarmDisabled)
-          _hintLine(
-            tokens,
-            '系统闹钟设为 ${_twoDigits(alarmTarget.hour)}:${_twoDigits(alarmTarget.minute)}；'
-            '通知栏提醒按下方预览时间另行安排。'
-            '闹钟建好后不能在本应用里取消或改期，改期请到时钟里调整。',
-          ),
-        if (channel == 'alarm' && alarmDisabled)
-          _hintLine(
-            tokens,
-            systemAlarmDisabledReason(alarmTarget, DateTime.now()),
-          ),
+      if (mode != 'off') ...<Widget>[
         if (channel == 'notification')
           _choiceField(
             context,
@@ -2894,8 +2806,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   List<Widget> _scheduleFields(BuildContext context, AppTokenSet tokens) {
     final mode = _reminderMode();
     final channel = _pick('channel') ?? 'notification';
-    final alarmTarget = _alarmTarget();
-    final alarmDisabled = !systemAlarmEligible(alarmTarget, DateTime.now());
     final fields = <Widget>[
       _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：开会'),
       _dateField(context, tokens, label: '开始日期（必填）', key: 'startDate'),
@@ -2942,46 +2852,30 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       _choiceField(
         context,
         tokens,
-        label: '提醒',
-        key: 'reminderMode',
-        options: const <(String, String)>[
-          ('atDeadline', '开始时提醒'),
-          ('10m', '提前 10 分钟'),
-          ('1h', '提前 1 小时'),
-          ('1d', '提前 1 天'),
-          ('7d', '提前 7 天'),
-          ('custom', '自定义日期和时刻'),
+        label: '提醒方式',
+        key: 'channel',
+        options: const [
+          ('notification', '通知'),
+          ('alarm', '闹钟'),
           ('off', '关闭提醒'),
         ],
       ),
-      if (mode != 'off') ...<Widget>[
+      if (mode != 'off')
         _choiceField(
           context,
           tokens,
-          label: '提醒方式',
-          key: 'channel',
+          label: '提醒时间',
+          key: 'reminderMode',
           options: const <(String, String)>[
-            ('notification', '通知栏通知'),
-            ('alarm', '自动设置系统闹钟'),
+            ('atDeadline', '开始时提醒'),
+            ('10m', '提前 10 分钟'),
+            ('1h', '提前 1 小时'),
+            ('1d', '提前 1 天'),
+            ('7d', '提前 7 天'),
+            ('custom', '自定义日期和时刻'),
           ],
-          disabledValues: alarmDisabled ? const <String>{'alarm'} : const {},
-          disabledReasonOf: alarmDisabled
-              ? (String _) =>
-                    systemAlarmDisabledReason(alarmTarget, DateTime.now())
-              : null,
         ),
-        if (channel == 'alarm' && alarmTarget != null && !alarmDisabled)
-          _hintLine(
-            tokens,
-            '系统闹钟设为 ${_twoDigits(alarmTarget.hour)}:${_twoDigits(alarmTarget.minute)}；'
-            '通知栏提醒按日程的提醒规则另行安排，全天日程按 23:59 计算。'
-            '闹钟建好后不能在本应用里取消或改期，改期请到时钟里调整。',
-          ),
-        if (channel == 'alarm' && alarmDisabled)
-          _hintLine(
-            tokens,
-            systemAlarmDisabledReason(alarmTarget, DateTime.now()),
-          ),
+      if (mode != 'off') ...<Widget>[
         if (channel == 'notification')
           _choiceField(
             context,

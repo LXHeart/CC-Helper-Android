@@ -380,7 +380,10 @@ class RecoveryReconciler {
     String? event,
   }) async {
     final todoId = task['id']! as String;
-    final settings = _deps.settings();
+    final settings =
+        todoNormalizeReminder(task['reminder'])?['channel'] == 'alarm'
+        ? const ReminderGlobalSettings(dndEnabled: false)
+        : _deps.settings();
     final nowMs = _deps.nowMs();
     final plan = planTodoReminder(
       task: reminderTaskSpecOf(task),

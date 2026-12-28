@@ -484,6 +484,8 @@ class DataOps {
         return '待办数据读不出来，导出没完成（没有拿空数据冒充完整备份）。';
       case 'personalMemoryReadFailed':
         return '个人记忆读不出来，导出没完成。';
+      case 'imageReadFailed':
+        return '有图片无法读取，备份未完成。';
       case 'chatReadFailed':
         return '对话历史读不出来，导出没完成。';
       case 'chatArchivesReadFailed':

@@ -74,7 +74,20 @@ enum IslandDestination {
 }
 
 /// 枚举顺序即首次安装的菜单顺序，设置固定在末尾。
-const List<IslandDestination> islandDefaultOrder = IslandDestination.values;
+const List<IslandDestination> islandDefaultOrder = [
+  IslandDestination.today,
+  IslandDestination.schedule,
+  IslandDestination.todo,
+  IslandDestination.habits,
+  IslandDestination.ledger,
+  IslandDestination.expiry,
+  IslandDestination.notes,
+  IslandDestination.sleep,
+  IslandDestination.weight,
+  IslandDestination.tools,
+  IslandDestination.tasks,
+  IslandDestination.settings,
+];
 
 /// 支持排序和隐藏的菜单项。
 final List<IslandDestination> islandConfigurableDestinations =
@@ -159,7 +172,9 @@ class IslandPreferences {
        order = _normalizeOrder(order),
        hidden = Set<IslandDestination>.unmodifiable(
          hidden.where(
-           (destination) => destination != IslandDestination.settings,
+           (destination) =>
+               destination != IslandDestination.settings &&
+               destination != IslandDestination.plan,
          ),
        );
 
@@ -316,9 +331,16 @@ class IslandPreferences {
   static List<IslandDestination> _normalizeOrder(
     Iterable<IslandDestination> source,
   ) {
+    final previous = IslandDestination.values.where(
+      (item) => item != IslandDestination.plan,
+    );
+    if (source.where((item) => item != IslandDestination.plan).join(',') ==
+        previous.join(','))
+      return islandDefaultOrder;
     final normalized = <IslandDestination>[];
     for (final destination in source) {
-      if (destination != IslandDestination.settings &&
+      if (destination != IslandDestination.plan &&
+          destination != IslandDestination.settings &&
           !normalized.contains(destination)) {
         normalized.add(destination);
       }

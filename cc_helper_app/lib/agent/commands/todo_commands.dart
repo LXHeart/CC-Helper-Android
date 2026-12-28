@@ -85,6 +85,7 @@ class TodoCommands {
     final customAt = normalized['customAt'];
     return ReminderConfigSpec(
       mode: normalized['mode']! as String,
+      ringing: normalized['channel'] == 'alarm',
       offset: normalized['offset'] as String?,
       customDateKey: customAt is Map ? customAt['dateKey'] as String? : null,
       customTime: customAt is Map ? customAt['time'] as String? : null,

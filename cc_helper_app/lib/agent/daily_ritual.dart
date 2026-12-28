@@ -546,11 +546,14 @@ class DailyRitualCopy {
     bool planning = false,
   }) {
     final estimate = estimateOnly ? '（$kRitualEstimateOnlyText）' : '';
+    final parts = [
+      if (scheduleCount != 0) _countText('日程', scheduleCount),
+      if (todoCount != 0) _countText(planning ? '待安排事项' : '待办', todoCount),
+      if (habitCount != 0) _countText('习惯', habitCount),
+    ];
+    if (parts.isEmpty) return '今天暂无安排。';
     final summary =
-        '今天有 ${_countText('日程', scheduleCount)}、'
-        '${_countText(planning ? '待安排事项' : '待办', todoCount)}、'
-        '${_countText('习惯', habitCount)}，'
-        '空闲 ${ritualFormatHours(freeMinutes)}$estimate';
+        '今天有 ${parts.join('、')}，空闲 ${ritualFormatHours(freeMinutes)}$estimate';
     return planning ? '$summary。' : '$summary，要排哪 $kRitualTopPickCount 件最重要的事？';
   }
 

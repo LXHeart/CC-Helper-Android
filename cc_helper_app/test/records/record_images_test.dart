@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:cc_helper_app/agent/commands/schedule_commands.dart';
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
@@ -15,6 +17,8 @@ import 'package:cc_helper_app/records/record_image_store.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
+import 'package:cc_helper_app/storage/file_raw_store.dart';
+import 'package:cc_helper_app/storage/image_bundle.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,7 +176,7 @@ void main() {
       expect(state.events.single.images, isEmpty);
     });
 
-    test('备份只携带引用摘要，恢复后仍能识别缺失图片', () async {
+    test('无文件后端的内存会话仍能往返记录引用', () async {
       await services.todo.add(
         const TodoRecord(id: '', title: '备份检查', images: <String>[_a]),
       );
@@ -208,6 +212,185 @@ void main() {
       expect(restored.ok, isTrue, reason: restored.reason);
       final tasksAfter = await target.service.todoStore.loadState();
       expect(tasksAfter.tasks.single['images'], <String>[_a]);
+    });
+  });
+
+  group('五类图片的完整备份', () {
+    late Directory tmp;
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      tmp = await Directory.systemTemp.createTemp('cc-image-backup-');
+    });
+    tearDown(() async {
+      setDB(null);
+      await tmp.delete(recursive: true);
+    });
+    Future<DataOps> open(String id) async {
+      setDB(null);
+      final raw = FileRawStore(Directory('${tmp.path}/$id/docs'));
+      final queue = SerialWriteQueue();
+      final session = StorageSession(
+        StorageService(
+          rawStore: raw,
+          todoStore: TodoStore(rawStore: raw, queue: queue),
+          queue: queue,
+          imageSupportDirectory: () async => Directory('${tmp.path}/$id'),
+        ),
+      );
+      await session.load();
+      return DataOps(
+        session: session,
+        keyStore: FileKeyStore(
+          rawStore: raw,
+          secureStore: FakeSecureSecretStore(),
+        ),
+        chatHistory: PersistedChatHistorySource(rawStore: raw),
+      );
+    }
+
+    Future<String> send(DataOps ops, String id) async {
+      final temp = File('${tmp.path}/cache/attachments/$id.jpg');
+      await temp.create(recursive: true);
+      await temp.writeAsString(id);
+      final path = retainChatImage(
+        chatImageDirectory(ops.storage.rawStore)!,
+        temp.path,
+      );
+      await ops.chatHistory!.append(
+        ChatHistoryEntry(
+          id: id,
+          role: 'user',
+          text: '图片',
+          createdAt: DateTime.now(),
+          attachments: [_image(path).toJson()],
+        ),
+      );
+      expect(ops.chatHistory!.lastError, isNull);
+      return path;
+    }
+
+    test('跨目录还原四类业务记录及活动和归档聊天，预检不写盘，图片损坏回滚', () async {
+      final source = await open('source');
+      final repo = buildPersistedToolServices(session: source.session);
+      const names = [_a, _b, _c, 'ri_d.jpg'];
+      for (final name in names) {
+        final file = File('${tmp.path}/source/record_images/$name');
+        await file.create(recursive: true);
+        await file.writeAsString(name);
+      }
+      await repo.expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '牛奶',
+          categoryId: '',
+          categoryName: '未分类',
+          directExpiryDate: '2027-01-01',
+          images: [_a],
+        ),
+      );
+      await repo.ledger.add(
+        const LedgerRecord(
+          id: '',
+          amountCents: 100,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: '2026-12-20',
+          images: [_b],
+        ),
+      );
+      await repo.todo.add(const TodoRecord(id: '', title: '买菜', images: [_c]));
+      await repo.scheduleCommands!.add(
+        title: '开会',
+        startDate: '2027-01-01',
+        images: [names.last],
+      );
+      await send(source, 'archive');
+      final archived = await source.chatHistory!.archiveCurrent();
+      await send(source, 'active');
+      await Directory('${tmp.path}/cache').delete(recursive: true);
+      final exported = await source.exportBackup();
+      expect(exported.ok, isTrue, reason: exported.reason);
+      final json = exported.json!;
+      expect(json, isNot(contains(tmp.path)));
+      final bad = jsonDecode(json) as Map<String, dynamic>;
+      final files = bad['imageFiles'] as Map<String, dynamic>;
+      expect(files, hasLength(6));
+      files[files.keys.last] = '!';
+      final dest = await open('dest');
+      final old = await send(dest, 'old');
+      expect((await dest.inspectBackupJson(json)).ok, isTrue);
+      final records = Directory('${tmp.path}/dest/record_images');
+      expect(records.existsSync(), isFalse);
+      expect((await dest.restoreBackup(jsonEncode(bad))).ok, isFalse);
+      expect(records.listSync(), isEmpty);
+      expect(File(old).existsSync(), isTrue);
+      final result = await dest.restoreBackup(json);
+      expect(result.ok, isTrue, reason: result.reason);
+      expect(File(old).existsSync(), isFalse);
+      final restored = buildPersistedToolServices(session: dest.session);
+      final images = [
+        (await restored.expiry.list()).single.images.single,
+        (await restored.ledger.list()).single.images.single,
+        (await restored.todo.list()).single.images.single,
+        (await dest.storage.scheduleStore.loadState())
+            .events
+            .single
+            .images
+            .single,
+      ];
+      for (var i = 0; i < 4; i++) {
+        expect(images[i], isNot(names[i]));
+        expect(
+          await File('${records.path}/${images[i]}').readAsString(),
+          names[i],
+        );
+      }
+      final history = PersistedChatHistorySource(
+        rawStore: dest.storage.rawStore,
+      );
+      final active = File(
+        (await history.loadOlder()).entries.single.attachments.single['path']!
+            as String,
+      );
+      final saved = File(
+        (await history.loadArchive(archived!.id))
+                .single
+                .attachments
+                .single['path']!
+            as String,
+      );
+      expect(await active.readAsString(), 'active');
+      expect(await saved.readAsString(), 'archive');
+      await history.clear();
+      expect(active.existsSync(), isFalse);
+      expect(saved.existsSync(), isTrue);
+      await history.deleteArchive(archived.id);
+      expect(saved.existsSync(), isFalse);
+    });
+    test('删除一条不误删其他消息，拒绝外部路径', () async {
+      final ops = await open('delete');
+      final a = await send(ops, 'a');
+      final b = await send(ops, 'b');
+      await ops.chatHistory!.remove('a');
+      expect(File(a).existsSync(), isFalse);
+      expect(File(b).existsSync(), isTrue);
+      final data = {
+        'chat': {
+          'entries': [
+            {
+              'attachments': [_image('../other.jpg').toJson()],
+            },
+          ],
+        },
+      };
+      expect(
+        ImageBundle(
+          chatImageDirectory(ops.storage.rawStore)!,
+          () async => tmp,
+        ).restore(data, commit: true),
+        throwsFormatException,
+      );
     });
   });
 

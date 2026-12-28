@@ -315,7 +315,9 @@ ReminderPlanPreview buildReminderPreview({
   }
 
   final baseText = _basePointText(plan, zone);
-  final deferredText = _deferredText(plan, settings, zone);
+  final deferredText = config?.ringing == true
+      ? '闹钟按设定时间响铃'
+      : _deferredText(plan, settings, zone);
 
   return ReminderPlanPreview(
     state: plan.state,

@@ -589,7 +589,7 @@ void main() {
         reason: '2× 大字下动作区仍在 320dp viewport 内',
       );
       expect(find.text('需要用户确认'), findsOneWidget);
-      expect(find.text('已修改'), findsOneWidget);
+      expect(find.text('已修改'), findsNothing);
       expect(tester.takeException(), isNull, reason: '窄屏大字卡头/动作不溢出');
 
       await tester.pumpWidget(

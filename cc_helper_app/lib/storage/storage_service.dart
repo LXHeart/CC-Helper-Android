@@ -50,6 +50,7 @@
 import 'dart:async' show FutureOr;
 import 'dart:convert';
 import 'dart:math';
+import 'dart:io' show Directory;
 
 import 'package:flutter/foundation.dart';
 
@@ -77,6 +78,10 @@ import '../memory/weekly_summary_store.dart';
 import 'change_signal.dart';
 import 'chat_backup.dart';
 import 'file_raw_store.dart';
+import 'image_bundle.dart';
+
+import 'package:path_provider/path_provider.dart';
+
 import 'cross_domain_link.dart';
 import 'daily_plan_store.dart';
 import 'device_id.dart';
@@ -285,6 +290,31 @@ const List<String> kClearJournalV8SlotNames = [
 
 /// 提醒阈值的合法闭集（只有这四个值合法）。
 const List<int> storageThresholdSet = <int>[3, 7, 15, 30];
+
+// 设备同步、重复任务及规划关联仍需内部标识。移除纯展示用的录入方式与修改标记。
+Map<String, dynamic> _businessFields(Map<String, dynamic> row) => {
+  for (final field in row.entries)
+    if (field.key != 'edited' &&
+        (field.key != 'source' ||
+            !const {
+              'manual',
+              'chat',
+              'voice',
+              'image',
+              'text',
+            }.contains(field.value)))
+      field.key: field.value,
+};
+void _stripEntryMetadata(Map<String, dynamic> payload) {
+  for (final key in ['ledgerEntries', 'weights', 'items', 'tasks']) {
+    final list = payload[key];
+    if (list is List)
+      payload[key] = [
+        for (final row in list)
+          if (row is Map<String, dynamic>) _businessFields(row) else row,
+      ];
+  }
+}
 
 /// 主信封列表键 → **变更作用域**（**分域刷新**；D-B7-02）。
 ///
@@ -1051,6 +1081,7 @@ class TodoStore {
       'updatedAt': coreNow().millisecondsSinceEpoch,
       ..._localDeliveryFields(tasks, deliveries),
     };
+    _stripEntryMetadata(envelope);
     final current = _liveAlarms(tasks);
     if (!await _business.write(todoKey, jsonEncode(envelope))) return false;
     // 写成功才登记。删除、终局或已换技术代的任务不再沿用旧排程。
@@ -1221,7 +1252,9 @@ class NotesStore {
       body: body,
       createdAt: intOf(raw['createdAt']),
       updatedAt: intOf(raw['updatedAt']),
-      source: raw['source'] is String ? raw['source']! as String : 'manual',
+      source: raw['source'] is String
+          ? raw['source']! as String
+          : (raw['independentNote'] == true ? 'manual' : 'derived'),
       tags: normalizeNoteTags(raw['tags']),
       attachmentSummary: normalizeNoteAttachmentSummary(
         raw['attachmentSummary'],
@@ -2675,6 +2708,9 @@ class LedgerBudgetStore {
 
 /// 存储编排层（照搬 `storage.js` 的可观察语义）。
 class StorageService {
+  /// 业务记录图片所在的应用支持目录。聊天图片归对话存储目录管理。
+  final Future<Directory> Function() imageSupportDirectory;
+
   /// 构造存储层。
   ///
   /// ⚠️ **批 9**：[notesStore] / [habitsStore] 可注入；不传 → 用同一
@@ -2688,6 +2724,7 @@ class StorageService {
   ///   导出侧与清空槽均已接入（见 `clearSlots` 尾部与 `exportBackup`），
   ///   恢复编排归 PA-3A）。
   StorageService({
+    this.imageSupportDirectory = getApplicationSupportDirectory,
     required this.rawStore,
     required this.todoStore,
     NotesStore? notesStore,
@@ -3350,6 +3387,7 @@ class StorageService {
         ...dbNow,
         if (grantAnalytics) 'analytics': true,
       };
+      _stripEntryMetadata(payload);
       final ok = await rawStore.write(StorageKeys2.main, jsonEncode(payload));
       if (!ok) {
         // ⚠️ quiet 失败**不弹 toast**，但**必须留痕**（原实现是 console.warn）。
@@ -3584,7 +3622,10 @@ class StorageService {
                   <String>[],
                 );
               }
-              return _clearAllInQueue();
+              final old = await referencedChatImages(rawStore);
+              final cleared = await _clearAllInQueue();
+              if (cleared.ok) await removeUnusedChatImages(rawStore, old);
+              return cleared;
             });
         return await (withHistoryLock == null ? run() : withHistoryLock(run));
       } on Object {
@@ -3634,6 +3675,9 @@ class StorageService {
               RawReadState.absent) {
             return false;
           }
+          final old = conversations
+              ? await referencedChatImages(rawStore)
+              : null;
           final archives = conversations
               ? await _archiveSlots()
               : <ClearSlot>[];
@@ -3673,7 +3717,10 @@ class StorageService {
               }
             }
             final state = await snapshot.discard();
-            if (state == RawReadState.absent) return true;
+            if (state == RawReadState.absent) {
+              await removeUnusedChatImages(rawStore, old);
+              return true;
+            }
             if (state == RawReadState.ioError) {
               _blockPendingSnapshot();
               return false;
@@ -4568,6 +4615,19 @@ class StorageService {
           );
         }
       }
+      _stripEntryMetadata(payload);
+      _stripEntryMetadata(payload['todo'] as Map<String, dynamic>);
+      final dir = chatImageDirectory(rawStore);
+      if (dir != null) {
+        try {
+          await ImageBundle(dir, imageSupportDirectory).export(payload);
+        } on Object {
+          return const StorageBackupResult(
+            ok: false,
+            reason: 'imageReadFailed',
+          );
+        }
+      }
       return StorageBackupResult(
         ok: true,
         json: jsonEncode(payload),
@@ -4691,7 +4751,10 @@ class StorageService {
     }
     if (decoded.keys.any(
       (key) =>
-          key != 'schemaVersion' && key != 'exportedAt' && !keys.contains(key),
+          key != 'schemaVersion' &&
+          key != 'exportedAt' &&
+          key != 'imageFiles' &&
+          !keys.contains(key),
     )) {
       return plan.result(reason: 'unknownKey');
     }
@@ -4700,42 +4763,74 @@ class StorageService {
     // 与调用者解耦。迁移器会就地改旧物品，用户取消时也不能改动传入的原件。
     final Map<String, dynamic> data;
     try {
-      data = jsonDecode(jsonEncode(decoded)) as Map<String, dynamic>;
+      data = jsonDecode(
+        jsonEncode({
+          for (final entry in decoded.entries)
+            if (entry.key != 'imageFiles') entry.key: entry.value,
+        }),
+      ) as Map<String, dynamic>;
+      if (decoded.containsKey('imageFiles'))
+        data['imageFiles'] = decoded['imageFiles'];
     } on Object {
       return plan.result(reason: 'invalidBackup');
     }
-    final staged = <String, dynamic>{};
-    final handlers = _restoreHandlers(data, staged, injected);
-    for (final key in plan.present) {
-      final handler = handlers[key];
-      if (handler == null ||
-          (key == 'crossDomainLinks' && handler.writeMain == null) ||
-          ((key == 'chat' || key == 'chat.archives') &&
-              injected['chat']?.withHistoryLock == null)) {
-        return plan.result(reason: 'missingHandler', failedKey: key);
-      }
+    final directory = chatImageDirectory(rawStore);
+    if (directory == null && data.containsKey('imageFiles'))
+      return plan.result(reason: 'invalidBackup');
+    final bundle = directory == null
+        ? null
+        : ImageBundle(directory, imageSupportDirectory);
+    var keepFiles = false;
+    try {
       try {
-        final value = await handler.validate(data[key]);
-        if (value == null) {
+        await bundle?.restore(data, commit: commit);
+      } on Object {
+        return plan.result(reason: 'invalidBackup');
+      }
+      final staged = <String, dynamic>{};
+      final handlers = _restoreHandlers(data, staged, injected);
+      for (final key in plan.present) {
+        final handler = handlers[key];
+        if (handler == null ||
+            (key == 'crossDomainLinks' && handler.writeMain == null) ||
+            ((key == 'chat' || key == 'chat.archives') &&
+                injected['chat']?.withHistoryLock == null)) {
+          return plan.result(reason: 'missingHandler', failedKey: key);
+        }
+        try {
+          final value = await handler.validate(data[key]);
+          if (value == null) {
+            return plan.result(reason: 'invalidKey', failedKey: key);
+          }
+          plan.values[key] = value;
+        } on Object {
           return plan.result(reason: 'invalidKey', failedKey: key);
         }
-        plan.values[key] = value;
-      } on Object {
-        return plan.result(reason: 'invalidKey', failedKey: key);
       }
-    }
-    if (!commit) return plan.result();
-    if (_snapshotPending) return plan.result(reason: 'snapshotPending');
-    if (!gate.isOpen) return plan.result(reason: gate.reason);
-    try {
-      Future<StorageRestoreResult> run() => rawStore.transaction(
-        () => _restoreInTransaction(plan, handlers, staged),
-      );
-      // 先排存储队列，再预留历史写链，最后取得目录事务，绝不反向等队列。
-      final lock = injected['chat']?.withHistoryLock;
-      return await (lock == null ? run() : lock(run));
-    } on Object {
-      return plan.result(reason: 'transactionUnavailable');
+      if (!commit) return plan.result();
+      if (_snapshotPending) return plan.result(reason: 'snapshotPending');
+      if (!gate.isOpen) return plan.result(reason: gate.reason);
+      try {
+        Future<StorageRestoreResult> run() => rawStore.transaction(() async {
+          final old = plan.present.contains('chat')
+              ? await referencedChatImages(rawStore)
+              : null;
+          final result = await _restoreInTransaction(plan, handlers, staged);
+          if (result.ok) await removeUnusedChatImages(rawStore, old);
+          return result;
+        });
+        // 先排存储队列，再预留历史写链，最后取得目录事务，绝不反向等队列。
+        final lock = injected['chat']?.withHistoryLock;
+        final result = await (lock == null ? run() : lock(run));
+        keepFiles =
+            result.ok || result.reason == 'rollbackFailed' || _snapshotPending;
+        return result;
+      } on Object {
+        keepFiles = _snapshotPending;
+        return plan.result(reason: 'transactionUnavailable');
+      }
+    } finally {
+      if (!keepFiles) await bundle?.rollback();
     }
   }
 

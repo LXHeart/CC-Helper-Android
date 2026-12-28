@@ -90,7 +90,7 @@ void main() {
     expect(find.byKey(const Key('island-menu-panel')), findsOneWidget);
     expect(
       find.byKey(const Key('island-menu-settings')).hitTestable(),
-      findsNothing,
+      findsOneWidget,
     );
     for (final destination in islandDefaultOrder) {
       await _reveal(tester, find.byKey(Key('island-menu-${destination.name}')));

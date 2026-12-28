@@ -1950,13 +1950,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
             },
             onEdit: () => _openForm(context, id: row.id),
             onDelete: () => _deleteRow(row),
-            rowBuilder: (hideTrailing) => DataCenterRowTile(
+            rowBuilder: () => DataCenterRowTile(
               icon: widget.module.iconKey,
               row: row,
               onTap: openDetail,
               onCheck: onCheck,
               trailingAction: trailingAction,
-              hideTrailing: hideTrailing,
             ),
           ),
         ),

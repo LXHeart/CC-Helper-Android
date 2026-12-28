@@ -5,6 +5,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../widgets/anchored_panel.dart';
+
 import '../../settings/settings_store.dart' show cloudAsrProvider;
 import '../../settings/model_pool.dart' show AiCapability, modelPoolProvider;
 
@@ -143,6 +145,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   /// 原生拍照 / 选文件在途（期间相机钮与加号置灰）。
   bool _attachmentBusy = false;
+  final _panelOverlay = OverlayPortalController();
   bool _panelOpen = false;
   bool _sendPreparing = false;
   PhotoAccessStatus? _photoAccess;
@@ -208,7 +211,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   void _onFocusChanged() {
     if (!mounted) return;
     if (_focusNode.hasFocus && _panelOpen) {
-      setState(() => _panelOpen = false);
+      _closePanel();
       return;
     }
     setState(() {});
@@ -388,11 +391,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     }
     _focusNode.unfocus();
     setState(() => _panelOpen = !_panelOpen);
-    if (_panelOpen) unawaited(_refreshPhotoAccess());
+    if (_panelOpen) {
+      _panelOverlay.show();
+      unawaited(_refreshPhotoAccess());
+    } else {
+      _panelOverlay.hide();
+    }
   }
 
   void _closePanel() {
-    if (_panelOpen) setState(() => _panelOpen = false);
+    if (_panelOpen) {
+      _panelOverlay.hide();
+      setState(() => _panelOpen = false);
+    }
   }
 
   void _panelCamera() {
@@ -1121,29 +1132,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (_panelOpen)
-            AttachmentPanel(
-              usedImages: attachmentQuotaUsed(
-                _attachments,
-                AttachmentQuota.image,
-              ),
-              imageLimit: kMaxChatImages,
-              photoAccess: _photoAccess,
-              recentPhotos: _recentPhotos,
-              hasMore: _nextPhotoOffset != null,
-              selectedRecentIds: _selectedRecentIds,
-              loadingRecent: _loadingRecent,
-              recentError: _recentError,
-              onCamera: _panelCamera,
-              onAlbum: _panelOpenAlbum,
-              onFile: _panelFile,
-              onOpenAlbum: _panelOpenAlbum,
-              onToggleRecent: (photo) => unawaited(_onToggleRecent(photo)),
-              onAllowPhotos: () => unawaited(_allowPhotoAccess()),
-              onSystemPicker: _panelSystemPicker,
-              onOpenSettings: () => unawaited(openAppSettings()),
-              onRetryRecent: () => unawaited(_loadRecentPhotos()),
-            ),
           if (_attachments.isNotEmpty) ...<Widget>[
             AttachmentDraftStrip(
               drafts: _attachments,
@@ -1315,13 +1303,38 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         ],
       ),
     );
-    final hasAccessories =
-        _panelOpen || _attachments.isNotEmpty || _state.showCounter;
+    final anchored = AnchoredPanel(
+      controller: _panelOverlay,
+      above: true,
+      inset: AppSpacing.sp4,
+      onDismiss: _closePanel,
+      panel: AttachmentPanel(
+        usedImages: attachmentQuotaUsed(_attachments, AttachmentQuota.image),
+        imageLimit: kMaxChatImages,
+        photoAccess: _photoAccess,
+        recentPhotos: _recentPhotos,
+        hasMore: _nextPhotoOffset != null,
+        selectedRecentIds: _selectedRecentIds,
+        loadingRecent: _loadingRecent,
+        recentError: _recentError,
+        onCamera: _panelCamera,
+        onAlbum: _panelOpenAlbum,
+        onFile: _panelFile,
+        onOpenAlbum: _panelOpenAlbum,
+        onToggleRecent: (photo) => unawaited(_onToggleRecent(photo)),
+        onAllowPhotos: () => unawaited(_allowPhotoAccess()),
+        onSystemPicker: _panelSystemPicker,
+        onOpenSettings: () => unawaited(openAppSettings()),
+        onRetryRecent: () => unawaited(_loadRecentPhotos()),
+      ),
+      child: composer,
+    );
+    final hasAccessories = _attachments.isNotEmpty || _state.showCounter;
     return widget.layoutBuilder?.call(
-          composer,
+          anchored,
           hasAccessories ? null : topPadding,
         ) ??
-        composer;
+        anchored;
   }
 
   Widget _capsuleAction({

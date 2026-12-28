@@ -15,10 +15,22 @@ class BriefingCard extends StatelessWidget {
   /// 是否为设置预览。
   final bool preview;
 
+  List<CardRow> get _visibleRows => preview
+      ? card.rows
+      : card.rows.where((row) {
+          final value = row.value ?? '';
+          if (value.startsWith('暂无') ||
+              value == '0 项日程' ||
+              row.desc == '暂无收支记录')
+            return false;
+          return value != '0 项完成' || row.desc != '还有 0 项待办';
+        }).toList();
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final rows = card.rows;
+    final rows = _visibleRows;
+    if (rows.isEmpty && card.fields.isEmpty) return const SizedBox.shrink();
     final singleColumn =
         rows.length == 1 || MediaQuery.textScalerOf(context).scale(16) > 21;
     final stamp = preview
@@ -65,13 +77,13 @@ class BriefingCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(flex: 117, child: _tile(context, i)),
+                  Expanded(flex: 117, child: _tile(context, i, rows[i])),
                   if (!singleColumn) ...[
                     const SizedBox(width: 7),
                     Expanded(
                       flex: 100,
                       child: i + 1 < rows.length
-                          ? _tile(context, i + 1)
+                          ? _tile(context, i + 1, rows[i + 1])
                           : const SizedBox.shrink(),
                     ),
                   ],
@@ -120,8 +132,7 @@ class BriefingCard extends StatelessWidget {
     );
   }
 
-  Widget _tile(BuildContext context, int index) {
-    final row = card.rows[index];
+  Widget _tile(BuildContext context, int index, CardRow row) {
     final (bg, ink) = BriefingColors.tile(row.tag);
     final route = switch (row.tag) {
       'items' => IslandDestination.expiry,

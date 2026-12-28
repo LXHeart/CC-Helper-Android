@@ -59,6 +59,7 @@ ReminderTaskSpec reminderTaskSpecOf(Map<String, dynamic>? task) {
     final customAt = normalized['customAt'];
     config = ReminderConfigSpec(
       mode: normalized['mode']! as String,
+      ringing: normalized['channel'] == 'alarm',
       offset: normalized['offset'] as String?,
       customDateKey: customAt is Map ? customAt['dateKey'] as String? : null,
       customTime: customAt is Map ? customAt['time'] as String? : null,
@@ -311,6 +312,17 @@ class ReminderCommander {
       return const <CommanderEntry>[
         CommanderEntry(todoId: '*', decision: 'drop', reason: 'readFailed'),
       ];
+    }
+    if (_deps.bridge case final MethodChannelTodoAlarmBridge bridge) {
+      await bridge.syncRevisions('syncTodos', {
+        for (final t in read.tasks)
+          if (t['id'] is String)
+            todoAlarmRequestCode(t['id'] as String).toString():
+                t['done'] != true &&
+                    todoNormalizeReminder(t['reminder'])?['channel'] == 'alarm'
+                ? todoNormalizeDeadlineRevision(t['deadlineRevision'])
+                : -1,
+      });
     }
     final entries = <CommanderEntry>[];
     for (final task in read.tasks) {
@@ -634,6 +646,7 @@ class ReminderCommander {
               final ok = await _deps.bridge.schedule(
                 TodoAlarmPayload(
                   source: 'alarm',
+                  ringing: reminder?['channel'] == 'alarm',
                   todoId: todoId,
                   deadlineRevision: revision,
                   generation: generation,
@@ -690,6 +703,7 @@ class ReminderCommander {
           () => _deps.bridge.schedule(
             TodoAlarmPayload(
               source: 'alarm',
+              ringing: reminder?['channel'] == 'alarm',
               todoId: todoId,
               deadlineRevision: revision,
               generation: nextGeneration,

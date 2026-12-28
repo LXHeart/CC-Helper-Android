@@ -29,6 +29,7 @@
 //   · 清除已完成 → **强确认**，范围=**全部完成记录**（含 7 天窗口外）（TOOL-AC-13）。
 // ============================================================================
 
+import '../../notify/todo_alarm_bridge.dart' show managedAlarmError;
 import '../card_helpers.dart';
 import '../commands/todo_commands.dart'
     show
@@ -93,7 +94,7 @@ String todoReminderLabel(Map<String, dynamic>? reminder) {
       // 集外形状不该出现（命令层闭集收敛）；如实标注。
       base = '提醒配置未识别';
   }
-  return reminder['channel'] == 'alarm' ? '$base · 系统闹钟' : base;
+  return reminder['channel'] == 'alarm' ? '$base · 闹钟' : base;
 }
 
 /// 提前档的中文标签。
@@ -317,8 +318,8 @@ class TodoAddTool extends _TodoTool {
         'type': 'string',
         'enum': <String>['notification', 'alarm'],
         'description':
-            '提醒方式：notification 通知栏（默认）/ alarm 系统时钟闹钟。'
-            '系统闹钟只能设今天或明天，远期请用通知栏。',
+            '提醒方式：notification 通知栏（默认）/ alarm 闹钟。'
+            '由 CC Helper 管理响铃。',
       },
     },
     'required': <String>['title'],
@@ -362,6 +363,19 @@ class TodoAddTool extends _TodoTool {
     //   （提前 10 分钟 + 静默 + 通知栏；内存仓储同样带上，卡片与落库一致）。
     final reminder =
         (reminderArg as ArgValue).reminder ?? kTodoNewTaskDefaultReminder;
+    final alarmError = await managedAlarmError(
+      channel: reminder['channel'],
+      mode: reminder['mode'],
+    );
+    if (alarmError != null)
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '闹钟未保存',
+          reason: alarmError,
+        ),
+      );
     // ⚠️ PA-1A · C1 / T2：预估时长从工具参数直达命令层（生产经
     //   PersistedTodoRepository.add → TodoCommands.add；内存路径由仓储保形）。
     //   写侧 5–480、步进 5 整次拒绝（B6），不截断、不钳制。
@@ -754,7 +768,9 @@ TodoArgResolution buildReminderArg(Map<String, Object> args) {
     ),
   );
 
-  final mode = asString(args['reminderMode']);
+  final mode =
+      asString(args['reminderMode']) ??
+      (args.containsKey('reminderChannel') ? 'atDeadline' : null);
   if (mode == null || mode.isEmpty) return const ArgValue();
   if (!todoReminderModes.contains(mode)) {
     return ArgCard(fail('提醒模式只能是 提前档 / 截止时 / 自定义 / 关闭。'));
@@ -770,7 +786,7 @@ TodoArgResolution buildReminderArg(Map<String, Object> args) {
   final channel = asString(args['reminderChannel']);
   if (channel != null && channel.isNotEmpty) {
     if (!todoReminderChannels.contains(channel)) {
-      return ArgCard(fail('提醒方式只能是 通知栏 / 系统闹钟。'));
+      return ArgCard(fail('提醒方式只能是 通知栏 / 闹钟。'));
     }
     reminder['channel'] = channel;
   }
@@ -960,7 +976,7 @@ class TodoUpdateTool extends _TodoTool {
       'reminderChannel': <String, Object>{
         'type': 'string',
         'enum': <String>['notification', 'alarm'],
-        'description': '提醒方式：notification 通知栏 / alarm 系统时钟闹钟（仅今天或明天）。',
+        'description': '提醒方式：notification 通知栏 / alarm 闹钟。',
       },
     },
   };
@@ -1069,8 +1085,29 @@ class TodoUpdateTool extends _TodoTool {
     final reminderArg = buildReminderArg(args);
     if (reminderArg is ArgCard) return reminderArg.result;
     final reminder = (reminderArg as ArgValue).reminder;
+    final alarmError = await managedAlarmError(
+      channel: reminder?['channel'],
+      mode: reminder?['mode'],
+    );
+    if (alarmError != null)
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.todo,
+          summary: '闹钟未保存',
+          reason: alarmError,
+        ),
+      );
     if (reminder != null) {
-      updated = updated.copyWith(reminder: reminder);
+      final previous = updated.reminder;
+      updated = updated.copyWith(
+        reminder:
+            !args.containsKey('reminderMode') &&
+                previous != null &&
+                previous['mode'] != 'off'
+            ? {...previous, 'channel': reminder['channel']}
+            : reminder,
+      );
     }
     // ⚠️ PA-1A · C1 / T2：预估时长在场才改（缺席 = 保持原值）；写侧范围 /
     //   步进非法 → 整次拒绝，不截断、不钳制（B6）。

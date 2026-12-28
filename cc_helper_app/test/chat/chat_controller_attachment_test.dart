@@ -422,10 +422,11 @@ void main() {
       expect(replayedUsers.first.images, isEmpty);
       expect(userEntry(container).attachments.single, attachment);
       expect(loader.loaded, <ChatAttachment>[attachment]);
+      await _waitForFileDeleted(image);
       expect(await image.exists(), isFalse);
     });
 
-    test('发送成功后只删除 attachments 缓存文件，不触碰缓存目录的其它内容', () async {
+    test('发送成功保留消息图片，不触碰缓存目录的其它内容', () async {
       final root = await Directory.systemTemp.createTemp(
         'cch_attachment_send_',
       );
@@ -451,7 +452,7 @@ void main() {
       await _settle();
 
       expect(llm.callCount, 1);
-      expect(await image.exists(), isFalse);
+      expect(await image.exists(), isTrue, reason: '消息仍保留时图片必须可读');
       expect(await keep.exists(), isTrue);
     });
 
@@ -739,6 +740,7 @@ void main() {
       );
       expect(userEntry(container).attachments.single, attachment);
       expect(loader.loaded, <ChatAttachment>[attachment]);
+      await _waitForFileDeleted(image);
       expect(await image.exists(), isFalse);
     });
 
@@ -1158,8 +1160,8 @@ void main() {
       expect(loader.loaded, hasLength(1));
       expect(llm.callCount, 2);
       expect(userEntry(container).status, ChatStatus.done);
-      await _waitForFileDeleted(image);
-      expect(await image.exists(), isFalse, reason: '重试成功结算后删除缓存文件');
+
+      expect(await image.exists(), isTrue, reason: '消息仍保留时图片必须可读');
     });
 
     test('读取在途时放弃：读取返回后不写回清理登记，当时就删除已生成的产物', () async {
@@ -1203,8 +1205,9 @@ void main() {
       expect(loader.loaded, hasLength(1));
       expect(llm.callCount, 0, reason: '已放弃的消息不发出请求');
       expect(userEntry(container).status, ChatStatus.abandoned);
+
       await _waitForFileDeleted(image);
-      expect(await image.exists(), isFalse, reason: '读取返回后当场删除已生成的产物');
+      expect(await image.exists(), isFalse);
     });
 
     test('读取失败后放弃：没有清理登记也要删掉这条附件产物', () async {
@@ -1240,8 +1243,9 @@ void main() {
       controller.abandon(entry.id);
       await _settle();
       expect(userEntry(container).status, ChatStatus.abandoned);
+
       await _waitForFileDeleted(image);
-      expect(await image.exists(), isFalse, reason: '读取失败从未登记清理，放弃后仍要删除缓存文件');
+      expect(await image.exists(), isFalse);
     });
   });
 
@@ -1293,8 +1297,8 @@ void main() {
       expect(state.entries.last.text, ChatCopy.attachmentRuleMode);
       // 这条不会被处理，产物没有任何复用路径 → 回复已落就删（只删 attachments
       // 里的产物，缓存目录的其它内容不碰）。
-      await _waitForFileDeleted(image);
-      expect(await image.exists(), isFalse, reason: '规则模式下产物随回复删除');
+
+      expect(await image.exists(), isTrue, reason: '消息仍保留时图片必须可读');
       expect(await keep.exists(), isTrue, reason: '不触碰缓存目录的其它内容');
     });
   });
@@ -1527,10 +1531,8 @@ void main() {
       expect(loader.loaded, attachments, reason: '重试复用已组装的请求，不重读附件');
       expect(llm.callCount, 2);
       expect(userEntry(container).status, ChatStatus.done);
-      await _waitForFileDeleted(first);
-      await _waitForFileDeleted(second);
-      expect(await first.exists(), isFalse);
-      expect(await second.exists(), isFalse);
+      expect(await first.exists(), isTrue);
+      expect(await second.exists(), isTrue);
     });
   });
 

@@ -82,9 +82,9 @@ void main() {
     expect(find.text('新增笔记'), findsOneWidget);
     expect(find.text('正文'), findsOneWidget);
     expect(find.text('开始书写'), findsOneWidget);
-    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.byType(TextField), findsNWidgets(2));
     // P1-6：编辑画布底部多了标签输入框（标题 / 正文 / 标签输入）。
-    expect(find.byKey(const Key('note-tag-input')), findsOneWidget);
+    expect(find.byKey(const Key('note-tag-selector')), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('note-editor-title')),
       findsOneWidget,
@@ -130,7 +130,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('顶栏保存新建与编辑，失败显示命令层文案并保留输入', (tester) async {
+  testWidgets('底部保存新建与编辑，失败显示命令层文案并保留输入', (tester) async {
     tester.view.physicalSize = const Size(800, 1280);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -185,15 +185,15 @@ void main() {
     await tester.tap(find.text('编辑'));
     await _settle(tester);
     expect(find.byType(ModuleFormPage), findsOneWidget);
-    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.byType(TextField), findsNWidgets(2));
     // P1-6：编辑画布底部多了标签输入框（标题 / 正文 / 标签输入）。
-    expect(find.byKey(const Key('note-tag-input')), findsOneWidget);
+    expect(find.byKey(const Key('note-tag-selector')), findsOneWidget);
     expect(find.byKey(const Key('dc-form-save-bar')), findsOneWidget);
-    final editSaveFinder = find.byKey(const Key('dc-form-save-top'));
+    final editSaveFinder = find.byKey(const Key('dc-form-save'));
     expect(editSaveFinder, findsOneWidget);
     expect(
       find.ancestor(of: editSaveFinder, matching: find.byType(AppBar)),
-      findsOneWidget,
+      findsNothing,
     );
     expect(tester.getSize(editSaveFinder).width, greaterThanOrEqualTo(44));
     expect(tester.getSize(editSaveFinder).height, greaterThanOrEqualTo(44));
@@ -266,9 +266,9 @@ void main() {
       );
       await _settle(tester);
       expect(find.byType(NoteEditorView), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(3));
+      expect(find.byType(TextField), findsNWidgets(2));
       // P1-6：编辑画布底部多了标签输入框（标题 / 正文 / 标签输入）。
-      expect(find.byKey(const Key('note-tag-input')), findsOneWidget);
+      expect(find.byKey(const Key('note-tag-selector')), findsOneWidget);
       expect(find.text('标题（可空）'), findsOneWidget);
       expect(
         tester

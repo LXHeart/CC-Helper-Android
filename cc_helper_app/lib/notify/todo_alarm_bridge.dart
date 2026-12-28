@@ -62,6 +62,28 @@ import 'todo_reminder_publisher.dart';
 /// 原生桥的**前台通道名**（与 Kotlin `TodoAlarmNative.CHANNEL_ALARM` 一致）。
 const MethodChannel kTodoAlarmChannel = MethodChannel('cc_helper/alarm');
 
+/// 保存前只查询权限。由用户决定何时进入系统设置。
+Future<String?> managedAlarmError({
+  required Object? channel,
+  required Object? mode,
+}) async {
+  if (channel != 'alarm' || mode == 'off') return null;
+  try {
+    if (await kTodoAlarmChannel.invokeMethod<bool>('canScheduleExactAlarms') ==
+        false) {
+      return '请先在系统设置中允许 CC Helper 使用闹钟和提醒权限。';
+    }
+    if (await kTodoAlarmChannel.invokeMethod<bool>('canShowRing') == false) {
+      return '请先在系统设置中开启 CC Helper 的通知权限，并允许闹钟响铃通知。';
+    }
+  } on MissingPluginException {
+    return null;
+  } on Exception {
+    return '无法检查闹钟权限，请稍后重试。';
+  }
+  return null;
+}
+
 /// headless 通道名（与 Kotlin `TodoAlarmNative.CHANNEL_BG` 一致）。
 const MethodChannel kTodoAlarmBackgroundChannel = MethodChannel(
   'cc_helper/alarm_bg',
@@ -116,6 +138,7 @@ class TodoAlarmPayload {
     this.dateKey,
     this.habitId,
     this.reminderMinute,
+    this.ringing = false,
   });
 
   /// 触发源（[kTodoAlarmSources] 闭集）。
@@ -144,6 +167,9 @@ class TodoAlarmPayload {
   /// 习惯提醒时刻，表示本地零点起的分钟数（仅习惯提醒填充）。
   final int? reminderMinute;
 
+  /// 到点通过系统精确闹钟唤醒应用。
+  final bool ringing;
+
   /// 编码为 JSON 串（原生 Intent extra 与 headless 通道共用同一格式）。
   String encode() => jsonEncode(<String, Object?>{
     'source': source,
@@ -154,6 +180,7 @@ class TodoAlarmPayload {
     if (dateKey != null) 'dateKey': dateKey,
     if (habitId != null) 'habitId': habitId,
     if (reminderMinute != null) 'reminderMinute': reminderMinute,
+    if (ringing) 'ringing': true,
   });
 
   /// 从 JSON 串解码（不认识 / 缺 source → null，不猜）。
@@ -179,6 +206,7 @@ class TodoAlarmPayload {
             ? decoded['habitId'] as String
             : null,
         reminderMinute: intOf(decoded['reminderMinute']),
+        ringing: decoded['ringing'] == true,
       );
     } on Object {
       return null;
@@ -215,6 +243,15 @@ abstract class TodoAlarmGateway {
 
 /// 生产实现（MethodChannel `cc_helper/alarm`）。
 class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
+  /// 对照当前记录，撤掉已删除记录和旧版本的响铃或稍后提醒。
+  Future<void> syncRevisions(String method, Map<String, int> records) async {
+    try {
+      await kTodoAlarmChannel.invokeMethod(method, {'records': records});
+    } on Object {
+      // 不阻断同批其他排程。下次全量同步会重新核对。
+    }
+  }
+
   @override
   Future<bool> canScheduleExact() async {
     try {
@@ -433,6 +470,11 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
       }
       final gate = TodoPublishGate(resolved);
       final outcome = await gate.handleCallback(payload);
+      if (isScheduleAlarmId(payload.todoId) &&
+          outcome.verdict != 'defer' &&
+          outcome.verdict != 'reconcile') {
+        await const ScheduleReminderSync().syncNext(resolved, payload.todoId!);
+      }
       return <String, Object?>{
         'ok': true,
         'source': payload.source,

@@ -13,6 +13,7 @@ import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_form_page.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/storage/envelope.dart' show Habit;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,7 +85,22 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
     ],
   );
   addTearDown(container.dispose);
-  await container.read(storageSessionProvider).load();
+  final session = container.read(storageSessionProvider);
+  await session.load();
+  if (briefing) {
+    await session.service.habitsStore.mutate(
+      (habits, checkins) => (
+        habits: [
+          const Habit(
+            id: 'starter-habit',
+            name: '读书',
+            createdAtLocalDay: '2026-12-23',
+          ),
+        ],
+        checkins: checkins,
+      ),
+    );
+  }
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const CcHelperApp()),
   );

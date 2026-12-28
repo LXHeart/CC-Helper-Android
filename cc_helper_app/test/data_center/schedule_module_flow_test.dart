@@ -212,13 +212,13 @@ void main() {
     await _settle(tester);
 
     expect(find.textContaining('三号会议室'), findsOneWidget);
-    expect(find.textContaining('带上预估表'), findsOneWidget);
     expect(find.textContaining('09:00–10:30'), findsWidgets);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('dc-detail-action-bar')),
+      find.textContaining('带上预估表'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
+    expect(find.textContaining('带上预估表'), findsOneWidget);
     expect(find.text('查看关联待办'), findsOneWidget);
   });
 }

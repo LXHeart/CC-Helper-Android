@@ -1,25 +1,4 @@
-// ============================================================================
-// test/agent/record_source_chat_s11_7_test.dart —— 录入来源第三值 `chat`
-// （S11-7 · AD-039①）
-// ----------------------------------------------------------------------------
-// 依据：docs/android/history/decisions.md AD-039①（修订 agent-tools §8
-//       「写侧首期仅 manual/voice」）。
-//
-// 【覆盖】
-//   ① 各域来源白名单放行 `chat`（todo / ledger / weight 的 L1 归一化 +
-//     notes 命令层归一化），集外仍收敛 manual（旧数据兼容不变）；
-//   ② 旧备份（只含 manual / voice）导入 → 照常读入、来源如实展示
-//     （存量不迁移）；新导出 → 再导入往返无损（chat 原样保留）；
-//   ③ 详情页「来源」标签三态（手动 / 语音 / 对话）+ 笔记列表徽标；
-//   ④ 接线：打字对话轮（send 默认）→ ctx.source=chat 落库；语音轮
-//     （source: voice）→ 仍记 voice（AD-011 口径不回退）。
-//
-// 【兼容性说明】备份「导入」= 把备份携带的信封 JSON 写回存储键
-//   （main / todo / notes 三键），再经真实读路径（StorageSession.load →
-//   各持久仓储 / NotesStore.loadState）读出——导入面没有任何 source 校验，
-//   兼容性完全由读侧归一化决定，故按键还原即等价于导入。
-// ============================================================================
-
+// 旧数据仍可读取。业务记录与导出中不再保留录入方式和修改标记。
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/commands/notes_commands.dart';
@@ -128,22 +107,14 @@ void main() {
       expect((make('weird')['record']! as Map)['source'], weightSourceManual);
     });
 
-    test('notes：命令层归一化放行 chat（voice 原样，缺省 / 集外收敛 manual）', () async {
-      Future<String> sourceOf(String? source) async {
+    test('笔记不写录入来源，只有独立笔记可作为记忆依据', () async {
+      for (final source in ['chat', 'voice', 'manual']) {
         final commands = NotesCommands(NotesStore(rawStore: FakeRawStore()));
-        final outcome = source == null
-            ? await commands.add(body: '哨兵正文')
-            : await commands.add(body: '哨兵正文', source: source);
-        expect(outcome.ok, isTrue, reason: 'source=$source 应正常落库');
-        return ((outcome.data! as Map<String, dynamic>)['note']
-                as Map<String, dynamic>)['source']
-            as String;
+        final outcome = await commands.add(body: '内容', source: source);
+        final note = (outcome.data! as Map)['note'] as Map;
+        expect(note.containsKey('source'), isFalse);
+        expect(note['independentNote'] == true, source == 'manual');
       }
-
-      expect(await sourceOf('chat'), 'chat');
-      expect(await sourceOf('voice'), 'voice');
-      expect(await sourceOf(null), 'manual');
-      expect(await sourceOf('weird'), 'manual');
     });
   });
 
@@ -255,7 +226,7 @@ void main() {
       expect(notes.notes.first.source, 'voice');
     });
 
-    test('新导出 → 再导入往返无损：chat 原样保留，manual / voice 不受影响', () async {
+    test('新导出 → 再导入往返无损：内容保留，录入来源移除', () async {
       // ① 写入三域 + chat 笔记（同一内存盘）。
       final writeStore = FakeRawStore();
       final (service, _, services) = await _sessionOver(writeStore);
@@ -311,32 +282,32 @@ void main() {
       });
       final (_, _, reloaded) = await _sessionOver(restoredStore);
 
-      // 账目：chat / voice 都原样（往返无损）。
-      final ledger = await reloaded.ledger.list();
-      expect(ledger.map((LedgerRecord r) => r.source).toSet(), <RecordSource>{
-        RecordSource.chat,
-        RecordSource.voice,
-      });
-
-      // 待办：chat 原样。
-      final todos = await reloaded.todo.list();
-      expect(todos, hasLength(1));
-      expect(todos.first.source, RecordSource.chat);
-
-      // 体重：chat 原样。
-      final weights = await reloaded.weight.list();
-      expect(weights, hasLength(1));
-      expect(weights.first.source, RecordSource.chat);
-
-      // 笔记：chat 原样。
-      final notes = await NotesStore(rawStore: restoredStore).loadState();
-      expect(notes.state, 'ok');
-      expect(notes.notes.first.source, 'chat');
+      for (final rows in [
+        payload['ledgerEntries'],
+        payload['weights'],
+        payload['todo']['tasks'],
+        payload['notes']['notes'],
+      ]) {
+        expect(rows, isNotEmpty);
+        for (final row in rows as List) {
+          expect(row, isNot(contains('source')));
+          expect(row, isNot(contains('edited')));
+        }
+      }
+      expect(await reloaded.ledger.list(), hasLength(2));
+      expect(await reloaded.todo.list(), hasLength(1));
+      expect(await reloaded.weight.list(), hasLength(1));
+      expect(
+        (await NotesStore(
+          rawStore: restoredStore,
+        ).loadState()).notes.single.body,
+        'SENB-对话轮笔记哨兵',
+      );
     });
   });
 
-  group('③ 详情页「来源」标签三态（AD-039①：chat → 对话）', () {
-    testWidgets('账目详情：chat → 对话', (tester) async {
+  group('③ 详情页「来源」标签三态（AD-039①：不展示录入来源）', () {
+    testWidgets('账目详情：不展示录入来源', (tester) async {
       final (_, session, services) = await _sessionOver(FakeRawStore());
       // add 会归一化并重新生成 id，页面按返回值回读真实 id（探针实证：传入 id 不保真）。
       final chatRec = await services.ledger.add(
@@ -351,12 +322,11 @@ void main() {
         ),
       );
       await _pumpDetail(tester, session, DataCenterModule.ledger, chatRec.id);
-      await _scrollDetailTo(tester, find.text('对话'));
-      expect(find.text('来源'), findsOneWidget);
-      expect(find.text('对话'), findsOneWidget);
+      expect(find.text('来源'), findsNothing);
+      expect(find.text('对话'), findsNothing);
     });
 
-    testWidgets('账目详情：voice → 语音；manual → 手动（旧口径不回退）', (tester) async {
+    testWidgets('账目详情：不展示语音或手动来源', (tester) async {
       final (_, session, services) = await _sessionOver(FakeRawStore());
       final voiceRec = await services.ledger.add(
         const LedgerRecord(
@@ -381,14 +351,12 @@ void main() {
         ),
       );
       await _pumpDetail(tester, session, DataCenterModule.ledger, voiceRec.id);
-      await _scrollDetailTo(tester, find.text('语音'));
-      expect(find.text('语音'), findsOneWidget);
+      expect(find.text('语音'), findsNothing);
       await _pumpDetail(tester, session, DataCenterModule.ledger, manualRec.id);
-      await _scrollDetailTo(tester, find.text('手动'));
-      expect(find.text('手动'), findsOneWidget);
+      expect(find.text('手动'), findsNothing);
     });
 
-    testWidgets('笔记详情：chat（String source）→ 对话', (tester) async {
+    testWidgets('笔记详情：隐藏对话来源', (tester) async {
       final store = FakeRawStore(<String, Object>{
         StorageKeys.notes: jsonEncode(<String, dynamic>{
           'version': 1,
@@ -414,11 +382,10 @@ void main() {
       final notes = await NotesStore(rawStore: store).loadState();
       expect(notes.notes.first.source, 'chat');
       await _pumpDetail(tester, session, DataCenterModule.notes, 'n_chat');
-      // 正确性审 F-03 修复后：statusLabel 徽标 + 「来源」行各一处「对话」。
-      expect(find.text('对话'), findsNWidgets(2));
+      expect(find.text('对话'), findsNothing);
     });
 
-    test('笔记列表副行来源标签：chat → 对话（与详情同口径）', () {
+    test('笔记列表副行来源标签：不展示录入来源（与详情同口径）', () {
       const note = Note(
         id: 'n1',
         body: '正文',
@@ -426,10 +393,8 @@ void main() {
         updatedAt: 0,
         source: 'chat',
       );
-      // ⚠️ 方向 C：来源并入副行「来源 对话」（dc-list-notes 镜头），
-      //   右值不再出来源 → 旧行值徽标断言随镜头改写（dc_restyle_test 同口径）。
       expect(noteRow(note).value, isNull);
-      expect(noteRow(note).subtitle, contains(' · 来源 对话'));
+      expect(noteRow(note).subtitle, isNot(contains('来源')));
       expect(
         noteRow(
           const Note(
@@ -440,7 +405,7 @@ void main() {
             source: 'voice',
           ),
         ).subtitle,
-        contains(' · 来源 语音'),
+        isNot(contains('来源')),
       );
       expect(
         noteRow(
@@ -545,17 +510,5 @@ Future<void> _pumpDetail(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
-  await tester.pumpAndSettle();
-}
-
-/// 详情列表懒建：把目标行滚进视口（与既有详情测试同口径）。
-Future<void> _scrollDetailTo(WidgetTester tester, Finder finder) async {
-  final listFinder = find
-      .descendant(
-        of: find.byType(ModuleDetailPage),
-        matching: find.byType(Scrollable),
-      )
-      .first;
-  await tester.scrollUntilVisible(finder, 200, scrollable: listFinder);
   await tester.pumpAndSettle();
 }

@@ -398,7 +398,7 @@ void main() {
       await tester.tap(find.text('新增记录'));
       await _settle(tester);
       // dc-form：保存 = 顶栏「保存」+ 底部整宽主钮**两处**（同一 `_save`）。
-      expect(find.text('保存'), findsOneWidget);
+      expect(find.text('保存'), findsNothing);
       expect(find.text('保存记录'), findsOneWidget);
       expect(
         find.textContaining('金额'),

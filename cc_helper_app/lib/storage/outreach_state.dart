@@ -454,7 +454,9 @@ class OutreachState {
     if (notes['version'] != 1 || notes['notes'] is! List) return const {};
     final result = <String, _IndependentFact>{};
     for (final rawNote in notes['notes'] as List) {
-      if (rawNote is! Map<String, dynamic> || rawNote['source'] != 'manual') {
+      if (rawNote is! Map<String, dynamic> ||
+          (rawNote['source'] != 'manual' &&
+              rawNote['independentNote'] != true)) {
         continue;
       }
       final note = Note.fromMap(rawNote);

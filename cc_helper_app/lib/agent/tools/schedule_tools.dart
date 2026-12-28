@@ -23,6 +23,7 @@
 //   · 重复只存规则不另存多份：查询 / 今天页按发生展开；提醒取「下一场」。
 // ============================================================================
 
+import '../../notify/todo_alarm_bridge.dart' show managedAlarmError;
 import '../../core_logic/todo/todo.dart'
     show
         todoReminderChannels,
@@ -596,7 +597,9 @@ ScheduleArgResolution buildScheduleReminderArg(Map<String, Object> args) {
     ),
   );
 
-  final mode = asString(args['reminderMode']);
+  final mode =
+      asString(args['reminderMode']) ??
+      (args.containsKey('reminderChannel') ? 'atDeadline' : null);
   if (mode == null || mode.isEmpty) return const ScheduleArgValue();
   if (!todoReminderModes.contains(mode)) {
     return ScheduleArgCard(fail('提醒模式只能是 提前档 / 截止时 / 自定义 / 关闭。'));
@@ -612,7 +615,7 @@ ScheduleArgResolution buildScheduleReminderArg(Map<String, Object> args) {
   final channel = asString(args['reminderChannel']);
   if (channel != null && channel.isNotEmpty) {
     if (!todoReminderChannels.contains(channel)) {
-      return ScheduleArgCard(fail('提醒方式只能是 通知栏 / 系统闹钟。'));
+      return ScheduleArgCard(fail('提醒方式只能是 通知栏 / 闹钟。'));
     }
     reminder['channel'] = channel;
   }
@@ -754,8 +757,8 @@ class ScheduleAddTool extends _ScheduleTool {
         'type': 'string',
         'enum': <String>['notification', 'alarm'],
         'description':
-            '提醒方式：notification 通知栏（默认）/ alarm 系统时钟闹钟。'
-            '系统闹钟只能设今天或明天，远期请用通知栏。',
+            '提醒方式：notification 通知栏（默认）/ alarm 闹钟。'
+            '由 CC Helper 管理响铃。',
       },
     },
     'required': <String>['title', 'startDate'],
@@ -833,6 +836,19 @@ class ScheduleAddTool extends _ScheduleTool {
     final reminderArg = buildScheduleReminderArg(args);
     if (reminderArg is ScheduleArgCard) return reminderArg.result;
     final reminder = (reminderArg as ScheduleArgValue).reminder;
+    final alarmError = await managedAlarmError(
+      channel: reminder?['channel'],
+      mode: reminder?['mode'],
+    );
+    if (alarmError != null)
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.schedule,
+          summary: '闹钟未保存',
+          reason: alarmError,
+        ),
+      );
     // ⚠️ PA-1A · C1 / T2：预估时长经工具参数直达命令层（同一份 5–480 /
     //   步进 5 校验；非法整次拒绝，不截断、不钳制）。
     final estimated = readEstimatedMinutesArg(args);
@@ -1080,7 +1096,7 @@ class ScheduleUpdateTool extends _ScheduleTool {
       'reminderChannel': <String, Object>{
         'type': 'string',
         'enum': <String>['notification', 'alarm'],
-        'description': '提醒方式：notification 通知栏 / alarm 系统时钟闹钟（仅今天或明天）。',
+        'description': '提醒方式：notification 通知栏 / alarm 闹钟。',
       },
     },
   };
@@ -1168,7 +1184,14 @@ class ScheduleUpdateTool extends _ScheduleTool {
     }
     Map<String, dynamic>? reminder;
     var clearReminder = false;
-    if (args.containsKey('reminderMode')) {
+    if (args.containsKey('reminderChannel') &&
+        !args.containsKey('reminderMode')) {
+      final built = buildScheduleReminderArg(args);
+      if (built is ScheduleArgCard) return built.result;
+      reminder = event.reminder != null && event.reminder?['mode'] != 'off'
+          ? {...?event.reminder, 'channel': args['reminderChannel']}
+          : (built as ScheduleArgValue).reminder;
+    } else if (args.containsKey('reminderMode')) {
       final mode = (asString(args['reminderMode']) ?? '').trim();
       if (mode.isEmpty) {
         clearReminder = true;
@@ -1195,9 +1218,23 @@ class ScheduleUpdateTool extends _ScheduleTool {
         args.containsKey('location') ||
         args.containsKey('repeat') ||
         args.containsKey('reminderMode') ||
+        args.containsKey('reminderChannel') ||
         args.containsKey('clearEstimatedMinutes') ||
         estimated.present;
     if (!hasChange) return failOf(CommandOutcome.reasonInvalidInput);
+    final alarmError = await managedAlarmError(
+      channel: reminder?['channel'],
+      mode: reminder?['mode'],
+    );
+    if (alarmError != null)
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.schedule,
+          summary: '闹钟未保存',
+          reason: alarmError,
+        ),
+      );
     final outcome = await commands.update(
       event.id,
       title: asString(args['title'])?.trim(),

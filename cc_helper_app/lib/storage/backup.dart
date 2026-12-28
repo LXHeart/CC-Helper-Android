@@ -15,7 +15,7 @@
 //   · 批 9（AD-020）由 12 键扩到 14 键（+ notes + habits）；
 //     本轮再加 personalMemory 独立信封。notes / habits / personalMemory
 //     任一读失败 → 整体导出失败（不以空数组冒充）。
-//   · P0-5 再加对话历史独立信封（`chat`；去图片数据、去密钥，
+//   · P0-5 再加对话历史独立信封（`chat`；图片单独打包、去密钥，
 //     最多 500 条 / 512 KiB，口径见 `storage/chat_backup.dart`）；
 //     对话读失败 / 损坏 / 部分损坏 → 整体导出失败（`chatReadFailed`）。
 //   · P1-1 由 16 键扩到 17 键（+ schedule）；日程读失败同样整体导出失败。

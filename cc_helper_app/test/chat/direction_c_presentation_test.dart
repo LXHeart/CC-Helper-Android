@@ -79,10 +79,7 @@ void main() {
         tester.widget<Text>(find.text('已超时，请查看详情')).style!.color,
         pine.color('sub'),
       );
-      expect(
-        tester.widget<Text>(find.text('已修改')).style!.color,
-        pine.color('text-2'),
-      );
+      expect(find.text('已修改'), findsNothing);
       expect(
         tester.widget<InkWell>(find.byKey(const Key('card-action-undo'))).onTap,
         isNull,

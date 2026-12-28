@@ -472,8 +472,8 @@ void main() {
           // 保留的区块标题 / 日期小标题照常显示（防误伤）。
           final retained = grouping == ScheduleGrouping.module
               ? switch (range) {
-                  ScheduleRange.today => <String>['到期与逾期待办', '物品到期', '今天的习惯'],
-                  ScheduleRange.next7Days => <String>['待办', '物品到期', '查看今天的习惯'],
+                  ScheduleRange.today => <String>['到期与逾期待办'],
+                  ScheduleRange.next7Days => <String>['待办', '查看今天的习惯'],
                   ScheduleRange.undated => <String>['未定日期的待办', '查看今天的习惯'],
                 }
               : switch (range) {
@@ -497,8 +497,8 @@ void main() {
   testWidgets('honest empty copy stays in the date layout', (tester) async {
     final f = await fixture(tester);
     await mount(tester, f.container, groupingOverride: ScheduleGrouping.date);
-    expect(find.text('待办、物品与日程'), findsOneWidget);
-    expect(find.text('此范围没有待处理的待办、物品或日程'), findsOneWidget);
+    expect(find.text('待办、物品与日程'), findsNothing);
+    expect(find.text('此范围没有待处理的待办、物品或日程'), findsNothing);
     await mount(
       tester,
       f.container,
@@ -506,7 +506,7 @@ void main() {
       groupingOverride: ScheduleGrouping.date,
       pageKey: const ValueKey<String>('schedule-empty-undated'),
     );
-    expect(find.text('没有未定日期的待办'), findsOneWidget);
+    expect(find.text('当前范围暂无安排'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -17,11 +17,11 @@ import android.content.Intent
 class TodoAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val payload = intent.getStringExtra(TodoAlarmNative.EXTRA_PAYLOAD) ?: return
+        runCatching { TodoAlarmNative.renewHabit(context,intent,payload) }
         val pending = goAsync()
-        val started = TodoAlarmNative.startHeadless(
+        TodoAlarmNative.startHeadless(
             context.applicationContext,
             payload,
         ) { pending.finish() }
-        if (!started) pending.finish()
     }
 }

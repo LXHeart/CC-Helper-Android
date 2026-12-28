@@ -599,10 +599,14 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_panel), findsNothing);
       await tester.tap(find.byKey(const Key('chat-attachment-remove-a1')));
       await tester.pumpAndSettle();
 
       expect(_bars, findsNothing);
+      await openPanel(tester);
       expect(find.byKey(const Key('attachment-recent-order-1')), findsNothing);
       expect(album.processCalls, 1);
 

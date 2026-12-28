@@ -1,5 +1,6 @@
 import 'package:cc_helper_app/agent/briefing.dart';
 import 'package:cc_helper_app/agent/chat_history.dart';
+import 'package:cc_helper_app/agent/cards.dart' show CardRow;
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/app.dart';
@@ -126,12 +127,9 @@ void main() {
     expect(find.text('今日记账'), findsNothing);
     expect(find.text('本周回顾 · 已完成 5 项'), findsOneWidget);
     expect(find.text('查看日常安排'), findsOneWidget);
-    final tiles = morning.defaults
-        .map((key) => tester.getRect(find.byKey(Key('briefing-$key'))))
-        .toList();
-    expect(tiles[0].top, tiles[1].top);
-    expect(tiles[0].width, greaterThan(tiles[1].width));
-    expect(tiles[2].top, greaterThan(tiles[0].bottom));
+    for (final tag in morning.defaults) {
+      expect(find.byKey(Key('briefing-$tag')), findsNothing);
+    }
     final saved = (await history.loadOlder()).entries;
     expect(saved.map((e) => e.id), [original.id, 'later']);
     expect(saved.first.createdAt, original.createdAt);
@@ -408,6 +406,18 @@ void main() {
       loadReminderPreviewInputs,
     ).build(legacy);
     expect(card.rows, hasLength(6));
+    // 用有内容的快照遍历各模块入口，空项过滤单独由空库用例断言。
+    final populated = card.historySnapshot().copyWith(
+      rows: [
+        for (final row in card.rows)
+          CardRow(
+            title: row.title,
+            tag: row.tag,
+            value: '1 条记录',
+            payload: row.payload,
+          ),
+      ],
+    );
     final navigator = GlobalKey<NavigatorState>();
     const paths = {
       'todo': '/records/todo',
@@ -423,7 +433,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        home: Scaffold(body: BriefingCard(card: card.historySnapshot())),
+        home: Scaffold(body: BriefingCard(card: populated)),
         routes: {for (final path in paths.values) path: (_) => Text(path)},
       ),
     );

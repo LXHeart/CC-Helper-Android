@@ -303,10 +303,7 @@ void main() {
       );
       // 原有两条「不会清掉」仍在（应用本身 + 对话历史），且保留指路句
       //（对话历史不随清空全部清除 → 写明去本页「数据」组单独清）。
-      expect(
-        find.textContaining('保留应用和模型密钥'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('保留应用和模型密钥'), findsOneWidget);
       expect(find.textContaining('此操作不可撤销'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
@@ -332,7 +329,7 @@ void main() {
       expect(find.text('数据要导出到哪儿？'), findsOneWidget);
       expect(
         find.textContaining(
-          '导出为 JSON 文本，含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条、约 512KB 以内',
+          '导出为 JSON 文本，含业务数据、应用设置、个人记忆、偏好与对话历史（最近 500 条，文字和附件信息约 512KB 以内',
         ),
         findsOneWidget,
         reason: '通道 sheet 说明同口径（含上限）',

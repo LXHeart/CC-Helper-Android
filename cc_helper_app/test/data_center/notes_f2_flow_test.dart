@@ -201,8 +201,14 @@ void main() {
       find.byKey(const ValueKey<String>('note-editor-body')),
       '新版正文',
     );
+    await tester.ensureVisible(find.byKey(const Key('note-tag-selector')));
+    await tester.tap(find.byKey(const Key('note-tag-selector')));
+    await _settle(tester);
     await tester.enterText(find.byKey(const Key('note-tag-input')), '工作');
+    await _settle(tester);
     await tester.tap(find.byKey(const Key('note-tag-add')));
+    await _settle(tester);
+    await tester.tapAt(const Offset(4, 4));
     await _settle(tester);
     await tester.tap(find.byKey(const Key('dc-form-save')));
     await _settle(tester);
@@ -247,17 +253,26 @@ void main() {
     // 编辑页再加一次「购物」→ 重名被拦，只留一份。
     await tester.tap(find.byKey(const Key('dc-detail-edit')));
     await _settle(tester);
-    await tester.ensureVisible(find.byKey(const Key('note-tag-add')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('note-tag-input')), '购物');
-    await tester.tap(find.byKey(const Key('note-tag-add')));
-    await _settle(tester);
-    expect(find.byKey(const Key('note-tag-error')), findsOneWidget);
-    expect(find.text('已经有这个标签了。'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('note-tag-chip-购物')),
-      findsOneWidget,
+    final selector = find.byKey(const Key('note-tag-selector'));
+    await tester.scrollUntilVisible(
+      selector,
+      350,
+      scrollable: find.byType(Scrollable).first,
     );
+    await _settle(tester);
+    await tester.tap(selector);
+    await _settle(tester);
+    await tester.enterText(find.byKey(const Key('note-tag-input')), '购物');
+    await _settle(tester);
+    expect(find.byKey(const Key('note-tag-add')), findsNothing);
+    final item = find.byKey(const Key('note-tag-item-购物'));
+    expect(find.byKey(const Key('note-tag-checked-购物')), findsOneWidget);
+    await tester.tap(item);
+    await _settle(tester);
+    expect(find.byKey(const Key('note-tag-checked-购物')), findsNothing);
+    await tester.tap(item);
+    await _settle(tester);
+    expect(find.byKey(const Key('note-tag-checked-购物')), findsOneWidget);
     final state = await session.service.notesStore.loadState();
     expect(state.notes.single.tags, <String>['购物'], reason: '不重复落库');
   });

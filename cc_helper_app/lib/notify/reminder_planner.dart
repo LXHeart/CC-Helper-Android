@@ -65,6 +65,7 @@ class ReminderConfigSpec {
     this.customDateKey,
     this.customTime,
     this.sound = 'silent',
+    this.ringing = false,
   });
 
   /// 模式（[todoReminderModes] 闭集之一）。
@@ -81,6 +82,9 @@ class ReminderConfigSpec {
 
   /// 声音覆盖（`inherit` / `silent` / `sound`；本层不消费，透传给通知面）。
   final String sound;
+
+  /// 用户指定的闹钟按原时间响铃，应用内通知免打扰不延后闹钟。
+  final bool ringing;
 }
 
 /// 全局提醒设置（设置页 todo 提醒行；设置层解析后传入）。
@@ -457,7 +461,7 @@ ReminderPlan planTodoReminder({
       : null;
 
   // ── ⑧ DND 判定（落窗 → deferred + 顺延目标；**挂起不消费**，U10）────────
-  if (settings.dndEnabled) {
+  if (settings.dndEnabled && !config.ringing) {
     final deferral = _dndDeferralTarget(
       baseEpoch: baseEpoch,
       settings: settings,
