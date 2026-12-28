@@ -29,6 +29,34 @@ void main() {
     expect(preferences.hidden, isEmpty);
   });
 
+  test('升级两代默认菜单，保留隐藏项、轮播时间和自定义排序', () {
+    const first =
+        '"today","plan","tasks","tools","expiry","ledger","todo",'
+        '"weight","notes","habits","schedule","sleep","settings"';
+    const second =
+        '"today","todo","ledger","schedule","plan","tasks","expiry",'
+        '"habits","notes","sleep","weight","tools","settings"';
+    IslandPreferences read(String order) => IslandPreferences.decode(
+      '{"order":[$order],"hidden":["plan","sleep"],'
+      '"hints":{"schedule":{"enabled":true,"minutes":30}}}',
+    );
+    for (final order in [first, second, first.replaceFirst('"plan",', '')]) {
+      final result = read(order);
+      expect(result.order, islandDefaultOrder);
+      expect(result.hidden, {IslandDestination.sleep});
+      expect(result.rule(IslandHintKind.schedule), (
+        enabled: true,
+        minutes: 30,
+      ));
+    }
+    final custom = read(
+      first.replaceFirst('"tasks","tools"', '"tools","tasks"'),
+    );
+    expect(custom.order[1], IslandDestination.tools);
+    final manual = custom.reorder(1, 2);
+    expect(IslandPreferences.decode(manual.encode()).order, manual.order);
+  });
+
   test('visibility and move operations preserve settings last', () {
     final preferences = IslandPreferences()
         .showing(IslandDestination.tools, false)

@@ -72,7 +72,7 @@ Future<void> _reveal(WidgetTester tester, Finder target) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  testWidgets('empty chat shows the island and all 15 default destinations', (
+  testWidgets('empty chat shows the island and all 12 default destinations', (
     tester,
   ) async {
     await tester.pumpWidget(_app(null));
@@ -88,6 +88,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('island-menu-panel')), findsOneWidget);
+    expect(islandDefaultOrder, hasLength(12));
+    expect(find.text('每日规划'), findsNothing);
     expect(
       find.byKey(const Key('island-menu-settings')).hitTestable(),
       findsOneWidget,

@@ -73,7 +73,7 @@ enum IslandDestination {
   }
 }
 
-/// 枚举顺序即首次安装的菜单顺序，设置固定在末尾。
+/// 默认菜单顺序，设置固定在末尾。
 const List<IslandDestination> islandDefaultOrder = [
   IslandDestination.today,
   IslandDestination.schedule,
@@ -199,9 +199,21 @@ class IslandPreferences {
         }
       }
     }
+    final order = (data['order'] as List)
+        .map(IslandDestination.parse)
+        .whereType<IslandDestination>()
+        .where((item) => item != IslandDestination.plan);
+    // 早期版本也会保存默认顺序。只在读旧配置时匹配，保留用户后续主动排序。
+    const oldDefaults = {
+      'today,tasks,tools,expiry,ledger,todo,weight,notes,habits,schedule,sleep,settings',
+      'today,todo,ledger,schedule,tasks,expiry,habits,notes,sleep,weight,tools,settings',
+    };
+    final useDefault =
+        data['orderVersion'] == null &&
+        oldDefaults.contains(order.map((item) => item.name).join(','));
     return IslandPreferences(
       hints: hints,
-      order: (data['order'] as List).map(IslandDestination.parse).whereType(),
+      order: useDefault ? islandDefaultOrder : order,
       hidden: (data['hidden'] as List).map(IslandDestination.parse).whereType(),
     );
   }
@@ -270,6 +282,7 @@ class IslandPreferences {
 
   /// Serializes one complete preference value.
   String encode() => jsonEncode(<String, Object>{
+    'orderVersion': 2,
     if (hints.isNotEmpty)
       'hints': {
         for (final entry in hints.entries)
@@ -331,12 +344,6 @@ class IslandPreferences {
   static List<IslandDestination> _normalizeOrder(
     Iterable<IslandDestination> source,
   ) {
-    final previous = IslandDestination.values.where(
-      (item) => item != IslandDestination.plan,
-    );
-    if (source.where((item) => item != IslandDestination.plan).join(',') ==
-        previous.join(','))
-      return islandDefaultOrder;
     final normalized = <IslandDestination>[];
     for (final destination in source) {
       if (destination != IslandDestination.plan &&

@@ -948,7 +948,7 @@ DataCenterRow noteRow(Note note) {
   return DataCenterRow(
     id: note.id,
     title: noteDisplayTitle(note),
-    subtitle: '更新于 ${_millisLabel(note.updatedAt)}',
+    subtitle: '创建于 ${_millisLabel(note.createdAt)}',
     tag: note.tags.isEmpty ? null : note.tags.join(' · '),
   );
 }

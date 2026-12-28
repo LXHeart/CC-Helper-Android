@@ -1592,14 +1592,13 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       module: DataCenterModule.notes,
       // ⚠️ 空显式标题 → 派生标题 = 正文首行（不落库，NOTE-AC-06）。
       title: noteDisplayTitle(record),
-      headlineNote: '更新于 ${_millisLabel(record.updatedAt)}',
+      headlineNote: '创建于 ${_millisLabel(record.createdAt)}',
       guideDraft: DataCenterModule.notes.guideDraft(noteDisplayTitle(record)),
       fields: <DataCenterField>[
         DataCenterField(
           label: '标题',
           value: explicitTitle ? record.title! : '未填（按正文首行显示）',
         ),
-        DataCenterField(label: '更新时间', value: _millisLabel(record.updatedAt)),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
         // ⚠️ P1-6：标签与附件摘要（字段值完整可见，不截断，AUX-AC-09）。
         DataCenterField(
@@ -1646,7 +1645,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
               : '未关联',
         ),
         DataCenterField(label: '创建时间', value: _millisLabel(record.createdAt)),
-        DataCenterField(label: '更新时间', value: _millisLabel(record.updatedAt)),
       ],
     );
   }

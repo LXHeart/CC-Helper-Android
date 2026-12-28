@@ -2627,6 +2627,8 @@ class ChatController extends Notifier<ChatState> {
       case QueueTextDelta(:final message, :final text):
         final id = _entryIdByMessage[message];
         if (id == null) return;
+        // 综合查询在结算后才展示，避免空分类随流式文本短暂出现。
+        if (_arrangementRequest.hasMatch(_find(id)?.text ?? '')) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
         _update(agentId, (entry) => entry.copyWith(text: entry.text + text));
@@ -2642,15 +2644,12 @@ class ChatController extends Notifier<ChatState> {
         //   空白气泡（真机实测：发消息后只见空白气泡）。空串时保留现有文本、
         //   只把状态收口为 done。
         final request = _find(id)?.text ?? '';
-        final reply = rawReply.isEmpty && _arrangementRequest.hasMatch(request)
-            ? _find(agentId)?.text ?? ''
-            : rawReply;
         final toolExecuted = _turnsWithToolExecution.remove(id);
         final onlyEmpty = _emptyArrangementTurns.remove(id) && !toolExecuted;
-        final text = reply.trim().isEmpty && onlyEmpty
+        final text = rawReply.trim().isEmpty && onlyEmpty
             ? '今天暂无安排'
             : cleanArrangementReply(
-                reply,
+                rawReply,
                 request,
                 hasResultCards: toolExecuted,
               );
@@ -2675,7 +2674,7 @@ class ChatController extends Notifier<ChatState> {
         final String? nextText;
         if (hasText) {
           nextText = text;
-        } else if (reply.trim().isNotEmpty && text.isEmpty) {
+        } else if (rawReply.trim().isNotEmpty && text.isEmpty) {
           nextText = '';
         } else if (usePlaceholder) {
           nextText = kToolOnlyTurnPlaceholder;
@@ -4931,14 +4930,14 @@ String cleanArrangementReply(
 }) {
   if (text.trim().isEmpty || !_arrangementRequest.hasMatch(request))
     return text;
-  const category = r'(?:日程(?:安排)?|待办(?:事项)?|习惯|物品(?:到期)?|睡眠)';
+  const category = r'(?:日程(?:安排)?|(?:到期|未完成)?待办(?:事项)?|习惯|物品(?:到期)?|睡眠)';
   const none = r'(?:暂无|没有|无)';
   const today = r'(?:今天的?|今日)?';
   final empty = RegExp(
     r'(^|[，,；;。！!\n])[ \t>*#•\-]*(?:\d+[.、][ \t]*)?'
     '(?:$today$category'
     r'[ *]*[：:][ *]*'
-    '$none'
+    '$today$none'
     r'(?:相关)?(?:安排|记录|日程|待办|事项)?|'
     '$today(?:也|都)?$none(?:任何|到期的?|已到期的?)?$category'
     r'(?:记录)?)[ *]*(?=[，,；;。！!\n]|$)',
@@ -4947,6 +4946,10 @@ String cleanArrangementReply(
   if (!empty.hasMatch(text)) return text;
   final clean = text
       .replaceAll(empty, '')
+      .replaceFirst(
+        RegExp(r'^\s*(?:今天|今日)的?(?:事|安排)(?:目前|暂时)?(?:是空的|为空)[：:。]\s*'),
+        '',
+      )
       .replaceAll(RegExp(r'^[，,；;。！!\s]+|[，,；;\s]+$'), '')
       .trim();
   return clean.isEmpty && !hasResultCards ? '今天暂无安排' : clean;

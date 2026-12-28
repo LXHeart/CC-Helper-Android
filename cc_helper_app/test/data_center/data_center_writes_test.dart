@@ -123,12 +123,14 @@ void main() {
 
       // 回列表：标题 = 正文首行（不落库，读侧现算）。
       expect(find.text('下周三体检'), findsOneWidget, reason: '列表标题 = 正文首行');
-      expect(find.textContaining('更新于'), findsOneWidget);
+      expect(find.textContaining('创建于'), findsOneWidget);
+      expect(find.textContaining('更新于'), findsNothing);
 
       // 详情：标题派生 + 完整正文原样可见（不渲染 Markdown）。
       await tester.tap(find.text('下周三体检'));
       await _settle(tester);
       expect(find.text('下周三体检'), findsOneWidget);
+      expect(find.text('更新时间'), findsNothing);
       expect(
         find.text('未填（按正文首行显示）'),
         findsOneWidget,

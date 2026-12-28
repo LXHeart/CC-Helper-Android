@@ -122,6 +122,35 @@ Future<void> settle() async {
 }
 
 void main() {
+  test('日常安排流式回复不显示空分类，结算后保留已有安排', () async {
+    final llm = _FrameStreamLlm([
+      const [
+        TextDelta('今天的事目前是空的：\n\n- 日程：今天没有'),
+        TextDelta('\n- 到期待办：今天没有\n- 习惯：共 1 个'),
+        Done(),
+      ],
+    ]);
+    final history = InMemoryChatHistorySource();
+    final container = _harness(llm, history);
+    addTearDown(container.dispose);
+    final observed = <String>[];
+    container.listen(chatControllerProvider, (_, state) {
+      observed.addAll(
+        state.entries
+            .where((entry) => entry.role == ChatRole.agent)
+            .map((entry) => entry.text),
+      );
+    });
+    container.read(chatControllerProvider.notifier).send('打开日常安排，看看今天有什么');
+    await settle();
+
+    expect(_agentBubble(container).text, '- 习惯：共 1 个');
+    expect(observed, contains(''));
+    expect(observed, everyElement(isNot(contains('今天没有'))));
+    expect(_agentBubble(container).status, ChatStatus.done);
+    expect((await history.loadOlder()).entries.last.text, '- 习惯：共 1 个');
+  });
+
   test('① 空串结算 + 本轮有工具执行 → 气泡落占位文案（AD-038③/6A）', () async {
     final llm = _FrameStreamLlm(<List<LlmEvent>>[
       // 第 1 轮：只发 tool_calls、零文本帧 —— 批 10 真机实测形态。
