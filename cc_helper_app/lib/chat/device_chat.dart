@@ -49,6 +49,9 @@ extension _DeviceChat on ChatController {
     int generation,
     FocusedReply? focused, {
     ReminderRequest? reminder,
+    String? replacing,
+    _Draft? bill,
+    LocalRow? followQuery,
   }) async {
     final id = entry.id;
     final text = entry.text;
@@ -72,17 +75,57 @@ extension _DeviceChat on ChatController {
           return;
         }
         if (reminder != null) {
-          await _reminderPlan(entry, reminder, active);
+          await _reminderPlan(entry, reminder, active, replacing);
+          return;
+        }
+        final engine = _deviceRef.read(ruleEngineProvider);
+        if (bill != null) {
+          _adjustBill(entry, bill, generation);
+          return;
+        }
+        final query = followQuery ?? LocalCommand.query(text);
+        if (query != null) {
+          final status = await _deviceExecute(
+            entry,
+            query.$1,
+            query.$2,
+            active,
+          );
+          if (active() &&
+              status == ToolStatus.ok &&
+              const [
+                'todo.query',
+                'schedule.query',
+                'ledger.stats',
+              ].contains(query.$1)) {
+            _draft = _Draft(_deviceHistory.last.id, id, query: query);
+          }
           return;
         }
         if (await _monthlyExpense(entry, active) || !active()) return;
-        final latest = LatestLedgerQuery.parse(text);
-        if (latest != null) {
-          await _deviceExecute(entry, 'ledger.query', latest.args, active);
+        final writing = LocalCommand.writing(text);
+        if (writing != null) {
+          _previewWrites(entry, [writing], generation);
           return;
         }
-        // Never let a single-entry shortcut consume part of a compound bill.
-        if (_multipleExpenses(entry, generation)) return;
+        final item = LocalCommand.missingAmount(text);
+        if (item != null) {
+          _appendAgentReply('「$item」的金额是多少？可以直接说十五元。');
+          _draft = _Draft(_deviceHistory.last.id, id, item: item);
+          return;
+        }
+        final rows = LocalCommand.expenses(text, engine);
+        if (rows != null &&
+            (rows.length != 1 ||
+                rule is! RuleToolCall ||
+                entry.source == RecordSource.voice)) {
+          if (rows.isEmpty) {
+            _appendAgentReply('发现多个金额，未记账。请逐笔说明项目、金额和收支方向。');
+          } else {
+            _previewWrites(entry, rows, generation);
+          }
+          return;
+        }
         if (rule is RuleToolCall) {
           final call = rule.result;
           if (entry.voiceStatus != null || entry.source == RecordSource.voice) {
@@ -128,10 +171,9 @@ extension _DeviceChat on ChatController {
             };
             _editorSource = text;
           } else {
-            _displayLocal(
-              LocalAnswer(
-                advice.question ?? '没有执行操作。请补充具体事项和时间，或在数据中心选择要处理的记录。',
-              ),
+            _appendAgentReply(
+              advice.question ?? '没有执行操作。请补充具体事项和时间，或在数据中心选择要处理的记录。',
+              private: true,
             );
           }
           return;
@@ -200,6 +242,7 @@ extension _DeviceChat on ChatController {
       if (focused == null) {
         for (final e in _deviceHistory.reversed) {
           if (e.id == id ||
+              e.historyReadOnly && e.id.startsWith('private-local-') ||
               e.status != ChatStatus.done ||
               e.card != null ||
               e.localAnswer != null ||
@@ -321,44 +364,97 @@ extension _DeviceChat on ChatController {
     ChatEntry entry,
     ReminderRequest request,
     bool Function() active,
+    String? replacing,
   ) async {
-    final now = DateTime.now();
+    final now = _deviceRef.read(briefingClockProvider)();
+    request = request.startingAt(now);
+    final previous = replacing == null
+        ? null
+        : _deviceRef.read(confirmationRegistryProvider).byId(replacing);
+    void reply(String text, {String? pendingId}) {
+      if (previous != null) _cancelConfirmation(previous.confirmationId);
+      _appendAgentReply(text);
+      if (request.tonight == null) {
+        _draft = _Draft(
+          _deviceHistory.last.id,
+          entry.id,
+          task: request,
+          pendingId: pendingId,
+        );
+      }
+    }
+
+    if (request.title.isEmpty) {
+      reply(request.timeQuestion);
+      return;
+    }
+    if (request.untimed) {
+      final date = request.dateAt(now);
+      if (request.day != null && date == null) {
+        reply('「${request.title}」要安排在哪一天？');
+        return;
+      }
+      final result = await _deviceExecute(entry, 'todo.add', {
+        'title': request.title,
+        'dueDate': ?date,
+        'reminderMode': 'off',
+      }, active);
+      if (active() && result == ToolStatus.confirmPending) {
+        reply(
+          '${date ?? "未指定日期"} · ${request.title}，不设提醒。确认后加入待办。',
+          pendingId: _latestPending()?.confirmationId,
+        );
+      }
+      return;
+    }
     final due = request.dueAt(now);
     if (due == null) {
-      _displayLocal(
-        LocalAnswer('请补充「${request.title}」的准确时间，例如明天上午十点或 18:30。尚未保存。'),
-      );
+      reply(request.timeQuestion);
       return;
     }
     final minutes = request.minutes;
     final remind = due.subtract(Duration(minutes: minutes));
     if (!remind.isAfter(now)) {
-      _displayLocal(const LocalAnswer('提醒时间已经过去，请重新指定日期和时间。尚未保存。'));
+      reply('「${request.title}」的提醒时间已经过去了，想改到什么时候？');
       return;
     }
     final today = todayIso(now);
     final day = todayIso(due);
     final time = due.toIso8601String().substring(11, 16);
     final alarm = remind.toIso8601String().substring(11, 16);
-    // 只替换上一轮同名的未确认提议。保留其他卡片及已保存的待办。
-    final last = _latestPending();
-    final previous = _deviceHistory
-        .takeWhile((e) => e.id != entry.id)
-        .where((e) => e.role == ChatRole.user)
-        .lastOrNull;
-    final replace =
-        request.correction &&
-        last != null &&
-        last.messageId == previous?.id &&
-        last.toolId == 'todo.add' &&
-        last.args['title'] == request.title;
     final notify =
         request.isReminder ||
-        (replace && last.args['reminderMode'] == 'atDeadline');
+        !due.subtract(const Duration(minutes: 10)).isAfter(now) ||
+        previous?.args['reminderMode'] == 'atDeadline';
+    if (request.schedule) {
+      _previewWrites(
+        entry,
+        [
+          (
+            'schedule.add',
+            {
+              'title': request.title,
+              'startDate': day,
+              'startTime': time,
+              'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
+              if (minutes > 0) ...{
+                'reminderDate': todayIso(remind),
+                'reminderTime': alarm,
+              },
+            },
+            '日程 · $day $time ${request.title}，${todayIso(remind)} $alarm 提醒',
+          ),
+        ],
+        _lifecycleGeneration,
+        task: request,
+      );
+      return;
+    }
     final status = await _deviceExecute(entry, 'todo.add', {
       'title': request.title,
       'dueDate': day,
       'dueTime': time,
+      if (request.daily) 'repeat': 'daily',
       if (notify) 'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
       if (minutes > 0) ...{
         'reminderDate': todayIso(remind),
@@ -366,9 +462,15 @@ extension _DeviceChat on ChatController {
       },
     }, active);
     if (!active() || status != ToolStatus.confirmPending) return;
-    if (replace) _cancelConfirmation(last.confirmationId);
-    final when = request.day == null && day != today ? '明天（$day）' : day;
+    final pending = _latestPending();
+    if (pending == null || pending.messageId != entry.id) return;
+    final when = day == today
+        ? '今天（$day）'
+        : day == todayIso(DateTime(now.year, now.month, now.day + 1))
+        ? '明天（$day）'
+        : day;
     var summary = '$when $time ${request.title}';
+    if (request.daily) summary = '每天重复，首次 $summary';
     summary += notify
         ? (minutes == 0 ? '，到点提醒。' : '，${todayIso(remind)} $alarm 提醒。')
         : '，按默认设置提前 10 分钟提醒。';
@@ -389,15 +491,20 @@ extension _DeviceChat on ChatController {
         summary += '\n今晚${request.tonight}，只记待办，不设提醒。';
       }
     }
-    _displayLocal(LocalAnswer('$summary\n请核对并确认，尚未保存。'));
+    reply('$summary\n请在卡片上确认，确认前尚未保存。', pendingId: pending.confirmationId);
   }
 
   // Resolve follow-ups only if the immediately preceding user turns establish
   // the subject. Re-read current records so edits are reflected in comparisons.
   Future<bool> _monthlyExpense(ChatEntry entry, bool Function() active) async {
-    final monthly = RegExp(
-      r'^(?:请问|帮我查一下)?(?:我)?(?:这个月|本月|当月)(?:我)?(?:一共|总共|累计)?(?:花了?多少钱|支出多少(?:钱)?|消费了?多少(?:钱)?|花了多少|支出统计)[呢吗？?。]*$',
-    );
+    bool monthly(String words) {
+      final q = LocalCommand.query(words);
+      return q != null &&
+          q.$1 == 'ledger.stats' &&
+          q.$2['scope'] == 'current' &&
+          q.$2['direction'] == 'out';
+    }
+
     final compare = RegExp(
       r'^(?:和|跟|比|对比)?上个?月(?:相比|比起来|比较)?(?:呢|怎么样|如何)?[？?。]*$',
     );
@@ -405,13 +512,6 @@ extension _DeviceChat on ChatController {
       r'^(?:主要)?(?:多|少|差)(?:了)?在哪些(?:方面|分类|类别)[呢？?。]*$',
     );
     final text = entry.text;
-    if (monthly.hasMatch(text)) {
-      await _deviceExecute(entry, 'ledger.stats', {
-        'scope': 'current',
-        'direction': 'out',
-      }, active);
-      return true;
-    }
     if (!compare.hasMatch(text) && !categories.hasMatch(text)) return false;
     final previous = _deviceHistory
         .takeWhile((e) => e.id != entry.id)
@@ -422,10 +522,10 @@ extension _DeviceChat on ChatController {
         .take(2)
         .toList();
     if (previous.isEmpty ||
-        !(monthly.hasMatch(previous.first) ||
+        !(monthly(previous.first) ||
             (previous.length == 2 &&
                 compare.hasMatch(previous.first) &&
-                monthly.hasMatch(previous.last)))) {
+                monthly(previous.last)))) {
       return false;
     }
     if (!planner.LocalAction.current.allowed(
@@ -477,75 +577,69 @@ extension _DeviceChat on ChatController {
             )
             .toList()
           ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
-    _displayLocal(
-      LocalAnswer(
-        '本月支出 ${money(current)}，上月支出 ${money(last)}，${change(current - last)}。'
-        '${parts.isEmpty ? "" : '\n${parts.take(5).map((e) => "${e.key} ${change(e.value)}").join("，")}'}',
-      ),
+    _appendAgentReply(
+      '本月支出 ${money(current)}，上月支出 ${money(last)}，${change(current - last)}。'
+      '${parts.isEmpty ? "" : '\n${parts.take(5).map((e) => "${e.key} ${change(e.value)}").join("，")}'}',
     );
     return true;
   }
 
-  bool _multipleExpenses(ChatEntry entry, int generation) {
-    // Only normalize complete currency words, never dates or the original transcript.
-    final text = entry.text.replaceAllMapped(
-      RegExp(r'[零〇一二两三四五六七八九十百千]+(?=\s*[元块])'),
-      (m) {
-        final raw = m[0]!;
-        if (!RegExp(
-          r'^(?:[一二两三四五六七八九]百(?:零[一二三四五六七八九]|[一二三四五六七八九]十[一二三四五六七八九]?)?|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二两三四五六七八九])$',
-        ).hasMatch(raw)) {
-          return raw;
-        }
-        return coreCnToNum(raw)?.toString() ?? raw;
-      },
-    );
-    if (RegExp(r'[0-9零〇一二两三四五六七八九十百千]+\s*[元块]').allMatches(text).length < 2) {
-      return false;
+  void _adjustBill(ChatEntry entry, _Draft prior, int generation) {
+    final change = LocalCommand.correction(entry.text)!;
+    final rows = [...?prior.rows];
+    final index = change.index ?? 0;
+    void ask(String question) {
+      final answer = LocalAnswer(question);
+      _displayLocal(answer, proposal: true);
+      _draft = _Draft(
+        _deviceHistory.last.id,
+        entry.id,
+        rows: rows,
+        item: prior.item,
+      );
     }
-    final rows = <(String, Map<String, Object>, String)>[];
-    final input = text
-        .replaceFirst(RegExp(r'^(?:帮我)?(?:记账|记一下|记一笔|记录)[:：， ]*'), '')
-        .replaceFirst(RegExp('^今天'), '')
-        .trim();
-    final pattern = RegExp(
-      r'[，,、。；;\s]*(?:然后|还有|和)?(?:早上|上午|中午|下午|晚上)?(?:吃了?|坐|买了?)?(早餐|早饭|午餐|午饭|晚餐|晚饭|吃饭|饭|打车|地铁|公交|咖啡|购物|水果|买菜|外卖)(?:花了?|用了?|付了?|消费了?)?\s*(\d{1,7}(?:\.\d{1,2})?)\s*[元块]钱?',
-    );
-    var cursor = 0;
-    for (final match in pattern.allMatches(input)) {
-      if (match.start != cursor || rows.length >= 12) break;
-      var title = match[1]!;
-      if (title == '饭' || title == '吃饭') {
-        title = match[0]!.contains('中午')
-            ? '午餐'
-            : match[0]!.contains('晚上')
-            ? '晚餐'
-            : '餐饮';
-      }
-      final line = '$title${match[2]}元';
-      final parsed = _deviceRef.read(ruleEngineProvider).respond('记一笔$line');
-      if (parsed is! RuleToolCall ||
-          parsed.result.toolId != 'ledger.add' ||
-          (double.tryParse(match[2]!) ?? 0) <= 0) {
-        break;
-      }
-      rows.add(('ledger.add', {...parsed.result.args, 'title': title}, line));
-      cursor = match.end;
+
+    if (rows.length > 1 && change.index == null ||
+        index >= math.max(rows.length, 1)) {
+      ask('要修改哪一笔？请说序号和金额，例如第二笔改成十五元。');
+      return;
     }
-    if (!RegExp(r'^[。！!\s]*$').hasMatch(input.substring(cursor)) ||
-        rows.length < 2) {
-      _displayLocal(const LocalAnswer('发现多个金额，未记账。请逐笔说明项目、金额和收支方向。'));
+    Map<String, Object>? args;
+    if (rows.isEmpty) {
+      final result = _deviceRef
+          .read(ruleEngineProvider)
+          .respond('记一笔${prior.item}${change.amount}元');
+      if (result is RuleToolCall && result.result.toolId == 'ledger.add') {
+        args = {...result.result.args, 'title': prior.item!};
+      }
     } else {
-      _previewWrites(entry, rows, generation);
+      args = LocalCommand.adjustAmount(rows[index].$2, change.amount);
     }
-    return true;
+    if (args == null) {
+      ask('金额没有识别清楚，请再说一遍金额。');
+      return;
+    }
+    final name =
+        prior.item ?? args['title'] ?? args['note'] ?? args['category'];
+    final row = (
+      'ledger.add',
+      args,
+      '${args["date"]} · $name · ${args["direction"] == "income" ? "收入" : "支出"} ${args["amount"]} 元',
+    );
+    if (rows.isEmpty) {
+      rows.add(row);
+    } else {
+      rows[index] = row;
+    }
+    _previewWrites(entry, rows, generation);
   }
 
   void _previewWrites(
     ChatEntry entry,
-    List<(String, Map<String, Object>, String)> rows,
-    int generation,
-  ) {
+    List<LocalRow> rows,
+    int generation, {
+    ReminderRequest? task,
+  }) {
     final day = todayIso();
     final total =
         rows.every((r) => r.$1 == 'ledger.add' && r.$2['amountFen'] is int)
@@ -556,7 +650,7 @@ extension _DeviceChat on ChatController {
         : '，合计 ${(total / 100).toStringAsFixed(2)} 元';
     final date = rows.length > 1 && total != null ? '$day 的 ' : '';
     final answer = LocalAnswer(
-      '请核对 $date${rows.length} 条记录$amount，尚未写入。\n${rows.map((r) => r.$3).join("\n")}',
+      '请核对 $date${rows.length} 条记录$amount，确认后保存。\n${rows.map((r) => r.$3).join("\n")}',
       {
         '确认执行': () async {
           bool active() =>
@@ -576,8 +670,8 @@ extension _DeviceChat on ChatController {
         '取消': () async => const LocalAnswer('已取消，没有写入。'),
       },
     );
-    _displayLocal(answer);
-    _deviceProposal = answer;
+    _displayLocal(answer, proposal: true);
+    _draft = _Draft(_deviceHistory.last.id, entry.id, rows: rows, task: task);
   }
 
   Future<void> _recall(

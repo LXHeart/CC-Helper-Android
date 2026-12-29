@@ -40,8 +40,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import '../core_logic/core/core.dart' show coreCnToNum;
-
 import 'dart:convert';
 
 import '../local_agent/routing.dart';
@@ -163,6 +161,7 @@ import 'chat_state.dart';
 import 'composer_rules.dart';
 import 'nav_intent.dart';
 import 'local_weekday_reply.dart';
+import 'local_command.dart';
 import 'notes_egress_prefs.dart';
 import 'prompts.dart';
 import 'reminder_request.dart';
@@ -175,6 +174,32 @@ import 'voice_submission.dart';
 export '../storage/storage_session.dart' show storageSessionProvider;
 
 part 'device_chat.dart';
+
+/// 只在当前会话中使用，绝不从模型输出或历史快照恢复操作。
+class _Draft {
+  const _Draft(
+    this.replyId,
+    this.userId, {
+    this.task,
+    this.rows,
+    this.item,
+    this.pendingId,
+    this.query,
+  });
+  final LocalRow? query;
+  final String replyId, userId;
+  final ReminderRequest? task;
+  final List<LocalRow>? rows;
+  final String? item, pendingId;
+  _Draft withUser(String id) => _Draft(
+    replyId,
+    id,
+    task: task,
+    rows: rows,
+    item: item,
+    pendingId: pendingId,
+  );
+}
 
 // ============================================================================
 // P1-D · LLM 提议路（PA-1B 裁决 2）：请求级内部候选 schema
@@ -636,6 +661,51 @@ class ChatController extends Notifier<ChatState> {
   List<ChatEntry> get _deviceHistory => state.entries;
   void _markProcessing(bool value) => state = state.copyWith(processing: value);
   String? _deviceTurn;
+  _Draft? _draft;
+
+  // 排队发送时，上一轮回复可能出现在下一条用户气泡之后，以处理顺序绑定。
+  _Draft? _currentDraft({String? before}) {
+    final draft = _draft;
+    if (draft == null) return null;
+    final lastUser = state.entries
+        .takeWhile((e) => e.id != before)
+        .where((e) => e.role == ChatRole.user)
+        .lastOrNull;
+    final reply = _find(draft.replyId);
+    final pending = draft.pendingId;
+    final now = DateTime.now();
+    if (lastUser?.id != draft.userId ||
+        reply == null ||
+        now.isBefore(reply.createdAt) ||
+        todayIso(now) != todayIso(reply.createdAt) ||
+        now.difference(reply.createdAt) >= const Duration(minutes: 10) ||
+        (pending != null &&
+            (_latestPending()?.confirmationId != pending ||
+                _confirmationInFlight.contains(pending)))) {
+      return null;
+    }
+    if (draft.rows != null && reply.localAnswer == null) return null;
+    return draft;
+  }
+
+  NavIntent? _navigation(String text, {String? before}) {
+    final nav = parseNavIntent(text);
+    if (nav == null) return null;
+    if (nav is BareNavTarget &&
+        nav.target == ChatNavTarget.today &&
+        text.trim() == '今天') {
+      final current = _currentDraft(before: before);
+      if (current?.task != null ||
+          current?.query?.$1 == 'todo.query' ||
+          current?.query?.$1 == 'schedule.query') {
+        return null;
+      }
+    }
+    _draft = null;
+    if (_deviceProposal != null) _clearLocal();
+    return nav;
+  }
+
   LocalAnswer? _deviceProposal;
   Map<String, planner.LocalAction> _editorChoices = {};
   String _editorSource = '';
@@ -810,6 +880,7 @@ class ChatController extends Notifier<ChatState> {
     _invalidatePendingSubmissions();
     _drainingSends = false;
     _deviceTurn = null;
+    _draft = null;
     _deviceProposal = null;
     _lockedLocal.clear();
     _activeVoiceTurns.clear();
@@ -880,7 +951,13 @@ class ChatController extends Notifier<ChatState> {
       }
     }
 
-    ref.listen(aiModeProvider, (_, _) => applyRoutingLimits());
+    ref.listen(aiModeProvider, (previous, next) {
+      if (previous != next) {
+        _draft = null;
+        if (_deviceProposal != null && !_localWriting) _clearLocal();
+      }
+      applyRoutingLimits();
+    });
     ref.listen(modelPoolProvider, (_, _) => applyRoutingLimits());
     final eventSub = queue.events.listen((event) {
       if (_isCurrentLifecycle(generation)) _onQueueEvent(event);
@@ -972,7 +1049,7 @@ class ChatController extends Notifier<ChatState> {
   }) {
     if (!attachmentsWithinQuota(attachments)) return null;
     // 带附件 → 不识别本地导航指令，按普通消息发送（契约）。
-    final navIntent = attachments.isEmpty ? parseNavIntent(raw) : null;
+    final navIntent = attachments.isEmpty ? _navigation(raw) : null;
     if (navIntent != null) {
       // 本地导航不进入消息流，也不经过历史、确认门、LLM 或规则引擎。
       // 单次状态替换同时清空草稿并通知观察者。
@@ -1184,7 +1261,7 @@ class ChatController extends Notifier<ChatState> {
             final navigation =
                 entry.voiceStatus == VoiceMessageStatus.ready &&
                     entry.attachments.isEmpty
-                ? parseNavIntent(entry.text)
+                ? _navigation(entry.text, before: entry.id)
                 : null;
             if (navigation != null) {
               _remove(entry.id);
@@ -1223,9 +1300,50 @@ class ChatController extends Notifier<ChatState> {
     final text = entry.text;
     if (_actionDone != null) await _actionDone!.future;
     if (_turnCancelled(id, generation: generation)) return;
-    final previousReviewId = entry.attachments.isEmpty
-        ? state.entries.takeWhile((e) => e.id != id).lastOrNull?.id
+    final prior = entry.attachments.isEmpty ? _currentDraft(before: id) : null;
+    final lastQuery = prior?.query;
+    final followQuery = lastQuery == null
+        ? null
+        : LocalCommand.followQuery(lastQuery, text);
+    _draft = null;
+    if (prior != null &&
+        lastQuery == null &&
+        (LocalCommand.cancel(text) || LocalCommand.accept(text))) {
+      _lockedLocal.add(id);
+      _update(id, (e) => e.copyWith(status: ChatStatus.done));
+      if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
+      if (LocalCommand.cancel(text)) {
+        if (prior.pendingId != null) _cancelConfirmation(prior.pendingId!);
+        _clearLocal();
+        _appendAgentReply('已取消这次操作，没有保存。', private: true);
+      } else {
+        _draft = prior.withUser(id);
+        _appendAgentReply(
+          prior.pendingId != null ||
+                  _deviceProposal?.actions.containsKey('确认执行') == true
+              ? '请点击上面卡片的「确认执行」，确认后才会保存。'
+              : _find(prior.replyId)!.text,
+          private: true,
+        );
+      }
+      return;
+    }
+    // 换话题后，单独一句取消不能撤掉更早的待办。
+    final pending = _latestPending();
+    if (entry.attachments.isEmpty &&
+        pending != null &&
+        pending.toolId == 'todo.add' &&
+        (LocalCommand.cancel(text) || LocalCommand.accept(text))) {
+      _lockedLocal.add(id);
+      _update(id, (e) => e.copyWith(status: ChatStatus.done));
+      if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
+      _appendAgentReply('请在对应的待办卡片上选择确认或取消，本次没有改动。', private: true);
+      return;
+    }
+    final priorEntry = entry.attachments.isEmpty
+        ? state.entries.takeWhile((e) => e.id != id).lastOrNull
         : null;
+    final previousReviewId = priorEntry?.id;
     await _pruneRevokedReviewEntries(
       replyId: id,
       previousReviewId: previousReviewId,
@@ -1308,10 +1426,58 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     // 明确的定时指令走同一套确认流程，不依赖模型是否已安装或联网。
+    final direct = focused == null && entry.attachments.isEmpty
+        ? ReminderRequest.draft(text)
+        : null;
     if (focused == null && entry.attachments.isEmpty) {
-      final reminder = ReminderRequest.parse(text);
-      if (reminder != null) {
-        await _deviceChat(entry, const {}, generation, null, reminder: reminder);
+      final previous = prior?.task;
+      if (followQuery != null) {
+        await _deviceChat(
+          entry,
+          const {},
+          generation,
+          null,
+          followQuery: followQuery,
+        );
+        return;
+      }
+      final correction =
+          previous != null &&
+              direct == null &&
+              LocalCommand.query(text) == null &&
+              LocalCommand.writing(text) == null &&
+              ref.read(ruleEngineProvider).respond(text) is! RuleToolCall
+          ? previous.followUp(text)
+          : null;
+      final repeated =
+          previous != null && direct != null && direct.sameAs(previous);
+      final reminder = repeated ? previous : direct ?? correction;
+      final amount = LocalCommand.correction(text);
+      final adjust =
+          amount != null &&
+          (prior?.item != null || prior?.rows?.firstOrNull?.$1 == 'ledger.add');
+      if (adjust ||
+          reminder != null &&
+              (previous != null ||
+                  reminder.hasTime ||
+                  entry.source == RecordSource.voice)) {
+        final replace =
+            correction != null ||
+            (previous != null &&
+                direct != null &&
+                (repeated ||
+                    direct.correction &&
+                        direct.title == previous.title &&
+                        direct.schedule == previous.schedule));
+        await _deviceChat(
+          entry,
+          const {},
+          generation,
+          null,
+          reminder: reminder,
+          replacing: replace ? prior?.pendingId : null,
+          bill: adjust ? prior : null,
+        );
         return;
       }
     }
@@ -1336,8 +1502,24 @@ class ChatController extends Notifier<ChatState> {
       document: entry.attachments.any((a) => !a.isImage()),
       offline: availability == AgentAvailability.offline,
     );
-    if (route == TurnRoute.device) {
-      await _deviceChat(entry, models, generation, focused);
+    // 没有安装对话模型时，纯本地模式仍可用明确命令和预览。
+    if (route == TurnRoute.device ||
+        route == TurnRoute.rules &&
+            focused == null &&
+            entry.attachments.isEmpty &&
+            (direct != null ||
+                LocalCommand.writing(text) != null ||
+                LocalCommand.missingAmount(text) != null ||
+                LocalCommand.query(text) != null ||
+                mode == AiMode.local &&
+                    (ref.read(ruleEngineProvider).respond(text)
+                            is RuleToolCall ||
+                        LocalCommand.expenses(
+                              text,
+                              ref.read(ruleEngineProvider),
+                            ) !=
+                            null))) {
+      await _deviceChat(entry, models, generation, focused, reminder: direct);
       return;
     }
     if (route == TurnRoute.rules) {
@@ -3623,9 +3805,9 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 追加一条 agent 消息。
-  void _appendAgentReply(String text) {
+  void _appendAgentReply(String text, {bool private = false}) {
     if (_disposed) return;
-    final id = _replyId();
+    final id = private ? _newPrivateId() : _replyId();
     final now = DateTime.now();
     _append(
       ChatEntry(
@@ -4204,21 +4386,42 @@ class ChatController extends Notifier<ChatState> {
 
   Timer? _localExpiry;
   void _clearLocal({bool reset = true}) {
+    final retain = _deviceProposal != null || _editorChoices.isNotEmpty;
     _editorChoices.clear();
     _editorSource = '';
     _deviceProposal = null;
+    if (_draft?.rows != null) _draft = null;
     _localExpiry?.cancel();
     if (reset) _local.reset();
     if (state.entries.any((e) => e.localAnswer != null)) {
       state = state.copyWith(
-        entries: state.entries.where((e) => e.localAnswer == null).toList(),
+        entries: [
+          for (final e in state.entries)
+            if (e.localAnswer == null)
+              e
+            else if (retain && !e.localAnswer!.isEvidence)
+              // 留下本轮文字，移除执行闭包，不写历史、不用于模型上下文。
+              ChatEntry(
+                id: e.id,
+                role: e.role,
+                text: e.text,
+                status: e.status,
+                createdAt: e.createdAt,
+                historyReadOnly: true,
+              ),
+        ],
       );
     }
   }
 
-  void _displayLocal(LocalAnswer answer, {bool focus = false}) {
+  void _displayLocal(
+    LocalAnswer answer, {
+    bool focus = false,
+    bool proposal = false,
+  }) {
     _clearLocal(reset: false);
-    final id = 'local-${_nextId()}';
+    if (proposal) _deviceProposal = answer;
+    final id = 'private-local-${_nextId()}';
     _append(
       ChatEntry(
         id: id,
@@ -4230,8 +4433,8 @@ class ChatController extends Notifier<ChatState> {
       ),
     );
     if (focus) ref.read(alertFocusProvider.notifier).focus(id);
-    if (answer.actions.isNotEmpty) {
-      _localExpiry = Timer(const Duration(minutes: 15), () {
+    if (answer.actions.isNotEmpty || proposal) {
+      _localExpiry = Timer(Duration(minutes: proposal ? 10 : 15), () {
         if (!_disposed) _clearLocal();
       });
     }
@@ -4246,12 +4449,25 @@ class ChatController extends Notifier<ChatState> {
     final done = _actionDone = Completer<void>();
     try {
       final device = identical(answer, _deviceProposal);
-      if (device) _deviceProposal = null;
+      if (device) {
+        if (!answer.actions.containsKey(label)) return;
+        if (_currentDraft()?.replyId != id) {
+          _clearLocal();
+          _appendAgentReply('预览已失效，没有写入。请重新核对内容。', private: true);
+          return;
+        }
+        _draft = null;
+      }
       final reply = device
           ? await answer.actions[label]!()
           : await _local.choose(answer, label);
       if (_isCurrentLifecycle(generation) && _find(id) != null) {
-        _displayLocal(reply);
+        if (device) {
+          _clearLocal();
+          _appendAgentReply(reply.text, private: true);
+        } else {
+          _displayLocal(reply);
+        }
       }
     } on Object {
       if (_isCurrentLifecycle(generation) && _find(id) != null) {

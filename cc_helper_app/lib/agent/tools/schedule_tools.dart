@@ -929,7 +929,7 @@ class ScheduleQueryTool extends _ScheduleTool {
     : super(
         id: 'schedule.query',
         description:
-            '查日程。可按今天 / 未来 7 天 / 全部筛选，或按关键词搜索。'
+            '查日程。可按今天、明天、后天 / 未来 7 天 / 全部筛选，或按关键词搜索。'
             '重复的日程按发生场次展开（每天一场）。',
         jsonSchema: _schema,
       );
@@ -939,8 +939,14 @@ class ScheduleQueryTool extends _ScheduleTool {
     'properties': <String, Object>{
       'scope': <String, Object>{
         'type': 'string',
-        'enum': <String>['today', 'upcoming', 'all'],
-        'description': '筛选范围：today 今天 / upcoming 未来 7 天 / all 全部。',
+        'enum': <String>[
+          'today',
+          'tomorrow',
+          'dayAfterTomorrow',
+          'upcoming',
+          'all',
+        ],
+        'description': '筛选范围：today 今天 / tomorrow 明天 / dayAfterTomorrow 后天 / upcoming 未来 7 天 / all 全部。',
       },
       'keyword': <String, Object>{
         'type': 'string',
@@ -965,11 +971,21 @@ class ScheduleQueryTool extends _ScheduleTool {
         rows.add(_rowOf(event, event.startDate));
       }
     } else {
-      final lastDay = scope == 'today'
-          ? today
-          : formatIsoDate(addDays(parseIsoDate(today)!, 7));
+      final offset = switch (scope) {
+        'tomorrow' => 1,
+        'dayAfterTomorrow' => 2,
+        _ => 0,
+      };
+      final firstDay = formatIsoDate(addDays(parseIsoDate(today)!, offset));
+      final lastDay = scope == 'upcoming'
+          ? formatIsoDate(addDays(parseIsoDate(today)!, 7))
+          : firstDay;
       for (final event in filtered) {
-        final occurrences = scheduleOccurrencesInRange(event, today, lastDay);
+        final occurrences = scheduleOccurrencesInRange(
+          event,
+          firstDay,
+          lastDay,
+        );
         for (final date in occurrences) {
           rows.add(_rowOf(event, date));
         }

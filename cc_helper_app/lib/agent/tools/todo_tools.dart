@@ -388,7 +388,11 @@ class TodoAddTool extends _TodoTool {
       final info = ConfirmInfo(
         confirmationId: confirmationId,
         question: '要加一条待办「${title.trim()}」吗？',
-        scope: '到期：$dueText。确认后才会加入待办和提醒，取消不会写入。',
+        scope:
+            '到期：$dueText。'
+            '${repeatArg == "none" ? "" : "${todoRepeatLabel(repeatArg)}重复。"}'
+            '${reminder["mode"] == "off" ? "不设提醒。" : ""}'
+            '确认后才会加入待办，取消不会写入。',
         irreversible: '确认后会按上面的日期和提醒安排。',
       );
       return ToolResult(
@@ -823,7 +827,7 @@ class TodoQueryTool extends _TodoTool {
     : super(
         id: 'todo.query',
         description:
-            '查待办。可按今天到期 / 已逾期 / 未完成 / 已完成筛选，'
+            '查待办。可按今天、明天、后天到期 / 已逾期 / 未完成 / 已完成筛选，'
             '或按关键词搜索。',
         jsonSchema: _schema,
       );
@@ -833,7 +837,14 @@ class TodoQueryTool extends _TodoTool {
     'properties': <String, Object>{
       'scope': <String, Object>{
         'type': 'string',
-        'enum': <String>['today', 'overdue', 'open', 'done'],
+        'enum': <String>[
+          'today',
+          'tomorrow',
+          'dayAfterTomorrow',
+          'overdue',
+          'open',
+          'done',
+        ],
         'description': '筛选范围。',
       },
       'keyword': <String, Object>{'type': 'string', 'description': '标题关键词。'},
@@ -845,7 +856,23 @@ class TodoQueryTool extends _TodoTool {
     final services = ctx.requireServices();
     final scope = asString(args['scope']);
     final keyword = asString(args['keyword']);
-    final records = await services.todo.list(scope: scope, keyword: keyword);
+    final offset = switch (scope) {
+      'tomorrow' => 1,
+      'dayAfterTomorrow' => 2,
+      _ => 0,
+    };
+    var records = await services.todo.list(
+      scope: offset == 0 ? scope : 'open',
+      keyword: keyword,
+    );
+    if (offset > 0) {
+      final target = formatIsoDate(
+        addDays(parseIsoDate(ctx.todayIso())!, offset),
+      );
+      records = records
+          .where((r) => r.dueDate == target && r.completedAt == null)
+          .toList();
+    }
     if (records.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,

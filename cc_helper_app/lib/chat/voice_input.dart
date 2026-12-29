@@ -32,6 +32,7 @@ import '../ai/voice_polisher.dart';
 import '../ai/voice_recorder.dart';
 import 'composer_rules.dart' show kMaxInputChars;
 import 'prompts.dart';
+import 'local_command.dart';
 import 'reminder_request.dart';
 import 'voice_clean.dart';
 import 'voice_submission.dart';
@@ -398,7 +399,10 @@ class VoiceInputController extends ChangeNotifier {
       audio.fillRange(0, audio.length, 0);
       return;
     }
-    var transcript = _liveText?.trim() ?? '';
+    var transcript = recorder is FinalizedTranscription
+        ? ''
+        : _liveText?.trim() ?? '';
+    String? quick;
     try {
       _activeSubmission?.capture(Uint8List.fromList(audio));
       if (_disposed) return;
@@ -407,13 +411,12 @@ class VoiceInputController extends ChangeNotifier {
         FinalizedTranscription(:final finalTranscript) => finalTranscript,
         _ => null,
       };
-      final quick =
-          !_cloud &&
-          completed != null &&
-          ReminderRequest.parse(cleanVoiceText(completed))
-                  ?.dueAt(DateTime.now()) !=
-              null;
-      if (quick) {
+      quick = !_cloud && completed != null
+          ? LocalCommand.transcript(cleanVoiceText(completed))
+          : null;
+      if (quick != null) {
+        transcript = quick;
+      } else if (!_cloud && localRecognition == null && completed != null) {
         transcript = completed;
       } else if (!_cloud && localRecognition != null) {
         _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
@@ -474,9 +477,12 @@ class VoiceInputController extends ChangeNotifier {
     }
 
     // 结构完整的待办无需再让模型改写时间、动作或事项。
-    final text = ReminderRequest.parse(source) != null
-        ? source
-        : await _polishOrFallback(source);
+    final text =
+        quick ??
+        (_cloud
+            ? ReminderRequest.voiceCommand(source)
+            : LocalCommand.transcript(source)) ??
+        await _polishOrFallback(source);
     if (_disposed || text == null || text.isEmpty) return;
 
     _lastTranscriptTooLong = text.runes.length > kMaxInputChars;

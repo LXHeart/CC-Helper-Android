@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/chat/nav_intent.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -60,6 +62,9 @@ class _Device extends LocalRuntime {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var hasLocal = true;
+  final today = DateTime.now();
+  final morning = DateTime(today.year, today.month, today.day, 11, 4);
+  late DateTime clock;
   late _Device device;
   late ProviderContainer c;
   late ChatController chat;
@@ -87,6 +92,7 @@ void main() {
   }
 
   setUp(() async {
+    clock = morning;
     hasLocal = true;
     device = _Device();
     prefs = MemorySettingsPrefs({modeKey: 'local'});
@@ -106,9 +112,11 @@ void main() {
       ),
     );
     await session.load();
+    final services = buildPersistedToolServices(session: session);
     c = ProviderContainer(
       overrides: [
         storageSessionProvider.overrideWithValue(session),
+        briefingClockProvider.overrideWithValue(() => clock),
         activeModelsProvider.overrideWith(
           (_) async => hasLocal ? {'vl', 'asr'} : <String>{},
         ),
@@ -120,6 +128,9 @@ void main() {
         toolServicesProvider.overrideWithValue(
           ToolServices(
             ledger: ledger,
+            scheduleCommands: services.scheduleCommands,
+            notesCommands: services.notesCommands,
+            habitsCommands: services.habitsCommands,
             expiry: InMemoryExpiryRepository(),
             todo: InMemoryTodoRepository(),
             weight: InMemoryWeightRepository(),
@@ -362,10 +373,105 @@ void main() {
     });
   }
 
+  test('连续两条吃饭语音保留首条回复，只有最后一张卡能保存', () async {
+    Future<void> say(String text) async {
+      await chat.sendVoice(
+        VoiceSubmission(
+          duration: const Duration(seconds: 4),
+          result: Future.value(VoiceSubmissionResult.success(text)),
+        ),
+      );
+      await settle();
+    }
+
+    final todo = c.read(toolServicesProvider).todo;
+    await say('提醒我十一点半吃饭');
+    final first = entries().last;
+    expect(first.text, contains('今天'));
+    expect(first.text, contains('11:30 吃饭'));
+    expect(first.localAnswer, isNull);
+    expect(first.id, startsWith('private-'));
+    final old =
+        entries()
+                .singleWhere((e) => e.card != null)
+                .card!
+                .actions
+                .first
+                .payload['confirmationId']
+            as String;
+    await say('我刚才不是说了吗 提醒我十一点半吃饭 那就是今天的十一点半 今天的早上十一点半');
+    expect(entries().singleWhere((e) => e.id == first.id).text, first.text);
+    expect(entries().last.text, contains('11:30 吃饭'));
+    final card = entries().singleWhere((e) => e.card?.confirm != null).card!;
+    expect(await chat.confirmAndRun(old), isFalse);
+    expect(await todo.list(), isEmpty);
+    final id = card.actions.first.payload['confirmationId'] as String;
+    expect(await chat.confirmAndRun(id), isTrue);
+    expect(await chat.confirmAndRun(id), isFalse);
+    final item = (await todo.list()).single;
+    expect(item.title, '吃饭');
+    expect(item.dueTime, '11:30');
+    expect(item.source.name, 'voice');
+    expect(item.reminder?['mode'], 'atDeadline');
+    expect(remote.requests, isEmpty);
+    expect(device.prompts, isEmpty);
+    chat.send('改成中午十二点');
+    await settle();
+    expect(entries().where((e) => e.card?.confirm != null), isEmpty);
+  });
+
+  test('追问后只补日期和时段也能出卡，保留提前量，取消后不沿用', () async {
+    chat.send('提醒我十点开会，提前半小时提醒');
+    await settle();
+    final question = entries().last;
+    expect(question.text, contains('开会'));
+    chat.send('明天上午');
+    await settle();
+    expect(entries().any((e) => e.id == question.id), isTrue);
+    expect(entries().last.text, contains('10:00 开会'));
+    expect(entries().last.text, contains('09:30 提醒'));
+    chat.send('改成中午十二点');
+    await settle();
+    expect(entries().last.text, contains('12:00 开会'));
+    expect(entries().last.text, contains('11:30 提醒'));
+    expect(entries().where((e) => e.card?.confirm != null), hasLength(1));
+    chat.send('取消');
+    await settle();
+    chat.send('今天的早上十一点半');
+    await settle();
+    expect(entries().where((e) => e.card?.confirm != null), isEmpty);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('今天的时间已过不顺延，直接说日期可接着修改', () async {
+    chat.send('提醒我今天的早上十点半出发');
+    await settle();
+    expect(entries().last.text, contains('已经过去'));
+    expect(entries().where((e) => e.card != null), isEmpty);
+    chat.send('就明天');
+    await settle();
+    expect(entries().last.text, contains('10:30 出发'));
+    expect(entries().where((e) => e.card?.confirm != null), hasLength(1));
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('换话题后不再接续旧的时间追问', () async {
+    chat.send('提醒我十点吃饭');
+    await settle();
+    final id = entries().last.id;
+    chat.send('今天星期几');
+    await settle();
+    chat.send('今天的早上十一点半');
+    await settle();
+    expect(entries().any((e) => e.id == id), isTrue);
+    expect(entries().where((e) => e.card != null), isEmpty);
+  });
+
   test('时间不明确先追问，非纠正的同名事项不覆盖旧卡', () async {
     chat.send('提醒我十点吃饭');
     await settle();
-    expect(entries().last.text, contains('准确时间'));
+    expect(entries().last.text, contains('十点'));
+    expect(entries().last.text, contains('时段'));
     expect(entries().where((e) => e.card != null), isEmpty);
     chat.send('明天早上十点提醒我吃饭');
     await settle();
@@ -376,6 +482,345 @@ void main() {
     expect(cards.every((e) => e.card!.actions.isNotEmpty), isTrue);
     expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
     expect(remote.requests, isEmpty);
+  });
+
+  Future<void> say(String text) async {
+    final nav = await chat.sendVoice(
+      VoiceSubmission(
+        duration: const Duration(seconds: 3),
+        result: Future.value(VoiceSubmissionResult.success(text)),
+      ),
+    );
+    await settle();
+    expect(nav, isNull, reason: text);
+  }
+
+  Iterable<ChatEntry> pending() =>
+      entries().where((e) => e.card?.confirm != null);
+  String pendingId() => pending().single.card!.confirm!.confirmationId;
+
+  test('只说事项，分三次补时间，今天不被导航截走', () async {
+    await say('帮我提醒一下买菜');
+    expect(entries().last.text, contains('买菜'));
+    expect(entries().last.text, contains('时间'));
+    await say('今天');
+    await say('下午');
+    await say('三点半');
+    expect(entries().last.text, contains('15:30 买菜'));
+    expect(pending(), hasLength(1));
+    expect(chat.send('今天'), isNull);
+    await settle();
+    expect(pending(), hasLength(1));
+    await say('先不用了');
+    expect(pending(), isEmpty);
+    expect(chat.send('今天'), ChatNavTarget.today);
+    expect(device.prompts, isEmpty);
+  });
+
+  test('先说时间再补事项，支持改口、提前量和撤销，重复转写不产生两张卡', () async {
+    await say('提醒我明天下午三点');
+    expect(entries().last.text, contains('什么'));
+    await say('接孩子');
+    expect(entries().last.text, contains('15:00 接孩子'));
+    final old = pendingId();
+    await say('不是三点，是四点半');
+    expect(entries().last.text, contains('16:30 接孩子'));
+    expect(await chat.confirmAndRun(old), isFalse);
+    await say('提前十五分钟提醒我');
+    expect(entries().last.text, contains('16:15 提醒'));
+    await say('改到后天');
+    expect(entries().last.text, contains('16:30 接孩子'));
+    expect(pending(), hasLength(1));
+    await say('不用提醒了');
+    expect(pending(), isEmpty);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+    await say('十分钟后提醒我关火');
+    await say('十分钟后提醒我关火');
+    expect(pending(), hasLength(1));
+    expect(entries().last.text, contains('11:14 关火'));
+    expect(device.prompts, isEmpty);
+  });
+
+  test('无时间的待办直接确认，补时间、改标题后保留日期', () async {
+    await say('帮我加个待办明天取快递');
+    expect(pending().single.card!.confirm!.question, contains('取快递'));
+    await say('下午六点');
+    expect(entries().last.text, contains('18:00 取快递'));
+    await say('标题改成寄快递');
+    expect(await chat.confirmAndRun(pendingId()), isTrue);
+    final task = (await c.read(toolServicesProvider).todo.list()).single;
+    expect(task.title, '寄快递');
+    expect(task.dueTime, '18:00');
+    expect(
+      task.dueDate,
+      morning.add(const Duration(days: 1)).toIso8601String().substring(0, 10),
+    );
+  });
+
+  test('本地语音记账补金额、改金额、说确认不能直接写入，取消不影响早先提醒', () async {
+    await say('提醒我明天上午八点跑步');
+    final todo = pendingId();
+    await say('帮我记一笔午餐');
+    expect(entries().last.text, contains('金额'));
+    await say('十二块钱');
+    expect(entries().last.text, contains('12.00'));
+    final first = entries().last.id;
+    await say('改成十五元');
+    expect(entries().last.text, contains('15.00'));
+    expect(
+      entries().any((e) => e.id == first && e.localAnswer == null),
+      isTrue,
+    );
+    await chat.chooseLocal(first, '确认执行');
+    await say('确认');
+    expect(await ledger.list(), isEmpty);
+    expect(entries().last.text, contains('请点击'));
+    expect(
+      entries().where(
+        (e) => e.localAnswer?.actions.containsKey('确认执行') == true,
+      ),
+      hasLength(1),
+    );
+    await say('取消');
+    expect(pendingId(), todo);
+    expect(await ledger.list(), isEmpty);
+    await say('午餐花了十二元');
+    await say('改成十五元');
+    final id = entries().last.id;
+    await chat.chooseLocal(id, '确认执行');
+    await chat.chooseLocal(id, '确认执行');
+    expect((await ledger.list()).single.amountCents, 1500);
+    expect(device.prompts, isEmpty);
+  });
+
+  test('多笔账单不能把不明金额套给其中一笔，点明确序号可以修改', () async {
+    await say('早餐十二元打车二十元');
+    await say('改成十五块');
+    expect(entries().last.text, contains('哪一笔'));
+    expect(entries().last.localAnswer?.actions, isEmpty);
+    await say('第二笔改成二十五元');
+    expect(entries().last.text, contains('37.00'));
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    expect(
+      (await ledger.list()).map((r) => r.amountCents),
+      unorderedEquals([1200, 2500]),
+    );
+  });
+
+  test('日程、笔记和习惯有内容时原地预览，点确认才写入', () async {
+    await say('帮我添加一个日程明天下午三点项目评审');
+    expect(entries().last.text, contains('15:00'));
+    await say('改到下午四点');
+    expect(entries().last.text, contains('16:00'));
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    expect(entries().last.text, contains('1 / 1'));
+    await say('帮我记个笔记 牛奶放在冰箱第二层');
+    expect(entries().last.text, contains('冰箱第二层'));
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    expect(entries().last.text, contains('1 / 1'));
+    await say('打卡阅读');
+    expect(entries().last.localAnswer?.actions, contains('确认执行'));
+    await say('算了');
+    expect(entries().last.text, contains('取消'));
+    expect(device.prompts, isEmpty);
+  });
+
+  test('常见只读问法不进生成模型，本月收入和上月支出不混用', () async {
+    for (final text in [
+      '今天有哪些待办',
+      '还有哪些待办没完成',
+      '今天有什么日程',
+      '今天有哪些习惯要打卡',
+      '我最近一次体重是多少',
+      '有哪些东西快过期了',
+      '这个月收入多少',
+      '上个月花了多少钱',
+      '查一下最近一笔支出',
+    ]) {
+      await say(text);
+      expect(entries().last.card, isNotNull, reason: text);
+      expect(entries().last.card!.confirm, isNull);
+    }
+    expect(await ledger.list(), isEmpty);
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
+  });
+
+  test('换话题、问句、否定、混合任务和转述不借用旧草稿建卡', () async {
+    for (final text in [
+      '提醒我今天下午三点开会吗',
+      '别提醒我明天上午九点开会',
+      '他说半小时后提醒我起床',
+      '如果下雨就提醒我带伞',
+      '帮我加个待办买菜然后记一笔午餐十元',
+      '提醒我下午三点开会或者四点开会',
+      '提醒我明天早上十点开会不用了',
+    ]) {
+      await say(text);
+      expect(pending(), isEmpty, reason: text);
+      expect(
+        entries().last.localAnswer?.actions,
+        isNot(contains('确认执行')),
+        reason: text,
+      );
+    }
+    await say('提醒我买菜');
+    await say('今天星期几');
+    await say('明天下午四点');
+    expect(pending(), isEmpty);
+    expect(await ledger.list(), isEmpty);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('待办和日程按指定日期查询，短追问延续同类查询', () async {
+    await say('帮我加个待办明天取快递');
+    expect(await chat.confirmAndRun(pendingId()), isTrue);
+    await say('今天有哪些待办');
+    expect(entries().last.card!.rows, isEmpty);
+    await say('明天呢');
+    expect(entries().last.card!.rows.single.title, '取快递');
+    await say('那后天呢');
+    expect(entries().last.card!.rows, isEmpty);
+    await say('帮我添加一个日程后天下午三点项目评审');
+    await say('改到下午四点');
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    await say('明天有什么安排');
+    expect(entries().last.card!.rows, isEmpty);
+    await say('后天呢');
+    final row = entries().last.card!.rows.single;
+    expect(row.title, '项目评审');
+    expect(row.tag, contains('16:00'));
+    await say('今天');
+    expect(entries().last.card!.rows, isEmpty);
+    expect(device.prompts, isEmpty);
+  });
+
+  test('收支查询切换月份和方向，统计月份以询问为准', () async {
+    await say('这个月收入多少');
+    final month = entries().last.card!.summary;
+    expect(entries().last.card!.disclosures.single.text, contains('收入趋势'));
+    await say('上个月呢');
+    final last = entries().last.card!.summary;
+    expect(last, isNot(month));
+    expect(entries().last.card!.disclosures.single.text, contains('收入趋势'));
+    await say('那支出呢');
+    expect(entries().last.card!.summary, last);
+    expect(entries().last.card!.disclosures.single.text, contains('支出趋势'));
+    expect(device.prompts, isEmpty);
+  });
+
+  test('日期、时段放在前面也要记住，连续补充不重问事项', () async {
+    await say('明早提醒我领快递');
+    expect(entries().last.text, contains('领快递'));
+    expect(entries().last.text, contains('几点'));
+    await say('七点半');
+    expect(entries().last.text, contains('07:30 领快递'));
+    expect(entries().last.text, contains('明天'));
+    await say('取消');
+    await say('后天帮我提醒一下交材料');
+    await say('上午');
+    await say('十点');
+    expect(entries().last.text, contains('10:00 交材料'));
+    expect(
+      entries().last.text,
+      contains(
+        morning.add(const Duration(days: 2)).toIso8601String().substring(0, 10),
+      ),
+    );
+    expect(device.prompts, isEmpty);
+  });
+
+  test('改口只替换说错的事项，重复、时间和日期都留下', () async {
+    await say('每天早上七点提醒我背单词');
+    expect(entries().last.text, contains('每天重复'));
+    expect(pending().single.card!.confirm!.scope, contains('每天重复'));
+    final first = pendingId();
+    await say('不是背单词，是读课文');
+    await say('改成八点半');
+    expect(await chat.confirmAndRun(first), isFalse);
+    expect(await chat.confirmAndRun(pendingId()), isTrue);
+    final saved = (await c.read(toolServicesProvider).todo.list()).single;
+    expect(saved.repeat, 'daily');
+    expect(saved.title, '读课文');
+    expect(saved.dueTime, '08:30');
+    expect(
+      saved.dueDate,
+      morning.add(const Duration(days: 1)).toIso8601String().substring(0, 10),
+    );
+    await say('改成上午九点');
+    expect(pending(), isEmpty);
+  });
+
+  test('相对时长只在改变时刻时重算，标题改口不推迟截止时间', () async {
+    await say('十分钟后提醒我观火');
+    clock = morning.add(const Duration(minutes: 2));
+    await say('不是观火，是关火');
+    expect(entries().last.text, contains('11:14 关火'));
+    await say('改成十五分钟后');
+    expect(entries().last.text, contains('11:21 关火'));
+    expect(pending(), hasLength(1));
+  });
+
+  test('换话题后不取消旧提醒，切换模式或页面使金额预览失效', () async {
+    await say('明早八点提醒我出发');
+    final id = pendingId();
+    await say('今天星期几');
+    await say('取消');
+    expect(pendingId(), id);
+    await say('午餐十二元');
+    final first = entries().last.id;
+    await mode(AiMode.cloud);
+    await chat.chooseLocal(first, '确认执行');
+    expect(await ledger.list(), isEmpty);
+    await mode(AiMode.local);
+    await say('晚餐二十五元');
+    final next = entries().last.id;
+    expect(chat.send('打开设置'), isNotNull);
+    await chat.chooseLocal(next, '确认执行');
+    expect(await ledger.list(), isEmpty);
+    expect(pendingId(), id);
+  });
+
+  test('未装对话模型也能问缺少的信息、记账和查询', () async {
+    hasLocal = false;
+    c.invalidate(activeModelsProvider);
+    await c.read(activeModelsProvider.future);
+    await say('提醒我买菜');
+    await say('明早八点');
+    expect(entries().last.text, contains('08:00 买菜'));
+    await say('记一笔工资');
+    await say('两百元');
+    await say('改成三百元');
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    final record = (await ledger.list()).single;
+    expect(record.amountCents, 30000);
+    expect(record.direction.name, 'income');
+    await say('明天有哪些待办');
+    expect(entries().last.card!.confirm, isNull);
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
+  });
+
+  test('只说时间后换成别的话题不把问题当成事项，习惯问句和转述不打卡', () async {
+    for (final words in [
+      '今天天气怎么样',
+      '谢谢',
+      '你是谁',
+      '我想听故事',
+      '如何打卡',
+      '他让我跑步打卡',
+      '明天打卡阅读',
+      '阅读打卡了吗',
+    ]) {
+      await say('提醒我明天下午三点');
+      await say(words);
+      expect(pending(), isEmpty, reason: words);
+      expect(
+        entries().last.localAnswer?.actions,
+        isNot(contains('确认执行')),
+        reason: words,
+      );
+    }
   });
 
   test('两项提醒沿用原有逐条确认，未点确认时不写入', () async {
