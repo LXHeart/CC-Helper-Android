@@ -19,4 +19,15 @@ void main() {
     expect(cleanArrangementReply('$reply\n习惯：喝水', prompt), '习惯：喝水');
     expect(cleanArrangementReply('今天没有日程读取权限。', prompt), '今天没有日程读取权限。');
   });
+
+  test('省略今天没有的项目和空标题，保留已查到的习惯', () {
+    expect(
+      cleanArrangementReply(
+        '今天的事目前是空的：\n\n- 日程：今天没有\n- 到期待办：今天没有\n- 习惯：共 1 个',
+        '打开日常安排',
+        hasResultCards: true,
+      ),
+      '- 习惯：共 1 个',
+    );
+  });
 }

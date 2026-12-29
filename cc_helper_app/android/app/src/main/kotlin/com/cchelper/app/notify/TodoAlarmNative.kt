@@ -264,8 +264,7 @@ object TodoAlarmNative {
     /**
      * 启动 headless 引擎并把载荷送进 Dart（receiver 路径）。
      *
-     * @return false = 没能启动（未登记回调句柄 / 引擎起不来）→ 调用方立即
-     *   finish（Q4 兜底：周期扫描的 todo 对账段稍后再评估）。
+     * 启动失败返回 false 时也会调用 onDone。接收器只在回调里结束广播。
      */
     fun startHeadless(context: Context, payloadJson: String, onDone: () -> Unit): Boolean {
         val appContext = context.applicationContext

@@ -38,11 +38,11 @@ class TodoBootReceiver : BroadcastReceiver() {
             else -> return
         }
         val pending = goAsync()
-        val started = TodoAlarmNative.startHeadless(
+        // startHeadless also calls onDone when no callback has been registered.
+        TodoAlarmNative.startHeadless(
             context.applicationContext,
             payload.toString(),
         ) { pending.finish() }
-        if (!started) pending.finish()
     }
 
     private companion object {
