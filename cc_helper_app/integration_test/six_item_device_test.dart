@@ -52,7 +52,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart'
 import 'package:cc_helper_app/ai/llm_client.dart'
     show Done, LlmEvent, TextDelta;
 import 'package:cc_helper_app/chat/chat_controller.dart'
-    show chatControllerProvider, storageSessionProvider;
+    show chatControllerProvider, storageSessionProvider, toolServicesProvider;
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
     show todayIso, todoListProvider;
 import 'package:cc_helper_app/data_center/data_center_widgets.dart'
@@ -102,11 +102,11 @@ const String _d4WeightShown = '72.3 公斤';
 
 /// 清单里的逐站摘要（站点 id + 走了什么 + 断言了什么）。
 const List<String> _stationSummaries = <String>[
-  'item2-manage — 设置 → 我的 CC → 模块管理：六项默认顺序、五项可配置入口全部勾选；断言「设置」始终保留且不可取消',
+  'item2-manage — 设置 → 个性化 → 模块显示管理：默认顺序、可配置入口全部勾选；断言「设置」始终保留且不可取消',
   'item2-manage-order — 点「工具」上移再下移：断言真实按钮手势更新顺序、行位置跟随变化、恢复默认顺序且不丢不重',
   'item2-manage-hidden — 取消勾选「工具」后返回对话页：断言隐藏集合写入、该行未勾选、灵动岛菜单不再显示工具而其余入口仍在',
-  'item2-manage-restored — 点「恢复默认」：断言六项顺序回到默认、隐藏集合为空、五项恢复勾选、设置仍锁定，没有保存失败提示',
-  'item2-island-menu — 恢复默认后打开对话页灵动岛菜单：断言六项按默认顺序显示，工具入口回来',
+  'item2-manage-restored — 点「恢复默认」：断言入口顺序回到默认、隐藏集合为空、可配置入口恢复勾选、设置仍锁定，没有保存失败提示',
+  'item2-island-menu — 恢复默认后打开对话页灵动岛菜单：断言所有入口按默认顺序显示，工具入口回来',
   'item3-setting — 设置 → 显示 →「日常安排分组」行与选择面板：断言面板同时提供「按模块分组」「按日期混排」及各自说明',
   'item3-schedule-by-date — 面板选「按日期混排」后进日常安排页：断言日程页没有第二个分组控件（无 ScheduleGroupingSetting / 无分组行文案），并出现「今天 · 日期 · N 项」小标题',
   'item4-schedule-by-module — 按模块分组的日程页：断言保留「到期与逾期待办 / 物品到期 / 今天的习惯」区块，可见文字里没有「项待处理 / 从原记录整理 / 待办包含逾期 / 习惯只看今天」',
@@ -121,13 +121,13 @@ const List<String> _stationSummaries = <String>[
   'item7-habits-done — 点行尾图标按钮：断言按钮 Tooltip 变「撤销打卡」、行状态变「今天已打卡」、连续天数 +1',
   'item7-habits-undone — 再点行尾图标按钮：断言 Tooltip 恢复「打卡」、行状态回到「今天未打卡」、连续天数回到打卡前',
   'd4-ledger-card — 对话发一条记账（ledger.add）：断言出现记账结果卡、卡尾「删除这笔」可点、卡上 id 在内存会话里有对应账目',
-  'd4-ledger-confirm — 点「删除这笔」：断言强确认框标题点名这一笔（支出 · ¥88.80）、范围写明只删这一笔且不可撤销',
+  'd4-ledger-confirm — 点「删除这笔」：断言强确认框标题点名这一笔（支出 · ¥88.80）、范围写明只删这一笔且可以限时撤销',
   'd4-ledger-deleted — 先点取消：断言记录仍在、按钮与卡片原样、无删除结果；再开框点确认：断言记录已不在（仓储核实）、按钮收起、原位显示「这笔记账已删除」',
   'd4-item-card — 对话发一件物品（expiry.add）：断言出现物品结果卡、卡尾「已用完」可点、物品尚未处理（handledAt 为空）',
   'd4-item-confirm — 点「已用完」：断言确认框点名这件物品，并说明「退出统计卡和提醒、物品本身仍留在台账里」',
   'd4-item-done — 确认之后：断言 handledAt 已写上（仓储核实）、记录仍在台账、默认列表里已不出现、按钮收起、原位显示已标记说明',
   'd4-note-card — 对话发一条笔记（notes.add）：断言出现笔记结果卡、卡尾「删除」可点',
-  'd4-note-confirm — 点「删除」：断言确认框点名这条笔记，并说明删除后没有回收站、不可撤销',
+  'd4-note-confirm — 点「删除」：断言确认框点名这条笔记，并说明删除后没有回收站、可以限时撤销',
   'd4-note-deleted — 确认之后：断言笔记已不在（内存会话核实）、按钮收起、原位显示「这条笔记已删除」',
   'd4-weight-card — 对话记一次体重（weight.add）：断言出现体重结果卡、卡尾「删除记录」可点',
   'd4-weight-confirm — 点「删除记录」：断言确认框点名这条记录（72.3 公斤）、范围写明只删这一条、其他记录与设置不受影响',
@@ -231,22 +231,24 @@ void _expectRemovedScheduleCopyAbsent(WidgetTester tester, String step) {
 Future<void> _openSettings(CaptureContext ctx) async {
   await ctx.resetToRoot();
   await ctx.pushNamed('/settings');
-  await _waitFor(ctx.tester, find.text('我的 CC'), what: '设置页首屏');
+  await _waitFor(ctx.tester, find.text('AI 服务'), what: '设置页首屏');
   await ctx.settle();
 }
 
 /// 打开设置页并滚到「日常安排分组」行。
 Future<void> _openDisplayScheduleSetting(CaptureContext ctx) async {
   await _openSettings(ctx);
-  await ctx.scrollUntilVisible(find.text('日常安排分组'), delta: 300);
+  await ctx.scrollUntilVisible(find.text('显示与语言'), delta: 300);
+  await ctx.tapText('显示与语言');
+  await _waitFor(ctx.tester, find.text('日常安排分组'), what: '日常安排分组');
   await ctx.settle();
 }
 
-/// 打开「设置 → 我的 CC → 模块管理」。
+/// 打开「设置 → 个性化 → 模块显示管理」。
 Future<void> _openModuleManagement(CaptureContext ctx) async {
   await _openSettings(ctx);
-  await ctx.scrollUntilVisible(find.text('模块管理'), delta: 300);
-  await ctx.tapText('模块管理');
+  await ctx.scrollUntilVisible(find.text('模块显示管理'), delta: 300);
+  await ctx.tapText('模块显示管理');
   await _waitFor(ctx.tester, _k('island-module-order-list'), what: '模块管理列表');
   await ctx.settle();
 }
@@ -317,7 +319,10 @@ List<IslandDestination> _islandMenuOrder(
 Future<void> _openDataCenterModule(CaptureContext ctx, String module) async {
   await ctx.resetToRoot();
   await ctx.pushNamed('/data-center');
-  await ctx.tapText(module);
+  final entry = _k('dc-entry-row-$module');
+  await _waitFor(ctx.tester, entry, what: '数据中心 $module 入口');
+  await ctx.tap(find.ancestor(of: entry, matching: find.byType(InkWell)));
+  await _waitFor(ctx.tester, _k('data-center-list'), what: '$module 列表');
 }
 
 /// 从根进入日常安排页（独立路由）。
@@ -779,7 +784,7 @@ void main() {
         await _openModuleManagement(ctx);
         await ctx.station(
           'item2-manage',
-          state: '设置 → 我的 CC → 模块管理：六项默认顺序、可配置入口全部勾选、「设置」始终保留',
+          state: '设置 → 个性化 → 模块显示管理：默认顺序、可配置入口全部勾选、「设置」始终保留',
         );
         final prefs = ctx.container
             .read(islandPreferencesProvider)
@@ -787,25 +792,25 @@ void main() {
         expect(
           prefs.order,
           islandDefaultOrder,
-          reason: '第 2 条 item2-manage：初始顺序应为默认六项',
+          reason: '第 2 条 item2-manage：初始顺序应为默认入口',
         );
         expect(prefs.hidden, isEmpty, reason: '第 2 条 item2-manage：初始不应有隐藏模块');
         expect(
           _moduleRowOrder(tester),
           islandDefaultOrder,
-          reason: '第 2 条 item2-manage：管理列表应按默认六项排列',
+          reason: '第 2 条 item2-manage：管理列表应按默认入口排列',
         );
         for (final destination in islandConfigurableDestinations) {
-          final checkbox = tester.widget<Checkbox>(
+          final toggle = tester.widget<Switch>(
             _k('island-module-visible-${destination.name}'),
           );
           expect(
-            checkbox.value,
+            toggle.value,
             isTrue,
             reason: '第 2 条 item2-manage：${destination.label} 应默认勾选',
           );
           expect(
-            checkbox.onChanged,
+            toggle.onChanged,
             isNotNull,
             reason: '第 2 条 item2-manage：${destination.label} 应可切换显示',
           );
@@ -815,20 +820,20 @@ void main() {
           findsOneWidget,
           reason: '第 2 条 item2-manage：「设置」行应标注「始终保留」',
         );
-        final settingsCheckbox = tester.widget<Checkbox>(
+        final settingsSwitch = tester.widget<Switch>(
           _k('island-module-visible-settings'),
         );
         expect(
-          settingsCheckbox.onChanged,
+          settingsSwitch.onChanged,
           isNull,
           reason: '第 2 条 item2-manage：「设置」这一行取消勾选不了',
         );
         expect(
-          settingsCheckbox.value,
+          settingsSwitch.value,
           isTrue,
           reason: '第 2 条 item2-manage：「设置」行应始终勾选',
         );
-        ctx.log('item2-manage: 六项默认顺序 / 五项可配置勾选 / 设置锁定');
+        ctx.log('item2-manage: 默认顺序 / 可配置勾选 / 设置锁定');
       });
 
       await ctx.guard('item2-manage-order', () async {
@@ -857,7 +862,7 @@ void main() {
         );
         await ctx.station(
           'item2-manage-order',
-          state: '点「工具」行「上移」后：工具移到数据中心之前，其余入口不丢不重',
+          state: '点「工具」行「上移」后：工具上移一位，其余入口不丢不重',
         );
         await ctx.tap(_k('island-module-down-tools'));
         await _waitUntil(tester, () {
@@ -890,11 +895,11 @@ void main() {
           what: '「工具」写入隐藏集合',
         );
         await ctx.settle();
-        final toolsCheckbox = tester.widget<Checkbox>(
+        final toolsSwitch = tester.widget<Switch>(
           _k('island-module-visible-tools'),
         );
         expect(
-          toolsCheckbox.value,
+          toolsSwitch.value,
           isFalse,
           reason: '第 2 条 item2-manage-hidden：「工具」行应显示未勾选',
         );
@@ -910,11 +915,11 @@ void main() {
         expect(
           _islandMenuOrder(tester, hiddenMenuOrder),
           hiddenMenuOrder,
-          reason: '第 2 条 item2-manage-hidden：其余五项仍按默认顺序显示',
+          reason: '第 2 条 item2-manage-hidden：其余入口仍按默认顺序显示',
         );
         await ctx.station(
           'item2-manage-hidden',
-          state: '隐藏「工具」后返回对话页：灵动岛菜单只显示其余五项，工具入口不再出现',
+          state: '隐藏「工具」后返回对话页：灵动岛菜单只显示其余入口，工具入口不再出现',
         );
         ctx.log('item2-manage-hidden: 隐藏集合与对话页灵动岛菜单一致');
         await _closeIslandMenu(ctx);
@@ -923,7 +928,17 @@ void main() {
       await ctx.guard('item2-manage-restored', () async {
         await _openModuleManagement(ctx);
         final resetFinder = _k('island-module-reset');
-        await ctx.scrollUntilVisible(resetFinder, delta: 300);
+        // 内部排序列表禁止滚动，手势需落在模块管理的外层列表。
+        await tester.scrollUntilVisible(
+          resetFinder,
+          250,
+          scrollable: find
+              .descendant(
+                of: _k('island-module-order-list'),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         await ctx.tap(resetFinder);
         await _waitUntil(tester, () {
           final prefs = ctx.container.read(islandPreferencesProvider).value;
@@ -938,7 +953,7 @@ void main() {
         expect(
           prefs.order,
           islandDefaultOrder,
-          reason: '第 2 条 item2-manage-restored：顺序应回到默认六项',
+          reason: '第 2 条 item2-manage-restored：顺序应回到默认入口',
         );
         expect(
           prefs.hidden,
@@ -946,30 +961,26 @@ void main() {
           reason: '第 2 条 item2-manage-restored：隐藏集合应清空',
         );
         for (final destination in islandConfigurableDestinations) {
-          final checkboxFinder = _k(
-            'island-module-visible-${destination.name}',
-          );
-          await ctx.scrollUntilVisible(checkboxFinder, delta: 200);
-          final checkbox = tester.widget<Checkbox>(checkboxFinder);
+          final toggleFinder = _k('island-module-visible-${destination.name}');
+          await ctx.scrollUntilVisible(toggleFinder, delta: 200);
+          final toggle = tester.widget<Switch>(toggleFinder);
           expect(
-            checkbox.value,
+            toggle.value,
             isTrue,
             reason: '第 2 条 item2-manage-restored：${destination.label} 应恢复勾选',
           );
           expect(
-            checkbox.onChanged,
+            toggle.onChanged,
             isNotNull,
             reason: '第 2 条 item2-manage-restored：${destination.label} 恢复可切换',
           );
         }
-        final settingsCheckboxFinder = _k('island-module-visible-settings');
-        await ctx.scrollUntilVisible(settingsCheckboxFinder, delta: 200);
-        final settingsCheckbox = tester.widget<Checkbox>(
-          settingsCheckboxFinder,
-        );
-        expect(settingsCheckbox.value, isTrue);
+        final settingsSwitchFinder = _k('island-module-visible-settings');
+        await ctx.scrollUntilVisible(settingsSwitchFinder, delta: 200);
+        final settingsSwitch = tester.widget<Switch>(settingsSwitchFinder);
+        expect(settingsSwitch.value, isTrue);
         expect(
-          settingsCheckbox.onChanged,
+          settingsSwitch.onChanged,
           isNull,
           reason: '第 2 条 item2-manage-restored：「设置」行仍应锁定勾选',
         );
@@ -982,7 +993,7 @@ void main() {
         expect(_moduleRowOrder(tester), islandDefaultOrder);
         await ctx.station(
           'item2-manage-restored',
-          state: '点「恢复默认」后：六项回到默认顺序、五项可配置入口全部恢复勾选、设置仍锁定',
+          state: '点「恢复默认」后：所有入口回到默认顺序、可配置入口全部恢复勾选、设置仍锁定',
         );
       });
 
@@ -990,7 +1001,7 @@ void main() {
         await _openIslandMenu(ctx);
         await ctx.station(
           'item2-island-menu',
-          state: '恢复默认后回到对话页：灵动岛菜单按默认顺序显示六项，工具入口回来',
+          state: '恢复默认后回到对话页：灵动岛菜单按默认顺序显示全部入口，工具入口回来',
         );
         final prefs = ctx.container
             .read(islandPreferencesProvider)
@@ -998,7 +1009,7 @@ void main() {
         expect(
           prefs.order,
           islandDefaultOrder,
-          reason: '第 2 条 item2-island-menu：应使用默认六项顺序',
+          reason: '第 2 条 item2-island-menu：应使用默认入口顺序',
         );
         expect(
           prefs.hidden,
@@ -1013,9 +1024,9 @@ void main() {
         expect(
           _islandMenuOrder(tester, islandDefaultOrder),
           islandDefaultOrder,
-          reason: '第 2 条 item2-island-menu：六项应按默认顺序排列',
+          reason: '第 2 条 item2-island-menu：所有入口应按默认顺序排列',
         );
-        ctx.log('item2-island-menu: 六项默认顺序与恢复后的工具入口一致');
+        ctx.log('item2-island-menu: 默认顺序与恢复后的工具入口一致');
         await _closeIslandMenu(ctx);
       });
 
@@ -1188,7 +1199,7 @@ void main() {
         ctx.container.invalidate(todoListProvider);
         await tester.pump(const Duration(milliseconds: 200));
 
-        await _openDataCenterModule(ctx, '待办');
+        await _openDataCenterModule(ctx, 'todo');
         await _waitFor(tester, _k('data-center-list'), what: '待办列表');
         final list = _k('data-center-list');
         await tester.drag(list, const Offset(0, -260));
@@ -1315,6 +1326,14 @@ void main() {
           args: <String, Object>{'title': '真机走查卡片快捷完成', 'dueDate': today},
           reply: '已记下待办「真机走查卡片快捷完成」。',
         );
+        final accept = _k('card-action-confirm_accept');
+        await _waitFor(tester, accept, what: '新增待办确认按钮');
+        final repo = ctx.container.read(toolServicesProvider).todo;
+        Future<bool> hasTask() async =>
+            (await repo.list()).any((t) => t.title == '真机走查卡片快捷完成');
+        expect(await hasTask(), isFalse, reason: '确认前不能新增待办');
+        await ctx.tap(accept);
+        expect(await hasTask(), isTrue, reason: '确认后新增待办');
         final card = _lastQuickCard(ctx, CardModule.todo);
         final id = card.quickRecordId!;
         todoCardId = id;
@@ -1455,7 +1474,7 @@ void main() {
 
       // ── 第 7 条：习惯列表行内打卡 ───────────────────────────────────────
       await ctx.guard('item7-habits', () async {
-        await _openDataCenterModule(ctx, '习惯');
+        await _openDataCenterModule(ctx, 'habits');
         await _waitFor(tester, _habitAction('h_words'), what: '习惯行尾按钮');
         final subtitle = _habitSubtitle(tester, 'h_words');
         habitStreakBefore = _streakOf(subtitle);
@@ -1476,7 +1495,7 @@ void main() {
       });
 
       await ctx.guard('item7-habits-done', () async {
-        await _openDataCenterModule(ctx, '习惯');
+        await _openDataCenterModule(ctx, 'habits');
         final action = _habitAction('h_words');
         await _waitFor(tester, action, what: '习惯行尾按钮');
         await _waitUntil(
@@ -1517,7 +1536,7 @@ void main() {
       });
 
       await ctx.guard('item7-habits-undone', () async {
-        await _openDataCenterModule(ctx, '习惯');
+        await _openDataCenterModule(ctx, 'habits');
         final action = _habitAction('h_words');
         await _waitFor(tester, action, what: '习惯行尾按钮');
         await _waitUntil(
@@ -1650,9 +1669,9 @@ void main() {
           reason: 'd4-ledger-confirm：范围应写明只删这一条',
         );
         expect(
-          find.text('此操作不可撤销。'),
+          find.text('删除后可在底部提示消失前撤销。'),
           findsOneWidget,
-          reason: 'd4-ledger-confirm：范围应写明不可撤销',
+          reason: 'd4-ledger-confirm：范围应写明限时撤销',
         );
         expect(
           find.byKey(const Key('strong-confirm-cancel')),
@@ -1941,14 +1960,14 @@ void main() {
           reason: 'd4-note-confirm：范围正文应点名被删的笔记',
         );
         expect(
-          find.text('笔记删除后没有回收站，找不回来。'),
+          find.text('笔记没有回收站。'),
           findsOneWidget,
           reason: 'd4-note-confirm：范围应写明没有回收站',
         );
         expect(
-          find.text('此操作不可撤销。'),
+          find.text('删除后可在底部提示消失前撤销。'),
           findsOneWidget,
-          reason: 'd4-note-confirm：范围应写明不可撤销',
+          reason: 'd4-note-confirm：范围应写明限时撤销',
         );
         expect(
           find.widgetWithText(OutlinedButton, '删除这条笔记'),
@@ -2090,9 +2109,9 @@ void main() {
           reason: 'd4-weight-confirm：范围应写明只删这一条',
         );
         expect(
-          find.text('此操作不可撤销。'),
+          find.text('删除后可在底部提示消失前撤销。'),
           findsOneWidget,
-          reason: 'd4-weight-confirm：范围应写明不可撤销',
+          reason: 'd4-weight-confirm：范围应写明限时撤销',
         );
         expect(
           find.widgetWithText(OutlinedButton, '删除这条体重记录'),
@@ -2169,5 +2188,20 @@ void main() {
         _trace('run.log 收尾行没写成：$error');
       }
     }
+    final records = ledger?.stations ?? <StationRecord>[];
+    expect(_fatalError, isNull);
+    expect(
+      [
+        for (final record in records)
+          for (final e in record.errors) '${record.id} $e',
+      ],
+      isEmpty,
+      reason: '逐站走查发现异常',
+    );
+    expect(
+      records.map((r) => r.id),
+      unorderedEquals(_stationSummaries.map((s) => s.split(' ').first)),
+      reason: '走查清单必须逐项执行且没有重复',
+    );
   }, timeout: const Timeout(Duration(minutes: 30)));
 }

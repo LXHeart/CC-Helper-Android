@@ -85,6 +85,39 @@ void main() {
     );
   });
 
+  test('跨 60 位分块保留中间的零、负号和各进制最高位', () {
+    for (final length in [8, 9, 14, 15, 16, 29, 30, 31, 511, 512]) {
+      final hex = '8${'0' * (length - 2)}1';
+      final n = BigInt.parse(hex, radix: 16);
+      for (final base in devRadixBases) {
+        expect(
+          devRadixConvertTo('-$hex', 16, base)['value'],
+          '-${n.toRadixString(base).toUpperCase()}',
+        );
+      }
+    }
+  });
+
+  test('记账月趋势按合法日期归集，多笔同日收支各计一次', () {
+    final rows = ledgerTrendMonths([
+      for (final amount in [1, 5, 7])
+        {'date': '2024-02-29', 'type': 'expense', 'amountFen': amount},
+      {'date': '2024-02-29', 'type': 'income', 'amountFen': 10},
+      {'date': '2024-02-30', 'type': 'expense', 'amountFen': 22},
+    ], '2024-02-29');
+    expect(rows.last['expenseFen'], 13);
+    expect(rows.last['incomeFen'], 10);
+  });
+
+  test('字符分类在所有区间边界与定义一致', () {
+    for (final cp in {...devWsCp, ...devHanRanges.expand((r) => r)}) {
+      for (final c in [cp - 1, cp, cp + 1]) {
+        expect(devIsWsCp(c), devWsCp.contains(c));
+        expect(devIsHanCp(c), devHanRanges.any((r) => c >= r[0] && c <= r[1]));
+      }
+    }
+  });
+
   test('文本统计保留 CRLF、孤立代理项与非 BMP 字符的口径', () {
     const text = 'Ａ😀\r\n中\r\ud800';
     expect(devCharCount(text), {

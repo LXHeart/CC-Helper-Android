@@ -690,9 +690,13 @@ List<Map<String, dynamic>> ledgerTrendMonths(
     months[key] = {'monthKey': key, 'expenseFen': 0, 'incomeFen': 0};
   }
   if (entries is List) {
+    // 同一天的多笔流水只需校验一次日期，缓存仅在本次统计内有效。
+    final days = <String, String>{};
     for (final entry in entries) {
       if (entry is! Map) continue;
-      final row = months[ledgerMonthKey(entry['date'])];
+      final date = entry['date']?.toString() ?? '';
+      final key = days[date] ??= ledgerMonthKey(date);
+      final row = months[key];
       if (row == null) continue;
       final field = entry['type'] == ledgerTypeIncome
           ? 'incomeFen'

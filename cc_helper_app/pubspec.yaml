@@ -3,7 +3,7 @@ description: "CC —— Android 客户端（Flutter）。对话驱动的工具�
 publish_to: 'none'
 
 # 发布时按 `0.0.0001-alpha`、`0.0.0002-alpha` 递增版本名。
-version: 0.0.0012-alpha
+version: 0.0.0013-alpha
 
 environment:
   sdk: ^3.14.0
@@ -51,6 +51,7 @@ dependencies:
   # 单网络库双用途：LLM SSE 流式自解 + ASR multipart 上传。
   # ✎批0 锁 5.11.1（2026-11-22 pub.dev latest）
   dio: 5.11.1
+  crypto: 3.0.8
 
   # 麦克风采集 PCM，在本机逐帧识别中文。
   # **已核** 7.2.0（选型报告 §3.2/§5.4，2026-11-22 pub.dev 核证）

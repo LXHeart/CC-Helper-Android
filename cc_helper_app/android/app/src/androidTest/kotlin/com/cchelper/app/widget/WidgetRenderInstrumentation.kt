@@ -24,7 +24,15 @@ class WidgetRenderInstrumentation : Instrumentation() {
         val result = Bundle()
         try {
             check(targetContext.packageName == "com.cchelper.app.widgettest") { "Requires -PwidgetTestApp=true" }
-            runOnMainSync { verify() }
+            var failure: Throwable? = null
+            runOnMainSync {
+                try {
+                    verify()
+                } catch (error: Throwable) {
+                    failure = error
+                }
+            }
+            failure?.let { throw it }
             result.putString("stream", "PASS: $assertions assertions; real apply/reapply, config isolation, geometry and PNG captures\n")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
@@ -65,6 +73,12 @@ class WidgetRenderInstrumentation : Instrumentation() {
     private fun texts(view: View): List<String> = if (view.visibility != View.VISIBLE) emptyList() else
         (if (view is TextView) listOf(view.text.toString()) else emptyList()) +
             (if (view is ViewGroup) (0 until view.childCount).flatMap { texts(view.getChildAt(it)) } else emptyList())
+    private fun verifyHabit(view: View, name: String, action: String) {
+        val root = view.findViewById<View>(R.id.widget_root)
+        requireThat(texts(view) == listOf(name), "single habit expected $name, got ${texts(view)}")
+        requireThat(root.hasOnClickListeners() && root.contentDescription == action,
+            "single habit expected action $action, got ${root.contentDescription}")
+    }
     private fun verify() {
         val c = targetContext
         val fixture = fixture()
@@ -114,9 +128,14 @@ class WidgetRenderInstrumentation : Instrumentation() {
                 val config = original.copy(style = style)
                 requireThat(WidgetInstanceConfig.parse(config.toJson()) == config, "style roundtrip $style")
                 provider.buildViews(c, samples, 3, 90001, config).reapply(c, view)
-                val option = view.findViewById<TextView>(R.id.widget_config)
-                requireThat(option.hasOnClickListeners(), "style picker $kind $style")
-                palettes.add(option.currentTextColor)
+                if (provider is SingleHabitWidgetProvider) {
+                    verifyHabit(view, "阅读", "阅读，打卡")
+                    palettes.add(view.findViewById<TextView>(R.id.single_label).currentTextColor)
+                } else {
+                    val option = view.findViewById<TextView>(R.id.widget_config)
+                    requireThat(option.hasOnClickListeners(), "style picker $kind $style")
+                    palettes.add(option.currentTextColor)
+                }
                 capture(c, view, width, height, "$kind-" + style.key)
             }
             requireThat(palettes.size == 3, "three different styles for $kind")
@@ -159,7 +178,7 @@ class WidgetRenderInstrumentation : Instrumentation() {
         }
         WidgetInstanceStore.save(c, 90002, WidgetInstanceConfig(habitId = "habit-b"))
         requireThat(texts(render(c, SingleHabitWidgetProvider(), fixture, 90001)).contains("阅读"), "habit A")
-        requireThat(texts(render(c, SingleHabitWidgetProvider(), fixture, 90002)).contains("跑步"), "habit B")
+        verifyHabit(render(c, SingleHabitWidgetProvider(), fixture, 90002), "跑步", "跑步，撤销打卡")
         requireThat(
             WidgetInstanceStore.save(c, 90001, original.copy(range = "today", grouping = "module")),
             "update A config")
@@ -171,7 +190,7 @@ class WidgetRenderInstrumentation : Instrumentation() {
         requireThat(WidgetInstanceStore.read(c, 90001).range == "today", "A survives B removal")
         val removed = JSONObject(fixture.toString())
         removed.getJSONObject("dashboard").getJSONObject("habits").put("rows", JSONArray())
-        requireThat(texts(render(c, SingleHabitWidgetProvider(), removed)).contains("原习惯已不存在"), "deleted habit explains state")
+        verifyHabit(render(c, SingleHabitWidgetProvider(), removed), "选择习惯", "选择习惯")
         for (scale in listOf(1f, 1.5f)) {
             val config = Configuration(c.resources.configuration).apply { fontScale = scale }
             val context = c.createConfigurationContext(config)
@@ -190,15 +209,17 @@ class WidgetRenderInstrumentation : Instrumentation() {
                     dashboard.getJSONObject("habits").put("status", "readError")
                     dashboard.getJSONObject("ledger").put("status", "readError")
                     val errorView = render(context, provider, failed)
-                    requireThat(texts(errorView).any { it.contains("读取失败") }, "visible read error at $scale in ${provider.javaClass.simpleName}")
+                    if (provider is SingleHabitWidgetProvider) {
+                        verifyHabit(errorView, "打开更新", "打开更新")
+                    } else requireThat(texts(errorView).any { it.contains("读取失败") }, "visible read error at $scale in ${provider.javaClass.simpleName}")
                     capture(context, errorView, width, height, "${provider.javaClass.simpleName}-error-$scale")
                 }
             }
             val deletedView = render(context, SingleHabitWidgetProvider(), removed)
-            requireThat(texts(deletedView).any { it.contains("不存在") || it == "习惯失效" }, "visible deleted hint at $scale")
+            verifyHabit(deletedView, "选择习惯", "选择习惯")
             val writeFailed = JSONObject(fixture.toString())
             writeFailed.getJSONObject("dashboard").getJSONObject("habits").getJSONArray("rows").getJSONObject(0).put("writeError", "storage_error")
-            requireThat(texts(render(context, SingleHabitWidgetProvider(), writeFailed)).any { it.contains("操作失败") }, "visible write error at $scale")
+            verifyHabit(render(context, SingleHabitWidgetProvider(), writeFailed), "点击重试", "点击重试，打卡")
             val stale = JSONObject(fixture.toString()).put("dateKey", "2026-12-01")
             stale.getJSONObject("dashboard").getJSONObject("ledger").put("dateKey", "2026-12-01")
             val staleView = render(context, SpendWidgetProvider(), stale)

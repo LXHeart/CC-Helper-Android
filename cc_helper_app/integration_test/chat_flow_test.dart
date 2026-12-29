@@ -81,12 +81,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 600));
+    final retry = find.byKey(const Key('chat-retry-button'));
+    for (var i = 0; i < 8 && retry.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, 180));
+      await tester.pumpAndSettle();
+    }
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-retry-button')), findsOneWidget);
     expect(find.byKey(const Key('chat-abandon-button')), findsOneWidget);
     expect(find.textContaining('网络不通'), findsOneWidget);
     expect(llm.callCount, 2);
+    expect(find.byType(DegradationBanner), findsOneWidget);
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(CcHelperApp)),
@@ -145,47 +150,36 @@ void main() {
       savedHistory.entries.where((entry) => entry.text == '这次补上了'),
       hasLength(1),
     );
-    // 恢复后降级横幅自动消失。
-    // ⚠️ **不能**用全局 `find.textContaining('连接不上服务')`：按 CHAT-AC-06/26 的口径，
-    //    失败消息会**同时**走「规则兜底接管」，接管回复里也含「连接不上服务」这句
-    //    → 全局搜会误伤（主理人 2026-11-22 实跑发现的测试侧缺陷）。
-    //    断言意图=**横幅**不再显示降级文案 → 收窄到横幅子树，并校验横幅已收起。
-    expect(
-      find.descendant(
-        of: find.byType(DegradationBanner),
-        matching: find.textContaining('连接不上服务'),
-      ),
-      findsNothing,
-      reason: '恢复后降级横幅不再显示断网文案',
-    );
-    expect(
-      tester.getSize(find.byType(DegradationBanner)).height,
-      0,
-      reason: '横幅消失=不占位（恢复自动消失）',
-    );
+    expect(find.byType(DegradationBanner), findsNothing, reason: '重试成功后移除降级横幅');
   });
 
   testWidgets('规则模式：未配 key 时零请求并给出规则应答', (tester) async {
     final history = InMemoryChatHistorySource();
     final llm = ScriptedLlmClient();
+    final services = buildDefaultToolServices();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
           chatHistoryProvider.overrideWithValue(history),
-          toolServicesProvider.overrideWithValue(buildDefaultToolServices()),
+          toolServicesProvider.overrideWithValue(services),
           keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
         ],
         child: const CcHelperApp(),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('本地规则模式（能力受限）'), findsOneWidget);
+    expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('connect-ai-skip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('connect-ai-card')), findsNothing);
 
     await tester.enterText(find.byKey(const Key('chat-input')), '记一笔午餐 35');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
+    expect((await services.ledger.list()).single.amountCents, 3500);
+    expect(find.textContaining('本地规则模式（能力受限）已识别'), findsOneWidget);
     expect(llm.callCount, 0, reason: 'DoD 98：未配 key 不发任何请求');
     // ⚠️ **批 2 口径**：规则模式=「按规则句式解析并**执行对应工具**」（agent-chat
     //    §2）→ 除应答文案外还有**结果卡片**（AD-007）→ 金额会出现多处。

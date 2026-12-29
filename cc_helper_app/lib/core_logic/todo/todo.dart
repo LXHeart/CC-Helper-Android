@@ -179,7 +179,7 @@ const int todoMsPerDay = 86400000;
 
 /// 解析 `YYYY-MM-DD` 的三段数字（**不做日历合法性判断**）。
 Map<String, int>? todoParseIsoParts(Object? iso) {
-  if (iso is! String) return null;
+  if (iso is! String || iso.length != 10) return null;
   final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(iso);
   if (m == null) return null;
   return <String, int>{
@@ -946,20 +946,22 @@ List<TodoTask> todoUsableTasks(Object? tasks) {
   if (tasks is! List) return out;
   for (final t in tasks) {
     if (t is! Map) continue;
-    if (todoTidyText(t['title']).isEmpty) continue;
+    if ((t['title']?.toString() ?? '').trim().isEmpty) continue;
     out.add(Map<String, dynamic>.from(t));
   }
   return out;
 }
 
 // 同组按到期日升序或完成时间倒序，再以录入时间和原始下标打平。
-typedef _TaskRow = ({
-  TodoTask task,
-  int index,
-  String due,
-  int doneAt,
-  int createdAt,
-});
+class _TaskRow {
+  _TaskRow(this.task, this.index, this.due, this.doneAt, this.createdAt);
+
+  final TodoTask task;
+  final int index;
+  final String due;
+  final int doneAt;
+  final int createdAt;
+}
 
 int _compareTasks(_TaskRow a, _TaskRow b) {
   if (a.due != b.due) return a.due.compareTo(b.due);
@@ -1006,13 +1008,15 @@ Map<String, List<TodoTask>> todoGroupTasks(Object? tasks, Object? todayIso) {
     }
     final due = done ? '' : (task['dueISO'] ?? '').toString();
     final key = done ? 'done' : _pendingGroup(due, today);
-    groups[key]!.add((
-      task: task,
-      index: index,
-      due: due,
-      doneAt: completed?.millisecondsSinceEpoch ?? 0,
-      createdAt: todoToMillis(task['createdAt']),
-    ));
+    groups[key]!.add(
+      _TaskRow(
+        task,
+        index,
+        due,
+        completed?.millisecondsSinceEpoch ?? 0,
+        todoToMillis(task['createdAt']),
+      ),
+    );
   }
   return groups.map((key, rows) {
     rows.sort(_compareTasks);

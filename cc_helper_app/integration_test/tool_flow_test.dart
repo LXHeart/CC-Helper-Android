@@ -33,6 +33,8 @@ import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/widgets/result_card.dart';
+import 'package:cc_helper_app/data_center/data_center_controller.dart'
+    show expiryRepositoryProvider;
 import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,11 +95,7 @@ void main() {
     expect(records.first.categoryName, '餐饮');
     // ⚠️ **AD-039①**：打字对话轮产生的业务数据落库 `source=chat`
     //   （旧断言「键盘文本录入记 manual」是 AD-039① 之前的口径，已过时）。
-    expect(
-      records.first.source,
-      RecordSource.chat,
-      reason: '打字对话轮落库记 chat',
-    );
+    expect(records.first.source, RecordSource.chat, reason: '打字对话轮落库记 chat');
 
     // ② 结果卡：摘要行 + 字段 + 动作（CHAT-AC-10）。
     expect(find.byType(ResultCard), findsOneWidget);
@@ -165,6 +163,7 @@ void main() {
           keyStoreProvider.overrideWithValue(
             FakeKeyStore('sk-integration-test'),
           ),
+          expiryRepositoryProvider.overrideWithValue(expiry),
           toolServicesProvider.overrideWithValue(services),
         ],
         child: const CcHelperApp(),
@@ -189,9 +188,14 @@ void main() {
     final confirmationEntry = container
         .read(chatControllerProvider)
         .entries
-        .singleWhere((entry) => entry.card?.status == ToolStatus.confirmPending);
+        .singleWhere(
+          (entry) => entry.card?.status == ToolStatus.confirmPending,
+        );
 
     // ② 点「确认执行」→ 原地迁移为结果卡。
+    await tester.ensureVisible(
+      find.byKey(const Key('card-action-confirm_accept')),
+    );
     await tester.tap(find.byKey(const Key('card-action-confirm_accept')));
     await tester.pumpAndSettle();
     expect(find.text('已删除一件物品 · 牛奶'), findsOneWidget);
@@ -204,6 +208,9 @@ void main() {
     expect(resultEntry.id, confirmationEntry.id, reason: '确认卡保留同一条目 ID');
     expect(resultEntry.card?.status, ToolStatus.ok);
     expect(llm.callCount, 2, reason: '确认按钮直接执行已登记操作，不再请求 LLM');
+    await tester.tap(find.text('撤销'));
+    await tester.pumpAndSettle();
+    expect((await expiry.list()).single.id, 'E1');
   });
 
   testWidgets('多候选：列出候选让用户选，不猜（TOOL-AC-01）', (tester) async {
@@ -366,10 +373,14 @@ void main() {
         orderedEquals(<String>[if (streamedText.isNotEmpty) streamedText]),
         reason: '真实正文恰存一次；工具占位对应的气泡不写历史条目',
       );
+      final savedCard = saved.entries.singleWhere((e) => e.card != null);
+      expect(savedCard.id, card.id);
+      expect(savedCard.card!.summary, '已记一笔支出 · ¥35.00');
       expect(
         saved.entries.where(
           (entry) =>
-              entry.text.isEmpty || entry.text == kToolOnlyTurnPlaceholder,
+              (entry.card == null && entry.text.isEmpty) ||
+              entry.text == kToolOnlyTurnPlaceholder,
         ),
         isEmpty,
       );
@@ -403,10 +414,16 @@ void main() {
         nextHistory.entries.where((entry) => entry.id == nextBubble.id),
         isEmpty,
       );
+      final nextHistoryCard = nextHistory.entries.singleWhere(
+        (e) => e.card != null,
+      );
+      expect(nextHistoryCard.id, card.id);
+      expect(nextHistoryCard.card!.summary, '已记一笔支出 · ¥35.00');
       expect(
         nextHistory.entries.where(
           (entry) =>
-              entry.text.isEmpty || entry.text == kToolOnlyTurnPlaceholder,
+              (entry.card == null && entry.text.isEmpty) ||
+              entry.text == kToolOnlyTurnPlaceholder,
         ),
         isEmpty,
       );
@@ -483,8 +500,9 @@ void main() {
     await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
 
-    final chatRecord = (await ledger.list())
-        .singleWhere((record) => record.amountCents == 3500);
+    final chatRecord = (await ledger.list()).singleWhere(
+      (record) => record.amountCents == 3500,
+    );
     expect(chatRecord.source, RecordSource.chat, reason: '打字对话轮 → chat');
 
     // ② 语音发起轮：语音稿回填后发送 = `send(source: voice)`（AD-011）。
@@ -497,19 +515,16 @@ void main() {
         .send('记一笔午饭 12.5', source: RecordSource.voice);
     await tester.pumpAndSettle();
 
-    final voiceRecord = (await ledger.list())
-        .singleWhere((record) => record.amountCents == 1250);
+    final voiceRecord = (await ledger.list()).singleWhere(
+      (record) => record.amountCents == 1250,
+    );
     expect(voiceRecord.source, RecordSource.voice, reason: '语音发起轮 → voice');
 
     // ③ 非对话入口（表单 / 数据中心）：工具层 `ctx.source = manual`。
     //    ⚠️ `source` 不在 ledger.add 的 schema 里 → 这里只经 ToolContext 注入，
     //    与生产非对话入口同一注入点（模型无法自填）。
     final manualResult = await const LedgerAddTool().execute(
-      <String, Object>{
-        'amount': 8.99,
-        'category': '餐饮',
-        'direction': 'out',
-      },
+      <String, Object>{'amount': 8.99, 'category': '餐饮', 'direction': 'out'},
       ToolContext(
         services: services,
         source: RecordSource.manual,
@@ -517,8 +532,9 @@ void main() {
       ),
     );
     expect(manualResult.status, ToolStatus.ok, reason: '非对话入口同样直接落库');
-    final manualRecord = (await ledger.list())
-        .singleWhere((record) => record.amountCents == 899);
+    final manualRecord = (await ledger.list()).singleWhere(
+      (record) => record.amountCents == 899,
+    );
     expect(
       manualRecord.source,
       RecordSource.manual,
@@ -526,14 +542,17 @@ void main() {
     );
 
     // ④ 三入口口径互不相等（任一态被改回 manual 都会在此或上面失败）。
-    expect(<RecordSource>{
-      chatRecord.source,
-      voiceRecord.source,
-      manualRecord.source,
-    }, <RecordSource>{
-      RecordSource.chat,
-      RecordSource.voice,
-      RecordSource.manual,
-    });
+    expect(
+      <RecordSource>{
+        chatRecord.source,
+        voiceRecord.source,
+        manualRecord.source,
+      },
+      <RecordSource>{
+        RecordSource.chat,
+        RecordSource.voice,
+        RecordSource.manual,
+      },
+    );
   });
 }

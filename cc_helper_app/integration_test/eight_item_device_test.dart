@@ -22,6 +22,8 @@ import 'package:cc_helper_app/core_logic/weight/weight.dart'
     show weightAxisTicks, weightTrendPoints;
 import 'package:cc_helper_app/data_center/data_center_controller.dart'
     show habitsListProvider, weightListProvider;
+import 'package:cc_helper_app/data_center/data_center_widgets.dart'
+    show DataCenterChip;
 import 'package:cc_helper_app/data_center/weight_trend_chart.dart'
     show weightTickLabels;
 import 'package:cc_helper_app/ai/llm_client.dart'
@@ -125,27 +127,28 @@ Future<void> _scrollToEnd(CaptureContext context) async {
 Future<void> _openModuleList(CaptureContext context, String title) async {
   await context.resetToRoot();
   await context.pushNamed('/data-center');
-  await _waitFor(context.tester, find.text(title), what: '数据中心 $title 入口');
-  await context.tapText(title);
+  final entry = _key('dc-entry-row-$title');
+  await _waitFor(context.tester, entry, what: '数据中心 $title 入口');
+  await context.tap(find.ancestor(of: entry, matching: find.byType(InkWell)));
   await _waitFor(context.tester, _key('data-center-list'), what: '$title 列表');
 }
 
 Future<void> _openHabitDetail(CaptureContext context, String habitId) async {
-  await _openModuleList(context, '习惯');
+  await _openModuleList(context, 'habits');
   final row = _key('dc-row-container-$habitId');
   await _waitFor(context.tester, row, what: '习惯行 $habitId');
-  await context.tap(row);
+  await context.tap(find.ancestor(of: row, matching: find.byType(InkWell)));
   await _waitFor(context.tester, _key('dc-detail-fields-card'), what: '习惯详情字段');
 }
 
 Future<void> _openWeightDetail(CaptureContext context) async {
-  await _openModuleList(context, '体重');
+  await _openModuleList(context, 'weight');
   final session = _memorySession(context);
   final entries = await PersistedWeightRepository(session: session).list();
   if (entries.length < 5) throw StateError('体重详情预置记录不足 5 条');
   final row = _key('dc-row-container-${entries.first.id}');
   await _waitFor(context.tester, row, what: '体重列表首条记录');
-  await context.tap(row);
+  await context.tap(find.ancestor(of: row, matching: find.byType(InkWell)));
   await _waitFor(context.tester, _key('dc-detail-fields-card'), what: '体重详情字段');
 }
 
@@ -603,7 +606,8 @@ void main() {
           );
         }
         ctx.container.invalidate(weightListProvider);
-        await _openModuleList(ctx, '体重');
+        await _openModuleList(ctx, 'weight');
+        await ctx.tap(_key('dc-trend'));
         await _waitFor(tester, _key('weight-trend-card'), what: '体重趋势卡');
         expect(
           _key('weight-trend-chart'),
@@ -667,7 +671,7 @@ void main() {
         );
         await ctx.station(
           'e5-weight-trend',
-          state: '体重趋势图（列表顶部整卡）；已依次切换 30 天、90 天与全部区间',
+          state: '体重趋势图（独立页面）；已依次切换 30 天、90 天与全部区间',
         );
       });
 
@@ -682,7 +686,8 @@ void main() {
           (0, 72400),
         ]);
         ctx.container.invalidate(weightListProvider);
-        await _openModuleList(ctx, '体重');
+        await _openModuleList(ctx, 'weight');
+        await ctx.tap(_key('dc-trend'));
         await _waitFor(tester, _key('weight-trend-card'), what: '窄幅体重趋势卡');
         expect(
           tester.widget<Text>(_key('weight-trend-count')).data,
@@ -756,7 +761,8 @@ void main() {
           (-1, 71800),
         ]);
         ctx.container.invalidate(weightListProvider);
-        await _openModuleList(ctx, '体重');
+        await _openModuleList(ctx, 'weight');
+        await ctx.tap(_key('dc-trend'));
         await _waitFor(tester, _key('weight-trend-card'), what: '日期拥挤的体重趋势卡');
         final data = ctx.container.read(weightListProvider).value?.value;
         expect(data, isNotNull, reason: 'e5 拥挤：体重列表读到内存记录');
@@ -826,9 +832,9 @@ void main() {
       // 末尾；滚到底让页尾子树真正构建后再断言，并拍下页尾实际内容。
       await ctx.guard('e6-habit-detail-bottom', () async {
         await _scrollToEnd(ctx);
-        await _waitFor(tester, find.text('今天打卡'), what: '习惯详情页尾打卡按钮');
+        await _waitFor(tester, _key('habit-daily-toggle'), what: '习惯详情页尾打卡按钮');
         expect(
-          find.text('今天打卡').hitTestable(),
+          _key('habit-daily-toggle').hitTestable(),
           findsOneWidget,
           reason: 'e6：滚到底后页尾打卡按钮可见，确认已到达列表末尾',
         );
@@ -883,9 +889,12 @@ void main() {
           reason: 'e7：昨天补卡确实落入同一内存会话',
         );
         expect(
-          find.textContaining('已补打 $yesterday 的卡'),
-          findsOneWidget,
-          reason: 'e7：详情页显示补卡成功反馈',
+          tester
+              .widget<Semantics>(_key('habit-calendar-semantics-$yesterday'))
+              .properties
+              .label,
+          '$yesterday，已打卡',
+          reason: 'e7：对应的日历格必须更新为已打卡',
         );
         await ctx.station(
           'e7-habit-backfill',
@@ -895,14 +904,14 @@ void main() {
 
       // 八项优化 8：新笔记编辑画布、实时字数与命令层保存。
       await ctx.guard('e8-note-editor', () async {
-        await _openModuleList(ctx, '笔记');
+        await _openModuleList(ctx, 'notes');
         await ctx.tap(_key('dc-add'));
         await _waitFor(tester, _key('note-editor-title'), what: '笔记标题输入框');
         expect(find.textContaining('保存即校验并落盘'), findsNothing);
         expect(find.textContaining('Unicode码点'), findsNothing);
         // 空白画布先拍一张：占位符、日期与 0 字是对照参考页（小米笔记新建页）的形态。
         await ctx.hideKeyboard();
-        expect(find.text('标题'), findsOneWidget, reason: 'e8：空白画布只有标题占位');
+        expect(find.text('标题（可空）'), findsOneWidget, reason: 'e8：空白画布只有标题占位');
         expect(find.text('开始书写'), findsOneWidget, reason: 'e8：空白画布只有正文占位');
         expect(
           find.textContaining('0字'),
@@ -950,11 +959,15 @@ void main() {
       await ctx.guard('e2-tools-catalog', () async {
         await ctx.resetToRoot();
         await ctx.pushNamed('/tools');
+        await ctx.tap(_key('tool-search-toggle'));
         final search = find.byType(TextField).first;
         await _waitFor(tester, search, what: '本地工具搜索框');
         for (final category in const <String>['计算换算', '金融计算', '日常效率', '开发文本']) {
           expect(
-            find.text(category),
+            find.descendant(
+              of: find.byType(DataCenterChip),
+              matching: find.text(category),
+            ),
             findsOneWidget,
             reason: 'e2 目录：显示「$category」分类',
           );
@@ -981,6 +994,7 @@ void main() {
       await ctx.guard('e2-tools-kit-calc', () async {
         await ctx.resetToRoot();
         await ctx.pushNamed('/tools');
+        await ctx.tap(_key('tool-search-toggle'));
         final search = find.byType(TextField).first;
         await _waitFor(tester, search, what: '本地工具搜索框');
         await ctx.type(search, '房贷');
@@ -1036,6 +1050,8 @@ void main() {
 
       await ctx.guard('e2-tools-catalog-list', () async {
         await _scrollToEnd(ctx);
+        await ctx.tapText('已折叠，点一下展开');
+        await _scrollToEnd(ctx);
         await _waitFor(tester, _toolTile('摩斯电码'), what: '工具列表最后一项');
         expect(
           _toolTile('摩斯电码').hitTestable(),
@@ -1057,6 +1073,7 @@ void main() {
       await ctx.guard('e2-tools-wooden-extra', () async {
         await ctx.resetToRoot();
         await ctx.pushNamed('/tools');
+        await ctx.tap(_key('tool-search-toggle'));
         final search = find.byType(TextField).first;
         await _waitFor(tester, search, what: '本地工具搜索框');
         await ctx.type(search, '科学计算器');
@@ -1127,5 +1144,20 @@ void main() {
         }
       }
     }
+    final records = ledger?.stations ?? <StationRecord>[];
+    expect(_fatalError, isNull);
+    expect(
+      [
+        for (final record in records)
+          for (final e in record.errors) '${record.id} $e',
+      ],
+      isEmpty,
+      reason: '逐站走查发现异常',
+    );
+    expect(
+      records.map((r) => r.id),
+      unorderedEquals(_stationSummaries.map((s) => s.split(' ').first)),
+      reason: '走查清单必须逐项执行且没有重复',
+    );
   }, timeout: const Timeout(Duration(minutes: 15)));
 }
