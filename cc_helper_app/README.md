@@ -7,11 +7,11 @@
 
 批 0~9 已交付六域本地管理（物品 / 记账 / 待办 / 体重 / 笔记 / 习惯）+ 对话 + 提醒管线 +
 桌面小组件；当前界面采用方向 C“留白极简”（AD-046/047），最新检查与验证见 [本轮报告](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-06-direction-c-check.md)。历史批 10 按全项目梳理报告（72 条已核实发现）分层修复。C12-7 首次提版为 `0.2.0+9`，
-**当前应用版本为 `V0.0.0010-alpha`**。
+**当前应用版本为 `V0.0.0011-alpha`**。
 
 | 已落定 | 内容 |
 | --- | --- |
-| 对话 | SSE 流式 + 语音（云端 ASR）+ 规则保底降级；笔记按需出网（AD-024） |
+| 对话 | 本机与云端对话、语音识别、快捷指令；笔记按需出网（AD-024） |
 | 六类本地管理 | 数据中心六入口：列表 / 详情 / 表单 / 删除与状态操作；纯本地、无 key 可用 |
 | 通知 | 物品到期链（免打扰 / 准点）+ 待办提醒八关发布门（分条分组 / 动作完成 / 深链） |
 | 设置页 | 九分组（含桌面小组件画廊）；批 10 补「待办到期提醒」总开关与「待办默认提醒时机」（AD-030） |
@@ -20,9 +20,13 @@
 | Android 基线 | compileSdk 37 / targetSdk 36 / minSdk 26、portrait 锁定、forceDarkAllowed=false（计划 §1.2） |
 | 令牌与守卫 | `lib/tokens/app_tokens.dart`（51 项 × light/dark；37 个颜色令牌 + 14 个非颜色令牌）+ 四个校验入口（见下） |
 
-## 本地模型
+## AI 服务与本地模型
 
-在 **设置 → 智能助手 → 本地模型** 中选择自动、纯本地、混合或仅云端。ARM64 安卓设备可以通过 Wi-Fi 按需安装对话和看图（Qwen3-VL-2B，约 1.55 GB）、语音转文字（Qwen3-ASR-0.6B，约 987 MB）和记忆查找（BGE Small，约 95 MB）。安装后可直接在首页使用相应的离线能力，无需云端密钥。
+在 **设置 → 智能助手 → AI 服务** 选择运行模式。纯本地暂停云端请求和后台思考。自动混合允许分别设置文字对话、图片理解、语音识别和润色。仅云端使用已分配的云端模型，保留本机快捷指令。切换模式会保留各项分配。
+
+说「你提醒我早上十点半吃饭」时，系统会先显示待确认卡。没有指定日期且今天的时间已过，会建议明天。确认前不会保存待办。
+
+在 **设置 → 智能助手 → 本地模型** 管理下载和启用状态。ARM64 安卓设备可以通过 Wi-Fi 按需安装对话和看图（Qwen3-VL-2B，约 1.55 GB）、语音转文字（Qwen3-ASR-0.6B，约 987 MB）和记忆查找（BGE Small，约 95 MB）。安装后可直接在首页使用相应的离线能力，无需云端密钥。
 
 旧版 Qwen3-0.6B 文字模型不再使用，可在本地模型页清理。兼容的 BGE 文件继续复用。模型文件合计约 2.63 GB，需单独下载。详见[首页本地 AI 说明与验证范围](../docs/development/local-ai-delivery.md)。
 
@@ -70,7 +74,7 @@ Android 覆盖升级要求包名和签名一致。正式版签名证书的 SHA-2
 
 在本机 `cc_helper_app/android/key.properties` 填写 `storeFile`（密钥库绝对路径）、`storePassword`、`keyAlias`、`keyPassword`，每行一项，格式为 `名称=值`。Git 已忽略此文件。缺少此文件时 release 构建直接失败，不会回退调试签名。
 
-1. 将 [pubspec.yaml](pubspec.yaml)、[kAppVersion](lib/settings/settings_models.dart) 中的版本号同步递增，例如 `0.0.0010-alpha`。本文和发布标题中的版本号加大写 `V` 前缀，提交并推送对应源代码。
+1. 将 [pubspec.yaml](pubspec.yaml)、[kAppVersion](lib/settings/settings_models.dart) 中的版本号同步递增，例如 `0.0.0011-alpha`。本文和发布标题中的版本号加大写 `V` 前缀，提交并推送对应源代码。
 2. 在仓库根目录执行 `npm run build:android:release`，产物在 `cc_helper_app/build/app/outputs/flutter-apk/app-release.apk`。用 `apksigner verify --print-certs` 核对签名，用 `aapt dump badging` 确认版本名与发布标签一致。
 3. 将通用包 `app-release.apk` 复制为 `CC-Android.apk`，供新版应用内更新和[固定下载链接](https://github.com/LXHeart/CC-Helper-Android/releases/latest/download/CC-Android.apk)使用。
 4. 打开 [新建 Release](https://github.com/LXHeart/CC-Helper-Android/releases/new)，选中对应提交，为兼容 0007 及更早的 alpha 版本，标签仍填小写 `v` 加完整版本，例如 `v0.0.0001-alpha`。填写更新说明，上传通用包并发布为最新版本。

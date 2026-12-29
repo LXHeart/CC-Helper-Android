@@ -5,79 +5,198 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../tokens/app_tokens.dart';
 import 'model_pool.dart';
+import 'settings_widgets.dart';
+import 'settings_store.dart';
+import '../ai/dio_asr_client.dart' show kAsrModel;
+import '../ai/dio_llm_client.dart' show kLlmModel;
 import '../local_agent/routing.dart';
 import 'model_pool_service.dart';
 import '../chat/chat_controller.dart' show connectivityProvider;
 import 'settings_controller.dart' show settingsProvider;
 import 'secure_secret_store.dart';
 
+extension _CapabilityLabels on AiCapability {
+  String get title => switch (this) {
+    AiCapability.text => '文字对话',
+    AiCapability.asr => '语音识别',
+    AiCapability.vision => '图片理解',
+    AiCapability.polish => '语音润色',
+  };
+
+  String get upload => switch (this) {
+    AiCapability.text => '对话和文档',
+    AiCapability.asr => '原始录音',
+    AiCapability.vision => '图片和提问',
+    AiCapability.polish => '转写文字',
+  };
+
+  String localLabel(Set<String> models) => switch (this) {
+    AiCapability.asr => models.contains('asr') ? 'Qwen3-ASR-0.6B' : '本机听写',
+    AiCapability.polish =>
+      models.contains('vl') ? 'Qwen3-VL-2B' : '基础整理（去除语气词）',
+    _ => models.contains('vl') ? 'Qwen3-VL-2B' : '需安装或启用本地模型',
+  };
+}
+
+final _visiblePoolProvider = Provider<ModelPoolConfig>((ref) {
+  final pool = ref.watch(modelPoolProvider);
+  if (pool.providers.isNotEmpty ||
+      ref.watch(settingsProvider).value?.keyConfigured != true) {
+    return pool;
+  }
+  final asr = ref.watch(cloudAsrProvider);
+  return pool.copyWith(
+    providers: [
+      PoolProvider(
+        id: legacyProvider.id,
+        name: legacyProvider.name,
+        baseUrl: legacyProvider.baseUrl,
+        protocol: legacyProvider.protocol,
+        models: [
+          ...legacyProvider.models,
+          if (asr) const PoolModel(id: kAsrModel),
+        ],
+      ),
+    ],
+    assignments: {
+      AiCapability.text: 'legacy::$kLlmModel',
+      AiCapability.polish: 'legacy::$kLlmModel',
+      if (asr) AiCapability.asr: 'legacy::$kAsrModel',
+    },
+  );
+});
+
 class ModelPoolPage extends ConsumerWidget {
   const ModelPoolPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pool = ref.watch(modelPoolProvider);
-    final legacyConfigured =
-        ref.watch(settingsProvider).value?.keyConfigured ?? false;
-    final visiblePool = pool.providers.isEmpty && legacyConfigured
-        ? const ModelPoolConfig(
-            providers: [
-              PoolProvider(
-                id: 'legacy',
-                name: 'MiniMax',
-                baseUrl: 'https://api.minimaxi.com/v1',
-                protocol: AiProtocol.chatCompletions,
-                models: [PoolModel(id: 'MiniMax-M2.7')],
-              ),
-            ],
-            assignments: {
-              AiCapability.text: 'MiniMax-M2.7',
-              AiCapability.polish: 'MiniMax-M2.7',
-            },
-          )
-        : pool;
+    final pool = ref.watch(_visiblePoolProvider);
+    final mode = ref.watch(aiModeProvider);
+    final models = ref.watch(activeModelsProvider);
+    final ready = ref.watch(settingsPrefsProvider).hasValue;
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: AppBar(title: const Text('智能助手')),
+      appBar: const SettingsTopBar(title: 'AI 服务'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Row(
+          SettingsGroup(
             children: [
-              const Expanded(
-                child: Text(
-                  '已接入的供应商',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => _showCatalog(context, ref),
-                icon: const Icon(Icons.add),
-                label: const Text('添加供应商'),
+              SettingsRow(
+                title: '运行模式',
+                valueText: ready ? mode.label : '读取中',
+                description: mode.description,
+                onTap: ready ? () => _selectMode(context, ref, mode) : null,
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (visiblePool.providers.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text('还没有供应商，请添加一个。'),
-            )
-          else
-            for (final provider in visiblePool.providers)
-              _providerRow(context, ref, provider),
-          const SizedBox(height: 20),
-          const Text(
-            '功能分配',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          const SizedBox(height: 14),
+          SettingsGroup(
+            title: '功能分配',
+            note: '语音识别只决定录音去向。转写后的文字还会按语音润色和对话设置处理。',
+            children: [
+              for (final capability in AiCapability.values)
+                SettingsRow(
+                  title: capability.title,
+                  description: models.hasValue
+                      ? _summary(pool, capability, mode, models.requireValue)
+                      : '正在检查本地模型…',
+                  onTap: ready
+                      ? () => _assign(
+                          context,
+                          ref,
+                          pool,
+                          capability,
+                          mode,
+                          models.value ?? {},
+                        )
+                      : null,
+                ),
+            ],
           ),
-          const SizedBox(height: 8),
-          for (final capability in AiCapability.values)
-            _assignment(context, ref, visiblePool, capability),
+          const SizedBox(height: 14),
+          SettingsGroup(
+            title: '已接入的供应商',
+            children: [
+              for (final provider in pool.providers)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: _providerRow(context, ref, provider),
+                ),
+              SettingsRow(
+                title: '添加供应商',
+                icon: 'spark',
+                onTap: ready ? () => _showCatalog(context, ref) : null,
+              ),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  String _summary(
+    ModelPoolConfig pool,
+    AiCapability cap,
+    AiMode global,
+    Set<String> models,
+  ) {
+    final mode = pool.modeFor(global, cap);
+    final provider = pool.providerFor(cap);
+    final cloud = provider == null
+        ? null
+        : '${pool.modelFor(cap)} · ${provider.name}';
+    final local = cap.localLabel(models);
+    if (mode == AiMode.local) {
+      return cloud == null ? '本机 · $local' : '本机 · $local（云端暂不生效）';
+    }
+    if (mode == AiMode.cloud) {
+      return cloud == null ? '未分配可用的云端模型' : '云端 · $cloud\n上传${cap.upload}';
+    }
+    if (cap == AiCapability.asr || cap == AiCapability.polish) {
+      return cloud != null && pool.canUseVoiceCloud(cap, global, models)
+          ? '自动 · $cloud\n上传${cap.upload}'
+          : '自动 · $local';
+    }
+    if (cloud == null) return '自动 · $local（未分配云端模型）';
+    if (!models.contains('vl')) return '自动 · $cloud\n上传${cap.upload}';
+    return '自动 · $local 优先\n复杂任务可上传${cap.upload}至 $cloud';
+  }
+
+  void _saveError(BuildContext context) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('设置未保存，请重试。')));
+    }
+  }
+
+  Future<void> _selectMode(
+    BuildContext context,
+    WidgetRef ref,
+    AiMode current,
+  ) async {
+    final selected = await showModalBottomSheet<AiMode>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final mode in AiMode.values)
+              ListTile(
+                title: Text(mode.label),
+                subtitle: Text(mode.description),
+                trailing: mode == current ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(context, mode),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || selected == null || selected == current) return;
+    final saved = await ref.read(modelPoolProvider.notifier).saveMode(selected);
+    if (context.mounted && !saved) _saveError(context);
   }
 
   Widget _providerRow(
@@ -97,9 +216,11 @@ class ModelPoolPage extends ConsumerWidget {
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
         onSelected: (value) async {
-          if (value == 'edit')
+          if (value == 'edit') {
             await _showProviderForm(context, ref, provider: provider);
-          if (value == 'delete') await _deleteProvider(context, ref, provider);
+          } else if (value == 'delete') {
+            await _deleteProvider(context, ref, provider);
+          }
         },
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'edit', child: Text('编辑')),
@@ -109,84 +230,115 @@ class ModelPoolPage extends ConsumerWidget {
     );
   }
 
-  Widget _assignment(
+  Future<void> _assign(
     BuildContext context,
     WidgetRef ref,
     ModelPoolConfig pool,
-    AiCapability capability,
-  ) {
-    final options = [
+    AiCapability cap,
+    AiMode global,
+    Set<String> models,
+  ) async {
+    final options = {
       for (final provider in pool.providers)
         for (final model in provider.models)
           if (model.enabled)
-            (
-              id: '${provider.id}::${model.id}',
-              model: model.id,
-              provider: provider.name,
-            ),
-    ];
-    final current = pool.assignmentFor(capability);
-    final value = options
-        .where(
-          (option) => option.id == current || option.id.endsWith('::$current'),
-        )
-        .firstOrNull
-        ?.id;
-    final labels = {
-      for (final option in options)
-        option.id: '${option.model} · ${option.provider}',
+            '${provider.id}::${model.id}': '${model.id} · ${provider.name}',
     };
-    final (title, subtitle) = switch (capability) {
-      AiCapability.text => ('文字对话', '消息理解、工具调用与回复'),
-      AiCapability.asr => ('语音识别', '将录音转写成文字'),
-      AiCapability.vision => ('图片理解', '识别图片内容并参与对话'),
-      AiCapability.polish => ('语音润色', '修正识别结果中的口语与语病'),
-    };
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: SizedBox(
-        width: 190,
-        child: DropdownButton<String?>(
-          isExpanded: true,
-          style: Theme.of(context).textTheme.bodyMedium,
-          value: value,
-          hint: Text(capability == AiCapability.asr ? '本机识别' : '未配置'),
-          items: [
-            DropdownMenuItem<String?>(
-              value: null,
-              child: Text(capability == AiCapability.asr ? '本机识别' : '未配置'),
-            ),
-            ...options.map(
-              (option) => DropdownMenuItem<String?>(
-                value: option.id,
-                child: Text(
-                  labels[option.id]!,
-                  overflow: TextOverflow.ellipsis,
+    final provider = pool.providerFor(cap);
+    var selected = provider == null
+        ? null
+        : '${provider.id}::${pool.modelFor(cap)}';
+    var preference = pool.preference(cap);
+    final mixed = global == AiMode.auto;
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, update) {
+          final requiresCloud = mixed && preference == AiMode.cloud;
+          return SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              children: [
+                Text(cap.title, style: Theme.of(sheet).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                if (mixed)
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final item in [
+                        AiMode.auto,
+                        AiMode.local,
+                        AiMode.cloud,
+                      ])
+                        ChoiceChip(
+                          label: Text(switch (item) {
+                            AiMode.auto => '自动选择',
+                            AiMode.local => '仅本机',
+                            AiMode.cloud => '指定云端',
+                          }),
+                          selected: preference == item,
+                          onSelected: (_) => update(() => preference = item),
+                        ),
+                    ],
+                  )
+                else
+                  Text('当前使用${global.label}，更改云端模型不会覆盖自动混合下的处理方式。'),
+                const SizedBox(height: 12),
+                Text('本机 · ${cap.localLabel(models)}'),
+                if (cap == AiCapability.polish) const Text('润色失败时保留基础整理后的文字。'),
+                const SizedBox(height: 16),
+                Text('云端模型', style: Theme.of(sheet).textTheme.titleMedium),
+                Text(
+                  global == AiMode.local || mixed && preference == AiMode.local
+                      ? '只保存选择，当前不会上传${cap.upload}。'
+                      : '使用云端时会上传${cap.upload}。',
                 ),
-              ),
-            ),
-          ],
-          onChanged: (selected) {
-            final assignments = Map<AiCapability, String>.of(pool.assignments);
-            if (selected == null) {
-              assignments.remove(capability);
-            } else {
-              assignments[capability] = selected;
-            }
-            ref
-                .read(modelPoolProvider.notifier)
-                .save(
-                  ModelPoolConfig(
-                    providers: pool.providers,
-                    assignments: assignments,
+                if (options.isEmpty) const Text('请先在 AI 服务中添加供应商并启用模型。'),
+                if (requiresCloud && selected == null && options.isNotEmpty)
+                  const Text('请先选择一个云端模型。'),
+                for (final option in <String?, String>{
+                  null: '未分配',
+                  ...options,
+                }.entries)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(option.value),
+                    trailing: selected == option.key
+                        ? const Icon(Icons.check)
+                        : null,
+                    onTap: () => update(() => selected = option.key),
                   ),
-                );
-          },
-        ),
+                FilledButton(
+                  onPressed: requiresCloud && selected == null
+                      ? null
+                      : () => Navigator.pop(sheet, true),
+                  child: const Text('保存'),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
+    if (save != true || !context.mounted) return;
+    final assignments = {...pool.assignments};
+    if (selected == null) {
+      assignments.remove(cap);
+    } else {
+      assignments[cap] = selected!;
+    }
+    final saved = await ref
+        .read(modelPoolProvider.notifier)
+        .save(
+          pool.copyWith(
+            assignments: assignments,
+            preferences: {...pool.preferences, if (mixed) cap: preference},
+          ),
+        );
+    if (!saved && context.mounted) _saveError(context);
   }
 
   Future<void> _showCatalog(BuildContext context, WidgetRef ref) async {
@@ -266,8 +418,8 @@ class ModelPoolPage extends ConsumerWidget {
         ],
       ),
     );
-    if (ok != true) return;
-    final pool = ref.read(modelPoolProvider);
+    if (ok != true || !context.mounted) return;
+    final pool = ref.read(_visiblePoolProvider);
     final modelIds = provider.models.map((model) => model.id).toSet();
     final assignments = Map<AiCapability, String>.of(pool.assignments)
       ..removeWhere(
@@ -278,27 +430,36 @@ class ModelPoolPage extends ConsumerWidget {
     final saved = await ref
         .read(modelPoolProvider.notifier)
         .save(
-          ModelPoolConfig(
+          pool.copyWith(
             providers: pool.providers
                 .where((item) => item.id != provider.id)
                 .toList(),
             assignments: assignments,
           ),
         );
-    if (saved) {
-      try {
+    if (!context.mounted) return;
+    if (!saved) {
+      _saveError(context);
+      return;
+    }
+    try {
+      if (provider.id == 'legacy') {
+        if (!await ref.read(settingsProvider.notifier).clearKey()) {
+          throw StateError('密钥未清除');
+        }
+        if (context.mounted &&
+            ref.read(modelPoolProvider).providers.isNotEmpty) {
+          ref.read(connectivityProvider.notifier).reportKeyConfigured();
+        }
+      } else {
         await ref
             .read(secureSecretStoreProvider)
-            .delete(
-              provider.id == 'legacy'
-                  ? kSecureApiKey
-                  : '$kModelPoolSecretPrefix${provider.id}',
-            );
-      } on Object {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('供应商已删除，密钥未能清除')));
-        }
+            .delete('$kModelPoolSecretPrefix${provider.id}');
+      }
+    } on Object {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('供应商已删除，密钥未能清除')));
       }
     }
   }
@@ -491,7 +652,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
           : '$kModelPoolSecretPrefix$id';
       final previousKey = await secretStore.read(slot);
       if (_key.text.trim().isNotEmpty) await secretStore.write(slot, key);
-      final pool = ref.read(modelPoolProvider);
+      final pool = ref.read(_visiblePoolProvider);
       final next = PoolProvider(
         id: id,
         name: _name.text.trim(),
@@ -510,12 +671,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       ];
       final saved = await ref
           .read(modelPoolProvider.notifier)
-          .save(
-            ModelPoolConfig(
-              providers: providers,
-              assignments: pool.assignments,
-            ),
-          );
+          .save(pool.copyWith(providers: providers));
       if (!saved) {
         if (_key.text.trim().isNotEmpty) {
           if (previousKey == null) {
@@ -560,7 +716,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                 _field('供应商名称', _name),
                 _field('API 地址', _url),
                 DropdownButtonFormField<AiProtocol>(
-                  value: _protocol,
+                  initialValue: _protocol,
                   isExpanded: true,
                   style: Theme.of(context).textTheme.bodyMedium,
                   decoration: const InputDecoration(labelText: '接口协议'),

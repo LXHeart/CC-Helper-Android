@@ -110,8 +110,6 @@ import '../agent/serial_send_queue.dart';
 import '../agent/tool_executor.dart';
 import '../agent/tool_policy.dart';
 import '../agent/tool_registry.dart';
-import '../agent/tools/date_arg.dart'
-    show resolveDateTimeArg, DateTimeArgResolved;
 import '../agent/tools/ledger_tools.dart' show parseLedgerAmountFen;
 import '../agent/tools/notes_tools.dart' show NotesNoteView;
 import '../agent/tools/tool_registry_impl.dart';
@@ -167,6 +165,7 @@ import 'nav_intent.dart';
 import 'local_weekday_reply.dart';
 import 'notes_egress_prefs.dart';
 import 'prompts.dart';
+import 'reminder_request.dart';
 import 'voice_playback_service.dart';
 import 'voice_submission.dart';
 
@@ -260,15 +259,22 @@ class _PoolAsrClient implements AsrClient {
 
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
-    if (ref.read(aiModeProvider) == AiMode.local) throw AsrError.noKey;
     final config = ref.read(modelPoolProvider);
+    bool allowed() =>
+        ref.mounted &&
+        identical(config, ref.read(modelPoolProvider)) &&
+        config.canUseVoiceCloud(
+          AiCapability.asr,
+          ref.read(aiModeProvider),
+          ref.read(activeModelsProvider).value,
+          legacyAsr: ref.read(cloudAsrProvider),
+        );
+    if (!allowed()) throw AsrError.noKey;
     final provider = config.providerFor(AiCapability.asr);
     final secrets = ref.read(secureSecretStoreProvider);
     Future<String?> readKey(String slot) async {
       final value = await secrets.read(slot);
-      return ref.mounted && ref.read(aiModeProvider) != AiMode.local
-          ? value
-          : null;
+      return allowed() ? value : null;
     }
 
     if (provider == null) {
@@ -434,7 +440,7 @@ final outboundGuardProvider = Provider<OutboundGuard>((ref) => OutboundGuard());
 /// 测试用非 Dio 客户端时按默认常量端点计（可整体覆盖本 provider）。
 final notesEgressEndpointProvider = Provider<NotesEgressEndpoint>((ref) {
   final client = ref.read(llmClientProvider);
-  final pool = ref.read(modelPoolProvider);
+  final pool = ref.watch(modelPoolProvider);
   final configured = pool.providerFor(AiCapability.text);
   if (configured != null) {
     return NotesEgressEndpoint(
@@ -854,20 +860,28 @@ class ChatController extends Notifier<ChatState> {
     );
     _queue = queue;
     final runtime = ref.read(localRuntimeProvider);
-    ref.listen(aiModeProvider, (previous, next) {
-      if (previous == next || previous == null || _disposed) return;
-      if (next == AiMode.local) {
-        for (final item in state.entries.toList()) {
-          if (item.role == ChatRole.user &&
-              (item.status == ChatStatus.queued ||
-                  item.status == ChatStatus.streaming)) {
-            _lockedLocal.add(item.id);
-            if (_messageOf(item.id) != null) abandon(item.id);
-          }
+    void applyRoutingLimits() {
+      if (_disposed) return;
+      final pool = ref.read(modelPoolProvider);
+      final global = ref.read(aiModeProvider);
+      for (final item in state.entries.toList()) {
+        if (item.role != ChatRole.user ||
+            (item.status != ChatStatus.queued &&
+                item.status != ChatStatus.streaming)) {
+          continue;
         }
+        final capability = _capability(item.attachments);
+        final mode = pool.modeFor(global, capability);
+        if (mode == AiMode.local || !pool.hasCloudModel(capability)) {
+          _lockedLocal.add(item.id);
+          if (_messageOf(item.id) != null) abandon(item.id);
+        }
+        if (mode == AiMode.cloud && _deviceTurn == item.id) abandon(item.id);
       }
-      if (next == AiMode.cloud && _deviceTurn != null) abandon(_deviceTurn!);
-    });
+    }
+
+    ref.listen(aiModeProvider, (_, _) => applyRoutingLimits());
+    ref.listen(modelPoolProvider, (_, _) => applyRoutingLimits());
     final eventSub = queue.events.listen((event) {
       if (_isCurrentLifecycle(generation)) _onQueueEvent(event);
     });
@@ -980,7 +994,7 @@ class ChatController extends Notifier<ChatState> {
     final text = raw.trim().isEmpty && attachments.isNotEmpty
         ? attachmentMessagePlaceholder(attachments)
         : raw.trim();
-    final id = _submissionId();
+    final id = _submissionId(attachments);
     final now = DateTime.now();
     _append(
       ChatEntry(
@@ -1021,7 +1035,7 @@ class ChatController extends Notifier<ChatState> {
     if (retained == null) return null;
     attachments = retained;
     final generation = _voiceGeneration;
-    final id = _submissionId();
+    final id = _submissionId(attachments);
     final entry = ChatEntry(
       id: id,
       role: ChatRole.user,
@@ -1293,6 +1307,14 @@ class ChatController extends Notifier<ChatState> {
       if (_isCurrentLifecycle(generation)) _activeVoiceTurns.remove(id);
       return;
     }
+    // 明确的定时指令走同一套确认流程，不依赖模型是否已安装或联网。
+    if (focused == null && entry.attachments.isEmpty) {
+      final reminder = ReminderRequest.parse(text);
+      if (reminder != null) {
+        await _deviceChat(entry, const {}, generation, null, reminder: reminder);
+        return;
+      }
+    }
     // Read current availability at dispatch, after an earlier voice has settled.
     //   （原读 `state.availability` 副本 → 会话内配 key 后副本仍滞留 noKey →
     //   首条发送**静默**走规则路径：零 LLM 尝试、offline 永不触发、
@@ -1300,12 +1322,15 @@ class ChatController extends Notifier<ChatState> {
     final models = await ref.read(activeModelsProvider.future);
     if (_turnCancelled(id, generation: generation)) return;
     final availability = ref.read(connectivityProvider);
-    final mode = _lockedLocal.contains(id)
-        ? AiMode.local
-        : ref.read(aiModeProvider);
+    final capability = _capability(entry.attachments);
+    final mode = _modeFor(capability);
+    final hasCloud =
+        !_lockedLocal.contains(id) &&
+        availability != AgentAvailability.noKey &&
+        ref.read(modelPoolProvider).hasCloudModel(capability);
     final route = routeTurn(
       mode,
-      hasCloud: availability != AgentAvailability.noKey,
+      hasCloud: hasCloud,
       hasLocal: models.contains('vl'),
       text: text,
       document: entry.attachments.any((a) => !a.isImage()),
@@ -1316,7 +1341,10 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     if (route == TurnRoute.rules) {
-      if (ref.read(aiModeProvider) == AiMode.local &&
+      final missingCloud =
+          mode == AiMode.cloud ||
+          (mode == AiMode.auto && availability != AgentAvailability.noKey);
+      if ((mode == AiMode.local || missingCloud) &&
           (entry.attachments.isNotEmpty ||
               ref.read(ruleEngineProvider).respond(text)
                   is RuleNotUnderstood)) {
@@ -1325,7 +1353,11 @@ class ChatController extends Notifier<ChatState> {
         if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
         _cleanRuleModeAttachment(id, entry.attachments);
         _displayLocal(
-          const LocalAnswer('对话和看图模型暂不可用。请到设置中的本地模型安装或启用，仍可使用快捷记账和待办。'),
+          missingCloud
+              ? LocalAnswer(
+                  '请到设置的 AI 服务中为${capability == AiCapability.vision ? "图片理解" : "文字对话"}分配可用的云端模型。',
+                )
+              : const LocalAnswer('对话和看图模型暂不可用。请到设置中的本地模型安装或启用，仍可使用快捷记账和待办。'),
         );
         return;
       }
@@ -1772,9 +1804,10 @@ class ChatController extends Notifier<ChatState> {
     }
     final message = _messageOf(entryId);
     if (message != null &&
-        (ref.read(aiModeProvider) == AiMode.local ||
-            _lockedLocal.contains(entryId)))
+        (_modeFor(_capability(entry.attachments)) == AiMode.local ||
+            _lockedLocal.contains(entryId))) {
       return;
+    }
     if (message == null) {
       // 规则模式下的失败 → 重新走一次规则解析（同一消息 id → 同一幂等作用域）。
       _update(
@@ -2035,8 +2068,7 @@ class ChatController extends Notifier<ChatState> {
     AiCapability capability,
   ) {
     final pool = ref.read(modelPoolProvider);
-    final provider =
-        pool.providerFor(capability) ?? pool.providerFor(AiCapability.text);
+    final provider = pool.providerFor(capability);
     return (
       contextWindow: provider?.contextWindow,
       compressionThreshold: provider?.compressionThreshold,
@@ -2111,7 +2143,9 @@ class ChatController extends Notifier<ChatState> {
       return request;
     }
     final currentContext = _providerContextSettings(
-      message.images.isNotEmpty ? AiCapability.vision : AiCapability.text,
+      currentId == null
+          ? AiCapability.text
+          : _capability(_find(currentId)?.attachments ?? const []),
     );
     final windowLimit = currentContext.contextWindow == null
         ? await _readContextWindowLimit(generation)
@@ -2225,7 +2259,17 @@ class ChatController extends Notifier<ChatState> {
       final matchSet = await _buildNotesMatchSet(intent.queryText);
       _requireLifecycle(generation);
       if (matchSet.items.isNotEmpty) {
-        final endpoint = ref.read(notesEgressEndpointProvider);
+        final pool = ref.read(modelPoolProvider);
+        final vision = payload?.images.isNotEmpty == true
+            ? pool.providerFor(AiCapability.vision)
+            : null;
+        final endpoint = vision == null
+            ? ref.read(notesEgressEndpointProvider)
+            : NotesEgressEndpoint(
+                providerId: vision.id,
+                baseUrl: vision.baseUrl,
+                model: pool.modelFor(AiCapability.vision)!,
+              );
         final store = await ref.read(notesEgressStoreProvider.future);
         _requireLifecycle(generation);
         var allowed = true;

@@ -34,6 +34,10 @@ import 'package:cc_helper_app/chat/attachment_cache.dart';
 import 'package:cc_helper_app/chat/attachment_payload.dart';
 import 'package:cc_helper_app/chat/attachment_rules.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+
+import '../support/attachment_model_pool.dart';
+
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
@@ -189,6 +193,7 @@ Future<_Rig> _pumpApp(WidgetTester tester, {bool voice = false}) async {
   final channel = _FakeChannel();
   final loader = _FakePayloadLoader();
   final overrides = <Override>[
+    modelPoolProvider.overrideWith(AttachmentModelPool.new),
     llmClientProvider.overrideWithValue(llm),
     keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
     chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),

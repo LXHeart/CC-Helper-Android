@@ -9,11 +9,13 @@ import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/voice_input.dart';
+import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/local_agent/routing.dart';
 import 'package:cc_helper_app/local_agent/runtime.dart';
 import 'package:cc_helper_app/notify/review_runtime.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
@@ -187,7 +189,7 @@ void main() {
   });
 
   test('混合优先本机，复杂请求不携带先前本机对话', () async {
-    await mode(AiMode.hybrid);
+    await mode(AiMode.auto);
     chat.send('私密提问');
     chat.send('请深度分析月球形成原因');
     await settle();
@@ -196,6 +198,39 @@ void main() {
       remote.requests.single.messages.map((e) => e.content).join(),
       isNot(contains('私密')),
     );
+  });
+
+  test('混合下按文字分配处理，指定本机的长文不会被后来的云端对话回放', () async {
+    await mode(AiMode.auto);
+    final pool = c.read(modelPoolProvider.notifier);
+    await pool.save(
+      const ModelPoolConfig(preferences: {AiCapability.text: AiMode.local}),
+    );
+    chat.send('请深度分析私密内容');
+    await settle();
+    expect(device.prompts, hasLength(1));
+    expect(remote.requests, isEmpty);
+    await pool.save(
+      const ModelPoolConfig(preferences: {AiCapability.text: AiMode.cloud}),
+    );
+    chat.send('你好');
+    await settle();
+    expect(
+      remote.requests.single.messages.map((m) => m.content).join(),
+      isNot(contains('私密')),
+    );
+  });
+
+  test('仅云端没有文字模型时保留快捷规则，普通请求给出配置提示', () async {
+    await mode(AiMode.cloud);
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(const ModelPoolConfig(providers: [legacyProvider]));
+    chat.send('请推荐一部电影');
+    await settle();
+    expect(entries().last.text, contains('文字对话'));
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
   });
 
   test('模型输出中途停止，不显示迟到的片段，后续继续处理', () async {
@@ -280,6 +315,69 @@ void main() {
     expect(remote.requests, isEmpty);
   });
 
+  for (final selected in AiMode.values) {
+    test('定时指令走确认卡，改口后旧卡不可执行，${selected.label}', () async {
+      await mode(selected);
+      if (selected == AiMode.cloud) {
+        hasLocal = false;
+        c.invalidate(activeModelsProvider);
+      }
+      Future<void> speak(String text) async {
+        await chat.sendVoice(
+          VoiceSubmission(
+            duration: const Duration(seconds: 5),
+            result: Future.value(VoiceSubmissionResult.success(text)),
+          ),
+        );
+        await settle();
+      }
+
+      String pendingId() =>
+          entries()
+                  .lastWhere((e) => e.card != null)
+                  .card!
+                  .actions
+                  .first
+                  .payload['confirmationId']
+              as String;
+      await speak('你提醒我早上十点半吃饭');
+      expect(entries().last.text, contains('10:30 吃饭'));
+      final first = pendingId();
+      await speak('我是让你帮我添加一个代办 早上十点钟吃饭');
+      expect(entries().last.text, contains('10:00 吃饭'));
+      expect(entries().last.text, contains('尚未保存'));
+      final next = pendingId();
+      final todo = c.read(toolServicesProvider).todo;
+      expect(await chat.confirmAndRun(first), isFalse);
+      expect(await todo.list(), isEmpty);
+      expect(await chat.confirmAndRun(next), isTrue);
+      expect(await chat.confirmAndRun(next), isFalse);
+      final item = (await todo.list()).single;
+      expect(item.title, '吃饭');
+      expect(item.dueTime, '10:00');
+      expect(item.reminder?['mode'], 'atDeadline');
+      expect(item.source.name, 'voice');
+      expect(device.prompts, isEmpty);
+      expect(remote.requests, isEmpty);
+    });
+  }
+
+  test('时间不明确先追问，非纠正的同名事项不覆盖旧卡', () async {
+    chat.send('提醒我十点吃饭');
+    await settle();
+    expect(entries().last.text, contains('准确时间'));
+    expect(entries().where((e) => e.card != null), isEmpty);
+    chat.send('明天早上十点提醒我吃饭');
+    await settle();
+    chat.send('帮我添加一个待办，后天上午十点钟吃饭');
+    await settle();
+    final cards = entries().where((e) => e.card != null);
+    expect(cards, hasLength(2));
+    expect(cards.every((e) => e.card!.actions.isNotEmpty), isTrue);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+    expect(remote.requests, isEmpty);
+  });
+
   test('两项提醒沿用原有逐条确认，未点确认时不写入', () async {
     chat.send('明天下午三点提醒我去医院复查，提前半小时提醒，顺便把今晚买药的事情也记下来。');
     await settle();
@@ -340,6 +438,15 @@ void main() {
     expect(device.prompts, isEmpty);
   });
 
+  test('本机润色只交给本地模型，切换仅云端后不再调用本机模型', () async {
+    final polisher = c.read(localVoicePolisherProvider)!;
+    expect(await polisher.polish('转写原文').single, '私密回复');
+    expect(device.prompts.single, contains('转写原文'));
+    expect(remote.requests, isEmpty);
+    await mode(AiMode.cloud);
+    expect(c.read(localVoicePolisherProvider), isNull);
+  });
+
   test('语音最终结果覆盖预览，纯本地禁止上传和整理', () async {
     final recorder = FakeVoiceRecorder(audio: Uint8List.fromList([1, 2, 3]));
     final asr = FakeAsrClient();
@@ -365,7 +472,7 @@ void main() {
 
   test('仅装语音模型时，按住说话和整理不应提前走云端', () {
     expect(allowCloudVoice(AiMode.auto, {'asr'}), isFalse);
-    expect(allowCloudVoice(AiMode.hybrid, {'vl'}), isFalse);
+    expect(allowCloudVoice(AiMode.auto, {'vl'}), isFalse);
     expect(allowCloudVoice(AiMode.local, {}), isFalse);
     expect(allowCloudVoice(AiMode.cloud, {'vl', 'asr'}), isTrue);
     expect(allowCloudVoice(AiMode.auto, {'bge'}), isTrue);

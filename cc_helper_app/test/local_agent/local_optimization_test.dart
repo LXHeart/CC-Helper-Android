@@ -134,6 +134,19 @@ void main() {
     expect(await p.action('照旧', LocalAction.values), 'clarify');
     expect(await p.action('查待办和笔记', LocalAction.values), 'clarify');
   });
+  test('提醒和口述添加代办不会误查，正常查询仍可用', () async {
+    for (final text in ['提醒我稍后取快递', '帮我添加一个代办取快递']) {
+      final planner = LocalPlanner((_, grammar) async {
+        expect(grammar, contains('todo.add'));
+        expect(grammar, isNot(contains('todo.today')));
+        expect(grammar, isNot(contains('todo.open')));
+        return 'todo.today';
+      });
+      expect(await planner.action(text, LocalAction.values), 'none');
+    }
+    final read = LocalPlanner((_, _) async => 'todo.today');
+    expect(await read.action('查询今天的待办', LocalAction.values), 'todo.today');
+  });
   test('缩小候选以后仍对模型输出重新检查', () async {
     final p = LocalPlanner((_, grammar) async {
       expect(grammar, contains('schedule.add'));

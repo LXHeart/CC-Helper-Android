@@ -304,7 +304,8 @@ void main() {
       expect(find.text('未配置'), findsOneWidget);
       await tester.tap(find.text('AI 服务'));
       await tester.pumpAndSettle();
-      expect(find.text('智能助手'), findsOneWidget);
+      expect(find.text('AI 服务'), findsOneWidget);
+      expect(find.text('运行模式'), findsOneWidget);
       expect(find.text('已接入的供应商'), findsOneWidget);
       expect(find.text('功能分配'), findsOneWidget);
     });

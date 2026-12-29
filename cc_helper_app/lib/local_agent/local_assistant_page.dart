@@ -83,7 +83,6 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
       setState(() => _message = '设置未保存，请重试。');
       return;
     }
-    ref.invalidate(aiModeProvider);
     ref.invalidate(activeModelsProvider);
     _dropCache();
     setState(() => _message = null);
@@ -466,37 +465,38 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     );
     final enabled = search || _models['vl'] == true && _enabled('vl');
     return Scaffold(
-      appBar: const SettingsTopBar(title: '本机助手'),
+      appBar: SettingsTopBar(title: widget.showModels ? '本地模型' : '本机助手'),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final mode in _Mode.values)
-                  ChoiceChip(
-                    label: Text(
-                      ['找记忆', '办事情', '识别体验', '模型'][mode.index],
-                      style: TextStyle(
-                        color: mode == _mode
-                            ? colors.onPrimary
-                            : colors.onSurface,
+            if (!widget.showModels)
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final mode in _Mode.values)
+                    ChoiceChip(
+                      label: Text(
+                        ['找记忆', '办事情', '识别体验', '模型'][mode.index],
+                        style: TextStyle(
+                          color: mode == _mode
+                              ? colors.onPrimary
+                              : colors.onSurface,
+                        ),
                       ),
+                      selected: mode == _mode,
+                      onSelected: (selected) {
+                        if (!selected) return;
+                        setState(() {
+                          _clear();
+                          _input.clear();
+                          _mode = mode;
+                        });
+                        if (mode == _Mode.models) unawaited(_refresh());
+                      },
                     ),
-                    selected: mode == _mode,
-                    onSelected: (selected) {
-                      if (!selected) return;
-                      setState(() {
-                        _clear();
-                        _input.clear();
-                        _mode = mode;
-                      });
-                      if (mode == _Mode.models) unawaited(_refresh());
-                    },
-                  ),
-              ],
-            ),
+                ],
+              ),
             const SizedBox(height: 16),
             if (search && _models['bge'] == true && _enabled('bge'))
               SwitchListTile(
@@ -512,24 +512,6 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                       }),
               ),
             if (models) ...[
-              DropdownButtonFormField<AiMode>(
-                key: ValueKey(ref.watch(aiModeProvider)),
-                initialValue: ref.watch(aiModeProvider),
-                decoration: const InputDecoration(labelText: '运行模式'),
-                items: [
-                  for (final mode in AiMode.values)
-                    DropdownMenuItem(value: mode, child: Text(mode.label)),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (mode) {
-                        if (mode != null) {
-                          _save((p) => p.trySetString(modeKey, mode.name));
-                        }
-                      },
-              ),
-              Text(ref.watch(aiModeProvider).description),
-              const SizedBox(height: 12),
               const Text(
                 '按需从 ModelScope 下载，仅限 Wi-Fi。安装后回到首页即可使用。离开会暂停下载，再点安装可继续。',
               ),

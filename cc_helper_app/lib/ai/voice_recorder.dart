@@ -65,13 +65,19 @@ abstract class VoiceRecorder {
   Future<void> dispose();
 }
 
+/// 只有本次录音完整结束、全部音频解码完毕后才可提供最终听写。
+abstract interface class FinalizedTranscription {
+  /// 识别不可用、超时或录音中断时返回 null。
+  String? get finalTranscript;
+}
+
 /// record 7.2.0 版录音器。
 ///
 /// ⚠️ 平台句柄**懒创建**：单测环境没有插件 → 平台通道调用会失败，
 ///   这里一律**如实降级**（授权读不到 = false、启动失败 = 抛
 ///   [VoiceRecorderUnavailable]），**不得**让异常冒到 provider 层
 ///   （Riverpod 3 的 provider 失败会自动重试 → 批 3 裁定 #6 的坑）。
-class RecordVoiceRecorder implements VoiceRecorder {
+class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
   /// 构造（[recorder] 可注入；不注入则**懒创建**平台句柄）。
   RecordVoiceRecorder({this.recorder});
 
@@ -89,6 +95,11 @@ class RecordVoiceRecorder implements VoiceRecorder {
 
   StreamSubscription<Uint8List>? _subscription;
   StreamingAsr? _live;
+  String? _finalTranscript;
+
+  @override
+  String? get finalTranscript => _finalTranscript;
+
   Timer? _preloadExpiry;
   void Function(String?)? _onTranscript;
   int get _sampleRate => adjustedConfig?.sampleRate ?? 16000;
@@ -170,6 +181,7 @@ class RecordVoiceRecorder implements VoiceRecorder {
     final recorder = _ensure();
     if (recorder == null) throw const VoiceRecorderUnavailable();
     if (_recording) return;
+    _finalTranscript = null;
     _buffer.clear();
     _bufferLimitExceeded = false;
     _streamError = null;
@@ -274,7 +286,11 @@ class RecordVoiceRecorder implements VoiceRecorder {
     if (_buffer.isEmpty) return Uint8List(0);
     final bytes = _buffer.takeBytes();
     final rate = _sampleRate;
-    if (live != null) onTranscript?.call(await live.finish());
+    if (live != null) {
+      final text = await live.finish();
+      if (stopped) _finalTranscript = text;
+      onTranscript?.call(text);
+    }
     final result = _wav(bytes, rate);
     bytes.fillRange(0, bytes.length, 0);
     return result;

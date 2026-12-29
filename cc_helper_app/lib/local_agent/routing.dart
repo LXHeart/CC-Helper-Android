@@ -7,17 +7,14 @@ import 'runtime.dart';
 
 /// 用户的推理方式偏好，自动模式由已启用的能力决定。
 enum AiMode {
-  /// 按本机模型和云端配置自动判断。
-  auto('自动', '有两种模型时优先在手机处理，只有一种时使用已配置的一种。'),
+  /// 禁止云端处理。
+  local('纯本地', '对话、图片和录音不上传。暂停云端润色和后台思考，保留云端配置。'),
 
-  /// 禁止外发。
-  local('纯本地', '对话、图片和录音不上传。关闭云端整理和后台思考。'),
+  /// 允许逐项指定处理方式。
+  auto('自动混合', '按各项功能的选择处理。选自动时优先用本机，长文、文档和复杂分析可使用云端。'),
 
-  /// 常用请求优先本机。
-  hybrid('混合', '日常对话优先在手机处理。复杂分析、长文和文档可使用已配置的云端服务。'),
-
-  /// 跳过本机对话推理。
-  cloud('仅云端', '保留快捷规则，其他对话使用云端。未配置时只能用规则。');
+  /// 跳过本机模型，保留快捷规则。
+  cloud('仅云端', '除快捷规则外，使用各项已分配的云端模型。本机偏好暂不生效，录音和图片也可能上传。');
 
   const AiMode(this.label, this.description);
 
@@ -32,7 +29,7 @@ const modeKey = 'local_ai_mode_v1';
 AiMode readMode(SettingsPrefs? prefs) {
   if (prefs == null) return Platform.isAndroid ? AiMode.local : AiMode.auto;
   final raw = prefs.getString(modeKey);
-  if (raw == null) return AiMode.auto;
+  if (raw == null || raw == 'hybrid') return AiMode.auto;
   return AiMode.values.where((m) => m.name == raw).firstOrNull ?? AiMode.local;
 }
 

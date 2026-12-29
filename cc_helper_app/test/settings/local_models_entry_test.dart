@@ -4,6 +4,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
+import 'package:cc_helper_app/memory/personal_memory_page.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -65,21 +66,9 @@ void main() {
     );
     await tester.tap(entry);
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '模型')).selected,
-      isTrue,
-    );
-    for (final name in ['找记忆', '办事情', '识别体验', '模型']) {
-      final label = find.text(name);
-      final color = tester.widget<Text>(label).style!.color!;
-      final theme = Theme.of(tester.element(label)).chipTheme;
-      final background = name == '模型'
-          ? theme.selectedColor!
-          : theme.backgroundColor!;
-      final a = color.computeLuminance() + 0.05;
-      final b = background.computeLuminance() + 0.05;
-      expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5), reason: name);
-    }
+    expect(find.text('本地模型'), findsOneWidget);
+    expect(find.text('运行模式'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
     expect(find.textContaining('BGE'), findsOneWidget);
     expect(find.textContaining('Qwen3'), findsNWidgets(2));
   }
@@ -106,6 +95,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(models, {'bge': true, 'vl': false});
     expect(calls, ['status', 'install', 'status', 'delete', 'status']);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final navigator = Navigator.of(tester.element(find.text('本地模型')));
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(builder: (_) => const LocalAssistantEntry()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('模型'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '模型')).selected,
+      isTrue,
+    );
+    for (final name in ['找记忆', '办事情', '识别体验', '模型']) {
+      final label = find.text(name);
+      final color = tester.widget<Text>(label).style!.color!;
+      final theme = Theme.of(tester.element(label)).chipTheme;
+      final background = name == '模型'
+          ? theme.selectedColor!
+          : theme.backgroundColor!;
+      final a = color.computeLuminance() + 0.05;
+      final b = background.computeLuminance() + 0.05;
+      expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5), reason: name);
+    }
     await tester.tap(find.text('办事情'));
     await tester.pumpAndSettle();
     final query = find.text('今天到期的待办');

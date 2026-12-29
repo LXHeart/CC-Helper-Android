@@ -32,6 +32,7 @@ import '../ai/voice_polisher.dart';
 import '../ai/voice_recorder.dart';
 import 'composer_rules.dart' show kMaxInputChars;
 import 'prompts.dart';
+import 'reminder_request.dart';
 import 'voice_clean.dart';
 import 'voice_submission.dart';
 
@@ -117,6 +118,8 @@ class VoiceInputController extends ChangeNotifier {
     required this.asrClient,
     this.useCloud,
     this.canUpload,
+    this.canPolish,
+    this.localPolisher,
     this.localRecognition,
     this.polisher,
     this.maxDuration = const Duration(seconds: kVoiceMaxDurationSec),
@@ -132,10 +135,17 @@ class VoiceInputController extends ChangeNotifier {
   /// 按下时锁定本次识别方式，中途切换设置不会上传本机录音。
   final bool Function()? useCloud;
   bool _cloud = false;
-  bool _allowed = false;
+  bool _polishAllowed = false;
 
   /// Upload permission is checked both at press time and before every upload.
   final bool Function()? canUpload;
+
+  /// 转写文字和原始录音分别授权。未指定时沿用旧版的统一权限。
+  final bool Function()? canPolish;
+
+  /// 只允许本机推理的整理器，未安装时保留基础清理结果。
+  final VoicePolisher? Function()? localPolisher;
+  bool get _mayPolish => canPolish?.call() ?? canUpload?.call() ?? true;
 
   /// Null means the optional final recognizer is not installed.
   final Future<String?> Function(Uint8List)? localRecognition;
@@ -239,8 +249,8 @@ class VoiceInputController extends ChangeNotifier {
       try {
         final id = ++_recordingId;
         _liveText = null;
-        _allowed = canUpload?.call() ?? true;
-        _cloud = _allowed && (useCloud?.call() ?? false);
+        _polishAllowed = _mayPolish;
+        _cloud = (canUpload?.call() ?? true) && (useCloud?.call() ?? false);
         await recorder.start(
           onTranscript: _cloud
               ? null
@@ -392,7 +402,20 @@ class VoiceInputController extends ChangeNotifier {
     try {
       _activeSubmission?.capture(Uint8List.fromList(audio));
       if (_disposed) return;
-      if (!_cloud && localRecognition != null) {
+      // 只复用停录后完整解码的结果。浮层的中间稿可能缺少末尾的否定或改口。
+      final completed = switch (recorder) {
+        FinalizedTranscription(:final finalTranscript) => finalTranscript,
+        _ => null,
+      };
+      final quick =
+          !_cloud &&
+          completed != null &&
+          ReminderRequest.parse(cleanVoiceText(completed))
+                  ?.dueAt(DateTime.now()) !=
+              null;
+      if (quick) {
+        transcript = completed;
+      } else if (!_cloud && localRecognition != null) {
         _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
         final finalText = await localRecognition!(audio);
         if (_disposed) return;
@@ -450,7 +473,10 @@ class VoiceInputController extends ChangeNotifier {
       return;
     }
 
-    final text = await _polishOrFallback(source);
+    // 结构完整的待办无需再让模型改写时间、动作或事项。
+    final text = ReminderRequest.parse(source) != null
+        ? source
+        : await _polishOrFallback(source);
     if (_disposed || text == null || text.isEmpty) return;
 
     _lastTranscriptTooLong = text.runes.length > kMaxInputChars;
@@ -481,8 +507,10 @@ class VoiceInputController extends ChangeNotifier {
   }
 
   Future<String?> _polishOrFallback(String source) async {
-    final activePolisher = polisher;
-    if (!_allowed || !(canUpload?.call() ?? true) || activePolisher == null) {
+    final activePolisher = _polishAllowed && _mayPolish
+        ? polisher
+        : localPolisher?.call();
+    if (activePolisher == null) {
       return source;
     }
 

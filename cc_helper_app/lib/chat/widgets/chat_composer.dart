@@ -10,9 +10,6 @@ import 'dart:io';
 
 import '../../widgets/anchored_panel.dart';
 
-import '../../settings/settings_store.dart' show cloudAsrProvider;
-import '../../settings/model_pool.dart' show AiCapability, modelPoolProvider;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -168,7 +165,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _voice = VoiceInputController(
       recorder: widget.voiceRecorder ?? ref.read(voiceRecorderProvider),
       useCloud: () => _useCloud,
-      canUpload: () => mounted && _voiceMayUseCloud,
+      canUpload: () => mounted && ref.read(voiceRoutingProvider).asr,
+      canPolish: () => mounted && ref.read(voiceRoutingProvider).polish,
+      localPolisher: () =>
+          mounted ? ref.read(localVoicePolisherProvider) : null,
       localRecognition: (audio) async {
         final models = await ref.read(activeModelsProvider.future);
         if (!mounted ||
@@ -1040,19 +1040,17 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     widget.onRecordingChanged?.call(display);
   }
 
-  bool get _voiceMayUseCloud => allowCloudVoice(
-    ref.read(aiModeProvider),
-    ref.read(activeModelsProvider).value,
-  );
+  bool get _useCloud {
+    final route = ref.read(voiceRoutingProvider);
+    return route.asr &&
+        (route.requiresAsr ||
+            widget.voiceAvailability != AgentAvailability.noKey);
+  }
 
-  bool get _useCloud =>
-      _voiceMayUseCloud &&
-      (ref.read(modelPoolProvider).providers.isEmpty
-          ? ref.read(cloudAsrProvider)
-          : ref.read(modelPoolProvider).modelFor(AiCapability.asr) != null) &&
-      widget.voiceAvailability != AgentAvailability.noKey;
   VoiceBlockReason get _voiceBlock => resolveVoiceBlock(
-    availability: _useCloud
+    availability: ref.read(voiceRoutingProvider).missingAsr
+        ? AgentAvailability.noKey
+        : _useCloud
         ? widget.voiceAvailability
         : AgentAvailability.normal,
     origin: _origin,
@@ -1104,7 +1102,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(cloudAsrProvider);
+    ref.watch(voiceRoutingProvider);
     ref.watch(voiceHapticStrengthProvider);
     // 附件缓存整目录被删（清空对话历史 / 清空全部数据）→ 待发送附件的缓存文件
     // 已不存在：同步移除附件条并回报页面。不摘的话附件条照旧显示，随后发送
@@ -1433,7 +1431,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   String _blockText(VoiceBlockReason block) => switch (block) {
     VoiceBlockReason.none => '',
-    VoiceBlockReason.noKey => ChatCopy.voiceBlockedNoKey,
+    VoiceBlockReason.noKey =>
+      ref.read(voiceRoutingProvider).missingAsr
+          ? '请到设置的 AI 服务中为语音识别分配云端模型。'
+          : ChatCopy.voiceBlockedNoKey,
     VoiceBlockReason.offline => ChatCopy.voiceBlockedOffline,
     VoiceBlockReason.permissionDenied => ChatCopy.voiceBlockedPermission,
     VoiceBlockReason.handTyped => ChatCopy.voiceBlockedHandTyped,

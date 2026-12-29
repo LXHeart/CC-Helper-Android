@@ -76,6 +76,7 @@ import 'health_settings_page.dart';
 import 'key_store.dart';
 import 'ai_service_controller.dart';
 import 'model_pool_page.dart';
+import '../local_agent/routing.dart';
 import 'model_pool.dart';
 import 'background_budget.dart';
 import 'background_budget_page.dart';
@@ -532,6 +533,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final check = ref.watch(aiServiceProvider);
     final availability = ref.watch(connectivityProvider);
     final pool = ref.watch(modelPoolProvider);
+    final mode = ref.watch(aiModeProvider);
     final model = budgetModel(pool, legacyConfigured: state.keyConfigured);
     // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
     //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
@@ -541,9 +543,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: 'AI 服务',
           icon: 'spark',
-          description: state.keyConfigured
-              ? '管理供应商和模型功能分配'
-              : '配置模型供应商，分配 AI 功能',
+          description: '${mode.label} · 功能分配与云端供应商',
           valueText: pool.providers.isEmpty
               ? check.statusLabel(state.keyConfigured, availability)
               : '${pool.providers.length} 个供应商',
@@ -556,7 +556,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: '本地模型',
           icon: 'brain',
-          description: '运行模式、离线对话、看图、语音和记忆检索',
+          description: '下载、启用或删除模型，查看存储空间',
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
@@ -568,7 +568,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: '后台思考预算',
           icon: 'wallet',
-          description: '按文字模型估算每月费用或用量',
+          description: pool.modeFor(mode, AiCapability.text) == AiMode.local
+              ? '文字对话仅在本机处理，后台思考已暂停'
+              : '按文字模型估算每月费用或用量',
           valueText: switch (ref.watch(backgroundBudgetProvider)) {
             AsyncData(:final value) when value.enabled =>
               value.usableFor(model?.assignment, model?.endpoint)

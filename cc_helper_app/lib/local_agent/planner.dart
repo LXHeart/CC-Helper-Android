@@ -171,14 +171,16 @@ class LocalPlanner {
   }
 
   static final _domains = {
-    'todo': RegExp('待办|任务|事项'),
+    'todo': RegExp('[待代]办|任务|事项|提醒我'),
     'schedule': RegExp('日程|日历|行程'),
     'ledger': RegExp('账|收支|支出|花了|消费|开销|进账|收入|费用'),
     'notes': RegExp('笔记|备忘录'),
     'habit': RegExp('习惯|打卡|签到'),
   };
   static final _read = RegExp('查|搜|看看|看一下|找|列出|统计|多少|哪些|什么|有没有|情况|总共');
-  static final _write = RegExp('新建|新增|增加|加到|加个|写进|记一笔|记笔|记一下账|安排一|打个卡|签到');
+  static final _write = RegExp(
+    '提醒我|添加|新建|新增|增加|加到|加个|写进|记一笔|记笔|记一下账|安排一|打个卡|签到',
+  );
   static final Map<LocalAction, RegExp> _scope = {
     LocalAction.open: RegExp('未完成|没做完|没完成|未做完'),
     LocalAction.overdue: RegExp('过期|逾期'),

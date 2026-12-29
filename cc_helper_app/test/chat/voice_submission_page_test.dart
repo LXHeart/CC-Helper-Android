@@ -117,8 +117,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(asrClient.callCount, 0);
     expect(recorder.stopCalls, 1);
-    expect(llm.callCount, 1);
+    expect(llm.callCount, 0, reason: '明确的定时提醒直接出确认卡');
     expect(_userEntries(container).single.text, '明天下午三点 提醒我给花浇水');
+    final confirmation = container
+        .read(chatControllerProvider)
+        .entries
+        .where((entry) => entry.card?.confirm != null)
+        .single
+        .card!
+        .confirm!;
+    expect(confirmation.question, contains('给花浇水'));
+    expect(confirmation.scope, contains('15:00'));
     expect(find.byType(VoiceRecordingOverlay), findsNothing);
   });
 

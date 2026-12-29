@@ -55,6 +55,10 @@ import 'package:cc_helper_app/chat/attachment_channel.dart';
 import 'package:cc_helper_app/chat/attachment_payload.dart';
 import 'package:cc_helper_app/chat/attachment_rules.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+
+import '../support/attachment_model_pool.dart';
+
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
@@ -363,6 +367,7 @@ void main() {
   }) {
     final container = ProviderContainer(
       overrides: [
+        modelPoolProvider.overrideWith(AttachmentModelPool.new),
         llmClientProvider.overrideWithValue(llm),
         keyStoreProvider.overrideWithValue(FakeKeyStore(key)),
         attachmentPayloadProvider.overrideWithValue(loader),
@@ -1611,6 +1616,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             storageSessionProvider.overrideWithValue(session),

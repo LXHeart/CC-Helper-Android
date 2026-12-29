@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import '../local_agent/routing.dart';
+
 import 'dart:isolate';
 import 'dart:ui' show IsolateNameServer;
 
@@ -73,7 +75,11 @@ Future<ReviewCall?> prepareReview(
   SettingsPrefs prefs, {
   SecureSecretStore? secrets,
 }) async {
-  if (readMode(prefs) == AiMode.local) return null;
+  bool allowsReview() =>
+      ModelPoolConfig.decode(prefs.getString(kModelPoolPref))
+          .modeFor(readMode(prefs), AiCapability.text) !=
+      AiMode.local;
+  if (!allowsReview()) return null;
   final budget = readBackgroundBudget(prefs);
   if (budget.reviewVersion == null || !isCurrentBudgetModel(prefs, budget)) {
     return null;
@@ -100,7 +106,7 @@ Future<ReviewCall?> prepareReview(
   final client = DioLlmClient(
     keyProvider: () async {
       if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
-      return readMode(prefs) == AiMode.local ? null : secret;
+      return allowsReview() ? secret : null;
     },
     baseUrl: root,
     model: pool.modelFor(AiCapability.text) ?? kLlmModel,

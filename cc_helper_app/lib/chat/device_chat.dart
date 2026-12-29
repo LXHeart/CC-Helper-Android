@@ -8,23 +8,36 @@ String _safePrompt(String text) => text
 extension _DeviceChat on ChatController {
   String _newPrivateId() => 'private-${_nextId()}';
 
-  bool get _privateByDefault {
-    final mode = _deviceRef.read(aiModeProvider);
+  AiCapability _capability(List<ChatAttachment> attachments) =>
+      attachments.any((a) => a.isImage() || a.isPdf())
+      ? AiCapability.vision
+      : AiCapability.text;
+
+  AiMode _modeFor(AiCapability capability) => _deviceRef
+      .read(modelPoolProvider)
+      .modeFor(_deviceRef.read(aiModeProvider), capability);
+
+  bool _privateByDefault(AiCapability capability) {
+    final mode = _modeFor(capability);
     return mode == AiMode.local ||
         _deviceRef.read(connectivityProvider) == AgentAvailability.noKey ||
-        mode == AiMode.hybrid ||
+        !_deviceRef.read(modelPoolProvider).hasCloudModel(capability) ||
         (mode == AiMode.auto &&
             (_deviceRef.read(activeModelsProvider).value?.contains('vl') ??
                 Platform.isAndroid));
   }
 
   String _replyId() =>
-      _privateByDefault || _deviceTurn != null ? _newPrivateId() : _nextId();
+      _privateByDefault(AiCapability.text) || _deviceTurn != null
+      ? _newPrivateId()
+      : _nextId();
 
-  String _submissionId() {
-    final id = _privateByDefault ? _newPrivateId() : _nextId();
-    if (_deviceRef.read(aiModeProvider) == AiMode.local ||
-        _deviceRef.read(connectivityProvider) == AgentAvailability.noKey) {
+  String _submissionId(List<ChatAttachment> attachments) {
+    final capability = _capability(attachments);
+    final id = _privateByDefault(capability) ? _newPrivateId() : _nextId();
+    if (_modeFor(capability) == AiMode.local ||
+        _deviceRef.read(connectivityProvider) == AgentAvailability.noKey ||
+        !_deviceRef.read(modelPoolProvider).hasCloudModel(capability)) {
       _lockedLocal.add(id);
     }
     return id;
@@ -34,8 +47,9 @@ extension _DeviceChat on ChatController {
     ChatEntry entry,
     Set<String> models,
     int generation,
-    FocusedReply? focused,
-  ) async {
+    FocusedReply? focused, {
+    ReminderRequest? reminder,
+  }) async {
     final id = entry.id;
     final text = entry.text;
     _lockedLocal.add(id);
@@ -57,8 +71,11 @@ extension _DeviceChat on ChatController {
           await _handleRuleMessage(id, text, entry.source);
           return;
         }
+        if (reminder != null) {
+          await _reminderPlan(entry, reminder, active);
+          return;
+        }
         if (await _monthlyExpense(entry, active) || !active()) return;
-        if (await _reminderPlan(entry, active) || !active()) return;
         final latest = LatestLedgerQuery.parse(text);
         if (latest != null) {
           await _deviceExecute(entry, 'ledger.query', latest.args, active);
@@ -80,8 +97,9 @@ extension _DeviceChat on ChatController {
           await _recall(text, models.contains('bge'), runtime, active);
           return;
         }
-        if (RegExp('待办|习惯|日程|打卡|签到|记账|记一笔|收支|消费|收入|花了|支出|笔记|备忘录|记一下|提醒我|删除|清空')
-            .hasMatch(text)) {
+        if (RegExp(
+          '[待代]办|习惯|日程|打卡|签到|记账|记一笔|收支|消费|收入|花了|支出|笔记|备忘录|记一下|提醒我|删除|清空',
+        ).hasMatch(text)) {
           final choices = planner.LocalAction.values
               .where((a) => a.allowed(_deviceRef.read(toolRegistryProvider)))
               .toList();
@@ -299,60 +317,79 @@ extension _DeviceChat on ChatController {
   }
 
   // Produce the existing confirmation cards, one per task. No new write path.
-  Future<bool> _reminderPlan(ChatEntry entry, bool Function() active) async {
-    final match = RegExp(
-      r'^(今天|明天|后天)((?:早上|上午|中午|下午|晚上)?[一二两三四五六七八九十0-9]{1,3}(?:点半?|:\d\d))提醒我([^，,。；;！？]{1,40}?)(?:[，,]?提前(半小时|30分钟|十分钟|10分钟|一小时|1小时)提醒)?(?:[，,](?:顺便|再)?把?今晚([^，,。；;！？]{1,35}?)(?:的事情|的事)?也?记下来)?[。！!]*$',
-    ).firstMatch(entry.text);
-    if (match == null ||
-        RegExp('取消|不[要用]|别提醒|删除|清空|如果|假如|顺便|提前|提醒我|[?？]')
-            .hasMatch('${match[3]}${match[5] ?? ""}')) {
-      return false;
+  Future<void> _reminderPlan(
+    ChatEntry entry,
+    ReminderRequest request,
+    bool Function() active,
+  ) async {
+    final now = DateTime.now();
+    final due = request.dueAt(now);
+    if (due == null) {
+      _displayLocal(
+        LocalAnswer('请补充「${request.title}」的准确时间，例如明天上午十点或 18:30。尚未保存。'),
+      );
+      return;
     }
-    final today = todayIso();
-    final parsed = resolveDateTimeArg(match[1], match[2], today);
-    if (parsed is! DateTimeArgResolved || parsed.hhmm == null) return false;
-    final due = DateTime.parse('${parsed.iso}T${parsed.hhmm}');
-    final minutes = switch (match[4]) {
-      '半小时' || '30分钟' => 30,
-      '一小时' || '1小时' => 60,
-      '十分钟' || '10分钟' => 10,
-      _ => 0,
-    };
+    final minutes = request.minutes;
     final remind = due.subtract(Duration(minutes: minutes));
-    if (!remind.isAfter(DateTime.now())) {
-      _displayLocal(const LocalAnswer('提醒时间已经过去，请重新指定日期和时间。'));
-      return true;
+    if (!remind.isAfter(now)) {
+      _displayLocal(const LocalAnswer('提醒时间已经过去，请重新指定日期和时间。尚未保存。'));
+      return;
     }
-    final time = remind.toIso8601String().substring(11, 16);
-    final args = <String, Object>{
-      'title': match[3]!,
-      'dueDate': parsed.iso,
-      'dueTime': parsed.hhmm!,
-      'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
+    final today = todayIso(now);
+    final day = todayIso(due);
+    final time = due.toIso8601String().substring(11, 16);
+    final alarm = remind.toIso8601String().substring(11, 16);
+    // 只替换上一轮同名的未确认提议。保留其他卡片及已保存的待办。
+    final last = _latestPending();
+    final previous = _deviceHistory
+        .takeWhile((e) => e.id != entry.id)
+        .where((e) => e.role == ChatRole.user)
+        .lastOrNull;
+    final replace =
+        request.correction &&
+        last != null &&
+        last.messageId == previous?.id &&
+        last.toolId == 'todo.add' &&
+        last.args['title'] == request.title;
+    final notify =
+        request.isReminder ||
+        (replace && last.args['reminderMode'] == 'atDeadline');
+    final status = await _deviceExecute(entry, 'todo.add', {
+      'title': request.title,
+      'dueDate': day,
+      'dueTime': time,
+      if (notify) 'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
       if (minutes > 0) ...{
         'reminderDate': todayIso(remind),
-        'reminderTime': time,
+        'reminderTime': alarm,
       },
-    };
-    final status = await _deviceExecute(entry, 'todo.add', args, active);
-    if (!active() || status != ToolStatus.confirmPending) return true;
-    var summary =
-        '${parsed.iso} ${parsed.hhmm} ${match[3]}，${todayIso(remind)} $time 提醒。';
-    if (match[5] != null) {
+    }, active);
+    if (!active() || status != ToolStatus.confirmPending) return;
+    if (replace) _cancelConfirmation(last.confirmationId);
+    final when = request.day == null && day != today ? '明天（$day）' : day;
+    var summary = '$when $time ${request.title}';
+    summary += notify
+        ? (minutes == 0 ? '，到点提醒。' : '，${todayIso(remind)} $alarm 提醒。')
+        : '，按默认设置提前 10 分钟提醒。';
+    if (request.tonight != null) {
       final other = await _deviceExecute(
         entry,
         'todo.add',
-        {'title': '今晚${match[5]}', 'dueDate': today, 'reminderMode': 'off'},
+        {
+          'title': '今晚${request.tonight}',
+          'dueDate': today,
+          'reminderMode': 'off',
+        },
         active,
         index: 1,
       );
-      if (!active()) return true;
+      if (!active()) return;
       if (other == ToolStatus.confirmPending) {
-        summary += '\n今晚${match[5]}，只记待办，不设提醒。';
+        summary += '\n今晚${request.tonight}，只记待办，不设提醒。';
       }
     }
-    _displayLocal(LocalAnswer('$summary\n请逐条核对并确认，尚未保存。'));
-    return true;
+    _displayLocal(LocalAnswer('$summary\n请核对并确认，尚未保存。'));
   }
 
   // Resolve follow-ups only if the immediately preceding user turns establish

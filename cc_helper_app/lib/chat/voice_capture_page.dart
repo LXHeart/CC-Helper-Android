@@ -2,9 +2,6 @@ import 'dart:async';
 
 import '../local_agent/routing.dart';
 
-import '../settings/settings_store.dart' show cloudAsrProvider;
-import '../settings/model_pool.dart' show AiCapability, modelPoolProvider;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,7 +38,10 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     _voice = VoiceInputController(
       recorder: ref.read(voiceRecorderProvider),
       useCloud: () => _useCloud,
-      canUpload: () => mounted && _voiceMayUseCloud,
+      canUpload: () => mounted && ref.read(voiceRoutingProvider).asr,
+      canPolish: () => mounted && ref.read(voiceRoutingProvider).polish,
+      localPolisher: () =>
+          mounted ? ref.read(localVoicePolisherProvider) : null,
       localRecognition: (audio) async {
         final models = await ref.read(activeModelsProvider.future);
         if (!mounted ||
@@ -97,19 +97,20 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     if (mounted) setState(() {});
   }
 
-  bool get _voiceMayUseCloud => allowCloudVoice(
-    ref.read(aiModeProvider),
-    ref.read(activeModelsProvider).value,
-  );
+  bool get _useCloud {
+    final route = ref.read(voiceRoutingProvider);
+    return route.asr &&
+        (route.requiresAsr ||
+            ref.read(connectivityProvider) != AgentAvailability.noKey);
+  }
 
-  bool get _useCloud =>
-      _voiceMayUseCloud &&
-      (ref.read(modelPoolProvider).providers.isEmpty
-          ? ref.read(cloudAsrProvider)
-          : ref.read(modelPoolProvider).modelFor(AiCapability.asr) != null) &&
-      ref.read(connectivityProvider) != AgentAvailability.noKey;
   void _startRecording({bool userInitiated = false}) {
-    if (!mounted || _submitting || _sent) return;
+    if (!mounted ||
+        _submitting ||
+        _sent ||
+        ref.read(voiceRoutingProvider).missingAsr) {
+      return;
+    }
     if (_voice.state.phase != VoiceInputPhase.idle &&
         _voice.state.phase != VoiceInputPhase.failed) {
       return;
@@ -161,7 +162,10 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
         phase == VoiceInputPhase.polishing ||
         _submitting;
     final failed = phase == VoiceInputPhase.failed;
-    final status = recording
+    final status =
+        ref.watch(voiceRoutingProvider).missingAsr && !recording && !processing
+        ? '请到设置的 AI 服务中为语音识别分配云端模型。'
+        : recording
         ? '正在聆听'
         : processing
         ? '请稍候'
