@@ -59,7 +59,7 @@ class VoicePlaybackService {
   final _files = <String, File>{};
   // 采样率由设备决定，完整 WAV 可能大于内存回放预算。
   static const int _maxFileBytes = kVoiceMaxBufferBytes + 44;
-  static final _validId = RegExp(r'^m[0-9]{1,20}$');
+  static final _validId = RegExp(r'^(?:private-)?m[0-9]{1,20}$');
 
   Future<Directory> _folder() async {
     final root = await directory!();

@@ -14,7 +14,12 @@ void main() {
       final runtime = LocalRuntime();
       final before = await runtime.status();
       const seeded = bool.fromEnvironment('CC_SEEDED');
-      expect(before, {'bge': seeded, 'qwen': seeded});
+      expect(before, {
+        'bge': seeded,
+        'vl': seeded,
+        'asr': false,
+        'legacy': false,
+      });
       if (!seeded) await runtime.install('bge');
       final encode = await runtime.encoder();
       final v = await encode('今天在山里露营。');
@@ -22,8 +27,13 @@ void main() {
       expect(sqrt(v.fold<double>(0, (n, x) => n + x * x)), closeTo(1, 0.0001));
       await runtime.cancel();
       expect(await encode('今天在山里露营。'), v);
-      if (!seeded) await runtime.install('qwen');
-      expect(await runtime.status(), {'bge': true, 'qwen': true});
+      if (!seeded) await runtime.install('vl');
+      expect(await runtime.status(), {
+        'bge': true,
+        'vl': true,
+        'asr': false,
+        'legacy': false,
+      });
       final planner = LocalPlanner(runtime.classify);
       final result = await planner.action('今天有哪些待办', LocalAction.values);
       expect(result, LocalAction.today.code);
@@ -32,10 +42,15 @@ void main() {
       await runtime.release();
       final more = await (await runtime.encoder())('今天在山里露营。');
       expect(more, v);
-      for (final key in ['bge', 'qwen']) {
+      for (final key in ['bge', 'vl']) {
         await runtime.delete(key);
       }
-      expect(await runtime.status(), {'bge': false, 'qwen': false});
+      expect(await runtime.status(), {
+        'bge': false,
+        'vl': false,
+        'asr': false,
+        'legacy': false,
+      });
     },
     skip: !const bool.fromEnvironment('CC_ISOLATED_MODELS'),
     timeout: const Timeout(Duration(minutes: 15)),

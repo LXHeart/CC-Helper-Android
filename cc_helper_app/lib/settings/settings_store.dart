@@ -18,6 +18,7 @@
 //   体重单位切换**只改展示单位**，历史克数不动（B1.2/B1.7 不重算）。
 // ============================================================================
 
+import 'dart:io' show Platform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -439,7 +440,7 @@ final settingsPrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
     final prefs = await SharedPreferences.getInstance();
     return SharedSettingsPrefs(prefs);
   } on Object {
-    return MemorySettingsPrefs();
+    return MemorySettingsPrefs({if (Platform.isAndroid) 'local_ai_mode_v1':'local'});
   }
 });
 

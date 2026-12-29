@@ -81,12 +81,12 @@ void main() {
       expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5), reason: name);
     }
     expect(find.textContaining('BGE'), findsOneWidget);
-    expect(find.textContaining('Qwen3'), findsOneWidget);
+    expect(find.textContaining('Qwen3'), findsNWidgets(2));
   }
 
   testWidgets('设置首页无需云端密钥，先查状态，手动安装和删除后更新操作', (tester) async {
     final calls = <String>[];
-    final models = {'bge': false, 'qwen': true};
+    final models = {'bge': false, 'vl': true};
     await open(tester, const SettingsPage.overview(), (call) async {
       calls.add(call.method);
       if (call.method == 'status') return models;
@@ -98,13 +98,13 @@ void main() {
     });
     expect(calls, ['status']);
     expect(find.textContaining('已安装'), findsOneWidget);
-    await tester.tap(find.text('安装'));
+    await tester.tap(find.text('安装').first);
     await tester.pumpAndSettle();
     expect(models['bge'], isTrue);
     expect(find.text('删除'), findsNWidgets(2));
     await tester.tap(find.text('删除').last);
     await tester.pumpAndSettle();
-    expect(models, {'bge': true, 'qwen': false});
+    expect(models, {'bge': true, 'vl': false});
     expect(calls, ['status', 'install', 'status', 'delete', 'status']);
     await tester.tap(find.text('办事情'));
     await tester.pumpAndSettle();
@@ -121,13 +121,46 @@ void main() {
     expect(find.text('本地模型'), findsOneWidget);
   });
 
+  testWidgets('组合安装复用现有模型，删除旧权重后其他模型保持可用', (tester) async {
+    final writes = <String>[];
+    final models = {'bge': true, 'vl': false, 'asr': false, 'legacy': true};
+    await open(tester, const SettingsPage.overview(), (call) async {
+      if (call.method == 'status') return Map.of(models);
+      if (call.method == 'install' || call.method == 'delete') {
+        final key = (call.arguments as Map)['key'] as String;
+        writes.add('${call.method}-$key');
+        models[key] = call.method == 'install';
+      }
+      return null;
+    });
+    final bundle = find.textContaining('安装推荐组合');
+    await tester.ensureVisible(bundle);
+    await tester.pumpAndSettle();
+    await tester.tap(bundle);
+    await tester.pumpAndSettle();
+    expect(writes, ['install-vl', 'install-asr']);
+    expect(bundle, findsNothing);
+    final legacy = find.text('清理旧版文字模型');
+    await tester.ensureVisible(legacy);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, '清理旧版文字模型'),
+        matching: find.text('删除'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(writes.last, 'delete-legacy');
+    expect(models, {'bge': true, 'vl': true, 'asr': true, 'legacy': false});
+  });
+
   testWidgets('完整设置页区分读取中、加载失败和未安装，可重新检查', (tester) async {
     final pending = Completer<Object?>();
     var checks = 0;
     await open(tester, const SettingsPage(), (call) async {
       if (call.method != 'status') return null;
       if (++checks == 1) return pending.future;
-      return {'bge': false, 'qwen': false};
+      return {'bge': false, 'vl': false};
     }, dark: true);
     expect(find.text('正在检查模型状态…'), findsOneWidget);
     expect(find.textContaining('未提供本机推理'), findsNothing);

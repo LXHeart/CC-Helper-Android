@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'speech.dart';
 
 import 'package:flutter/services.dart';
 
@@ -10,14 +14,77 @@ class LocalRuntime {
 
   Future<WordPiece>? _tokenizer;
 
-  /// 查询两种模型在本机的安装状态。
+  static int _serial = 0;
+  static final _streams = <int, StreamController<List<int>>>{};
+  static void Function(double)? _progress;
+
+  static void _listen() {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'progress') _progress?.call(call.arguments as double);
+      if (call.method == 'piece') {
+        final args = call.arguments as List;
+        _streams[args.first]?.add(args.last as Uint8List);
+      }
+    });
+  }
+
+  /// 以 UTF-8 流接收本机文字或看图回答，返回完整结果。
+  Future<String> generate(
+    String prompt,
+    List<Uint8List> images,
+    void Function(String) onText,
+  ) async {
+    _listen();
+    final request = ++_serial;
+    final stream = _streams[request] = StreamController<List<int>>();
+    final sub = stream.stream
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .listen(onText);
+    try {
+      final bytes = await _channel.invokeMethod<Uint8List>('chat', {
+        'key': 'vl',
+        'request': request,
+        'prompt': prompt,
+        'images': images,
+      });
+      if (bytes == null || bytes.isEmpty) throw const FormatException();
+      return utf8.decode(bytes, allowMalformed: true).trim();
+    } finally {
+      _streams.remove(request);
+      await stream.close();
+      await sub.cancel();
+    }
+  }
+
+  /// 使用已校验的本机语音模型转写 PCM 录音。
+  Future<String> recognize(Uint8List audio) async {
+    final path = await _channel.invokeMethod<String>('asr', {'key': 'asr'});
+    if (path == null) throw const FormatException();
+    return transcribeWav(path, audio);
+  }
+
+  /// 查询模型在本机的安装状态。
   Future<Map<String, bool>> status() async =>
       await _channel.invokeMapMethod<String, bool>('status') ?? {};
 
+  /// 各模型大小、未完成的下载和手机剩余空间，单位为字节。
+  Future<Map<String, int>> storage() async =>
+      await _channel.invokeMapMethod<String, int>('storage') ?? {};
+
+  /// 只清理尚未安装的部分文件。
+  Future<void> discard(String key) =>
+      _channel.invokeMethod('discard', {'key': key});
+
   /// 仅在用户点击后下载固定版本并自检。
-  Future<void> install(String key) {
+  Future<void> install(String key, {void Function(double)? progress}) async {
     if (key == 'bge') _tokenizer = null;
-    return _channel.invokeMethod('install', {'key': key});
+    _listen();
+    _progress = progress;
+    try {
+      await _channel.invokeMethod<void>('install', {'key': key});
+    } finally {
+      _progress = null;
+    }
   }
 
   /// 删除模型，不改业务数据。
@@ -76,7 +143,7 @@ class LocalRuntime {
   /// 只返回已完整解码的分类代号。
   Future<String> classify(String prompt, String grammar) async =>
       await _channel.invokeMethod<String>('plan', {
-        'key': 'qwen',
+        'key': 'vl',
         'prompt': prompt,
         'grammar': grammar,
       }) ??

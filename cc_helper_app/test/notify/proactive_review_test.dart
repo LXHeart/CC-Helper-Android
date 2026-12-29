@@ -132,6 +132,32 @@ void main() {
       jsonDecode((await raw.read(ProactiveReview.inboxKey)).value as String)
           as Map<dynamic, dynamic>;
 
+  test('纯本地消息归档后也不参与后台经历提取', () async {
+    final history = PersistedChatHistorySource(rawStore: raw);
+    await OutreachState(raw).edit(
+      (box) => box.addAll({
+        'reviewExperiences': true,
+        'autoExperiences': true,
+        'reviewHistory': true,
+      }),
+    );
+    Future<void> add(String id) => history.append(
+      ChatHistoryEntry(
+        id: id,
+        role: 'user',
+        text: '我第一次写完了诗歌集',
+        createdAt: clock,
+      ),
+    );
+    await add('private-m100');
+    await history.archiveCurrent();
+    await add('private-m101');
+    expect(await discoverReviewExperiences(raw, clock), 0);
+    expect((await memory.loadState()).items, isEmpty);
+    await add('m102');
+    expect(await discoverReviewExperiences(raw, clock), 1);
+  });
+
   test('H4 H5 仅本机回顾授权，来源索引写失败不留下经历，重试不重复', () async {
     final history = PersistedChatHistorySource(rawStore: raw);
     await history.append(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../tokens/app_tokens.dart';
 import 'model_pool.dart';
+import '../local_agent/routing.dart';
 import 'model_pool_service.dart';
 import '../chat/chat_controller.dart' show connectivityProvider;
 import 'settings_controller.dart' show settingsProvider;
@@ -386,6 +387,10 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       _key.text.trim().isNotEmpty ? _key.text.trim() : (_savedKey ?? '');
 
   Future<void> _fetch() async {
+    if (ref.read(aiModeProvider) == AiMode.local) {
+      setState(() => _error = '请先退出纯本地模式。');
+      return;
+    }
     if (!_keyReady || _effectiveKey.isEmpty || _url.text.trim().isEmpty) {
       setState(() => _error = '请填写 API 地址和密钥');
       return;
@@ -417,6 +422,10 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
   }
 
   Future<void> _test(String model) async {
+    if (ref.read(aiModeProvider) == AiMode.local) {
+      setState(() => _error = '请先退出纯本地模式。');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;

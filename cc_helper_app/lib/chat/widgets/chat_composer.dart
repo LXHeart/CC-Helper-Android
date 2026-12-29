@@ -3,6 +3,9 @@
 // ============================================================================
 
 import 'dart:async';
+
+import '../../local_agent/routing.dart';
+
 import 'dart:io';
 
 import '../../widgets/anchored_panel.dart';
@@ -165,6 +168,16 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _voice = VoiceInputController(
       recorder: widget.voiceRecorder ?? ref.read(voiceRecorderProvider),
       useCloud: () => _useCloud,
+      canUpload: () => mounted && _voiceMayUseCloud,
+      localRecognition: (audio) async {
+        final models = await ref.read(activeModelsProvider.future);
+        if (!mounted ||
+            ref.read(aiModeProvider) == AiMode.cloud ||
+            !models.contains('asr')) {
+          return null;
+        }
+        return ref.read(localRuntimeProvider).recognize(audio);
+      },
       asrClient: widget.asrClient ?? ref.read(asrClientProvider),
       polisher: widget.voicePolisher ?? ref.read(voicePolisherProvider),
     )..addListener(_onVoiceStateChanged);
@@ -1027,7 +1040,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     widget.onRecordingChanged?.call(display);
   }
 
+  bool get _voiceMayUseCloud => allowCloudVoice(
+    ref.read(aiModeProvider),
+    ref.read(activeModelsProvider).value,
+  );
+
   bool get _useCloud =>
+      _voiceMayUseCloud &&
       (ref.read(modelPoolProvider).providers.isEmpty
           ? ref.read(cloudAsrProvider)
           : ref.read(modelPoolProvider).modelFor(AiCapability.asr) != null) &&

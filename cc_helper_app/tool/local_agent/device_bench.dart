@@ -72,7 +72,7 @@ Future<void> main() async {
     }
     for (final threads in full ? [2, 1, 4] : [2]) {
       for (final variant
-          in full ? ['default', 'int8', 'q4', 'q5'] : ['default']) {
+          in full ? ['default', 'int8'] : ['default']) {
         await channel.invokeMethod<void>('benchmark', {
           'threads': threads,
           'variant': variant,

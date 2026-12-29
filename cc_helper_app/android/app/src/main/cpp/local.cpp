@@ -1,5 +1,7 @@
 // These entry points are serialized by LocalModels. Only cancellation runs concurrently.
 #include "llama.h"
+#include "mtmd-helper.h"
+#include <functional>
 #include "onnxruntime_c_api.h"
 #include <atomic>
 #include <cmath>
@@ -101,7 +103,9 @@ struct Encoder {
 std::unique_ptr<Encoder> encoder;
 std::unique_ptr<llama_model, decltype(&llama_model_free)> model(nullptr, llama_model_free);
 std::unique_ptr<llama_context, decltype(&llama_free)> ctx(nullptr, llama_free);
+std::unique_ptr<mtmd_context, decltype(&mtmd_free)> vision(nullptr, mtmd_free);
 void unload() {
+    vision.reset();
     ctx.reset();
     model.reset();
     encoder.reset();
@@ -119,7 +123,9 @@ std::vector<float> embed(const char* path, std::vector<int64_t> ids) {
 bool stopped(void* ticket) {
     return generation.load() != *static_cast<int64_t*>(ticket);
 }
-std::string plan(const char* path, const std::string& prompt, const char* grammar, int64_t ticket) {
+std::string plan(const char* path, const std::string& prompt, const char* grammar, int64_t ticket,
+        const std::string& projector = {}, const std::vector<std::string>& images = {},
+        std::function<void(const char*, int)> emit = {}) {
     require(!stopped(&ticket));
     if (!model) {
         unload();
@@ -137,12 +143,10 @@ std::string plan(const char* path, const std::string& prompt, const char* gramma
         require(model != nullptr);
     }
     auto vocab = llama_model_get_vocab(model.get());
-    std::vector<llama_token> tokens(992);
-    int n = llama_tokenize(vocab, prompt.data(), prompt.size(), tokens.data(), tokens.size(), true, true);
-    require(n > 0 && !stopped(&ticket));
     if (!ctx) {
         auto config = llama_context_default_params();
-        config.n_ctx = config.n_batch = 1024;
+        config.n_ctx = 4096;
+        config.n_batch = 512;
         config.n_threads = config.n_threads_batch = threads;
         ctx.reset(llama_init_from_model(model.get(), config));
         require(ctx != nullptr);
@@ -158,23 +162,67 @@ std::string plan(const char* path, const std::string& prompt, const char* gramma
     llama_set_abort_callback(ctx.get(), stopped, &ticket);
     std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
         llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
-    auto constraint = llama_sampler_init_grammar(vocab, grammar, "root");
-    require(constraint != nullptr);
-    llama_sampler_chain_add(sampler.get(), constraint);
-    llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
-    auto batch = llama_batch_get_one(tokens.data(), n);
-    std::string result;
-    llama_token token;
-    for (int i = 0; i < 32; ++i) {
-        require(!stopped(&ticket) && llama_decode(ctx.get(), batch) == 0);
-        token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
-        if (llama_vocab_is_eog(vocab, token)) return result;
-        char buf[64];
-        int len = llama_token_to_piece(vocab, token, buf, sizeof(buf), 0, false);
-        require(len > 0 && len <= 64);
-        result.append(buf, len);
-        batch = llama_batch_get_one(&token, 1);
+    if (grammar) {
+        auto constraint = llama_sampler_init_grammar(vocab, grammar, "root");
+        require(constraint != nullptr);
+        llama_sampler_chain_add(sampler.get(), constraint);
+    } else {
+        llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(64, 1.08f, 0, 0));
     }
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
+    const int limit = grammar ? 32 : 512;
+    llama_pos past = 0;
+    if (images.empty()) {
+        std::vector<llama_token> tokens(4096 - limit);
+        int n = llama_tokenize(vocab, prompt.data(), prompt.size(), tokens.data(), tokens.size(), true, true);
+        require(n > 0);
+        while (past < n) {
+            const int count = std::min(n - past, 512);
+            require(!stopped(&ticket) && llama_decode(ctx.get(), llama_batch_get_one(tokens.data()+past, count)) == 0);
+            past += count;
+        }
+    } else {
+        auto params = mtmd_context_params_default();
+        params.use_gpu = params.warmup = params.print_timings = false;
+        params.n_threads = threads;
+        params.image_max_tokens = 384;
+        vision.reset(mtmd_init_from_file(projector.c_str(), model.get(), params));
+        require(vision && mtmd_support_vision(vision.get()));
+        std::vector<std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)>> owned;
+        std::vector<const mtmd_bitmap*> views;
+        for (const auto& bytes : images) {
+            require(!stopped(&ticket));
+            auto image = mtmd_helper_bitmap_init_from_buf(vision.get(),
+                reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size());
+            require(image != nullptr);
+            owned.emplace_back(image, mtmd_bitmap_free);
+            views.push_back(image);
+        }
+        std::unique_ptr<mtmd_input_chunks, decltype(&mtmd_input_chunks_free)> chunks(
+            mtmd_input_chunks_init(), mtmd_input_chunks_free);
+        mtmd_input_text text{prompt.c_str(), true, true};
+        require(mtmd_tokenize(vision.get(), chunks.get(), &text, views.data(), views.size()) == 0);
+        require(mtmd_helper_get_n_tokens(chunks.get()) + limit <= 4096);
+        require(!stopped(&ticket) && mtmd_helper_eval_chunks(vision.get(), ctx.get(), chunks.get(),
+            0, 0, 512, true, &past) == 0);
+        vision.reset();
+    }
+    std::string result;
+    for (int i = 0; i < limit; ++i) {
+        require(!stopped(&ticket));
+        auto token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
+        if (llama_vocab_is_eog(vocab, token)) return result;
+        char buf[512];
+        int len = llama_token_to_piece(vocab, token, buf, sizeof(buf), 0, false);
+        require(len > 0 && len <= 512);
+        if (emit) emit(buf, len);
+        result.append(buf, len);
+        auto batch = llama_batch_get_one(&token, 1);
+        batch.pos = &past;
+        require(llama_decode(ctx.get(), batch) == 0);
+        ++past;
+    }
+    if (!grammar) return result + "…";
     throw std::runtime_error("truncated");
 }
 }
@@ -205,6 +253,38 @@ JNI_METHOD(jfloatArray) Java_com_cchelper_app_LocalNative_embed(JNIEnv* env, job
         auto out = env->NewFloatArray(vec.size());
         if (out) env->SetFloatArrayRegion(out, 0, vec.size(), vec.data());
         return out;
+    } catch (...) { unload(); return nullptr; }
+}
+static std::string readBytes(JNIEnv* env, jbyteArray bytes) {
+    std::string result(env->GetArrayLength(bytes), '\0');
+    env->GetByteArrayRegion(bytes, 0, result.size(), reinterpret_cast<jbyte*>(result.data()));
+    return result;
+}
+JNI_METHOD(jbyteArray) Java_com_cchelper_app_LocalNative_chat(JNIEnv* env, jobject self, jstring path,
+        jstring projector, jbyteArray prompt, jobjectArray images, jlong id) {
+    try {
+        auto send = env->GetMethodID(env->GetObjectClass(self), "piece", "([B)V");
+        require(send != nullptr);
+        auto bytes = [&](const char* data, int size) {
+            auto array = env->NewByteArray(size);
+            require(array != nullptr);
+            env->SetByteArrayRegion(array, 0, size, reinterpret_cast<const jbyte*>(data));
+            return array;
+        };
+        std::vector<std::string> files;
+        for (int i = 0; i < env->GetArrayLength(images); ++i) {
+            auto file = static_cast<jbyteArray>(env->GetObjectArrayElement(images, i));
+            files.push_back(readBytes(env, file));
+            env->DeleteLocalRef(file);
+        }
+        auto output = plan(stringOf(env, path).c_str(), readBytes(env, prompt), nullptr, id,
+            stringOf(env, projector), files, [&](const char* buf, int len) {
+                auto chunk = bytes(buf, len);
+                env->CallVoidMethod(self, send, chunk);
+                env->DeleteLocalRef(chunk);
+                require(!env->ExceptionCheck());
+            });
+        return bytes(output.data(), output.size());
     } catch (...) { unload(); return nullptr; }
 }
 JNI_METHOD(jstring) Java_com_cchelper_app_LocalNative_plan(JNIEnv* env, jobject, jstring path,

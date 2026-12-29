@@ -116,6 +116,8 @@ class VoiceInputController extends ChangeNotifier {
     required this.recorder,
     required this.asrClient,
     this.useCloud,
+    this.canUpload,
+    this.localRecognition,
     this.polisher,
     this.maxDuration = const Duration(seconds: kVoiceMaxDurationSec),
     VoiceTimerFactory? timerFactory,
@@ -130,6 +132,13 @@ class VoiceInputController extends ChangeNotifier {
   /// 按下时锁定本次识别方式，中途切换设置不会上传本机录音。
   final bool Function()? useCloud;
   bool _cloud = false;
+  bool _allowed = false;
+
+  /// Upload permission is checked both at press time and before every upload.
+  final bool Function()? canUpload;
+
+  /// Null means the optional final recognizer is not installed.
+  final Future<String?> Function(Uint8List)? localRecognition;
 
   /// 可选语音整理器；未注入时只做本地清理。
   final VoicePolisher? polisher;
@@ -230,7 +239,8 @@ class VoiceInputController extends ChangeNotifier {
       try {
         final id = ++_recordingId;
         _liveText = null;
-        _cloud = useCloud?.call() ?? false;
+        _allowed = canUpload?.call() ?? true;
+        _cloud = _allowed && (useCloud?.call() ?? false);
         await recorder.start(
           onTranscript: _cloud
               ? null
@@ -382,6 +392,12 @@ class VoiceInputController extends ChangeNotifier {
     try {
       _activeSubmission?.capture(Uint8List.fromList(audio));
       if (_disposed) return;
+      if (!_cloud && localRecognition != null) {
+        _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
+        final finalText = await localRecognition!(audio);
+        if (_disposed) return;
+        if (finalText != null) transcript = finalText;
+      }
       if (!_cloud && transcript.isEmpty) {
         _emit(
           const VoiceInputState(
@@ -394,6 +410,9 @@ class VoiceInputController extends ChangeNotifier {
       if (_cloud) {
         _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
         if (_disposed) return;
+        if (!(canUpload?.call() ?? true) || !(useCloud?.call() ?? true)) {
+          throw AsrError.noKey;
+        }
         final result = await asrClient.recognize(
           AsrRequest(audio: audio, format: 'wav'),
         );
@@ -463,7 +482,9 @@ class VoiceInputController extends ChangeNotifier {
 
   Future<String?> _polishOrFallback(String source) async {
     final activePolisher = polisher;
-    if (activePolisher == null) return source;
+    if (!_allowed || !(canUpload?.call() ?? true) || activePolisher == null) {
+      return source;
+    }
 
     _emit(const VoiceInputState(phase: VoiceInputPhase.polishing));
     if (_disposed) return null;

@@ -22,6 +22,12 @@
 // ============================================================================
 
 import 'dart:async';
+
+import '../local_agent/local_assistant_page.dart' show LocalActionEditor;
+import '../agent/tool_registry.dart' show ToolResult;
+import '../memory/personal_memory_page.dart' show LocalAssistantEntry;
+import '../local_agent/routing.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -1015,9 +1021,33 @@ class _ChatPageState extends ConsumerState<ChatPage>
                           children: [
                             for (final label in answer.actions.keys)
                               OutlinedButton(
-                                onPressed: () => ref
-                                    .read(chatControllerProvider.notifier)
-                                    .chooseLocal(entry.id, label),
+                                onPressed: () async {
+                                  final controller = ref.read(
+                                    chatControllerProvider.notifier,
+                                  );
+                                  final editor = controller.takeEditor(
+                                    entry.id,
+                                    label,
+                                  );
+                                  if (editor == null) {
+                                    await controller.chooseLocal(
+                                      entry.id,
+                                      label,
+                                    );
+                                    return;
+                                  }
+                                  final result = await Navigator.of(context)
+                                      .push<ToolResult>(
+                                        MaterialPageRoute(
+                                          builder: (_) => LocalActionEditor(
+                                            action: editor.$1,
+                                            source: editor.$2,
+                                          ),
+                                        ),
+                                      );
+                                  if (result != null && mounted)
+                                    controller.showEditorResult(result);
+                                },
                                 child: Text(label),
                               ),
                           ],
@@ -1387,12 +1417,19 @@ class _ChatPageState extends ConsumerState<ChatPage>
   }
 
   Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
-    if (availability == AgentAvailability.noKey && !_connectCardDismissed) {
+    if (availability == AgentAvailability.noKey &&
+        !_connectCardDismissed &&
+        !(ref.watch(activeModelsProvider).value?.contains('vl') ?? false)) {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: ConnectAiCard(
           connected: false,
           onPrimary: _openConnectAi,
+          onLocal: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => const LocalAssistantEntry(showModels: true),
+            ),
+          ),
           onSkip: () => setState(() => _connectCardDismissed = true),
         ),
       );

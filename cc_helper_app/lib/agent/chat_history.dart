@@ -46,6 +46,9 @@ import 'cards.dart';
 import 'context_window.dart';
 import 'data_repositories.dart';
 
+/// 归档、备份与恢复均保留原始消息 ID。切换模式后仍然禁止外发。
+bool isPrivateChatId(String id) => id.startsWith('private-');
+
 /// 会话历史里的一条消息（**只读视图**）。
 class ChatHistoryEntry {
   /// 构造历史条目。

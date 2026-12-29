@@ -76,7 +76,7 @@ void main() {
         for (final c in cases) {
           await collect.action(c.$3, LocalAction.values);
         }
-        final answers = await run('qwen.gguf', 'batch', prompts);
+        final answers = await run('model.gguf', 'batch', prompts);
         var index = 0, correct = 0, proposed = 0, writes = 0;
         final replay = LocalPlanner((p, g) async {
           expect('$g\x1e$p', prompts[index]);
@@ -187,7 +187,7 @@ void main() {
       for (final s in samples) {
         await classify(collector, s[0]);
       }
-      final labels = await run('qwen.gguf', 'batch', prompts);
+      final labels = await run('model.gguf', 'batch', prompts);
       var index = 0;
       final replay = LocalPlanner((p, g) async {
         expect('$g\x1e$p', prompts[index]);

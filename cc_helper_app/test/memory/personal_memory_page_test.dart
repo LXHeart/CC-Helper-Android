@@ -116,7 +116,7 @@ void main() {
     final messenger = tester.binding.defaultBinaryMessenger;
     var count = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'status') return {'bge': true, 'qwen': false};
+      if (call.method == 'status') return {'bge': true, 'vl': false};
       if (call.method == 'vocab') return List<String>.filled(21128, '我');
       if (call.method == 'embed') {
         count++;
@@ -155,7 +155,7 @@ void main() {
     const channel = MethodChannel('cc/local_models');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'status') return {'bge': false, 'qwen': true};
+      if (call.method == 'status') return {'bge': false, 'vl': true};
       if (call.method == 'plan') {
         requests++;
         if (requests == 1) return delayed.future;

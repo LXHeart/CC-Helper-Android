@@ -11,6 +11,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileOutputStream
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
@@ -23,6 +24,9 @@ internal object LocalNative {
         true
     } catch (_: LinkageError) { false }
 
+    var receiver: ((ByteArray) -> Unit)? = null
+    @androidx.annotation.Keep fun piece(bytes: ByteArray) { receiver?.invoke(bytes) }
+    external fun chat(path: String, projector: String, prompt: ByteArray, images: Array<ByteArray>, id: Long): ByteArray?
     external fun cancel(id: Long)
     external fun release()
     external fun workers(count: Int)
@@ -39,9 +43,32 @@ private val bundles = mapOf(
         Artifact("vocab.txt", 109540, "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
             BGE + "vocab.txt")
     ),
-    "qwen" to listOf(Artifact("qwen.gguf", 639446688,
-        "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
-        "Qwen/Qwen3-0.6B-GGUF/resolve/master/Qwen3-0.6B-Q8_0.gguf"))
+    "vl" to listOf(
+        Artifact("model.gguf", 1107409952, "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae",
+            "Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/master/Qwen3VL-2B-Instruct-Q4_K_M.gguf"),
+        Artifact("mmproj.gguf", 445053216, "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82",
+            "Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/master/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf")
+    ),
+    "asr" to listOf(
+        Artifact("conv_frontend.onnx", 44148281, "d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/model_0.6B/conv_frontend.onnx"),
+        Artifact("decoder.int8.onnx", 755914231, "4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/model_0.6B/decoder.int8.onnx"),
+        Artifact("encoder.int8.onnx", 182491662, "60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/model_0.6B/encoder.int8.onnx"),
+        Artifact("chat_template.json", 1161, "75a8cfca24f00de72d796fbfed6858fc9614ef3dabd8696684cc3bc03a9c58ff",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/tokenizer/chat_template.json"),
+        Artifact("config.json", 6193, "76d3ae4601ce939830b2517f4a6cadb86cc51316c3900af6b020b051c21a478c",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/tokenizer/config.json"),
+        Artifact("merges.txt", 1671853, "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/tokenizer/merges.txt"),
+        Artifact("preprocessor_config.json", 330, "45e120a4eda2c20c5d7f2ea9354e63536bf35e27aa573fb7cdf78017b378770d",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/tokenizer/preprocessor_config.json"),
+        Artifact("tokenizer_config.json", 12487, "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/tokenizer/tokenizer_config.json"),
+        Artifact("vocab.json", 2776833, "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+            "zengshuishui/Qwen3-ASR-onnx/resolve/master/tokenizer/vocab.json")
+    )
 )
 
 private class ModelFailure(val code: String): Exception()
@@ -135,10 +162,6 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             val artifact = when(call.argument<String>("variant")) {
                 "int8" -> "bge" to Artifact("int8.onnx", 23994678,
                     "2c95684623dacdbee15b99fc7e0c04c28758623eb998f621af69325410b4228c", "")
-                "q4" -> "qwen" to Artifact("q4.gguf",396704416,
-                    "1f06f85468d17be76c1212d612c15f9d7d70f54fc553839458d5a8f5ccd4c8fd", "")
-                "q5" -> "qwen" to Artifact("q5.gguf",444414624,
-                    "7a8b30315d6f281a297dc643ea3ccbb2badcfd600d4052dc83a8a9a6c26133d5", "")
                 "default" -> null
                 else -> throw ModelFailure("unsupported")
             }
@@ -147,18 +170,38 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             benchmark = if (artifact == null) emptyMap() else mapOf(artifact)
             return null
         }
+        if (call.method == "storage") {
+            val info = mutableMapOf("free" to root.usableSpace)
+            for ((key, files) in bundles) {
+                info[key] = files.sumOf { it.bytes }
+                info["partial_$key"] = files.sumOf {
+                    File(File(root, "$key.tmp"), it.name).length().coerceAtMost(it.bytes)
+                }
+            }
+            info["used"] = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+            return info
+        }
         if (call.method == "status") {
             return bundles.mapValues { (key, files) ->
-                File(root, "$key.tmp").deleteRecursively()
                 files.all { File(File(root, key), it.name).length() == it.bytes }
-            }
+            } + mapOf("legacy" to listOf("qwen", "qwen.tmp").any { File(root, it).exists() })
         }
         val key = requireNotNull(call.argument<String>("key"))
+        if (key == "legacy" && call.method == "delete") {
+            for (name in listOf("qwen", "qwen.tmp")) {
+                if (!File(root, name).deleteRecursively()) throw ModelFailure("delete")
+            }
+            return null
+        }
         val defaults = bundles.getValue(key)
         val files = benchmark[key]?.let { listOf(it) + defaults.drop(1) } ?: defaults
         require(benchmark.isEmpty() || call.method in listOf("vocab","embed","plan"))
         val dir = File(root, key)
         val path = File(dir, files.first().name).absolutePath
+        if (call.method == "discard") {
+            if (!File(root, "$key.tmp").deleteRecursively()) throw ModelFailure("delete")
+            return null
+        }
         if (call.method == "delete") {
             LocalNative.release()
             files.forEach { verified.remove(it) }
@@ -173,19 +216,23 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 if (!dir.deleteRecursively()) throw ModelFailure("delete")
             }
             files.forEach { verified.remove(it) }
-            if (root.usableSpace < files.sumOf { it.bytes } + 64L * 1024 * 1024) throw ModelFailure("space")
             val stage = File(root, "$key.tmp")
-            stage.deleteRecursively()
-            check(stage.mkdir())
+            stage.mkdirs()
+            val total = files.sumOf { it.bytes }
+            fun received() = files.sumOf { File(stage, it.name).length() }
+            if (root.usableSpace < total - received() + 64L * 1024 * 1024) throw ModelFailure("space")
             LocalNative.release()
             try {
-                for (file in files) download(file, stage, id)
+                for (file in files) download(file, stage, id) {
+                    val progress = received().toDouble() / total
+                    main.post { if (!closed && id == generation.get()) channel.invokeMethod("progress", progress) }
+                }
                 val test = File(stage, files.first().name).absolutePath
                 checkActive(id)
                 if (key == "bge") {
                     check(LocalNative.embed(test, intArrayOf(101, 2769, 102))?.size == 512)
                     check(File(stage, "vocab.txt").readLines()[101] == "[CLS]")
-                } else {
+                } else if (key == "vl") {
                     check(LocalNative.plan(test, "test".toByteArray(), "root ::= \"ok\"", id) == "ok")
                 }
                 checkActive(id)
@@ -193,7 +240,6 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 for (file in files) verified[file] = File(dir, file.name).lastModified()
             } finally {
                 LocalNative.release()
-                stage.deleteRecursively()
             }
             return null
         }
@@ -218,7 +264,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             verified[file] = modified
         }
         checkActive(id)
-        if (call.method == "embed" || call.method == "plan") {
+        if (call.method in listOf("embed", "plan", "chat")) {
             LocalNative.workers(benchmarkThreads ?: workerCount(call.method))
         }
         return when (call.method) {
@@ -229,8 +275,29 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 require(ids.size in 2..512 && ids.all { it in 0..21127 })
                 LocalNative.embed(path, ids) ?: throw ModelFailure("runtime")
             }
+            "asr" -> {
+                require(key == "asr")
+                LocalNative.release()
+                dir.absolutePath
+            }
+            "chat" -> {
+                require(key == "vl")
+                val prompt = requireNotNull(call.argument<String>("prompt")).toByteArray()
+                val images = requireNotNull(call.argument<List<ByteArray>>("images"))
+                val request = requireNotNull(call.argument<Int>("request"))
+                require(prompt.size <= 32768 && images.size <= 6 && images.sumOf { it.size.toLong() } <= 8388608)
+                LocalNative.receiver = { chunk ->
+                    main.post {
+                        if (!closed && id == generation.get()) channel.invokeMethod("piece", listOf(request, chunk))
+                    }
+                }
+                try {
+                    LocalNative.chat(path, File(dir, "mmproj.gguf").absolutePath,
+                        prompt, images.toTypedArray(), id) ?: throw ModelFailure("runtime")
+                } finally { LocalNative.receiver = null }
+            }
             "plan" -> {
-                require(key == "qwen")
+                require(key == "vl")
                 val prompt = requireNotNull(call.argument<String>("prompt")).toByteArray()
                 val grammar = requireNotNull(call.argument<String>("grammar"))
                 require(prompt.size < 4096 && grammar.matches(Regex("root ::= [a-z. \"|_]+")))
@@ -245,14 +312,14 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         val power = context.getSystemService(PowerManager::class.java)
         if (power.isPowerSaveMode || (Build.VERSION.SDK_INT >= 29 &&
                 power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE)) return 1
-        return if (method == "plan" && Build.MODEL == "M2007J1SC" && Build.DEVICE == "cas" &&
+        return if (method in listOf("plan","chat") && Build.MODEL == "M2007J1SC" && Build.DEVICE == "cas" &&
                 Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus == PowerManager.THERMAL_STATUS_NONE) 4
             else 2
     }
 
     private fun MessageDigest.hex() = digest().joinToString("") { "%02x".format(it) }
 
-    private fun download(file: Artifact, stage: File, id: Long) {
+    private fun download(file: Artifact, stage: File, id: Long, progress: () -> Unit) {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         fun wifi() {
             checkActive(id)
@@ -261,32 +328,57 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         }
         wifi()
         val digest = MessageDigest.getInstance("SHA-256")
-        val conn = URL("https://modelscope.cn/models/" + file.source).openConnection() as HttpsURLConnection
-        conn.connectTimeout = 15000
-        conn.readTimeout = 20000
-        conn.useCaches = false
-        conn.setRequestProperty("Accept-Encoding", "identity")
-        try {
-            check(conn.responseCode == 200 && conn.url.protocol == "https")
-            var total = 0L
-            conn.inputStream.buffered().use { input ->
-                File(stage, file.name).outputStream().use { output ->
-                    val buffer = ByteArray(65536)
-                    while (true) {
-                        if (id != generation.get()) throw ModelFailure("cancelled")
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        if (total / 1048576 != (total+n) / 1048576) wifi()
-                        total += n
-                        if (total > file.bytes) throw ModelFailure("integrity")
-                        digest.update(buffer, 0, n)
-                        output.write(buffer, 0, n)
+        val part = File(stage, file.name)
+        if (part.length() > file.bytes) check(part.delete())
+        var total = part.length()
+        progress()
+        if (total < file.bytes) {
+            val network = connectivity.activeNetwork ?: throw ModelFailure("wifi")
+            if (connectivity.getNetworkCapabilities(network)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) throw ModelFailure("wifi")
+            val conn = network.openConnection(URL("https://modelscope.cn/models/" + file.source)) as HttpsURLConnection
+            conn.connectTimeout = 15000
+            conn.readTimeout = 20000
+            conn.useCaches = false
+            conn.setRequestProperty("Accept-Encoding", "identity")
+            if (total > 0) conn.setRequestProperty("Range", "bytes=$total-")
+            try {
+                val code = conn.responseCode
+                check(conn.url.protocol == "https")
+                if (code == 200) total = 0
+                else check(code == 206 && conn.getHeaderField("Content-Range") ==
+                    "bytes $total-${file.bytes - 1}/${file.bytes}")
+                conn.inputStream.buffered().use { input ->
+                    FileOutputStream(part, total > 0).use { output ->
+                        val buffer = ByteArray(65536)
+                        while (true) {
+                            checkActive(id)
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            total += n
+                            if (total > file.bytes) throw ModelFailure("integrity")
+                            output.write(buffer, 0, n)
+                            if (total / 1048576 != (total-n) / 1048576) { wifi(); progress() }
+                        }
+                        output.fd.sync()
                     }
-                    output.fd.sync()
                 }
+            } finally { conn.disconnect() }
+        }
+        if (total < file.bytes) throw ModelFailure("download")
+        part.inputStream().use { input ->
+            val buffer = ByteArray(256 * 1024)
+            while (true) {
+                checkActive(id)
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
             }
-            if (total != file.bytes || digest.hex() != file.sha)
-                throw ModelFailure("integrity")
-        } finally { conn.disconnect() }
+        }
+        if (digest.hex() != file.sha) {
+            part.delete()
+            throw ModelFailure("integrity")
+        }
+        progress()
     }
 }

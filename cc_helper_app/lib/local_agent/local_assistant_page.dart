@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,8 @@ import 'confirmed_action.dart';
 import 'planner.dart';
 import 'retrieval.dart';
 import 'runtime.dart';
+import 'routing.dart';
+import '../settings/settings_store.dart';
 
 /// 独立本机入口。不会构造聊天消息，也不向云端续发。
 class LocalAssistantPage extends ConsumerStatefulWidget {
@@ -61,6 +64,31 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   Map<String, bool> _models = {};
   int _epoch = 0;
   bool _busy = false;
+  String? _installing;
+  double _progress = 0;
+  Map<String, int> _storage = {};
+  String? _speed;
+  final _downloadTime = Stopwatch();
+  int? _startBytes;
+  static String _size(num bytes) => bytes >= 1000000000
+      ? '${(bytes / 1000000000).toStringAsFixed(2)} GB'
+      : '${(bytes / 1000000).toStringAsFixed(1)} MB';
+  bool _enabled(String key) =>
+      enabled(ref.read(settingsPrefsProvider).value, key);
+
+  Future<void> _save(Future<bool> Function(SettingsPrefs) write) async {
+    final saved = await write(await ref.read(settingsPrefsProvider.future));
+    if (!mounted) return;
+    if (!saved) {
+      setState(() => _message = '设置未保存，请重试。');
+      return;
+    }
+    ref.invalidate(aiModeProvider);
+    ref.invalidate(activeModelsProvider);
+    _dropCache();
+    setState(() => _message = null);
+  }
+
   bool _semantic = true;
   String? _message;
   List<MemoryHit> _hits = [];
@@ -88,8 +116,10 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     if (!_checking) setState(() => _checking = true);
     var models = <String, bool>{};
     String? error;
+    var storage = <String, int>{};
     try {
       models = await _runtime.status();
+      if (Platform.isAndroid) storage = await _runtime.storage();
     } catch (e) {
       error = localFailure(e);
     }
@@ -97,12 +127,14 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     setState(() {
       _checking = false;
       _models = models;
+      _storage = storage;
       _statusError = error;
     });
   }
 
   void _clear() {
     if (_busy) unawaited(_runtime.cancel());
+    _installing = null;
     _epoch++;
     _busy = false;
     _message = null;
@@ -202,7 +234,9 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     var fallback = false;
     try {
       hits = await search(
-        _semantic && _models['bge'] == true ? await _runtime.encoder() : null,
+        _semantic && _models['bge'] == true && _enabled('bge')
+            ? await _runtime.encoder()
+            : null,
       );
     } catch (_) {
       if (!active()) return;
@@ -264,7 +298,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     final ticket = _epoch;
     final result = await Navigator.of(context).push<ToolResult>(
       MaterialPageRoute(
-        builder: (_) => _ActionEditor(action: action, source: text),
+        builder: (_) => LocalActionEditor(action: action, source: text),
       ),
     );
     if (mounted && ticket == _epoch && result != null) {
@@ -275,31 +309,134 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     }
   }
 
+  Future<void> _install(List<String> keys) => _run((active) async {
+    _dropCache();
+    try {
+      for (final key in keys) {
+        if (!active()) return;
+        setState(() {
+          _installing = key;
+          _progress = 0;
+          _speed = null;
+          _startBytes = null;
+          _downloadTime
+            ..reset()
+            ..start();
+        });
+        await _runtime.install(
+          key,
+          progress: (value) {
+            if (!active()) return;
+            final bytes = ((_storage[key] ?? 0) * value).round();
+            _startBytes ??= bytes;
+            final ms = _downloadTime.elapsedMilliseconds;
+            setState(() {
+              _progress = value.clamp(0, 1);
+              if (ms > 500 && bytes > _startBytes!) {
+                _speed = '${_size((bytes - _startBytes!) * 1000 / ms)}/秒';
+              }
+            });
+          },
+        );
+        if (active()) {
+          ref.invalidate(activeModelsProvider);
+          await _refresh();
+          if (active() && _models[key] != true) {
+            _message = '未能确认安装状态，请重新检查。';
+            return;
+          }
+        }
+      }
+      if (active()) _message = '模型文件校验通过。';
+    } finally {
+      _downloadTime.stop();
+      if (active()) {
+        _installing = null;
+        if (keys.any((k) => _models[k] != true)) await _refresh();
+      }
+    }
+  });
+
   Widget _model(String key, String label, String detail) {
     final installed = _models[key] == true;
     final available = !_checking && _models.containsKey(key);
     final status = installed ? '已安装' : '未安装';
+    final partial = _storage['partial_$key'] ?? 0;
+    if (_installing == key) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LinearProgressIndicator(value: _progress),
+            if (_progress >= 1)
+              const Text('正在校验文件…')
+            else if (_storage[key] != null)
+              Text(
+                '剩余 ${_size(_storage[key]! * (1 - _progress))}  ${_speed ?? ""}',
+              ),
+          ],
+        ),
+        trailing: TextButton(
+          onPressed: () async {
+            await _runtime.cancel();
+            if (mounted) setState(() => _message = '下载已暂停，点击继续可恢复。');
+          },
+          child: Text('暂停 ${(_progress * 100).floor()}%'),
+        ),
+      );
+    }
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      leading: installed && key != 'legacy'
+          ? Switch(
+              value: _enabled(key),
+              onChanged: _busy
+                  ? null
+                  : (v) => _save((p) => p.trySetBool('local_enabled_$key', v)),
+            )
+          : null,
       title: Text(label),
-      subtitle: Text(available ? '$status · $detail' : detail),
+      subtitle: partial > 0 && !installed
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('已下载 ${_size(partial)} · $detail'),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _run((active) async {
+                          await _runtime.discard(key);
+                          if (active()) await _refresh();
+                        }),
+                  child: const Text('取消并清理下载'),
+                ),
+              ],
+            )
+          : Text(available ? '$status · $detail' : detail),
       trailing: TextButton(
         onPressed: _busy || !available
             ? null
+            : !installed
+            ? () => _install([key])
             : () => _run((active) async {
                 _dropCache();
-                if (installed) {
-                  await _runtime.delete(key);
-                } else {
-                  await _runtime.install(key);
-                }
+                await _runtime.delete(key);
                 if (!active()) return;
+                ref.invalidate(activeModelsProvider);
                 await _refresh();
-                if (active() && _models[key] == !installed) {
-                  _message = installed ? '已删除模型，原始资料保留。' : '模型校验和自检通过，可以离线使用。';
+                if (active() && _models[key] == false) {
+                  _message = '已删除模型，原始资料保留。';
                 }
               }),
-        child: Text(installed ? '删除' : '安装'),
+        child: Text(
+          installed
+              ? '删除'
+              : partial > 0
+              ? '继续'
+              : '安装',
+        ),
       ),
     );
   }
@@ -327,7 +464,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     final actionStyle = TextStyle(
       color: _busy ? colors.onSurfaceVariant : colors.onSurface,
     );
-    final enabled = search || _models['qwen'] == true;
+    final enabled = search || _models['vl'] == true && _enabled('vl');
     return Scaffold(
       appBar: const SettingsTopBar(title: '本机助手'),
       body: SafeArea(
@@ -361,7 +498,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
               ],
             ),
             const SizedBox(height: 16),
-            if (search && _models['bge'] == true)
+            if (search && _models['bge'] == true && _enabled('bge'))
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('用语义查找补充关键词结果'),
@@ -375,9 +512,31 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                       }),
               ),
             if (models) ...[
-              const Text(
-                '按需从 ModelScope 下载，仅限 Wi-Fi。安装后可离线使用，搜索词和输入内容留在本机。请保持前台，离开会停止下载。',
+              DropdownButtonFormField<AiMode>(
+                key: ValueKey(ref.watch(aiModeProvider)),
+                initialValue: ref.watch(aiModeProvider),
+                decoration: const InputDecoration(labelText: '运行模式'),
+                items: [
+                  for (final mode in AiMode.values)
+                    DropdownMenuItem(value: mode, child: Text(mode.label)),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (mode) {
+                        if (mode != null) {
+                          _save((p) => p.trySetString(modeKey, mode.name));
+                        }
+                      },
               ),
+              Text(ref.watch(aiModeProvider).description),
+              const SizedBox(height: 12),
+              const Text(
+                '按需从 ModelScope 下载，仅限 Wi-Fi。安装后回到首页即可使用。离开会暂停下载，再点安装可继续。',
+              ),
+              if (_storage.containsKey('free'))
+                Text(
+                  '模型占用 ${_size(_storage["used"] ?? 0)} · 可用 ${_size(_storage["free"]!)}',
+                ),
               if (_checking)
                 const Text('正在检查模型状态…')
               else if (_statusError != null) ...[
@@ -386,11 +545,23 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
               ] else if (_models.isEmpty)
                 const Text('当前设备未提供本机推理，仍可使用关键词和手动选择。'),
               _model('bge', '语义查找 · BGE small zh', '约 95 MB · 中文记忆检索 · MIT'),
-              _model(
-                'qwen',
-                '意图识别 · Qwen3 0.6B',
-                '约 639 MB · 实验功能 · Apache 2.0',
-              ),
+              _model('vl', '对话和看图 · Qwen3-VL-2B', '约 1.55 GB · Q4_K_M + Q8'),
+              _model('asr', '语音转文字 · Qwen3-ASR-0.6B', '约 987 MB · INT8'),
+              if (_models['asr'] != null &&
+                  _models['vl'] != null &&
+                  _models['bge'] != null &&
+                  ['vl', 'asr', 'bge'].any((k) => _models[k] == false))
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _install([
+                          for (final key in ['vl', 'asr', 'bge'])
+                            if (_models[key] == false) key,
+                        ]),
+                  child: const Text('安装推荐组合（仅下载缺少的模型）'),
+                ),
+              if (_models['legacy'] == true)
+                _model('legacy', '清理旧版文字模型', '仅删除旧权重，不影响记忆'),
             ] else ...[
               Text(
                 search
@@ -424,7 +595,9 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                       : () => _run(search ? _search : _identify),
                   child: Text(
                     search
-                        ? (_semantic && _models['bge'] == true
+                        ? (_semantic &&
+                                  _models['bge'] == true &&
+                                  _enabled('bge')
                               ? '关键词和语义查找'
                               : '按关键词查找')
                         : '试着识别',
@@ -523,15 +696,25 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   }
 }
 
-class _ActionEditor extends ConsumerStatefulWidget {
-  const _ActionEditor({required this.action, required this.source});
+/// 在本机核对操作内容，用户确认后才执行。
+class LocalActionEditor extends ConsumerStatefulWidget {
+  /// 接收用户选择的操作和原始输入。
+  const LocalActionEditor({
+    super.key,
+    required this.action,
+    required this.source,
+  });
+
+  /// 已选择的操作。
   final LocalAction action;
+
+  /// 原始输入。
   final String source;
   @override
-  ConsumerState<_ActionEditor> createState() => _ActionEditorState();
+  ConsumerState<LocalActionEditor> createState() => _LocalActionEditorState();
 }
 
-class _ActionEditorState extends ConsumerState<_ActionEditor>
+class _LocalActionEditorState extends ConsumerState<LocalActionEditor>
     with WidgetsBindingObserver {
   LocalAction get action => widget.action;
   late final _content = TextEditingController(

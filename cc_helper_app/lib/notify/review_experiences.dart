@@ -36,7 +36,8 @@ Future<int> discoverReviewExperiences(
   final rows = <_Statement>[];
   void add(Iterable<ChatHistoryEntry> entries, String? archive) {
     for (final e in entries) {
-      if (e.role != 'user' ||
+      if (isPrivateChatId(e.id) ||
+          e.role != 'user' ||
           !recent(e.createdAt) ||
           e.memoryDerived ||
           e.notesDerived ||

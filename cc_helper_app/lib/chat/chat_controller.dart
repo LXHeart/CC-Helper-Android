@@ -38,6 +38,19 @@
 // ============================================================================
 
 import 'dart:async';
+import 'dart:io' show Platform;
+
+import '../core_logic/core/core.dart' show coreCnToNum;
+
+import 'dart:convert';
+
+import '../local_agent/routing.dart';
+import '../local_agent/runtime.dart';
+import '../local_agent/retrieval.dart';
+import '../local_agent/planner.dart' as planner;
+import '../memory/personal_memory_controller.dart'
+    show personalMemoryControllerProvider;
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -97,6 +110,9 @@ import '../agent/serial_send_queue.dart';
 import '../agent/tool_executor.dart';
 import '../agent/tool_policy.dart';
 import '../agent/tool_registry.dart';
+import '../agent/tools/date_arg.dart'
+    show resolveDateTimeArg, DateTimeArgResolved;
+import '../agent/tools/ledger_tools.dart' show parseLedgerAmountFen;
 import '../agent/tools/notes_tools.dart' show NotesNoteView;
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/memory/preference_candidate_rules.dart';
@@ -158,6 +174,8 @@ import 'voice_submission.dart';
 //   断开 chat→memory→chat 的反向依赖链）。历史从本文件 import 它的地方
 //   （含单测 override）继续可用，不需要逐处改 import。
 export '../storage/storage_session.dart' show storageSessionProvider;
+
+part 'device_chat.dart';
 
 // ============================================================================
 // P1-D · LLM 提议路（PA-1B 裁决 2）：请求级内部候选 schema
@@ -242,12 +260,20 @@ class _PoolAsrClient implements AsrClient {
 
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
+    if (ref.read(aiModeProvider) == AiMode.local) throw AsrError.noKey;
     final config = ref.read(modelPoolProvider);
     final provider = config.providerFor(AiCapability.asr);
     final secrets = ref.read(secureSecretStoreProvider);
+    Future<String?> readKey(String slot) async {
+      final value = await secrets.read(slot);
+      return ref.mounted && ref.read(aiModeProvider) != AiMode.local
+          ? value
+          : null;
+    }
+
     if (provider == null) {
       if (config.providers.isNotEmpty) throw AsrError.noKey;
-      return DioAsrClient(keyProvider: () => secrets.read(kSecureApiKey))
+      return DioAsrClient(keyProvider: () => readKey(kSecureApiKey))
           .recognize(req);
     }
     final legacy = provider.id == 'legacy';
@@ -260,7 +286,7 @@ class _PoolAsrClient implements AsrClient {
       path: legacy || provider.name.toLowerCase().contains('minimax')
           ? '/speech_to_text'
           : '/audio/transcriptions',
-      keyProvider: () => secrets.read(slot),
+      keyProvider: () => readKey(slot),
     ).recognize(req);
   }
 }
@@ -600,6 +626,30 @@ class _TurnCancelled implements Exception {
 /// 对话控制器（消息流 / 排队 / 失败重试 / 工具卡片 / 降级编排）。
 class ChatController extends Notifier<ChatState> {
   late SerialSendQueue _queue;
+  Ref get _deviceRef => ref;
+  List<ChatEntry> get _deviceHistory => state.entries;
+  void _markProcessing(bool value) => state = state.copyWith(processing: value);
+  String? _deviceTurn;
+  LocalAnswer? _deviceProposal;
+  Map<String, planner.LocalAction> _editorChoices = {};
+  String _editorSource = '';
+
+  /// Returns only a current, explicitly selected operation.
+  (planner.LocalAction, String)? takeEditor(String id, String label) {
+    final action = _editorChoices[label];
+    if (action == null || _find(id)?.localAnswer == null) return null;
+    final source = _editorSource;
+    _clearLocal();
+    return (action, source);
+  }
+
+  /// Displays a result after the existing editor has validated and executed the tool.
+  void showEditorResult(ToolResult result) {
+    if (!_disposed) _onToolResult(result);
+  }
+
+  final _lockedLocal = <String>{};
+  final _remoteTurns = <String, Completer<void>>{};
 
   // Admission order includes recordings whose transcript is not ready yet.
   // Once admitted, model turns retain the existing serial model/tool queue.
@@ -753,6 +803,9 @@ class ChatController extends Notifier<ChatState> {
     });
     _invalidatePendingSubmissions();
     _drainingSends = false;
+    _deviceTurn = null;
+    _deviceProposal = null;
+    _lockedLocal.clear();
     _activeVoiceTurns.clear();
     _cancelledTurns.clear();
     _entryIdByMessage.clear();
@@ -800,6 +853,21 @@ class ChatController extends Notifier<ChatState> {
       },
     );
     _queue = queue;
+    final runtime = ref.read(localRuntimeProvider);
+    ref.listen(aiModeProvider, (previous, next) {
+      if (previous == next || previous == null || _disposed) return;
+      if (next == AiMode.local) {
+        for (final item in state.entries.toList()) {
+          if (item.role == ChatRole.user &&
+              (item.status == ChatStatus.queued ||
+                  item.status == ChatStatus.streaming)) {
+            _lockedLocal.add(item.id);
+            if (_messageOf(item.id) != null) abandon(item.id);
+          }
+        }
+      }
+      if (next == AiMode.cloud && _deviceTurn != null) abandon(_deviceTurn!);
+    });
     final eventSub = queue.events.listen((event) {
       if (_isCurrentLifecycle(generation)) _onQueueEvent(event);
     });
@@ -809,6 +877,11 @@ class ChatController extends Notifier<ChatState> {
     ref.onDispose(() {
       if (_lifecycleGeneration == generation) {
         _disposed = true;
+        if (_deviceTurn != null) unawaited(runtime.cancel());
+        for (final pending in _remoteTurns.values) {
+          if (!pending.isCompleted) pending.complete();
+        }
+        _remoteTurns.clear();
         _invalidatePendingSubmissions();
         final pendingEgress = _pendingEgress;
         if (pendingEgress != null && !pendingEgress.isCompleted) {
@@ -907,7 +980,7 @@ class ChatController extends Notifier<ChatState> {
     final text = raw.trim().isEmpty && attachments.isNotEmpty
         ? attachmentMessagePlaceholder(attachments)
         : raw.trim();
-    final id = _nextId();
+    final id = _submissionId();
     final now = DateTime.now();
     _append(
       ChatEntry(
@@ -948,7 +1021,7 @@ class ChatController extends Notifier<ChatState> {
     if (retained == null) return null;
     attachments = retained;
     final generation = _voiceGeneration;
-    final id = _nextId();
+    final id = _submissionId();
     final entry = ChatEntry(
       id: id,
       role: ChatRole.user,
@@ -1224,8 +1297,38 @@ class ChatController extends Notifier<ChatState> {
     //   （原读 `state.availability` 副本 → 会话内配 key 后副本仍滞留 noKey →
     //   首条发送**静默**走规则路径：零 LLM 尝试、offline 永不触发、
     //   规则兜底**不带降级前缀**、消息**不标失败**）。
+    final models = await ref.read(activeModelsProvider.future);
+    if (_turnCancelled(id, generation: generation)) return;
     final availability = ref.read(connectivityProvider);
-    if (availability == AgentAvailability.noKey) {
+    final mode = _lockedLocal.contains(id)
+        ? AiMode.local
+        : ref.read(aiModeProvider);
+    final route = routeTurn(
+      mode,
+      hasCloud: availability != AgentAvailability.noKey,
+      hasLocal: models.contains('vl'),
+      text: text,
+      document: entry.attachments.any((a) => !a.isImage()),
+      offline: availability == AgentAvailability.offline,
+    );
+    if (route == TurnRoute.device) {
+      await _deviceChat(entry, models, generation, focused);
+      return;
+    }
+    if (route == TurnRoute.rules) {
+      if (ref.read(aiModeProvider) == AiMode.local &&
+          (entry.attachments.isNotEmpty ||
+              ref.read(ruleEngineProvider).respond(text)
+                  is RuleNotUnderstood)) {
+        _update(id, (e) => e.copyWith(status: ChatStatus.done));
+        _activeVoiceTurns.remove(id);
+        if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
+        _cleanRuleModeAttachment(id, entry.attachments);
+        _displayLocal(
+          const LocalAnswer('对话和看图模型暂不可用。请到设置中的本地模型安装或启用，仍可使用快捷记账和待办。'),
+        );
+        return;
+      }
       // 本地规则模式：完全本地，**零网络请求**。
       _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
       try {
@@ -1246,7 +1349,9 @@ class ChatController extends Notifier<ChatState> {
     final message = ChatMessage(role: 'user', content: text);
     if (focused != null) _focusedReplies[id] = focused;
     _entryIdByMessage[message] = id;
+    final settled = _remoteTurns[id] = Completer<void>();
     _queue.enqueue(message);
+    if (models.contains('vl')) await settled.future;
   }
 
   /// 规则路候选检测（设计 1.3.6 · 工单 §4 步骤 12）。
@@ -1443,7 +1548,7 @@ class ChatController extends Notifier<ChatState> {
   ///   照抄同一句，供历史 / 上下文使用，两处口径由卡片摘要保证一致。
   void _appendPreferenceCandidateCard(UserPreference item) {
     if (_disposed) return;
-    final id = _nextId();
+    final id = _replyId();
     final now = DateTime.now();
     final card = preferenceCandidateCard(
       preferenceId: item.id,
@@ -1666,6 +1771,10 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     final message = _messageOf(entryId);
+    if (message != null &&
+        (ref.read(aiModeProvider) == AiMode.local ||
+            _lockedLocal.contains(entryId)))
+      return;
     if (message == null) {
       // 规则模式下的失败 → 重新走一次规则解析（同一消息 id → 同一幂等作用域）。
       _update(
@@ -1709,6 +1818,11 @@ class ChatController extends Notifier<ChatState> {
     // already awaiting storage. Preserve any commit already in progress, but
     // prevent its late reply and every subsequent tool or fallback action.
     _cancelledTurns.add(entryId);
+    if (_deviceTurn == entryId) {
+      unawaited(ref.read(localRuntimeProvider).cancel());
+      _dropAgentEntry(entryId);
+      state = state.copyWith(processing: false);
+    }
     final pending = _pendingSends
         .where((item) => item.id == entryId)
         .firstOrNull;
@@ -2011,6 +2125,9 @@ class ChatController extends Notifier<ChatState> {
         .where(
           (entry) =>
               entry.localAnswer == null &&
+              (entry.id == currentId ||
+                  (!isPrivateChatId(entry.id) &&
+                      !_lockedLocal.contains(entry.id))) &&
               (entry.role == ChatRole.user || entry.role == ChatRole.agent) &&
               entry.voiceStatus != VoiceMessageStatus.processing &&
               entry.voiceStatus != VoiceMessageStatus.failed,
@@ -2487,6 +2604,9 @@ class ChatController extends Notifier<ChatState> {
     if (_cancelledTurns.contains(_entryIdByMessage[eventMessage]) &&
         event is! Abandoned) {
       return;
+    }
+    if (event is Succeeded || event is Failed || event is Abandoned) {
+      _remoteTurns.remove(_entryIdByMessage[eventMessage])?.complete();
     }
     switch (event) {
       case Queued(:final message):
@@ -3461,7 +3581,7 @@ class ChatController extends Notifier<ChatState> {
   /// 追加一条 agent 消息。
   void _appendAgentReply(String text) {
     if (_disposed) return;
-    final id = _nextId();
+    final id = _replyId();
     final now = DateTime.now();
     _append(
       ChatEntry(
@@ -4040,6 +4160,9 @@ class ChatController extends Notifier<ChatState> {
 
   Timer? _localExpiry;
   void _clearLocal({bool reset = true}) {
+    _editorChoices.clear();
+    _editorSource = '';
+    _deviceProposal = null;
     _localExpiry?.cancel();
     if (reset) _local.reset();
     if (state.entries.any((e) => e.localAnswer != null)) {
@@ -4078,7 +4201,11 @@ class ChatController extends Notifier<ChatState> {
     _localWriting = true;
     final done = _actionDone = Completer<void>();
     try {
-      final reply = await _local.choose(answer, label);
+      final device = identical(answer, _deviceProposal);
+      if (device) _deviceProposal = null;
+      final reply = device
+          ? await answer.actions[label]!()
+          : await _local.choose(answer, label);
       if (_isCurrentLifecycle(generation) && _find(id) != null) {
         _displayLocal(reply);
       }

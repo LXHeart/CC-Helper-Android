@@ -14,6 +14,7 @@ class ConnectAiCard extends StatelessWidget {
     required this.connected,
     required this.onPrimary,
     this.onSkip,
+    this.onLocal,
   });
 
   /// 密钥是否已配置。
@@ -23,7 +24,7 @@ class ConnectAiCard extends StatelessWidget {
   final VoidCallback onPrimary;
 
   /// 次按钮动作：暂不连接，先使用本地能力。
-  final VoidCallback? onSkip;
+  final VoidCallback? onSkip, onLocal;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +111,8 @@ class ConnectAiCard extends StatelessWidget {
             ),
             child: Text(primaryLabel),
           ),
+          if (!connected && onLocal != null)
+            OutlinedButton(onPressed: onLocal,child: const Text('安装本地模型')),
           if (!connected && onSkip != null) ...<Widget>[
             const SizedBox(height: 4),
             TextButton(

@@ -12,9 +12,9 @@ check_device() {
 }
 check_device
 mode=${1:-matrix}
-files=(bge/bge.onnx bge/vocab.txt qwen/qwen.gguf)
+files=(bge/bge.onnx bge/vocab.txt vl/model.gguf vl/mmproj.gguf)
 case "$mode" in
-  matrix) files+=(bge/int8.onnx qwen/q4.gguf qwen/q5.gguf); soak=false ;;
+  matrix) files+=(bge/int8.onnx); soak=false ;;
   soak) soak=true ;;
   *) exit 2 ;;
 esac
@@ -40,7 +40,7 @@ cleanup() {
 sample_device
 device install -t "$apk"
 trap cleanup EXIT
-device shell run-as "$pkg" mkdir -p no_backup/local-v1/{bge,qwen}
+device shell run-as "$pkg" mkdir -p no_backup/local-v1/{bge,vl}
 for file in "${files[@]}"; do
   device shell -T run-as "$pkg" sh -c "'cat > no_backup/local-v1/$file'" < "$CC_MODELS/${file##*/}"
 done

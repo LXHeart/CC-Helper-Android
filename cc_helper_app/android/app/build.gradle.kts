@@ -53,6 +53,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    if (providers.gradleProperty("offlineBench").orNull == "true") {
+        require(providers.gradleProperty("localBench").orNull == "true")
+        sourceSets.getByName("debug").manifest.srcFile("src/offlineBench/AndroidManifest.xml")
+    }
+
     defaultConfig {
         externalNativeBuild.cmake {
             abiFilters += "arm64-v8a"

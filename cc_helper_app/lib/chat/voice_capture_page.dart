@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../local_agent/routing.dart';
+
 import '../settings/settings_store.dart' show cloudAsrProvider;
 import '../settings/model_pool.dart' show AiCapability, modelPoolProvider;
 
@@ -39,6 +41,16 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     _voice = VoiceInputController(
       recorder: ref.read(voiceRecorderProvider),
       useCloud: () => _useCloud,
+      canUpload: () => mounted && _voiceMayUseCloud,
+      localRecognition: (audio) async {
+        final models = await ref.read(activeModelsProvider.future);
+        if (!mounted ||
+            ref.read(aiModeProvider) == AiMode.cloud ||
+            !models.contains('asr')) {
+          return null;
+        }
+        return ref.read(localRuntimeProvider).recognize(audio);
+      },
       asrClient: ref.read(asrClientProvider),
       polisher: ref.read(voicePolisherProvider),
     )..addListener(_onVoiceChanged);
@@ -85,7 +97,13 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     if (mounted) setState(() {});
   }
 
+  bool get _voiceMayUseCloud => allowCloudVoice(
+    ref.read(aiModeProvider),
+    ref.read(activeModelsProvider).value,
+  );
+
   bool get _useCloud =>
+      _voiceMayUseCloud &&
       (ref.read(modelPoolProvider).providers.isEmpty
           ? ref.read(cloudAsrProvider)
           : ref.read(modelPoolProvider).modelFor(AiCapability.asr) != null) &&

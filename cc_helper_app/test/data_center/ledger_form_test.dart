@@ -151,8 +151,13 @@ void main() {
     // 选图要走真实的复制与清理（File I/O）→ 放在 runAsync 里等它真的跑完。
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('record-image-add')));
-      await tester.pump();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // 文件复制在真实事件循环执行。等待缩略图出现，保留单图和保存断言。
+      final elapsed = Stopwatch()..start();
+      while (elapsed.elapsed < const Duration(seconds: 5)) {
+        await tester.pump();
+        if (find.byType(RecordImageThumb).evaluate().isNotEmpty) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
     });
     await _settle(tester);
     final thumb = tester.widget<RecordImageThumb>(

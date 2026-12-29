@@ -131,6 +131,7 @@ class ReviewEvidence {
   }
 
   static bool _authored(ChatHistoryEntry e) =>
+      !isPrivateChatId(e.id) &&
       e.role == 'user' &&
       !e.proactiveDerived &&
       !e.memoryDerived &&
@@ -736,6 +737,7 @@ class ReviewEvidence {
     final hopes = <String, ChatHistoryEntry>{};
     final candidates = <String, String>{};
     for (final entry in timeline) {
+      if (isPrivateChatId(entry.id)) continue;
       // The current reply may itself deny the suggestion. Let the conversation
       // process it once, without excluding any prior corrections or revocations.
       if (entry.role == 'user' && entry.id == replyId) continue;

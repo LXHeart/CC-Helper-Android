@@ -7,6 +7,7 @@ import '../ai/key_store.dart';
 import '../ai/llm_client.dart';
 import 'secure_secret_store.dart';
 import 'settings_store.dart';
+import '../local_agent/routing.dart';
 
 /// Rotate on a change to the text destination so returning to a previous
 /// service cannot revive an earlier permission to send personal data.
@@ -227,6 +228,9 @@ class _PoolLlmClient implements LlmClient {
   final Ref ref;
   @override
   Stream<LlmEvent> chat(LlmRequest request) {
+    if (ref.read(aiModeProvider) == AiMode.local) {
+      return Stream.value(const Fail(LlmError.noKey));
+    }
     final config = ref.read(modelPoolProvider);
     final capability = switch (request.purpose) {
       LlmPurpose.text =>
@@ -272,9 +276,16 @@ class _PoolLlmClient implements LlmClient {
     final secretStore = ref.read(secureSecretStoreProvider);
     final keySlot = '$kModelPoolSecretPrefix${provider.id}';
     return DioLlmClient(
-      keyProvider: () async => provider.id == 'legacy'
-          ? await secretStore.read(kSecureApiKey)
-          : await secretStore.read(keySlot),
+      keyProvider: () async {
+        if (!ref.mounted || ref.read(aiModeProvider) == AiMode.local)
+          return null;
+        final key = await secretStore.read(
+          provider.id == 'legacy' ? kSecureApiKey : keySlot,
+        );
+        return ref.mounted && ref.read(aiModeProvider) != AiMode.local
+            ? key
+            : null;
+      },
       baseUrl: provider.baseUrl,
       model: provider.models.firstOrNull?.id ?? kLlmModel,
       protocol: provider.protocol.name,

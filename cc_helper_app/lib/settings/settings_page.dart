@@ -556,7 +556,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: '本地模型',
           icon: 'brain',
-          description: '管理记忆检索和意图识别模型',
+          description: '运行模式、离线对话、看图、语音和记忆检索',
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
