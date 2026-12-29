@@ -307,6 +307,36 @@ void main() {
     expect(_config(second, morning).time, '06:00');
   });
 
+  test('早报启用记账后只提醒一次到期订阅，不自动入账', () async {
+    final app = await _app(
+      prefs: _Prefs(),
+      clock: () => DateTime(2026, 12, 23, 8),
+    );
+    await app
+        .read(briefingPreferencesProvider.notifier)
+        .save(_config(app, morning).copyWith(enabled: ['ledger']));
+    final services = app.read(toolServicesProvider);
+    final added = await services.ledgerBudgetCommands!.addSubscription(
+      name: '视频会员',
+      amountCents: 2500,
+      dayOfMonth: 1,
+      startMonthKey: '2026-12',
+    );
+    expect(added.ok, isTrue, reason: added.reason);
+    final chat = app.read(chatControllerProvider.notifier);
+    await chat.initHistory();
+    await chat.deliverBriefingIfNeeded();
+    await chat.deliverBriefingIfNeeded();
+    final history = await app.read(chatHistoryProvider).loadOlder();
+    final bills = history.entries
+        .expand((entry) => entry.card?.fields ?? const [])
+        .where((field) => field.label == '待确认账单');
+    expect(bills, hasLength(1));
+    expect(bills.single.value, contains('待确认 1 笔 · 合计 25.00 元'));
+    expect(bills.single.value, contains('确认入账'));
+    expect(await services.ledger.list(), isEmpty);
+  });
+
   test('周一和月初的早报允许空区间，晚报按分合计并排除未来日期', () async {
     final app = await _app(prefs: _Prefs(), clock: DateTime.now);
     final services = app.read(toolServicesProvider);
