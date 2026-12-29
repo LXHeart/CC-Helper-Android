@@ -2688,7 +2688,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   List<Widget> _todoFields(BuildContext context, AppTokenSet tokens) {
     final mode = _reminderMode();
-    final channel = _pick('channel') ?? 'notification';
     final fields = <Widget>[
       _textField(tokens, label: '标题（必填，1–50 字）', key: 'title', hint: '如：领快递'),
       _dateField(
@@ -2745,19 +2744,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             ('custom', '自定义日期和时刻'),
           ],
         ),
-      if (mode != 'off') ...<Widget>[
-        if (channel == 'notification')
-          _choiceField(
-            context,
-            tokens,
-            label: '提醒声音',
-            key: 'sound',
-            options: const <(String, String)>[
-              ('silent', '静默'),
-              ('sound', '有声'),
-            ],
-          ),
-      ],
     ];
     if (mode == 'custom') {
       fields

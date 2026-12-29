@@ -110,7 +110,7 @@ void main() {
       expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.color, tokens.color('text'));
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
-      final description = tester.widget<Text>(find.text('自动混合 · 功能分配与云端供应商'));
+      final description = tester.widget<Text>(find.text('功能分配与云端供应商'));
       expect(description.style!.fontSize, AppFontScale.bodySmall.size);
       expect(description.style!.color, tokens.color('sub'));
       final value = tester.widget<Text>(find.text('未配置'));

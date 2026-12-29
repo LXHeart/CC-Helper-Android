@@ -981,7 +981,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('AI 服务'), findsOneWidget);
-      expect(find.text('运行模式'), findsOneWidget);
+      expect(find.text('运行模式'), findsNothing);
+      expect(find.text('文字对话'), findsOneWidget);
       // 返回。
       await tester.binding.handlePopRoute();
       for (var i = 0; i < 4; i++) {

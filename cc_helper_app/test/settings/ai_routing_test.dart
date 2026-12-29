@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cc_helper_app/ai/llm_client.dart';
@@ -45,7 +46,7 @@ void main() {
   Future<void> prepare() async {
     secrets = FakeSecureSecretStore();
     prefs = MemorySettingsPrefs({
-      modeKey: 'hybrid',
+      'local_ai_mode_v1': 'cloud',
       kModelPoolPref: _pool.encode(),
     });
     c = ProviderContainer(
@@ -60,13 +61,8 @@ void main() {
     await c.read(activeModelsProvider.future);
   }
 
-  test('三种全局模式、四项功能与处理偏好逐一组合，旧版选择不变', () async {
+  test('旧版仅云端不再覆盖功能分配，四项选择分别保存', () async {
     await prepare();
-    expect(AiMode.values.map((m) => m.label), ['纯本地', '自动混合', '仅云端']);
-    for (final raw in ['auto', 'hybrid']) {
-      expect(readMode(MemorySettingsPrefs({modeKey: raw})), AiMode.auto);
-    }
-    expect(readMode(MemorySettingsPrefs({modeKey: 'bad'})), AiMode.local);
     for (final cap in AiCapability.values) {
       expect(c.read(modelPoolProvider).preference(cap), AiMode.auto);
       for (final item in AiMode.values) {
@@ -74,9 +70,7 @@ void main() {
           _pool.copyWith(preferences: {cap: item}).encode(),
         );
         expect(config.assignments, _pool.assignments);
-        expect(config.modeFor(AiMode.local, cap), AiMode.local);
-        expect(config.modeFor(AiMode.cloud, cap), AiMode.cloud);
-        expect(config.modeFor(AiMode.auto, cap).name, item.name);
+        expect(config.preference(cap), item);
       }
     }
   });
@@ -128,7 +122,7 @@ void main() {
     expect(secrets.readLog, isEmpty);
   });
 
-  test('本机识别可以单独开启云端润色，按住后改为纯本地会撤销润色', () async {
+  test('本机识别可以单独开启云端润色，按住后将润色改为仅本机会撤销润色', () async {
     await prepare();
     await c
         .read(modelPoolProvider.notifier)
@@ -157,8 +151,16 @@ void main() {
     expect(asr.callCount, 0);
     expect(polish.callCount, 1);
     await controller.press();
-    await prefs.setString(modeKey, 'local');
-    c.invalidate(aiModeProvider);
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          _pool.copyWith(
+            preferences: {
+              AiCapability.asr: AiMode.local,
+              AiCapability.polish: AiMode.local,
+            },
+          ),
+        );
     await controller.release();
     expect(asr.callCount, 0);
     expect(polish.callCount, 1);
@@ -183,64 +185,116 @@ void main() {
     expect(c.read(voiceRoutingProvider).asr, isFalse);
   });
 
-  testWidgets('窄屏深色页面选择云端模型，切换全局模式再恢复独立分配', (tester) async {
+  test('旧版本机偏好能迁移，逐项调整后重载仍生效', () async {
     await prepare();
-    tester.view.physicalSize = const Size(360, 780);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: c,
-        child: MaterialApp(
-          theme: buildTheme(AppTokens.dark),
-          home: const ModelPoolPage(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    Future<void> tap(String label) async {
-      final target = find.text(label).last;
-      await tester.ensureVisible(target);
-      await tester.pumpAndSettle();
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-
-    await tap('文字对话');
-    await tap('指定云端');
-    await tap('B · 甲');
-    expect(
-      find.descendant(
-        of: find.widgetWithText(ListTile, 'B · 甲'),
-        matching: find.byIcon(Icons.check),
-      ),
-      findsOneWidget,
-    );
-    await tap('保存');
-    expect(find.text('保存'), findsNothing);
-    expect(
-      ModelPoolConfig.decode(prefs.getString(kModelPoolPref))
-          .modelFor(AiCapability.text),
-      'B',
-    );
-    expect(c.read(modelPoolProvider).assignmentFor(AiCapability.text), 'a::B');
-    expect(find.textContaining('上传对话和文档'), findsOneWidget);
-    await tap('运行模式');
-    await tap('纯本地');
-    expect(find.textContaining('云端暂不生效'), findsWidgets);
-    expect(c.read(voiceRoutingProvider).asr, isFalse);
-    await tap('运行模式');
-    await tap('仅云端');
-    expect(find.text('未分配可用的云端模型'), findsOneWidget);
-    await tap('运行模式');
-    await tap('自动混合');
+    await prefs.setString('local_ai_mode_v1', 'local');
+    final legacy =
+        _pool.copyWith(preferences: {AiCapability.text: AiMode.cloud}).toJson()
+          ..remove('routingVersion');
+    await prefs.setString(kModelPoolPref, jsonEncode(legacy));
     c.invalidate(modelPoolProvider);
-    await tester.pumpAndSettle();
     final pool = c.read(modelPoolProvider);
-    expect(pool.preference(AiCapability.text), AiMode.cloud);
-    expect(pool.assignmentFor(AiCapability.text), 'a::B');
-    expect(pool.preference(AiCapability.asr), AiMode.auto);
-    expect(find.textContaining('云端 · B · 甲'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(pool.preferences, hasLength(4));
+    expect(pool.preferences.values, everyElement(AiMode.local));
+    expect(pool.assignments, _pool.assignments);
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          pool.copyWith(
+            preferences: {...pool.preferences, AiCapability.text: AiMode.auto},
+          ),
+        );
+    c.invalidate(modelPoolProvider);
+    expect(
+      c.read(modelPoolProvider).preference(AiCapability.text),
+      AiMode.auto,
+    );
+    expect(
+      c.read(modelPoolProvider).preference(AiCapability.asr),
+      AiMode.local,
+    );
   });
+
+  for (final tokens in [AppTokens.light, AppTokens.dark]) {
+    testWidgets('窄屏 ${tokens.id} 三种选择可读，保存云端模型不改变其他功能', (tester) async {
+      await prepare();
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: buildTheme(tokens),
+            home: const ModelPoolPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        final target = find.text(label).last;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('文字对话');
+      for (final choice in AiMode.values) {
+        await tap(choice.label);
+        for (final chip in tester.widgetList<ChoiceChip>(
+          find.byType(ChoiceChip),
+        )) {
+          final bg = chip.color!.resolve({
+            if (chip.selected) WidgetState.selected,
+          })!;
+          final label = tester.widget<RichText>(
+            find
+                .descendant(
+                  of: find.byWidget(chip),
+                  matching: find.byType(RichText),
+                )
+                .first,
+          );
+          final fg = label.text.style!.color!;
+          expect(fg, chip.labelStyle!.color);
+          final values = [bg.computeLuminance(), fg.computeLuminance()]..sort();
+          expect(
+            (values.last + 0.05) / (values.first + 0.05),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+      await tap('B · 甲');
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'B · 甲'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await tap('保存');
+      expect(find.text('保存'), findsNothing);
+      expect(
+        ModelPoolConfig.decode(prefs.getString(kModelPoolPref))
+            .modelFor(AiCapability.text),
+        'B',
+      );
+      expect(
+        c.read(modelPoolProvider).assignmentFor(AiCapability.text),
+        'a::B',
+      );
+      expect(find.textContaining('上传对话和文档'), findsOneWidget);
+      expect(find.text('运行模式'), findsNothing);
+      expect(c.read(voiceRoutingProvider).asr, isFalse);
+      c.invalidate(modelPoolProvider);
+      await tester.pumpAndSettle();
+      final pool = c.read(modelPoolProvider);
+      expect(pool.preference(AiCapability.text), AiMode.cloud);
+      expect(pool.assignmentFor(AiCapability.text), 'a::B');
+      expect(pool.preference(AiCapability.asr), AiMode.auto);
+      expect(find.textContaining('云端 · B · 甲'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

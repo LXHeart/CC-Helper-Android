@@ -81,6 +81,43 @@ void main() {
     expect(find.text('去授权'), findsOneWidget, reason: '未授权 → 显示「去授权」');
   });
 
+  testWidgets('区分锁屏与跨应用显示，用户点击后才打开相应授权页', (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final jumps = <bool>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(kAppSettingsTestChannel, (call) async {
+          if (call.method == 'alarmDisplay') {
+            return {'fullScreen': true, 'overApps': false};
+          }
+          if (call.method == 'openAlarmDisplay') {
+            jumps.add(call.arguments['overApps'] as bool);
+            return true;
+          }
+          return null;
+        });
+    addTearDown(clearAppSettingsChannelMock);
+    final session = await _buildSession();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        ],
+        child: const MaterialApp(home: SettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(jumps, isEmpty);
+    for (final label in ['锁屏闹钟全屏显示', '使用其他应用时弹出闹钟']) {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(jumps, [false, true]);
+  });
+
   group('「准时提醒」行 · 三态文案（S-B6-03）', () {
     test('null（还没读到）→「状态未知」（**不假装未授权**）', () {
       expect(NotificationPermission.exactAlarmLabel(null), '状态未知');

@@ -290,7 +290,6 @@ class _PoolAsrClient implements AsrClient {
         identical(config, ref.read(modelPoolProvider)) &&
         config.canUseVoiceCloud(
           AiCapability.asr,
-          ref.read(aiModeProvider),
           ref.read(activeModelsProvider).value,
           legacyAsr: ref.read(cloudAsrProvider),
         );
@@ -934,7 +933,6 @@ class ChatController extends Notifier<ChatState> {
     void applyRoutingLimits() {
       if (_disposed) return;
       final pool = ref.read(modelPoolProvider);
-      final global = ref.read(aiModeProvider);
       for (final item in state.entries.toList()) {
         if (item.role != ChatRole.user ||
             (item.status != ChatStatus.queued &&
@@ -942,7 +940,7 @@ class ChatController extends Notifier<ChatState> {
           continue;
         }
         final capability = _capability(item.attachments);
-        final mode = pool.modeFor(global, capability);
+        final mode = pool.preference(capability);
         if (mode == AiMode.local || !pool.hasCloudModel(capability)) {
           _lockedLocal.add(item.id);
           if (_messageOf(item.id) != null) abandon(item.id);
@@ -951,14 +949,13 @@ class ChatController extends Notifier<ChatState> {
       }
     }
 
-    ref.listen(aiModeProvider, (previous, next) {
-      if (previous != next) {
+    ref.listen(modelPoolProvider, (previous, next) {
+      if (previous?.preference(AiCapability.text) != next.preference(AiCapability.text)) {
         _draft = null;
         if (_deviceProposal != null && !_localWriting) _clearLocal();
       }
       applyRoutingLimits();
     });
-    ref.listen(modelPoolProvider, (_, _) => applyRoutingLimits());
     final eventSub = queue.events.listen((event) {
       if (_isCurrentLifecycle(generation)) _onQueueEvent(event);
     });
@@ -1460,6 +1457,7 @@ class ChatController extends Notifier<ChatState> {
           reminder != null &&
               (previous != null ||
                   reminder.hasTime ||
+                  reminder.alarm ||
                   entry.source == RecordSource.voice)) {
         final replace =
             correction != null ||
@@ -1502,7 +1500,7 @@ class ChatController extends Notifier<ChatState> {
       document: entry.attachments.any((a) => !a.isImage()),
       offline: availability == AgentAvailability.offline,
     );
-    // 没有安装对话模型时，纯本地模式仍可用明确命令和预览。
+    // 没有安装对话模型时，仅本机仍可用明确命令和预览。
     if (route == TurnRoute.device ||
         route == TurnRoute.rules &&
             focused == null &&

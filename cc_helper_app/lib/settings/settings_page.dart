@@ -168,6 +168,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   /// **准点提醒授权状态**（批 6 / client-notify-b6：null = 还没读到）。
   bool? _exactAlarmAllowed;
+  Map<String, bool?> _alarmDisplay = const {};
 
   /// **电池优化白名单状态**（批 P0-3 · 提醒必达：null = 还没读到）。
   bool? _batteryOptimizationIncluded;
@@ -253,10 +254,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final permission = await NotificationPermission.readEnabled();
     final exact = await NotificationPermission.canScheduleExact();
     final battery = await BatteryOptimization.readIncluded();
+    final alarmDisplay = await NotificationPermission.alarmDisplay();
     if (!mounted) return;
     setState(() {
       _notificationPermission = permission;
       _exactAlarmAllowed = exact;
+      _alarmDisplay = alarmDisplay;
       _batteryOptimizationIncluded = switch (battery) {
         BatteryOptimizationState.included => true,
         BatteryOptimizationState.excluded => false,
@@ -533,7 +536,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final check = ref.watch(aiServiceProvider);
     final availability = ref.watch(connectivityProvider);
     final pool = ref.watch(modelPoolProvider);
-    final mode = ref.watch(aiModeProvider);
     final model = budgetModel(pool, legacyConfigured: state.keyConfigured);
     // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
     //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
@@ -543,7 +545,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: 'AI 服务',
           icon: 'spark',
-          description: '${mode.label} · 功能分配与云端供应商',
+          description: '功能分配与云端供应商',
           valueText: pool.providers.isEmpty
               ? check.statusLabel(state.keyConfigured, availability)
               : '${pool.providers.length} 个供应商',
@@ -568,7 +570,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         SettingsRow(
           title: '后台思考预算',
           icon: 'wallet',
-          description: pool.modeFor(mode, AiCapability.text) == AiMode.local
+          description: pool.preference(AiCapability.text) == AiMode.local
               ? '文字对话仅在本机处理，后台思考已暂停'
               : '按文字模型估算每月费用或用量',
           valueText: switch (ref.watch(backgroundBudgetProvider)) {
@@ -836,6 +838,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             onTap: _busy ? null : _openExactAlarmSettings,
           ),
         ),
+        for (final key in ['fullScreen', 'overApps'])
+          if (_alarmDisplay[key] != null)
+            _Row(
+              key,
+              SettingsRow(
+                title: key == 'fullScreen' ? '锁屏闹钟全屏显示' : '使用其他应用时弹出闹钟',
+                icon: 'bell',
+                description: key == 'fullScreen'
+                    ? '允许全屏通知，锁屏或息屏时可以直接关闭闹钟。'
+                    : '可选。在系统设置中允许 CC Helper 显示在其他应用上层。未允许时可从通知关闭闹钟。',
+                valueText: _alarmDisplay[key]! ? '已允许' : '未允许',
+                onTap: _busy
+                    ? null
+                    : () async {
+                        final opened =
+                            await NotificationPermission.openAlarmDisplay(
+                              overApps: key == 'overApps',
+                            );
+                        if (!mounted || opened) return;
+                        setState(() {
+                          _feedbackAnchor = 'notify.$key';
+                          _feedbackDanger = true;
+                          _feedbackText = '未能打开系统设置，请在应用的特殊权限中查看。';
+                        });
+                      },
+              ),
+            ),
         _Row(
           'batteryOptimization',
           SettingsRow(

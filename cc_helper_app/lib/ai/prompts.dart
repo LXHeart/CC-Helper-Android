@@ -58,7 +58,7 @@ class AppPrompts {
   static const String toolPrefix = '';
 
   /// 工具使用规则（歧义阶梯 + 数字权威 + 逐笔记账 AD-017 + D00b 日期规则 + 路由
-  /// + 系统闹钟路由 AD-036 · 批 11）。
+  /// + 应用内闹钟）。
   ///
   /// 依据：requirements/agent-tools.md §2.1（歧义阶梯五级）/ §2.2（执行时序）/
   ///       §8（统计确定性：数值一律取确定性算法结果）+ agent-chat.md §2.3
@@ -66,7 +66,7 @@ class AppPrompts {
   ///       + AD-017（多笔逐笔落库；批 9 TOOL-AC-32 静态证据）
   ///       + D00b（相对日期客户端换算；歧义追问不落库，CHAT-AC-38/43）
   ///       + OV-5 / CHAT-AC-46（「每天X」先追问，不默认某一类）
-  ///       + AD-036（「叫我起床」类 → alarm.set 拉起系统闹钟；与待办并存不强绑）。
+  ///       + 独立闹钟保存到日程。
   ///
   /// ⚠️ 这是**发给模型的行为规格**，不是界面文案。
   static const String toolRules = '''
@@ -104,10 +104,10 @@ class AppPrompts {
    内容在后续轮次里重复带回。
 11. 日程和待办的提醒方式互斥。用户要闹钟提醒时使用对应业务工具的 reminderChannel=alarm，
    按时提醒用 reminderMode=atDeadline，普通通知用 reminderChannel=notification，关闭用 reminderMode=off。
-   同一条记录不要再调用 alarm.set。只有用户明确要求手机系统时钟或单独定闹钟时才调用 alarm.set，缺时间先询问。
+   同一条记录不要再调用 alarm.set。单独定闹钟或叫醒使用 alarm.set，保存到 CC Helper 日程。不要声称已操作手机时钟。
    综合查询日常安排时省略没有记录的分类，不要逐项写没有。全部为空时简短说明，查询失败需如实说明。
    alarm.set 的时刻与待办同规：24 小时制，只说「七点」这类没上下午的词先追问
-   一次；没说明时刻时也可以只拉起界面，如实说让用户自己选时刻。''';
+   一次。缺少时刻不创建，指定日期要传 date，按星期重复传 days。''';
 
   /// 内部候选偏好提议（`preference.candidate`）的用途说明（PA-1B 裁决 2）。
   ///

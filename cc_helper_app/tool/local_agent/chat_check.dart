@@ -11,6 +11,7 @@ import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/local_agent/routing.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
@@ -24,7 +25,13 @@ Future<void> main() async {
   final c = ProviderContainer(
     overrides: [
       settingsPrefsProvider.overrideWith(
-        (ref) async => MemorySettingsPrefs({modeKey: 'local'}),
+        (ref) async => MemorySettingsPrefs({
+          kModelPoolPref: ModelPoolConfig(
+            preferences: {
+              for (final cap in AiCapability.values) cap: AiMode.local,
+            },
+          ).encode(),
+        }),
       ),
       chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
       toolServicesProvider.overrideWithValue(

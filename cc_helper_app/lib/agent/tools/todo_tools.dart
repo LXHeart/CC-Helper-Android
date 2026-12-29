@@ -47,8 +47,7 @@ import '../../core_logic/todo/todo.dart'
         todoNormalizeEstimatedMinutes,
         todoReminderChannels,
         todoReminderModes,
-        todoReminderOffsets,
-        todoReminderSounds;
+        todoReminderOffsets;
 import 'date_arg.dart';
 
 /// 重复规则的可选值（五选一）。
@@ -308,11 +307,6 @@ class TodoAddTool extends _TodoTool {
       'reminderTime': <String, Object>{
         'type': 'string',
         'description': '自定义提醒时刻 HH:mm（reminderMode=custom 时必填）。',
-      },
-      'reminderSound': <String, Object>{
-        'type': 'string',
-        'enum': <String>['silent', 'sound'],
-        'description': '单条声音：silent 静默 / sound 有声。默认静默。',
       },
       'reminderChannel': <String, Object>{
         'type': 'string',
@@ -780,13 +774,7 @@ TodoArgResolution buildReminderArg(Map<String, Object> args) {
     return ArgCard(fail('提醒模式只能是 提前档 / 截止时 / 自定义 / 关闭。'));
   }
   final reminder = <String, dynamic>{'mode': mode};
-  final sound = asString(args['reminderSound']);
-  if (sound != null && sound.isNotEmpty) {
-    if (!todoReminderSounds.contains(sound)) {
-      return ArgCard(fail('提醒声音只能是 静默 / 有声。'));
-    }
-    reminder['sound'] = sound;
-  }
+  reminder['sound'] = 'silent';
   final channel = asString(args['reminderChannel']);
   if (channel != null && channel.isNotEmpty) {
     if (!todoReminderChannels.contains(channel)) {
@@ -994,11 +982,6 @@ class TodoUpdateTool extends _TodoTool {
       'reminderTime': <String, Object>{
         'type': 'string',
         'description': '自定义提醒时刻 HH:mm（reminderMode=custom 时必填）。',
-      },
-      'reminderSound': <String, Object>{
-        'type': 'string',
-        'enum': <String>['silent', 'sound'],
-        'description': '单条声音：silent 静默 / sound 有声。',
       },
       'reminderChannel': <String, Object>{
         'type': 'string',

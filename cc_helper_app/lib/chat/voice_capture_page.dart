@@ -45,7 +45,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
       localRecognition: (audio) async {
         final models = await ref.read(activeModelsProvider.future);
         if (!mounted ||
-            ref.read(aiModeProvider) == AiMode.cloud ||
+            ref.read(voiceRoutingProvider).requiresAsr ||
             !models.contains('asr')) {
           return null;
         }

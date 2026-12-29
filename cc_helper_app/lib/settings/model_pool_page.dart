@@ -72,7 +72,6 @@ class ModelPoolPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pool = ref.watch(_visiblePoolProvider);
-    final mode = ref.watch(aiModeProvider);
     final models = ref.watch(activeModelsProvider);
     final ready = ref.watch(settingsPrefsProvider).hasValue;
     final tokens = AppTokens.of(Theme.of(context).brightness);
@@ -83,17 +82,6 @@ class ModelPoolPage extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           SettingsGroup(
-            children: [
-              SettingsRow(
-                title: '运行模式',
-                valueText: ready ? mode.label : '读取中',
-                description: mode.description,
-                onTap: ready ? () => _selectMode(context, ref, mode) : null,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          SettingsGroup(
             title: '功能分配',
             note: '语音识别只决定录音去向。转写后的文字还会按语音润色和对话设置处理。',
             children: [
@@ -101,7 +89,7 @@ class ModelPoolPage extends ConsumerWidget {
                 SettingsRow(
                   title: capability.title,
                   description: models.hasValue
-                      ? _summary(pool, capability, mode, models.requireValue)
+                      ? _summary(pool, capability, models.requireValue)
                       : '正在检查本地模型…',
                   onTap: ready
                       ? () => _assign(
@@ -109,7 +97,6 @@ class ModelPoolPage extends ConsumerWidget {
                           ref,
                           pool,
                           capability,
-                          mode,
                           models.value ?? {},
                         )
                       : null,
@@ -137,13 +124,8 @@ class ModelPoolPage extends ConsumerWidget {
     );
   }
 
-  String _summary(
-    ModelPoolConfig pool,
-    AiCapability cap,
-    AiMode global,
-    Set<String> models,
-  ) {
-    final mode = pool.modeFor(global, cap);
+  String _summary(ModelPoolConfig pool, AiCapability cap, Set<String> models) {
+    final mode = pool.preference(cap);
     final provider = pool.providerFor(cap);
     final cloud = provider == null
         ? null
@@ -156,7 +138,7 @@ class ModelPoolPage extends ConsumerWidget {
       return cloud == null ? '未分配可用的云端模型' : '云端 · $cloud\n上传${cap.upload}';
     }
     if (cap == AiCapability.asr || cap == AiCapability.polish) {
-      return cloud != null && pool.canUseVoiceCloud(cap, global, models)
+      return cloud != null && pool.canUseVoiceCloud(cap, models)
           ? '自动 · $cloud\n上传${cap.upload}'
           : '自动 · $local';
     }
@@ -170,33 +152,6 @@ class ModelPoolPage extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('设置未保存，请重试。')));
     }
-  }
-
-  Future<void> _selectMode(
-    BuildContext context,
-    WidgetRef ref,
-    AiMode current,
-  ) async {
-    final selected = await showModalBottomSheet<AiMode>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final mode in AiMode.values)
-              ListTile(
-                title: Text(mode.label),
-                subtitle: Text(mode.description),
-                trailing: mode == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(context, mode),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (!context.mounted || selected == null || selected == current) return;
-    final saved = await ref.read(modelPoolProvider.notifier).saveMode(selected);
-    if (context.mounted && !saved) _saveError(context);
   }
 
   Widget _providerRow(
@@ -235,7 +190,6 @@ class ModelPoolPage extends ConsumerWidget {
     WidgetRef ref,
     ModelPoolConfig pool,
     AiCapability cap,
-    AiMode global,
     Set<String> models,
   ) async {
     final options = {
@@ -249,14 +203,14 @@ class ModelPoolPage extends ConsumerWidget {
         ? null
         : '${provider.id}::${pool.modelFor(cap)}';
     var preference = pool.preference(cap);
-    final mixed = global == AiMode.auto;
     final save = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheet) => StatefulBuilder(
         builder: (sheet, update) {
-          final requiresCloud = mixed && preference == AiMode.cloud;
+          final colors = Theme.of(sheet).colorScheme;
+          final requiresCloud = preference == AiMode.cloud;
           return SafeArea(
             child: ListView(
               shrinkWrap: true,
@@ -264,35 +218,33 @@ class ModelPoolPage extends ConsumerWidget {
               children: [
                 Text(cap.title, style: Theme.of(sheet).textTheme.titleLarge),
                 const SizedBox(height: 12),
-                if (mixed)
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final item in [
-                        AiMode.auto,
-                        AiMode.local,
-                        AiMode.cloud,
-                      ])
-                        ChoiceChip(
-                          label: Text(switch (item) {
-                            AiMode.auto => '自动选择',
-                            AiMode.local => '仅本机',
-                            AiMode.cloud => '指定云端',
-                          }),
-                          selected: preference == item,
-                          onSelected: (_) => update(() => preference = item),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final item in AiMode.values)
+                      ChoiceChip(
+                        label: Text(item.label),
+                        color: WidgetStatePropertyAll(
+                          preference == item ? colors.primary : colors.surface,
                         ),
-                    ],
-                  )
-                else
-                  Text('当前使用${global.label}，更改云端模型不会覆盖自动混合下的处理方式。'),
+                        labelStyle: TextStyle(
+                          color: preference == item
+                              ? colors.onPrimary
+                              : colors.onSurface,
+                        ),
+                        checkmarkColor: colors.onPrimary,
+                        selected: preference == item,
+                        onSelected: (_) => update(() => preference = item),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 Text('本机 · ${cap.localLabel(models)}'),
                 if (cap == AiCapability.polish) const Text('润色失败时保留基础整理后的文字。'),
                 const SizedBox(height: 16),
                 Text('云端模型', style: Theme.of(sheet).textTheme.titleMedium),
                 Text(
-                  global == AiMode.local || mixed && preference == AiMode.local
+                  preference == AiMode.local
                       ? '只保存选择，当前不会上传${cap.upload}。'
                       : '使用云端时会上传${cap.upload}。',
                 ),
@@ -335,7 +287,7 @@ class ModelPoolPage extends ConsumerWidget {
         .save(
           pool.copyWith(
             assignments: assignments,
-            preferences: {...pool.preferences, if (mixed) cap: preference},
+            preferences: {...pool.preferences, cap: preference},
           ),
         );
     if (!saved && context.mounted) _saveError(context);
@@ -548,10 +500,6 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       _key.text.trim().isNotEmpty ? _key.text.trim() : (_savedKey ?? '');
 
   Future<void> _fetch() async {
-    if (ref.read(aiModeProvider) == AiMode.local) {
-      setState(() => _error = '请先退出纯本地模式。');
-      return;
-    }
     if (!_keyReady || _effectiveKey.isEmpty || _url.text.trim().isEmpty) {
       setState(() => _error = '请填写 API 地址和密钥');
       return;
@@ -583,10 +531,6 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
   }
 
   Future<void> _test(String model) async {
-    if (ref.read(aiModeProvider) == AiMode.local) {
-      setState(() => _error = '请先退出纯本地模式。');
-      return;
-    }
     setState(() {
       _loading = true;
       _error = null;

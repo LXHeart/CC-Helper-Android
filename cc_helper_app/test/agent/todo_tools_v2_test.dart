@@ -193,7 +193,6 @@ void main() {
         'dueTime': '19:00',
         'reminderMode': 'offset',
         'reminderOffset': '10m',
-        'reminderSound': 'silent',
       });
       expect(result.status, ToolStatus.ok);
       final reminder = (await repo.list()).single.reminder!;

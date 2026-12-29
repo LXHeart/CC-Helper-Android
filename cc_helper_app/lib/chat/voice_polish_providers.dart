@@ -14,28 +14,23 @@ final voiceRoutingProvider =
       ref,
     ) {
       final pool = ref.watch(modelPoolProvider);
-      final mode = ref.watch(aiModeProvider);
       final models = ref.watch(activeModelsProvider).value;
       final asr = pool.canUseVoiceCloud(
         AiCapability.asr,
-        mode,
         models,
         legacyAsr: ref.watch(cloudAsrProvider),
       );
       return (
         asr: asr,
-        requiresAsr: pool.modeFor(mode, AiCapability.asr) == AiMode.cloud,
-        polish: pool.canUseVoiceCloud(AiCapability.polish, mode, models),
-        missingAsr:
-            !asr && pool.modeFor(mode, AiCapability.asr) == AiMode.cloud,
+        requiresAsr: pool.preference(AiCapability.asr) == AiMode.cloud,
+        polish: pool.canUseVoiceCloud(AiCapability.polish, models),
+        missingAsr: !asr && pool.preference(AiCapability.asr) == AiMode.cloud,
       );
     });
 
 /// 只有本机模型已启用且允许本机处理时才可用，不会向云端重试。
 final localVoicePolisherProvider = Provider<VoicePolisher?>((ref) {
-  final mode = ref
-      .watch(modelPoolProvider)
-      .modeFor(ref.watch(aiModeProvider), AiCapability.polish);
+  final mode = ref.watch(modelPoolProvider).preference(AiCapability.polish);
   if (mode == AiMode.cloud ||
       ref.watch(activeModelsProvider).value?.contains('vl') != true) {
     return null;

@@ -1425,10 +1425,6 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           label: '提醒方式',
           value: reminderChannelLabel(record.reminder),
         ),
-        DataCenterField(
-          label: '提醒声音',
-          value: reminderSoundLabel(record.reminder),
-        ),
         DataCenterField(label: '重复规则', value: _repeatLabel(record.repeat)),
         DataCenterField(
           label: '备注',

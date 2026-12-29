@@ -663,7 +663,7 @@ Future<CaptureContext> runPhaseSeeded(
     await ctx.tapText('周五站会准备');
     await ctx.station(
       'dc-detail-todo',
-      state: '待办详情「周五站会准备」（截止时刻 / 提醒配置 / 提醒预览 + 设为系统闹钟页脚）',
+      state: '待办详情「周五站会准备」（截止时刻 / 提醒配置 / 提醒预览）',
     );
   });
   await ctx.guard('dc-form-todo', () async {
@@ -671,7 +671,7 @@ Future<CaptureContext> runPhaseSeeded(
     await ctx.tap(find.byKey(const Key('dc-add')));
     await ctx.station(
       'dc-form-todo',
-      state: '新增待办空表单（标题 / 截止日期 / 截止时刻 / 重复 / 备注 / 提醒 / 提醒声音 / 预览）',
+      state: '新增待办空表单（标题 / 截止日期 / 截止时刻 / 重复 / 备注 / 提醒 / 预览）',
     );
   });
   await ctx.guard('dc-form-time', () async {

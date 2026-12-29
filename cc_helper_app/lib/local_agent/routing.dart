@@ -5,42 +5,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../settings/settings_store.dart';
 import 'runtime.dart';
 
-/// 用户的推理方式偏好，自动模式由已启用的能力决定。
+/// 每项功能独立选择处理方式。
 enum AiMode {
-  /// 禁止云端处理。
-  local('纯本地', '对话、图片和录音不上传。暂停云端润色和后台思考，保留云端配置。'),
+  /// 优先本机，必要时使用已分配的云端模型。
+  auto('自动选择'),
 
-  /// 允许逐项指定处理方式。
-  auto('自动混合', '按各项功能的选择处理。选自动时优先用本机，长文、文档和复杂分析可使用云端。'),
+  /// 该项功能不上传数据。
+  local('仅本机'),
 
-  /// 跳过本机模型，保留快捷规则。
-  cloud('仅云端', '除快捷规则外，使用各项已分配的云端模型。本机偏好暂不生效，录音和图片也可能上传。');
+  /// 使用该项功能指定的云端模型。
+  cloud('指定云端');
 
-  const AiMode(this.label, this.description);
+  const AiMode(this.label);
 
-  /// 设置中的名称和说明。
-  final String label, description;
-}
-
-/// 模式偏好的持久化键。
-const modeKey = 'local_ai_mode_v1';
-
-/// 配置损坏或安卓偏好尚未加载时，保护本机数据。
-AiMode readMode(SettingsPrefs? prefs) {
-  if (prefs == null) return Platform.isAndroid ? AiMode.local : AiMode.auto;
-  final raw = prefs.getString(modeKey);
-  if (raw == null || raw == 'hybrid') return AiMode.auto;
-  return AiMode.values.where((m) => m.name == raw).firstOrNull ?? AiMode.local;
+  /// 功能分配页的选项名称。
+  final String label;
 }
 
 /// 单个模型开关。
 bool enabled(SettingsPrefs? prefs, String key) =>
     prefs?.getBool('local_enabled_$key') ?? true;
-
-/// 设置和发送端共用的运行模式。
-final aiModeProvider = Provider<AiMode>(
-  (ref) => readMode(ref.watch(settingsPrefsProvider).value),
-);
 
 /// 首页本机推理服务。
 final localRuntimeProvider = Provider<LocalRuntime>((ref) => LocalRuntime());

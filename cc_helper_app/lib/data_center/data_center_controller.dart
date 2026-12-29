@@ -1047,11 +1047,6 @@ String reminderChannelLabel(Map<String, dynamic>? reminder) {
   return normalized['channel'] == 'alarm' ? '闹钟' : '通知';
 }
 
-/// 提醒声音 → 可读标签（仅通知方式下有意义；选闹钟时作为兜底通知的声音）。
-String reminderSoundLabel(Map<String, dynamic>? reminder) {
-  return todoNormalizeReminder(reminder)?['sound'] == 'sound' ? '有声' : '静默';
-}
-
 /// 某个模块的计数（**读取失败时 count 为 null**，界面显示「读取失败」，不造数）。
 class ModuleCount {
   /// 构造计数。

@@ -85,17 +85,24 @@ void main() {
     fail('队列没有结束');
   }
 
-  Future<void> mode(AiMode mode) async {
-    await prefs.trySetString(modeKey, mode.name);
-    c.invalidate(aiModeProvider);
-    expect(c.read(aiModeProvider), mode);
+  ModelPoolConfig choices(AiMode choice) => ModelPoolConfig(
+    preferences: {for (final cap in AiCapability.values) cap: choice},
+  );
+
+  Future<void> mode(AiMode choice) async {
+    expect(
+      await c.read(modelPoolProvider.notifier).save(choices(choice)),
+      isTrue,
+    );
   }
 
   setUp(() async {
     clock = morning;
     hasLocal = true;
     device = _Device();
-    prefs = MemorySettingsPrefs({modeKey: 'local'});
+    prefs = MemorySettingsPrefs({
+      kModelPoolPref: choices(AiMode.local).encode(),
+    });
     ledger = InMemoryLedgerRepository();
     remote = ScriptedLlmClient(
       responses: const [
@@ -199,7 +206,7 @@ void main() {
     expect(remote.requests, isEmpty);
   });
 
-  test('混合优先本机，复杂请求不携带先前本机对话', () async {
+  test('自动选择优先本机，复杂请求不携带先前本机对话', () async {
     await mode(AiMode.auto);
     chat.send('私密提问');
     chat.send('请深度分析月球形成原因');
@@ -211,7 +218,7 @@ void main() {
     );
   });
 
-  test('混合下按文字分配处理，指定本机的长文不会被后来的云端对话回放', () async {
+  test('按文字分配处理，指定本机的长文不会被后来的云端对话回放', () async {
     await mode(AiMode.auto);
     final pool = c.read(modelPoolProvider.notifier);
     await pool.save(
@@ -236,7 +243,12 @@ void main() {
     await mode(AiMode.cloud);
     await c
         .read(modelPoolProvider.notifier)
-        .save(const ModelPoolConfig(providers: [legacyProvider]));
+        .save(
+          const ModelPoolConfig(
+            providers: [legacyProvider],
+            preferences: {AiCapability.text: AiMode.cloud},
+          ),
+        );
     chat.send('请推荐一部电影');
     await settle();
     expect(entries().last.text, contains('文字对话'));
@@ -605,6 +617,30 @@ void main() {
       (await ledger.list()).map((r) => r.amountCents),
       unorderedEquals([1200, 2500]),
     );
+  });
+
+  test('本地起床闹钟支持补时间和改口，只在确认后保存到日程', () async {
+    final store = c.read(toolServicesProvider).scheduleCommands!.store;
+    await say('帮我定个闹钟');
+    expect(entries().last.text, contains('几点'));
+    await say('明早七点');
+    expect(entries().last.text, contains('CC Helper 闹钟'));
+    await say('改到早上八点');
+    expect(entries().last.text, contains('08:00'));
+    expect((await store.loadState()).events, isEmpty);
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    final event = (await store.loadState()).events.single;
+    expect(event.startTime, '08:00');
+    expect(event.reminder!['channel'], 'alarm');
+    await say('每天早上七点叫我起床');
+    expect(entries().last.text, contains('每天 07:00'));
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    final saved = (await store.loadState()).events;
+    expect(saved, hasLength(2));
+    expect(saved.last.repeat, 'daily');
+    expect(saved.last.reminder!['channel'], 'alarm');
+    expect(remote.requests, isEmpty);
+    expect(device.prompts, isEmpty);
   });
 
   test('日程、笔记和习惯有内容时原地预览，点确认才写入', () async {

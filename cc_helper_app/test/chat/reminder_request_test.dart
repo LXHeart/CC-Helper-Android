@@ -14,6 +14,29 @@ class _CompletedRecorder extends FakeVoiceRecorder
 
 void main() {
   final now = DateTime(2026, 12, 29, 10, 1);
+  test('定闹钟只匹配明确的创建指令，裸时刻先问时段', () {
+    for (final text in [
+      '帮我设个明早七点的闹钟',
+      '明天早上七点叫醒我',
+      '给我定个闹钟明早七点',
+      '明早七点帮我设个闹钟',
+    ]) {
+      final request = ReminderRequest.parse(text)!;
+      expect(request.alarm, isTrue, reason: text);
+      expect(request.dueAt(now), DateTime(2026, 12, 30, 7));
+    }
+    expect(ReminderRequest.parse('定个十一点的闹钟')!.dueAt(now), isNull);
+    for (final text in [
+      '取消七点的闹钟',
+      '明早七点的闹钟设好了吗',
+      '不要定闹钟',
+      '把闹钟改到十点',
+      '睡前别叫醒我',
+    ]) {
+      expect(ReminderRequest.draft(text), isNull, reason: text);
+    }
+  });
+
   test('没说日期时建议最近一次，明确指定今天则保留原日期供过期检查', () {
     for (final text in [
       '你提醒我早上十点半吃饭',

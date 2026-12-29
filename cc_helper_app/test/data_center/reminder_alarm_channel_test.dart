@@ -3,8 +3,6 @@ import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
-import 'package:cc_helper_app/agent/tools/alarm_tools.dart'
-    show kAlarmClockChannel;
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
@@ -161,7 +159,7 @@ void main() {
         .setMockMethodCallHandler(kTodoAlarmChannel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel(kAlarmClockChannel),
+          const MethodChannel('cc_helper/alarm_clock'),
           null,
         );
   });
@@ -174,10 +172,10 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           kTodoAlarmChannel,
-          (call) async => call.method == "canShowRing" ? notifications : result,
+          (call) async => call.method == 'canShowRing' ? notifications : result,
         );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel(kAlarmClockChannel), (
+        .setMockMethodCallHandler(const MethodChannel('cc_helper/alarm_clock'), (
           MethodCall call,
         ) async {
           calls.add(call);
@@ -202,6 +200,7 @@ void main() {
       final calls = <MethodCall>[];
       installAlarmHandler(result: true, calls: calls);
       final container = await _pumpForm(tester, dueISO: date, dueTime: '10:00');
+      expect(find.text('提醒声音'), findsNothing);
       await pickAlarmChannel(tester);
       expect(find.text('提醒声音'), findsNothing);
       await _tapVisible(tester, find.byKey(const Key('dc-form-save')));

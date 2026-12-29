@@ -92,7 +92,15 @@ void main() {
       '/b/chat/completions first',
     ]);
     expect(
-      await c.read(modelPoolProvider.notifier).saveMode(AiMode.local),
+      await c
+          .read(modelPoolProvider.notifier)
+          .save(
+            config.copyWith(
+              preferences: {
+                for (final cap in AiCapability.values) cap: AiMode.local,
+              },
+            ),
+          ),
       isTrue,
     );
     for (final purpose in LlmPurpose.values) {

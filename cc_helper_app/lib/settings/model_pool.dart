@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -102,13 +103,28 @@ class ModelPoolConfig {
   /// 各项处理方式与云端模型分别保存，旧版分配默认沿用自动选择。
   final Map<AiCapability, AiMode> preferences;
 
-  /// 自动混合下的选择。
+  /// 未指定的功能默认自动选择。
   AiMode preference(AiCapability capability) =>
       preferences[capability] ?? AiMode.auto;
 
-  /// 只有自动混合读取逐项偏好。两种全局限制仅覆盖生效值。
-  AiMode modeFor(AiMode global, AiCapability capability) =>
-      global == AiMode.auto ? preference(capability) : global;
+  /// 旧版纯本地曾覆盖全部单项选择。升级不能让原先停用的云端配置悄悄生效。
+  static ModelPoolConfig read(SettingsPrefs? prefs) {
+    if (prefs == null || prefs is UnavailableSettingsPrefs) {
+      return Platform.isAndroid
+          ? const ModelPoolConfig()._onDevice()
+          : const ModelPoolConfig();
+    }
+    final legacy = prefs.getString('local_ai_mode_v1');
+    return ModelPoolConfig.decode(
+      prefs.getString(kModelPoolPref),
+      protectLegacy:
+          legacy != null && !const {'cloud', 'auto', 'hybrid'}.contains(legacy),
+    );
+  }
+
+  ModelPoolConfig _onDevice() => copyWith(
+    preferences: {for (final cap in AiCapability.values) cap: AiMode.local},
+  );
 
   /// 保留未编辑的供应商、模型分配和处理方式。
   ModelPoolConfig copyWith({
@@ -134,12 +150,11 @@ class ModelPoolConfig {
   /// 录音和文字分别授权，自动模式延续原有的本机优先规则。
   bool canUseVoiceCloud(
     AiCapability capability,
-    AiMode global,
     Set<String>? models, {
     bool legacyAsr = false,
   }) {
     if (!hasCloudModel(capability, legacyAsr: legacyAsr)) return false;
-    final mode = modeFor(global, capability);
+    final mode = preference(capability);
     if (capability == AiCapability.polish &&
         mode == AiMode.auto &&
         preference(AiCapability.asr) == AiMode.local) {
@@ -174,6 +189,7 @@ class ModelPoolConfig {
   int? compressionThresholdFor(AiCapability capability) =>
       providerFor(capability)?.compressionThreshold;
   Map<String, Object?> toJson() => {
+    'routingVersion': 2,
     'providers': providers.map((provider) => provider.toJson()).toList(),
     if (preferences.isNotEmpty)
       'preferences': {
@@ -184,8 +200,10 @@ class ModelPoolConfig {
       for (final entry in assignments.entries) entry.key.name: entry.value,
     },
   };
-  factory ModelPoolConfig.decode(String? raw) {
-    if (raw == null || raw.isEmpty) return const ModelPoolConfig();
+  factory ModelPoolConfig.decode(String? raw, {bool protectLegacy = false}) {
+    const empty = ModelPoolConfig();
+    if (raw == null || raw.isEmpty)
+      return protectLegacy ? empty._onDevice() : empty;
     try {
       final json = jsonDecode(raw) as Map<String, Object?>;
       final providers = (json['providers'] as List<Object?>? ?? const [])
@@ -216,13 +234,16 @@ class ModelPoolConfig {
               AiMode.local;
         }
       }
-      return ModelPoolConfig(
+      final pool = ModelPoolConfig(
         providers: providers,
         assignments: assignments,
         preferences: preferences,
       );
+      return protectLegacy && json['routingVersion'] != 2
+          ? pool._onDevice()
+          : pool;
     } on Object {
-      return const ModelPoolConfig();
+      return empty._onDevice();
     }
   }
   String encode() => jsonEncode(toJson());
@@ -264,19 +285,7 @@ class ModelPoolNotifier extends Notifier<ModelPoolConfig> {
   @override
   ModelPoolConfig build() {
     final prefs = ref.watch(settingsPrefsProvider).value;
-    return ModelPoolConfig.decode(prefs?.getString(kModelPoolPref));
-  }
-
-  /// 全局模式单独写入，完成后通知聊天和语音入口，即使设置页已经关闭。
-  Future<bool> saveMode(AiMode mode) async {
-    try {
-      final prefs = await ref.read(settingsPrefsProvider.future);
-      if (!await prefs.trySetString(modeKey, mode.name)) return false;
-      if (ref.mounted) ref.invalidate(aiModeProvider);
-      return true;
-    } on Object {
-      return false;
-    }
+    return ModelPoolConfig.read(prefs);
   }
 
   Future<bool> save(ModelPoolConfig value) async {
@@ -349,15 +358,13 @@ class _PoolLlmClient implements LlmClient {
     if (!ref.mounted || !identical(ref.read(modelPoolProvider), config)) {
       return false;
     }
-    final mode = ref.read(aiModeProvider);
     if (capability == AiCapability.polish) {
       return config.canUseVoiceCloud(
         capability,
-        mode,
         ref.read(activeModelsProvider).value,
       );
     }
-    return config.modeFor(mode, capability) != AiMode.local &&
+    return config.preference(capability) != AiMode.local &&
         config.hasCloudModel(capability);
   }
 

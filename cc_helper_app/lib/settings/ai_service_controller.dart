@@ -1,5 +1,4 @@
 import 'dart:async';
-import '../local_agent/routing.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -89,7 +88,7 @@ class AiServiceController extends Notifier<AiServiceState> {
 
   /// 检查已保存的密钥；不触碰任何业务工具或历史记录。
   Future<void> checkCurrent() async {
-    if (state.busy || !_ready || ref.read(aiModeProvider) == AiMode.local) return;
+    if (state.busy || !_ready) return;
     final key = ref.read(fileKeyStoreProvider).currentKey ?? '';
     final generation = ++_generation;
     final previous = state;
@@ -119,7 +118,6 @@ class AiServiceController extends Notifier<AiServiceState> {
 
   /// 候选密钥验证通过后才写入。返回 null 表示保存成功，其余为安全提示。
   Future<String?> checkAndSave(String candidate) async {
-    if (ref.read(aiModeProvider) == AiMode.local) return '请先退出纯本地模式。';
     if (state.busy || !_ready) return '正在处理其他设置，请稍后再试。';
     final value = candidate.trim();
     if (value.isEmpty) return '请先输入 API 密钥。';

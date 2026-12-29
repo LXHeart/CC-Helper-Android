@@ -1,52 +1,16 @@
-// ============================================================================
-// test/agent/alarm_tools_test.dart —— 系统闹钟拉起工具（批 11 S11-4 · AD-036）
-// ----------------------------------------------------------------------------
-// 依据：DISPATCH.md S11-4（测试：工具参数校验单测 —— 非法时刻拒绝 / days 格式
-//       校验；通道层 mock 验证 intent 参数拼装）
-//
-// 【覆盖】
-//   · `parseAlarmLaunchArgs`：hour 0-23 / minute 0-59 边界与非法拒绝；
-//     「只给 minute 不给 hour」拒绝；label 类型 / 空串 / 超长；days 类型 /
-//     越界 / 去重升序 / 空表 = 一次性；全空参数 = 只拉起界面不预填；
-//   · schema 门：类型 / 范围在执行器公共层就该挡下（integer 0-23 / 0-59 /
-//     days 1-7 整数数组）；
-//   · 通道拼装（mock `cc_helper/alarm_clock`）：方法名 `set`、入参键按「给了才带」
-//     拼（空 days 不带 = EXTRA_DAYS 缺省一次性）、通道 false / 平台异常 /
-//     通道未实现 → 一律如实 false（不谎报已打开）；
-//   · `alarm.set` execute：成功卡只说明设置请求已发送；拉不起 → 失败卡；
-//     参数非法 → 失败卡带原因。
-//
-// ⚠️ Kotlin 侧（MainActivity.handleSetAlarm 的兜底校验与 intent 组装）无本地
-//    编译 / 测试源集，正确性由代码审读 + 真机回归承接（门禁注意点，见交接报告）。
-// ============================================================================
-
 import 'package:cc_helper_app/agent/json_utils.dart';
 import 'package:cc_helper_app/agent/tool_registry.dart';
 import 'package:cc_helper_app/agent/tools/alarm_tools.dart';
 import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:flutter/services.dart';
+import 'package:cc_helper_app/agent/in_memory_data.dart';
+import 'package:cc_helper_app/storage/envelope.dart' show ScheduleEvent;
+import 'package:cc_helper_app/agent/tool_policy.dart';
+import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel(kAlarmClockChannel),
-          null,
-        );
-  });
-
-  /// 装一个假平台 handler（记录收到的通道调用）。
-  void installHandler(Future<Object?> Function(MethodCall call) handler) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel(kAlarmClockChannel), (
-          MethodCall call,
-        ) async {
-          return handler(call);
-        });
-  }
 
   group('parseAlarmLaunchArgs（Dart 侧第一道校验）', () {
     test('hour 越界 / 非数字 → 拒绝并给可读原因', () {
@@ -86,7 +50,7 @@ void main() {
       expect(parsed.error, '说了分钟就要连小时一起说，比如「7:30」。');
     });
 
-    test('只给 hour → 放行（AlarmClock 契约 EXTRA_MINUTES 缺省 = 0）', () {
+    test('只给 hour → 放行（分钟默认为零）', () {
       final parsed = parseAlarmLaunchArgs(7, null, null, null);
       expect(parsed.isOk, isTrue);
       expect(parsed.hour, 7);
@@ -97,11 +61,11 @@ void main() {
       expect(parseAlarmLaunchArgs(7, null, '  起床  ', null).label, '起床');
       expect(parseAlarmLaunchArgs(7, null, '   ', null).label, isNull);
       expect(
-        parseAlarmLaunchArgs(7, null, '字' * 101, null).isOk,
+        parseAlarmLaunchArgs(7, null, '字' * 51, null).isOk,
         isFalse,
-        reason: '超 100 字应拒绝',
+        reason: '超 50 字应拒绝',
       );
-      expect(parseAlarmLaunchArgs(7, null, '字' * 100, null).isOk, isTrue);
+      expect(parseAlarmLaunchArgs(7, null, '字' * 50, null).isOk, isTrue);
       expect(parseAlarmLaunchArgs(7, null, <Object>['x'], null).isOk, isFalse);
     });
 
@@ -124,7 +88,7 @@ void main() {
       expect(parseAlarmLaunchArgs(7, null, null, null).days, isNull);
     });
 
-    test('全空参数 = 只拉起界面不预填（全字段可空，合法）', () {
+    test('全空参数 = 等待追问时刻（全字段可空，合法）', () {
       final parsed = parseAlarmLaunchArgs(null, null, null, null);
       expect(parsed.isOk, isTrue);
       expect(parsed.hour, isNull);
@@ -201,152 +165,113 @@ void main() {
       );
     });
 
-    test('全部参数可省（无 required）——只拉起界面是合法调用', () {
+    test('全部参数可省（无 required）——由工具追问时刻', () {
       expect(validateAgainstSchema(schema, <String, Object>{}).isValid, isTrue);
     });
   });
 
-  group('launchSystemAlarmClock（通道拼装与如实降级）', () {
-    test('通道名 / 方法名与 Kotlin 侧同名（cc_helper/alarm_clock · set）', () async {
-      final calls = <MethodCall>[];
-      installHandler((MethodCall call) async {
-        calls.add(call);
-        return true;
-      });
-      await launchSystemAlarmClock(hour: 7);
-      expect(calls, hasLength(1));
-      expect(calls.single.method, kAlarmSetMethod);
-      expect(kAlarmClockChannel, 'cc_helper/alarm_clock');
-      expect(kAlarmSetMethod, 'set');
-    });
-
-    test('拼装：给了的字段才进参表（hour/minute/label/days）', () async {
-      final calls = <MethodCall>[];
-      installHandler((MethodCall call) async {
-        calls.add(call);
-        return true;
-      });
-      final ok = await launchSystemAlarmClock(
-        hour: 7,
-        minute: 30,
-        label: '起床',
-        days: <int>[2],
+  group('alarm.set 保存到日程', () {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final spec = buildDefaultToolRegistry().byId('alarm.set')!;
+    late ToolContext ctx;
+    final calls = <String>[];
+    var allowed = true;
+    setUp(() {
+      ctx = ToolContext(
+        services: buildDefaultToolServices(),
+        now: DateTime(2026, 12, 31, 9),
       );
-      expect(ok, isTrue);
-      expect(calls.single.arguments, <String, Object?>{
-        'hour': 7,
-        'minute': 30,
-        'label': '起床',
-        'days': <int>[2],
+      calls.clear();
+      allowed = true;
+      messenger.setMockMethodCallHandler(kTodoAlarmChannel, (call) async {
+        calls.add(call.method);
+        return allowed;
       });
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('cc_helper/alarm_clock'),
+        (call) async {
+          calls.add('external');
+          return false;
+        },
+      );
     });
-
-    test('没给的字段不进参表（空 days 不带 = EXTRA_DAYS 缺省一次性闹钟）', () async {
-      final calls = <MethodCall>[];
-      installHandler((MethodCall call) async {
-        calls.add(call);
-        return true;
-      });
-      await launchSystemAlarmClock(hour: 7, days: const <int>[]);
-      expect(calls.single.arguments, <String, Object?>{'hour': 7});
+    tearDown(() {
+      messenger.setMockMethodCallHandler(kTodoAlarmChannel, null);
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('cc_helper/alarm_clock'),
+        null,
+      );
     });
-
-    test('平台返回 false → 如实 false', () async {
-      installHandler((MethodCall call) async => false);
-      expect(await launchSystemAlarmClock(hour: 7), isFalse);
-    });
-
-    test('平台抛异常 → 如实 false（不崩、不谎报）', () async {
-      installHandler((MethodCall call) async {
-        throw PlatformException(code: 'boom');
-      });
-      expect(await launchSystemAlarmClock(hour: 7), isFalse);
-    });
-
-    test('通道未实现（Kotlin 侧缺失 / 非 Android）→ 如实 false', () async {
-      // 不装 handler → MissingPluginException → 上层如实降级。
-      expect(await launchSystemAlarmClock(hour: 7), isFalse);
-    });
-  });
-
-  group('alarm.set 工具（execute + 结果卡口径）', () {
-    test('成功：说明设置请求已发送，卡带闹钟字段', () async {
-      final calls = <MethodCall>[];
-      installHandler((MethodCall call) async {
-        calls.add(call);
-        return true;
-      });
-      final result = await const AlarmSetTool().execute(<String, Object>{
-        'hour': 7,
-        'minute': 30,
-        'label': '起床',
-        'days': <Object>[2],
-      }, const ToolContext());
+    Future<List<ScheduleEvent>> events() async =>
+        (await ctx.services!.scheduleCommands!.store.loadState()).events;
+    test('下一次七点跨年，带有应用内闹钟和可编辑的日程', () async {
+      expect(spec.isWrite, isTrue);
+      expect(ToolPolicy.risk(spec, {}), ToolRisk.write);
+      final result = await spec.execute({'hour': 7, 'label': '起床'}, ctx);
       expect(result.status, ToolStatus.ok);
-      expect(calls.single.arguments, <String, Object?>{
+      expect(result.card.summary, contains('CC Helper 闹钟'));
+      final event = (await events()).single;
+      expect(event.id, result.data!['id']);
+      expect(event.startDate, '2027-01-01');
+      expect(event.startTime, '07:00');
+      expect(event.reminder!['channel'], 'alarm');
+      expect(event.reminder!['mode'], 'atDeadline');
+      expect(event.repeat, isNull);
+      expect(calls, ['canScheduleExactAlarms', 'canShowRing']);
+    });
+    test('未说时刻、过期或日期不明时不写入', () async {
+      for (final args in <Map<String, Object>>[
+        {},
+        {'hour': 8, 'date': '今天'},
+        {'hour': 15, 'date': '下个月底'},
+      ]) {
+        expect((await spec.execute(args, ctx)).status, ToolStatus.needsInput);
+      }
+      expect((await spec.execute({'hour': 25}, ctx)).status, ToolStatus.failed);
+      expect(calls, isEmpty);
+      expect(await events(), isEmpty);
+    });
+    test('单次指定日期和分钟，不提前到今天', () async {
+      expect(
+        (await spec.execute({
+          'hour': 18,
+          'minute': 25,
+          'date': '后天',
+        }, ctx)).status,
+        ToolStatus.ok,
+      );
+      final event = (await events()).single;
+      expect(event.startTime, '18:25');
+      expect(event.startDate, '2027-01-02');
+    });
+    test('全部七天只存一个每日闹钟', () async {
+      await spec.execute({
+        'hour': 10,
+        'days': [1, 2, 3, 4, 5, 6, 7],
+      }, ctx);
+      final event = (await events()).single;
+      expect(event.repeat, 'daily');
+      expect(event.startDate, '2026-12-31');
+    });
+    test('周四已过则排下周四，周日换算正确，重复日去重', () async {
+      await spec.execute({
+        'hour': 9,
+        'days': [1, 5, 1],
+      }, ctx);
+      final saved = await events();
+      expect(saved.map((e) => e.startDate), ['2027-01-03', '2027-01-07']);
+      expect(saved.map((e) => e.repeat), everyElement('weekly'));
+    });
+    test('无权限时给出原因且整组不写入', () async {
+      allowed = false;
+      final result = await spec.execute({
         'hour': 7,
-        'minute': 30,
-        'label': '起床',
-        'days': <int>[2],
-      });
-      final card = result.card;
-      expect(card.summary, '已发送系统闹钟设置请求');
-      expect(card.status, ToolStatus.ok);
-      // 字段如实回显预填。
-      expect(card.fields.first.label, '时刻');
-      expect(card.fields.first.value, '07:30');
-    });
-
-    test('days 重复日在卡上按中文重复日回显（1=周日 … 7=周六）', () async {
-      installHandler((MethodCall call) async => true);
-      final result = await const AlarmSetTool().execute(<String, Object>{
-        'hour': 22,
-        'minute': 0,
-        'days': <Object>[6, 2, 6],
-      }, const ToolContext());
-      expect(result.status, ToolStatus.ok);
-      final repeat = result.card.fields
-          .firstWhere((CardField f) => f.label == '重复')
-          .value;
-      expect(repeat, '周一、周五');
-      final label = result.card.fields
-          .map((CardField f) => f.label)
-          .contains('标签');
-      expect(label, isFalse, reason: '没给标签就不出标签行');
-    });
-
-    test('拉不起（平台 false）→ 失败卡，无任何成功文案', () async {
-      installHandler((MethodCall call) async => false);
-      final result = await const AlarmSetTool().execute(<String, Object>{
-        'hour': 7,
-        'minute': 30,
-      }, const ToolContext());
+        'days': [1, 7],
+      }, ctx);
       expect(result.status, ToolStatus.failed);
-      expect(result.card.summary, '这个闹钟没设上');
-      expect(result.card.failureReason, '没能打开系统时钟应用，请手动到系统时钟里设置。');
-      expect(result.card.summary, isNot(contains('已为你打开')));
-    });
-
-    test('参数非法（hour 25）→ 失败卡带原因，不发起通道调用', () async {
-      final calls = <MethodCall>[];
-      installHandler((MethodCall call) async {
-        calls.add(call);
-        return true;
-      });
-      final result = await const AlarmSetTool().execute(<String, Object>{
-        'hour': 25,
-      }, const ToolContext());
-      expect(result.status, ToolStatus.failed);
-      expect(result.card.failureReason, '闹钟的小时要在 0 到 23 之间。');
-      expect(calls, isEmpty, reason: '校验拒绝就不该发起跳转');
-    });
-
-    test('alarm.set 已注册且默认全量回填（结果卡无敏感数据）', () {
-      final spec = buildDefaultToolRegistry().byId('alarm.set');
-      expect(spec, isNotNull, reason: '应在默认注册表内（tool_registry_impl）');
-      expect(spec!.isWrite, isFalse, reason: '应用不保存闹钟数据');
-      expect(spec.needsConfirm, isFalse, reason: '系统时钟负责最终设置');
-      expect(spec.outboundPolicy, kOutboundPolicyFull);
+      expect(result.card.failureReason, contains('闹钟和提醒权限'));
+      expect(await events(), isEmpty);
     });
   });
 }

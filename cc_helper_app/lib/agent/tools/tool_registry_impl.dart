@@ -21,7 +21,7 @@
 //   notes   6 项（add/append/query/update/delete/attachSummary；
 //                 P1-6：attachSummary = 附件摘要追加）
 //   habit   7 项（add/check_in/uncheck/query/stats/update/delete）
-//   alarm   1 项（批 11 S11-4 · AD-036：set —— 拉起系统时钟新建闹钟界面）
+//   alarm   1 项（set 保存应用内闹钟）
 //   schedule 5 项（P1-1：add/query/update/delete/to_todo —— 第七域日程）
 //   sleep    5 项（P1-4：add/query/update/delete/stats —— 第八域睡眠）
 //   habit   +2 项（P1-4：water_log / exercise_log —— 带量打卡）
@@ -71,7 +71,6 @@ ToolRegistry buildDefaultToolRegistry() {
     ...const KitTools().specs(),
     ...const NotesTools().specs(),
     ...const HabitTools().specs(),
-    // 通过系统时钟设置闹钟，应用内不另存闹钟数据。
     ...const AlarmTools().specs(),
     // P1-1：第七域日程（手动录入 + 对话创建；不做系统日历同步）。
     ...const ScheduleTools().specs(),

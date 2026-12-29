@@ -435,6 +435,7 @@ void main() {
       useTallView(tester);
       await _pump(tester, page: _detailPage());
       await _scrollToDetailPreview(tester);
+      expect(find.text('提醒声音'), findsNothing);
 
       expect(find.text(kReminderPreviewBaseLabel), findsOneWidget);
       expect(find.text(kReminderPreviewDeferredLabel), findsOneWidget);

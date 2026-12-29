@@ -5,6 +5,8 @@ import android.content.*
 import android.graphics.Color
 import android.media.*
 import android.os.*
+import android.provider.Settings
+import java.lang.ref.WeakReference
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.*
@@ -27,8 +29,18 @@ class RingService : Service() {
         const val LATER = "later"
         private var active: RingService? = null
         private const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        private fun screen(c: Context, id: Int, info: Intent) = PendingIntent.getActivity(c, id,
-            Intent(c, RingActivity::class.java).putExtras(info).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), IMMUTABLE)
+        private var foreground = WeakReference<Activity>(null)
+        fun onAppVisible(activity: Activity) {
+            foreground = WeakReference(activity)
+            active?.alarms?.values?.lastOrNull()?.let { active?.showAlarm(it) }
+        }
+        fun onAppHidden(activity: Activity) {
+            if (foreground.get() === activity) foreground.clear()
+        }
+        private fun screenIntent(c: Context, info: Intent) = Intent(c, RingActivity::class.java)
+            .putExtras(info).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        private fun screen(c: Context, id: Int, info: Intent) =
+            PendingIntent.getActivity(c, id, screenIntent(c, info), IMMUTABLE)
         private fun later(c: Context, id: Int, info: Intent) = PendingIntent.getForegroundService(c,id,
             Intent(c,RingService::class.java).putExtras(info).setAction(RING), IMMUTABLE)
         fun cancel(c: Context, id: Int) {
@@ -46,6 +58,7 @@ class RingService : Service() {
         } catch (_: RuntimeException) { false }
         fun control(id: Int, snooze: Boolean) { active?.finishAlarm(id,snooze) }
         fun isRinging(id: Int) = active?.alarms?.containsKey(id) == true
+        fun latest(): Intent? = active?.alarms?.values?.lastOrNull()
     }
     private val alarms = linkedMapOf<Int, Intent>()
     private val handler = Handler(Looper.getMainLooper())
@@ -69,6 +82,7 @@ class RingService : Service() {
         })
         alarms[id] = intent
         startForeground(notificationId(id),notification(id,intent))
+        showAlarm(intent)
         if (player == null) {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             try {
@@ -89,6 +103,19 @@ class RingService : Service() {
         handler.postDelayed({ if (alarms[id] === intent) finishAlarm(id,false) },180_000)
         return START_NOT_STICKY
     }
+    // 锁屏和息屏由系统全屏通知唤醒。亮屏时只在应用可见或用户允许跨应用显示时打开。
+    private fun showAlarm(info: Intent) {
+        if (!getSystemService(PowerManager::class.java).isInteractive ||
+            getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
+        val host = foreground.get()
+        if (host == null && !Settings.canDrawOverlays(this)) return
+        try {
+            (host ?: this).startActivity(screenIntent(this, info))
+        } catch (_: RuntimeException) {
+            // 系统拦截弹窗时保留响铃及通知上的关闭与稍后操作。
+        }
+    }
+
     private fun notificationId(id:Int) = id or Int.MIN_VALUE
     private fun notification(id:Int, info:Intent):Notification {
         fun action(key:String,label:String) = Notification.Action.Builder(null,label,
@@ -138,8 +165,16 @@ class RingActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val check = object: Runnable {
         override fun run() {
-            if(!RingService.isRinging(intent.getIntExtra("id",0))) finish()
-            else handler.postDelayed(this,400)
+            val next = RingService.latest()
+            if (next == null) {
+                finish()
+                return
+            }
+            if (!RingService.isRinging(intent.getIntExtra("id",0))) {
+                setIntent(next)
+                render()
+            }
+            handler.postDelayed(this,400)
         }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -147,6 +182,10 @@ class RingActivity : Activity() {
         if(Build.VERSION.SDK_INT>=27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_SECURE)
+        if (!RingService.isRinging(intent.getIntExtra("id",0))) {
+            finish()
+            return
+        }
         render()
         handler.post(check)
     }
@@ -173,7 +212,7 @@ class RingActivity : Activity() {
         for (snooze in listOf(true,false)) {
             layout.addView(Button(this).apply {
                 text=if(snooze) "稍后 10 分钟" else "关闭闹钟"
-                setOnClickListener { RingService.control(id,snooze); if(!RingService.isRinging(id)) finish() }
+                setOnClickListener { RingService.control(id,snooze); if (RingService.latest() == null) finish() }
             },-1,-2)
         }
         setContentView(layout)

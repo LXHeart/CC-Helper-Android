@@ -5,7 +5,7 @@
 //       与一键添加）+ 方向 C 波次实施要点（通道四）。
 //
 // 【通道纪律】（沿本仓既有命名：`cc_helper/app_settings` / `cc_helper/saf_document`
-//   / `cc_helper/alarm_clock` / `cc_helper/attachment` 先例）
+//   / `cc_helper/attachment` 先例）
 //   · 通道名：`cc_helper/widget_gallery`（处理器内联在 `MainActivity.kt`，
 //     头注「通道四」；不在 `widget/` 下另起文件）；
 //   · Dart → 原生方法：

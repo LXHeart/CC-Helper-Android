@@ -363,6 +363,53 @@ class ScheduleCommands {
     return CommandOutcome.okOf(<String, dynamic>{'event': created.toMap()});
   }
 
+  /// 每个指定星期对应一条周日程，整组在同一次写入中保存。
+  Future<CommandOutcome> addAlarms({
+    required String title,
+    required List<String> dates,
+    required String time,
+    required String? repeat,
+    required String source,
+  }) async {
+    if (dates.isEmpty || time.isEmpty) {
+      return CommandOutcome.failOf(errScheduleTimeInvalid);
+    }
+    final reminder = todoNormalizeReminder(const {
+      'mode': 'atDeadline',
+      'channel': 'alarm',
+    })!;
+    for (final date in dates) {
+      final failure = _validateEvent(
+        title: title,
+        startDate: date,
+        startTime: time,
+        repeat: repeat,
+        reminder: reminder,
+      );
+      if (failure != null) return CommandOutcome.failOf(failure);
+    }
+    final now = coreNow().millisecondsSinceEpoch;
+    final alarms = [
+      for (final date in dates)
+        ScheduleEvent(
+          id: 's$now-s${_scheduleSeq++}',
+          title: title.trim(),
+          startDate: date,
+          startTime: time,
+          repeat: repeat,
+          reminder: reminder,
+          createdAt: now,
+          updatedAt: now,
+          source: _normSource(source),
+        ),
+    ];
+    final result = await store.mutate((events) => [...events, ...alarms]);
+    if (result['ok'] != true) {
+      return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
+    }
+    return CommandOutcome.okOf({'ids': alarms.map((e) => e.id).toList()});
+  }
+
   /// 更新一场事件（未提及字段保持；`clear*` 显式清掉可空字段）。
   ///
   /// ⚠️ 先读后校验：对**合并后的写入意图**做全量校验（与 add 同因；空标题 /

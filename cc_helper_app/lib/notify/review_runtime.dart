@@ -76,9 +76,7 @@ Future<ReviewCall?> prepareReview(
   SecureSecretStore? secrets,
 }) async {
   bool allowsReview() =>
-      ModelPoolConfig.decode(prefs.getString(kModelPoolPref))
-          .modeFor(readMode(prefs), AiCapability.text) !=
-      AiMode.local;
+      ModelPoolConfig.read(prefs).preference(AiCapability.text) != AiMode.local;
   if (!allowsReview()) return null;
   final budget = readBackgroundBudget(prefs);
   if (budget.reviewVersion == null || !isCurrentBudgetModel(prefs, budget)) {

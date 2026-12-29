@@ -172,7 +172,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       localRecognition: (audio) async {
         final models = await ref.read(activeModelsProvider.future);
         if (!mounted ||
-            ref.read(aiModeProvider) == AiMode.cloud ||
+            ref.read(voiceRoutingProvider).requiresAsr ||
             !models.contains('asr')) {
           return null;
         }

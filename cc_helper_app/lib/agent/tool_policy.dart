@@ -36,6 +36,7 @@ abstract final class ToolPolicy {
   };
 
   static const _writes = {
+    'alarm.set',
     'expiry.add',
     'expiry.update',
     'expiry.ack',
@@ -108,9 +109,7 @@ abstract final class ToolPolicy {
         (spec.isWrite && !_writes.contains(spec.id))) {
       return null;
     }
-    return spec.isWrite || spec.id == 'alarm.set'
-        ? ToolRisk.write
-        : ToolRisk.read;
+    return spec.isWrite ? ToolRisk.write : ToolRisk.read;
   }
 }
 

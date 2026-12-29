@@ -18,7 +18,6 @@
 //   体重单位切换**只改展示单位**，历史克数不动（B1.2/B1.7 不重算）。
 // ============================================================================
 
-import 'dart:io' show Platform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -301,6 +300,9 @@ abstract class SettingsPrefs {
   }
 }
 
+/// 读取失败时允许本地操作，但不能把未加载的偏好当作允许上传。
+class UnavailableSettingsPrefs extends MemorySettingsPrefs {}
+
 /// 进程内轻偏好（**测试与偏好读不出来时的兜底**）。
 class MemorySettingsPrefs extends SettingsPrefs {
   /// 构造内存偏好。
@@ -440,7 +442,7 @@ final settingsPrefsProvider = FutureProvider<SettingsPrefs>((ref) async {
     final prefs = await SharedPreferences.getInstance();
     return SharedSettingsPrefs(prefs);
   } on Object {
-    return MemorySettingsPrefs({if (Platform.isAndroid) 'local_ai_mode_v1':'local'});
+    return UnavailableSettingsPrefs();
   }
 });
 

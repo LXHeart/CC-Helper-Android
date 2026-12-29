@@ -55,7 +55,7 @@ const List<String> _idsAddedInBatch9 = <String>[
 /// 聊天「撤销完成」入口按同契约接线）。
 const List<String> _idsAddedInBatch10 = <String>['todo.uncomplete'];
 
-/// 批 11 新增的 id（AD-036：通过系统时钟设置闹钟；
+/// 批 11 新增的 id（AD-036：通过应用内日程设置闹钟；
 /// 不落库，模块归属记在 todo 域）。
 const List<String> _idsAddedInBatch11 = <String>['alarm.set'];
 
@@ -349,8 +349,8 @@ void main() {
         );
         expect(
           props.containsKey('reminderSound'),
-          isTrue,
-          reason: '$id 应有单条声音参数',
+          isFalse,
+          reason: '$id 只提供提醒方式',
         );
       }
     });

@@ -13,6 +13,7 @@ class ReminderRequest {
     this.correction,
     this.isReminder, {
     this.schedule = false,
+    this.alarm = false,
     this.daily = false,
     this.delay,
     this._since,
@@ -21,7 +22,10 @@ class ReminderRequest {
   /// 是否写入日程而非待办。
   final bool schedule;
 
-  /// 每日重复只用于明确要求的定时待办。
+  /// 独立闹钟使用日程的响铃通道，改口或补时间后也要保留。
+  final bool alarm;
+
+  /// 用户明确要求每日重复。
   final bool daily;
 
   /// 相对时长从发话时起算。
@@ -40,6 +44,7 @@ class ReminderRequest {
       correction,
       isReminder,
       schedule: schedule,
+      alarm: alarm,
       delay: delay,
       since: now,
     );
@@ -66,6 +71,7 @@ class ReminderRequest {
       minutes == other.minutes &&
       delay == other.delay &&
       schedule == other.schedule &&
+      alarm == other.alarm &&
       daily == other.daily &&
       isReminder == other.isReminder &&
       tonight == other.tonight;
@@ -175,6 +181,9 @@ class ReminderRequest {
   static ReminderRequest? draft(String text) {
     if (text.length > 140 || text.contains('\n')) return null;
     text = _spoken(text);
+    // 只匹配完整的设闹钟命令，避免把查询、取消或修改识别成新建。
+    final alarmRequest = _alarmCommand(text);
+    if (alarmRequest != null) return alarmRequest;
     final first = _partialFirst.firstMatch(text);
     if (first != null) {
       final verb = first.namedGroup('verb');
@@ -284,6 +293,56 @@ class ReminderRequest {
     return extra == null ? request : request._withDetail(extra, repeated: true);
   }
 
+  static const _setAlarm = '(?:定|订|设|设置|加|上)(?:一个|个)?';
+  static final _alarmPatterns = [
+    RegExp(
+      '$_prefix(?<daily>每天|每日)?$_when[，, ]*(?:帮我|给我)?(?:$_setAlarm(?:起床)?闹钟|叫我起床|叫醒我)[。！!]*'
+      r'$',
+    ),
+    RegExp(
+      '$_prefix$_setAlarm(?<daily>每天|每日)?$_when的?(?:起床)?闹钟[。！!]*'
+      r'$',
+    ),
+    RegExp(
+      '$_prefix$_setAlarm(?:起床)?闹钟[，, ]*(?<daily>每天|每日)?(?:$_when)?[。！!]*'
+      r'$',
+    ),
+  ];
+
+  static ReminderRequest? _alarmCommand(String text) {
+    if (!text.contains('闹钟') &&
+        !text.contains('叫我起床') &&
+        !text.contains('叫醒我')) {
+      return null;
+    }
+    for (final pattern in _alarmPatterns) {
+      final m = pattern.firstMatch(text);
+      if (m == null) continue;
+      final daily = m.namedGroup('daily') != null;
+      final delay = m.namedGroup('delay');
+      final minutes = delay == null ? null : _minutes(delay);
+      final day = m.namedGroup('day');
+      if (daily && (delay != null || day != null) ||
+          delay != null && minutes == null) {
+        return null;
+      }
+      return ReminderRequest._(
+        text.contains('起床') || text.contains('叫醒') ? '起床' : '闹钟',
+        day,
+        _normalize(m.namedGroup('time') ?? ''),
+        0,
+        null,
+        m.namedGroup('correction') != null,
+        true,
+        schedule: true,
+        alarm: true,
+        daily: daily,
+        delay: minutes,
+      );
+    }
+    return null;
+  }
+
   static String _normalize(String text) {
     var time = text
         .replaceAll('钟', '')
@@ -382,7 +441,7 @@ class ReminderRequest {
       text = change[2]!;
     }
     if (lead != null || relative != null) {
-      if (daily) return null;
+      if (daily || alarm && lead != null) return null;
       final n = _minutes((lead ?? relative!)[1]!);
       if (n == null) return null;
       return ReminderRequest._(
@@ -394,6 +453,7 @@ class ReminderRequest {
         true,
         true,
         schedule: schedule,
+        alarm: alarm,
         daily: daily,
         delay: relative == null ? delay : n,
         since: relative == null ? _since : null,
@@ -418,6 +478,7 @@ class ReminderRequest {
         true,
         isReminder,
         schedule: schedule,
+        alarm: alarm,
         daily: daily,
         delay: delay,
         since: _since,
@@ -460,6 +521,7 @@ class ReminderRequest {
       true,
       isReminder,
       schedule: schedule,
+      alarm: alarm,
       daily: daily,
     );
   }
@@ -503,6 +565,7 @@ class ReminderRequest {
     final today = todayIso(now);
     final parsed = resolveDateTimeArg(day ?? '今天', _time, today);
     if (parsed is! DateTimeArgResolved || parsed.hhmm == null) {
+      if (alarm) return null;
       // 裸时刻只预览今天接下来六小时内的那一次，不擅自跨天。
       if (day != null && day != '今天' || _periodPrefix.hasMatch(_time)) {
         return null;

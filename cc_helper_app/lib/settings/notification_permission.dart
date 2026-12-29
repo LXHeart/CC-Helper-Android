@@ -12,6 +12,7 @@
 //   · 平台通道在测试环境不可用 → 全部降级为 unknown / false（**不崩、不假装**）。
 // ============================================================================
 
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -97,6 +98,30 @@ enum NotificationPermissionState {
 /// 系统通知权限 / 准点授权的读取与跳转。
 class NotificationPermission {
   const NotificationPermission._();
+
+  static const _settings = MethodChannel('cc_helper/app_settings');
+
+  /// 仅返回当前 Android 版本支持配置的响铃界面权限。
+  static Future<Map<String, bool?>> alarmDisplay() async {
+    try {
+      return await _settings.invokeMapMethod<String, bool?>('alarmDisplay') ??
+          {};
+    } on Exception {
+      return {};
+    }
+  }
+
+  /// 只在点击设置行时进入系统授权页。
+  static Future<bool> openAlarmDisplay({required bool overApps}) async {
+    try {
+      return await _settings.invokeMethod<bool>('openAlarmDisplay', {
+            'overApps': overApps,
+          }) ==
+          true;
+    } on Exception {
+      return false;
+    }
+  }
 
   /// Android 平台实现（**不可用时为 null**）。
   static AndroidFlutterLocalNotificationsPlugin? _android() {

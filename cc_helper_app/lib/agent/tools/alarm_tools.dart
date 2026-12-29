@@ -1,16 +1,10 @@
-// 通过 Android 系统时钟设置闹钟。指定时刻时请求跳过确认界面。
-import 'package:flutter/services.dart';
-
+import '../../notify/todo_alarm_bridge.dart' show managedAlarmError;
 import '../card_helpers.dart';
+import '../commands/schedule_commands.dart' show kScheduleTitleMaxCodePoints;
+import '../date_utils.dart';
 import '../json_utils.dart';
 import '../tool_registry.dart';
-
-/// 系统闹钟拉起的平台通道名（与 Kotlin 侧 `MainActivity.CHANNEL_ALARM_CLOCK`
-/// 同名；批 11 S11-4）。
-const String kAlarmClockChannel = 'cc_helper/alarm_clock';
-
-/// 系统闹钟拉起的方法名（与 Kotlin 侧 `MainActivity.METHOD_SET_ALARM` 同名）。
-const String kAlarmSetMethod = 'set';
+import 'date_arg.dart';
 
 /// 时刻小时的上界（24 小时制）。
 const int kAlarmMaxHour = 23;
@@ -21,8 +15,8 @@ const int kAlarmDayMin = 1;
 /// 重复日的合法上界（Calendar 常量：1=周日 … 7=周六）。
 const int kAlarmDayMax = 7;
 
-/// 闹钟标签长度上限（与 todo 标题同量级的克制上限；超长拒绝，不静默截断）。
-const int kAlarmLabelMaxLength = 100;
+/// 闹钟标题与日程共用长度限制。
+const int kAlarmLabelMaxLength = kScheduleTitleMaxCodePoints;
 
 /// 重复日 → 中文名（`1=周日 … 7=周六`；表外值原样带回）。
 String alarmDayLabel(int day) => switch (day) {
@@ -36,7 +30,7 @@ String alarmDayLabel(int day) => switch (day) {
   _ => '$day',
 };
 
-/// 一组闹钟参数的共用解析结果（工具路径与详情页路径**同一处判定**）。
+/// 闹钟参数解析结果。
 class AlarmLaunchParse {
   /// 构造成功结果。
   const AlarmLaunchParse.ok({this.hour, this.minute, this.label, this.days})
@@ -58,7 +52,7 @@ class AlarmLaunchParse {
   /// 标签（非空已去首尾空白；null = 不预填标签）。
   final String? label;
 
-  /// 重复日（1-7，去重升序；null = 一次性闹钟，不传 EXTRA_DAYS）。
+  /// 重复日（1-7，去重升序；null = 一次性闹钟）。
   final List<int>? days;
 
   /// 拒绝原因（null = 解析成功）。
@@ -73,9 +67,7 @@ class AlarmLaunchParse {
 /// 【规则】
 ///   · hour / minute：给了就必须是 0-23 / 0-59 的整数（宽松取整：
 ///     数字或数字字符串都收，`7.0` 视为 7 —— 模型常把整数发成小数）；
-///   · 只给 minute 不给 hour → 拒绝（系统时钟 EXTRA_MINUTES 无 HOUR 时语义
-///     不定，宁可如实追问也不瞎预填）；只给 hour → 合法（分钟按 0 预填，
-///     AlarmClock 契约里 EXTRA_MINUTES 缺省 = 0）；
+///   · 只给 minute 不给 hour 时拒绝。只给 hour 时，分钟默认为零。
 ///   · label：字符串（去首尾空白），空串视同没给；超 [kAlarmLabelMaxLength] 拒绝；
 ///   · days：数字列表，每项 1-7；空列表视同没给（一次性闹钟）；重复项去重
 ///     （预填语义下「说了两遍周日」不是错误），乱序升序排。
@@ -114,7 +106,7 @@ AlarmLaunchParse parseAlarmLaunchArgs(
     label = text.trim();
     if (label.isEmpty) {
       label = null;
-    } else if (label.length > kAlarmLabelMaxLength) {
+    } else if (label.runes.length > kAlarmLabelMaxLength) {
       return const AlarmLaunchParse.fail('闹钟标签最长 $kAlarmLabelMaxLength 字。');
     }
   }
@@ -163,34 +155,7 @@ String? alarmTimeLabel(int? hour, int? minute) {
   return '${two(hour)}:${two(minute ?? 0)}';
 }
 
-/// 返回请求是否已发送，系统时钟决定是否显示界面。
-Future<bool> launchSystemAlarmClock({
-  int? hour,
-  int? minute,
-  String? label,
-  List<int>? days,
-}) async {
-  try {
-    final launched = await const MethodChannel(kAlarmClockChannel)
-        .invokeMethod<bool>(kAlarmSetMethod, <String, Object?>{
-          // 「给了才带」→ 空字段不进参表（EXTRA_* 缺省语义见 Kotlin 侧）。
-          'hour': ?hour,
-          'minute': ?minute,
-          'label': ?label,
-          if (days != null && days.isNotEmpty) 'days': days,
-        });
-    return launched == true;
-  } on MissingPluginException {
-    // 通道未实现（Kotlin 侧未落 / 非 Android 环境）→ 如实报「没打开成」。
-    return false;
-  } on PlatformException {
-    return false;
-  } on Object {
-    return false;
-  }
-}
-
-/// 系统闹钟工具族。
+/// 应用内闹钟工具族。
 class AlarmTools {
   /// 构造工具族（无状态）。
   const AlarmTools();
@@ -199,27 +164,28 @@ class AlarmTools {
   List<ToolSpec> specs() => const <ToolSpec>[AlarmSetTool()];
 }
 
-/// 请求系统直接设置闹钟。
+/// 独立闹钟复用日程存储和响铃服务。
 class AlarmSetTool extends ToolSpec {
   /// 构造工具。
   const AlarmSetTool()
     : super(
         id: 'alarm.set',
         description:
-            '请系统时钟直接设置指定时间的闹钟，'
-            '缺少时刻时先询问。只用于用户明确要系统闹钟的语义'
-            '（「定个闹钟 / 上个闹钟 / 七点叫我起床」这类「叫」「闹钟」说法）；'
-            '普通待办请用待办工具，两种语义并存时可以都建，不强绑。'
-            'hour 取 0-23（24 小时制），minute 取 0-59；用户没说上下午先问一句。'
-            'days 取 1-7 的数字列表（1=周日，7=周六），一次性闹钟不传 days。'
-            '系统只反馈请求是否发出，部分机型会打开时钟。',
+            '在 CC Helper 日程中设置独立闹钟或起床闹钟。缺少时刻或上下午不明时先问。'
+            '一次性可传 date，不传则取下一次该时刻。重复闹钟用 days。'
+            '已有待办或日程只改其提醒方式，不要重复设置。',
+        isWrite: true,
         jsonSchema: _schema,
-        module: CardModule.todo,
+        module: CardModule.schedule,
       );
 
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
+      'date': <String, Object>{
+        'type': 'string',
+        'description': '一次性闹钟日期，如明天或 YYYY-MM-DD。',
+      },
       'hour': <String, Object>{
         'type': 'integer',
         'minimum': 0,
@@ -234,6 +200,7 @@ class AlarmSetTool extends ToolSpec {
       },
       'label': <String, Object>{
         'type': 'string',
+        'maxLength': kAlarmLabelMaxLength,
         'description': '闹钟标签（可省；建议用任务标题或「起床」这类短词）。',
       },
       'days': <String, Object>{
@@ -256,53 +223,99 @@ class AlarmSetTool extends ToolSpec {
       args['label'],
       args['days'],
     );
-    // 参数校验失败（schema 已挡一道，这里是业务边界复核）→ 如实拒绝。
-    if (!parsed.isOk) {
-      return ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.todo,
-          summary: '这个闹钟没设上',
-          reason: parsed.error!,
-          kind: CardKind.result,
-        ),
-      );
-    }
-    final launched = await launchSystemAlarmClock(
-      hour: parsed.hour,
-      minute: parsed.minute,
-      label: parsed.label,
-      days: parsed.days,
+    ToolResult fail(String reason) => ToolResult(
+      status: ToolStatus.failed,
+      card: failureCard(
+        module: CardModule.schedule,
+        summary: '闹钟未保存',
+        reason: reason,
+      ),
     );
-    if (!launched) {
-      return ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.todo,
-          summary: '这个闹钟没设上',
-          reason: '没能打开系统时钟应用，请手动到系统时钟里设置。',
-          kind: CardKind.result,
-        ),
-      );
-    }
+    ToolResult ask(String key, String question) => ToolResult(
+      status: ToolStatus.needsInput,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.schedule,
+        summary: question,
+        status: ToolStatus.needsInput,
+        statusLabel: statusLabelFor(ToolStatus.needsInput),
+      ),
+      followUp: MissingFieldFollowUp(field: key, question: question),
+    );
+    if (!parsed.isOk) return fail(parsed.error!);
     final time = alarmTimeLabel(parsed.hour, parsed.minute);
-    final repeat = parsed.days == null
-        ? '一次性（不重复）'
-        : parsed.days!.map(alarmDayLabel).join('、');
+    if (time == null) return ask('hour', '闹钟要设在几点？');
+    final days = parsed.days;
+    final daily = days?.length == 7;
+    final today = ctx.todayIso();
+    final now = ctx.clock();
+    final passed =
+        parsed.hour! * 60 + (parsed.minute ?? 0) <= now.hour * 60 + now.minute;
+    final first = addDays(parseIsoDate(today)!, passed ? 1 : 0);
+    final dates = <String>[];
+    if (args.containsKey('date')) {
+      if (days != null) return ask('date', '要设一次性闹钟，还是按星期重复？');
+      final date = resolveDateArg(args['date'], today);
+      if (date is! DateArgResolved) return ask('date', '闹钟要设在哪一天？');
+      if (date.iso.compareTo(formatIsoDate(first)) < 0) {
+        return ask('date', '这个时间已经过了，要改到哪一天？');
+      }
+      dates.add(date.iso);
+    } else if (days == null || daily) {
+      dates.add(formatIsoDate(first));
+    } else {
+      for (final day in days) {
+        dates.add(formatIsoDate(addDays(first, (day - 1 - first.weekday) % 7)));
+      }
+      dates.sort();
+    }
+    final error = await managedAlarmError(channel: 'alarm', mode: 'atDeadline');
+    if (error != null) return fail(error);
+    final commands = ctx.services?.scheduleCommands;
+    if (commands == null) return fail('暂时无法访问日程，请稍后再试。');
+    final title = parsed.label ?? '闹钟';
+    final result = await commands.addAlarms(
+      title: title,
+      dates: dates,
+      time: time,
+      source: ctx.source.name,
+      repeat: days == null
+          ? null
+          : daily
+          ? 'daily'
+          : 'weekly',
+    );
+    if (!result.ok) return fail('无法保存到日程，请稍后再试。');
+    final ids = (result.data! as Map)['ids'] as List<String>;
+    final when = days == null
+        ? dates.single
+        : daily
+        ? '每天'
+        : days.map(alarmDayLabel).join('、');
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
         kind: CardKind.result,
-        module: CardModule.todo,
-        summary: time == null ? '已请求打开系统时钟' : '已发送系统闹钟设置请求',
-        statusLabel: statusLabelFor(ToolStatus.ok),
+        module: CardModule.schedule,
+        summary: '已保存 CC Helper 闹钟 · $title',
         status: ToolStatus.ok,
-        fields: <CardField>[
-          field('时刻', time ?? '未预填（在系统界面里选）'),
-          field('重复', repeat),
-          if (parsed.label != null) field('标签', parsed.label!),
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        fields: [
+          field('响铃时间', '$when $time'),
+          field('管理位置', ids.length == 1 ? '日程' : '日程中按星期分别管理'),
+        ],
+        actions: [
+          if (ids.length == 1) ...[
+            viewAction('schedule', ids.single),
+            editAction('schedule', ids.single),
+          ],
         ],
       ),
+      data: {
+        'module': 'schedule',
+        if (ids.length == 1) 'id': ids.single,
+        'ids': ids,
+      },
     );
   }
 }

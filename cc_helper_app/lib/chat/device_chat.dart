@@ -13,9 +13,8 @@ extension _DeviceChat on ChatController {
       ? AiCapability.vision
       : AiCapability.text;
 
-  AiMode _modeFor(AiCapability capability) => _deviceRef
-      .read(modelPoolProvider)
-      .modeFor(_deviceRef.read(aiModeProvider), capability);
+  AiMode _modeFor(AiCapability capability) =>
+      _deviceRef.read(modelPoolProvider).preference(capability);
 
   bool _privateByDefault(AiCapability capability) {
     final mode = _modeFor(capability);
@@ -436,13 +435,17 @@ extension _DeviceChat on ChatController {
               'title': request.title,
               'startDate': day,
               'startTime': time,
+              if (request.alarm) 'reminderChannel': 'alarm',
+              if (request.daily) 'repeat': 'daily',
               'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
               if (minutes > 0) ...{
                 'reminderDate': todayIso(remind),
                 'reminderTime': alarm,
               },
             },
-            '日程 · $day $time ${request.title}，${todayIso(remind)} $alarm 提醒',
+            request.alarm
+                ? 'CC Helper 闹钟 · ${request.daily ? '每天' : day} $time ${request.title}'
+                : '日程 · $day $time ${request.title}，${todayIso(remind)} $alarm 提醒',
           ),
         ],
         _lifecycleGeneration,
