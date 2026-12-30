@@ -164,6 +164,15 @@ class CandidatesFollowUp extends ToolFollowUp {
   final List<CardRow> candidates;
 }
 
+/// 仅在当前对话中续查物品，不写入历史，也不回传筛选条件给模型。
+class ExpiryPageFollowUp extends ToolFollowUp {
+  /// 保留下一页所需的参数。
+  const ExpiryPageFollowUp(this.args);
+
+  /// 上一页的筛选条件和下一页的起始位置。
+  final Map<String, Object> args;
+}
+
 /// 不可逆操作 → **确认门**（歧义阶梯第 5 级；OV-6 / CHAT-F06）。
 class ConfirmFollowUp extends ToolFollowUp {
   /// 构造确认门。

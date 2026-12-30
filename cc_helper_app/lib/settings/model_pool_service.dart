@@ -167,19 +167,44 @@ class ModelPoolService {
               item is Map &&
               (type == null || item['type'] == type) &&
               item['thought'] != true &&
+              item['error'] == null &&
+              item['role'] != 'user' &&
               text(item['text']),
         );
+    bool validReply(Map<Object?, Object?> item, String role) =>
+        (item['role'] == null || item['role'] == role) &&
+        item['error'] == null &&
+        (item['status'] == null || item['status'] == 'completed');
+    bool chatMessage(Object? message) =>
+        message is Map &&
+        message['role'] == 'assistant' &&
+        validReply(message, 'assistant') &&
+        text(message['content']);
+    bool googleContent(Object? content) =>
+        content is Map &&
+        validReply(content, 'model') &&
+        parts(content['parts'], null);
+    const chatEnds = [null, 'stop', 'length'];
+    const messageEnds = [null, 'end_turn', 'max_tokens', 'stop_sequence'];
+    const googleEnds = [null, 'STOP', 'MAX_TOKENS'];
     return switch (protocol) {
       AiProtocol.chatCompletions => switch (body['choices']) {
-        [{'message': {'content': final Object content}}, ...] => text(content),
+        [final Map<Object?, Object?> choice, ...] =>
+          choice['error'] == null &&
+              chatEnds.contains(choice['finish_reason']) &&
+              chatMessage(choice['message']),
         _ => false,
       },
-      AiProtocol.anthropicMessages => parts(body['content'], 'text'),
+      AiProtocol.anthropicMessages =>
+        validReply(body, 'assistant') &&
+            messageEnds.contains(body['stop_reason']) &&
+            parts(body['content'], 'text'),
       AiProtocol.responses => switch (body['output']) {
         final List<Object?> output => output.any(
           (item) =>
               item is Map &&
               item['type'] == 'message' &&
+              validReply(item, 'assistant') &&
               parts(item['content'], 'output_text'),
         ),
         _ => false,
@@ -189,10 +214,10 @@ class ModelPoolService {
         'text',
       ),
       AiProtocol.googleGenerateContent => switch (body['candidates']) {
-        [{'content': {'parts': final Object content}}, ...] => parts(
-          content,
-          null,
-        ),
+        [final Map<Object?, Object?> candidate, ...] =>
+          candidate['error'] == null &&
+              googleEnds.contains(candidate['finishReason']) &&
+              googleContent(candidate['content']),
         _ => false,
       },
     };

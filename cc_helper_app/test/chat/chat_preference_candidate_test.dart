@@ -46,6 +46,7 @@
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/cards.dart';
+import 'package:cc_helper_app/agent/domain_models.dart' show ExpiryRecord;
 import 'package:cc_helper_app/agent/execution_ledger.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
@@ -272,6 +273,78 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
+
+  for (final changeTopic in [false, true]) {
+    test('物品续页保留类别、关键词和位置，换话题或查完后停止续页 changeTopic=$changeTopic', () async {
+      final session = await _storageSession(FakeRawStore());
+      final llm = ScriptedLlmClient(
+        responses: [
+          [
+            ..._callEvents('first', 'expiry.query', {
+              'category': '食品',
+              'keyword': '牛奶',
+            }),
+            const Done(),
+          ],
+          [const TextDelta('已列出'), const Done()],
+          [const TextDelta('新话题'), const Done()],
+          [const TextDelta('继续新话题'), const Done()],
+        ],
+      );
+      final app = _container(session, llm);
+      addTearDown(app.dispose);
+      final repo = app.read(toolServicesProvider).expiry;
+      final food =
+          (await repo.categories()).where((c) => c.name == '食品').firstOrNull ??
+          await repo.addCategory('食品');
+      final other = await repo.addCategory('其他测试分类');
+      for (var i = -1; i <= 101; i++) {
+        final category = i < 0 ? other : food;
+        await repo.add(
+          ExpiryRecord(
+            id: 'e${i.toString().padLeft(3, '0')}',
+            name: i == 0 ? '面包' : '牛奶$i',
+            categoryId: category.id,
+            categoryName: category.name,
+            directExpiryDate: '2027-01-01',
+          ),
+        );
+      }
+      final chat = app.read(chatControllerProvider.notifier);
+      List<CardPayload> cards() => app
+          .read(chatControllerProvider)
+          .entries
+          .map((e) => e.card)
+          .whereType<CardPayload>()
+          .where((c) => c.module == CardModule.expiry)
+          .toList();
+      chat.send('查询食品分类的牛奶');
+      await _settleUntil(() => llm.requests.length >= 2);
+      await _settle();
+      expect(cards().single.rows, hasLength(50));
+      expect(cards().single.pageHint, isNotNull);
+      expect(cards().single.historySnapshot().pageHint, isNull);
+      if (changeTopic) {
+        chat.send('继续说说跑步');
+        await _settle();
+      } else {
+        chat.send('继续');
+        await _settle();
+        chat.send('下一页');
+        await _settle();
+        expect(cards().map((c) => c.rows.length), [50, 50, 1]);
+        expect(cards().last.pageHint, isNull);
+        expect(cards().expand((c) => c.rows.map((r) => r.payload['id'])), [
+          for (var i = 1; i <= 101; i++) 'e${i.toString().padLeft(3, '0')}',
+        ]);
+        expect(llm.requests, hasLength(2));
+      }
+      chat.send('继续');
+      await _settle();
+      expect(cards(), hasLength(changeTopic ? 1 : 3));
+      expect(llm.requests, hasLength(changeTopic ? 4 : 3));
+    });
+  }
 
   test('耗尽工具轮后提示未完成，保留首笔账目，未执行的待办不会补写', () async {
     final session = await _storageSession(FakeRawStore());

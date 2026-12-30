@@ -183,7 +183,7 @@ class ReminderRequest {
     text = _spoken(text);
     // 事项在前、指令在句尾时，仍走同一套安全检查和缺失时间追问。
     final trailingRequest = RegExp(
-      r'^([^，,。；;！？!?]{1,40}?)这件事[，, ]*(今天|明天|后天)提醒我[。！!]*$',
+      r'^([^，,。；;！？!?]{1,40}?)这件事[，, ]*(今天|明天|后天)[，, ]*(?:(?:帮我|给我)?提醒(?:我|一下我?|下我?)|帮我设个提醒)[。！!]*$',
     ).firstMatch(text);
     if (trailingRequest != null && !_unsafe.hasMatch(trailingRequest[1]!)) {
       text = '提醒我${trailingRequest[2]} ${trailingRequest[1]}';

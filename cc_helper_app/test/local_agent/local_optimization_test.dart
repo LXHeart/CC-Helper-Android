@@ -97,6 +97,8 @@ void main() {
         ),
     ];
     for (final e in {
+      '骑行几趟': '次数',
+      '骑行多少趟': '次数',
       '骑行几次': '次数',
       '骑行多少次': '次数',
       '骑行哪一年': '年份',
@@ -117,6 +119,38 @@ void main() {
       expect(hits.map((hit) => hit.id), [e.value], reason: e.key);
     }
   });
+  test('相同向量下区分次数和日常短语、年份和里程、时刻和用时', () async {
+    for (final (query, content, expected) in [
+      ('骑行几趟', '2026 年骑行', false),
+      ('骑行几次', '2026年骑行，一回家就洗澡', false),
+      ('骑行几次', '2026年骑行，下一次想去海边', false),
+      ('骑行哪年', '骑行 2026 公里', false),
+      ('骑行几点', '骑行耗时2时30分', false),
+      ('骑行几点', '骑行用时 2时30分，08:15 到家', true),
+      ('骑行几点', '骑行从2时30分开始', true),
+      ('骑行多少趟', '沿湖骑行一趟', true),
+      ('骑行几次', '沿湖骑行 1 回', true),
+    ]) {
+      final hits = await findMemories(
+        query,
+        [
+          PersonalMemory(
+            id: 'x',
+            title: '骑行',
+            content: content,
+            enabled: true,
+            createdAt: 1,
+            updatedAt: 1,
+          ),
+        ],
+        active: () => true,
+        now: () => 5,
+        embed: (_) async => _unit(),
+      );
+      expect(hits.isNotEmpty, expected, reason: '$query / $content');
+    }
+  });
+
   test('询问年份或次数时，只有相似描述的记录不能作答', () async {
     for (final q in ['骑行几次', '骑行具体是哪年']) {
       final list = await findMemories(

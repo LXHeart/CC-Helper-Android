@@ -192,6 +192,63 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('联动处理前后重载历史，状态同步且旧卡不能再次执行', (tester) async {
+    final session = await _session(FakeRawStore());
+    final services = buildPersistedToolServices(session: session);
+    await services.expiry.add(_item('milk', '牛奶', '2026-12-23'));
+    await services.expiry.add(_item('yogurt', '酸奶', '2026-12-24'));
+    final app = ProviderContainer(
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        settingsPrefsProvider.overrideWith(
+          (ref) async => MemorySettingsPrefs(),
+        ),
+        briefingClockProvider.overrideWithValue(
+          () => DateTime(2026, 12, 21, 9, 5),
+        ),
+      ],
+    );
+    addTearDown(app.dispose);
+    final initial = app.read(chatControllerProvider.notifier);
+    await initial.initHistory();
+    await initial.deliverBriefingIfNeeded();
+    await _settle(tester);
+    final links = await PersistedCrossDomainLinkRepository(session: session)
+        .list();
+    final milk = links.singleWhere((l) => l.sourceName == '牛奶').id;
+    final yogurt = links.singleWhere((l) => l.sourceName == '酸奶').id;
+    void check(String id, String status) {
+      final entry = app
+          .read(chatControllerProvider)
+          .entries
+          .singleWhere((e) => e.card?.linkId == id);
+      expect(entry.historyReadOnly, isTrue);
+      expect(entry.card!.actions, isEmpty);
+      expect(entry.card!.quickRecordId, isNull);
+      expect(entry.card!.statusLabel, status);
+    }
+
+    app.invalidate(chatControllerProvider);
+    final chat = app.read(chatControllerProvider.notifier);
+    await chat.initHistory();
+    check(milk, '应用重启后已关闭');
+    await chat.handleLinkAction('link_confirm', milk, fromSettings: true);
+    check(milk, '已确认');
+    await chat.handleLinkAction('link_dismiss', yogurt, fromSettings: true);
+    check(yogurt, '已忽略');
+    expect(await services.todo.list(), hasLength(1));
+    await _settle(tester);
+
+    app.invalidate(chatControllerProvider);
+    final reopened = app.read(chatControllerProvider.notifier);
+    await reopened.handleLinkAction('link_undo', milk, fromSettings: true);
+    await reopened.initHistory();
+    check(milk, '已撤销');
+    check(yogurt, '已忽略');
+    expect(await services.todo.list(), isEmpty);
+  });
+
   testWidgets('settings-link-records：显示来源、确认时间与目标状态；撤销读取真实结果', (tester) async {
     final session = await _session(FakeRawStore());
     final services = buildPersistedToolServices(session: session);

@@ -354,7 +354,7 @@ extension _DeviceChat on ChatController {
             scope: ExecutionScope.message(key),
           ),
         );
-    if (active()) _onToolResult(result);
+    if (active()) _onToolResult(result, userId: entry.id);
     return result.status;
   }
 

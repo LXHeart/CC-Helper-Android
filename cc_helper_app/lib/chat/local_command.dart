@@ -63,12 +63,16 @@ abstract final class LocalCommand {
     return (index: index == null ? null : index - 1, amount: m[2]!);
   }
 
-  /// 仅在同一轮的查询结果上切换日期或收支方向。
+  /// 延续上一轮查询，切换日期、收支方向或翻页。
   static LocalRow? followQuery(LocalRow previous, String text) {
     final key = text
         .replaceAll(' ', '')
         .replaceFirst(RegExp('^那'), '')
         .replaceFirst(RegExp(r'[呢吗呀啊？?。！!]*$'), '');
+    if (previous.$1 == 'expiry.query' &&
+        const ['继续', '下一页', '继续看', '看下一页'].contains(key)) {
+      return previous;
+    }
     if (previous.$1 == 'ledger.stats') {
       final month = previous.$2['scope'] == 'last' ? '上月' : '本月';
       final kind = previous.$2['direction'] == 'income'

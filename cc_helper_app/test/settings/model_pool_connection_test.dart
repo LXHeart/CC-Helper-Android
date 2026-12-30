@@ -179,6 +179,95 @@ void main() {
     });
   }
 
+  testWidgets('CC-0002 回显、错误和被过滤的正文都不能启用模型', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    const assistant = {'role': 'assistant', 'content': 'partial'};
+    for (final choice in [
+      {
+        'message': {'role': 'user', 'content': 'Reply with OK.'},
+      },
+      {
+        'message': {'content': 'Reply with OK.'},
+      },
+      {
+        'message': {...assistant, 'error': 'failed'},
+      },
+      {'message': assistant, 'finish_reason': 'error'},
+      {'message': assistant, 'finish_reason': 'content_filter'},
+      {
+        'message': assistant,
+        'error': {'message': 'failed'},
+      },
+    ]) {
+      server.replies.add({
+        'choices': [choice],
+      });
+      await _tap(tester, '测试连接');
+      await _tap(tester, 'alpha');
+      expect(_tiles(tester).first.onChanged, isNull);
+      expect(_tiles(tester).first.value, isFalse);
+    }
+  });
+
+  test('CC-0002 其他协议同样拒绝错误角色或失败状态的非空内容', () async {
+    final server = _Server();
+    for (final (protocol, reply) in [
+      (
+        AiProtocol.anthropicMessages,
+        {..._replies[AiProtocol.anthropicMessages]!, 'role': 'user'},
+      ),
+      (
+        AiProtocol.responses,
+        {
+          'output': [
+            {
+              'type': 'message',
+              'status': 'failed',
+              'content': [
+                {'type': 'output_text', 'text': 'partial'},
+              ],
+            },
+          ],
+        },
+      ),
+      (
+        AiProtocol.googleInteractions,
+        {
+          'outputs': [
+            {'type': 'text', 'role': 'user', 'text': 'echo'},
+          ],
+        },
+      ),
+      (
+        AiProtocol.googleGenerateContent,
+        {
+          'candidates': [
+            {
+              'finishReason': 'SAFETY',
+              'content': {
+                'parts': [
+                  {'text': 'partial'},
+                ],
+              },
+            },
+          ],
+        },
+      ),
+    ]) {
+      server.replies.add(reply);
+      expect(
+        await server.service.testModel(
+          baseUrl: _root,
+          protocol: protocol,
+          key: 'stub',
+          model: 'alpha',
+        ),
+        isFalse,
+        reason: protocol.name,
+      );
+    }
+  });
+
   testWidgets('CC-0001 获取和测试均可在超时后立即重试', (tester) async {
     final server = await _open(tester, AiProtocol.chatCompletions);
     for (final label in ['重新获取模型', '测试连接']) {

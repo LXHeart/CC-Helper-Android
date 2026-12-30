@@ -806,6 +806,7 @@ CardPayload crossDomainSuggestionCard(CrossDomainLink link) {
   return CardPayload(
     kind: CardKind.query,
     module: CardModule.todo,
+    linkId: link.id,
     summary: '联动建议 · ${link.detail}',
     statusLabel: '待确认',
     status: ToolStatus.needsInput,
@@ -840,6 +841,7 @@ CardPayload crossDomainConfirmedCard(CrossDomainLink link) {
   return CardPayload(
     kind: CardKind.result,
     module: CardModule.todo,
+    linkId: link.id,
     summary: '已生成待办「${expiryTodoTitle(link.sourceName)}」',
     statusLabel: '已确认',
     status: ToolStatus.ok,

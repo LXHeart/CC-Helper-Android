@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
+import 'package:cc_helper_app/agent/domain_models.dart' show ExpiryRecord;
 import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/kit_service.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
@@ -190,6 +191,33 @@ void main() {
     );
   });
 
+  for (final text in [
+    '早报添加封面这件事明天提醒一下我',
+    '修改早报标题这件事明天提醒我',
+    '早报添加封面这件事明天帮我设个提醒',
+  ]) {
+    test('事项与简报名重合时仍追问时间 $text', () async {
+      chat.send(text);
+      await settle();
+      await pumpEventQueue();
+      expect(entries().last.text, contains(text.split('这件事').first));
+      expect(entries().last.text, contains('明天几点'));
+      expect(chat.briefingProposalId, isNull);
+      expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+    });
+  }
+
+  for (final text in ['早报去掉待办，今天没有日程就改到08:30', '早报只看日程，只看记账']) {
+    test('简报歧义先澄清，不生成提议 $text', () async {
+      chat.send(text);
+      await settle();
+      await pumpEventQueue();
+      expect(chat.briefingProposalId, isNull);
+      expect(entries().last.card, isNull);
+      expect(entries().last.text, contains(text.contains('没有') ? '按条件' : '冲突'));
+    });
+  }
+
   test('早报审核的提醒进入待办补问，改播报时间进入简报提议', () async {
     chat.send('早报审核这件事明天提醒我');
     await settle();
@@ -202,6 +230,30 @@ void main() {
     expect(chat.briefingProposalId, isNotNull);
     expect(entries().last.card!.fields.single.value, contains('08:15'));
     expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('仅本机查询已过期物品，继续只列最后一件且不调用模型', () async {
+    final expiry = c.read(toolServicesProvider).expiry;
+    for (var i = 1; i <= 51; i++) {
+      await expiry.add(
+        ExpiryRecord(
+          id: 'e${i.toString().padLeft(2, '0')}',
+          name: '食品$i',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: '2020-01-01',
+        ),
+      );
+    }
+    chat.send('有哪些已过期的物品');
+    await settle();
+    expect(entries().last.card!.rows, hasLength(50));
+    chat.send('继续');
+    await settle();
+    expect(entries().last.card!.rows.single.payload['id'], 'e51');
+    expect(entries().last.card!.pageHint, isNull);
+    expect(remote.requests, isEmpty);
+    expect(device.prompts, isEmpty);
   });
 
   test('本机记忆二次读取异常不展示首读结果，正常无命中提示不同', () async {

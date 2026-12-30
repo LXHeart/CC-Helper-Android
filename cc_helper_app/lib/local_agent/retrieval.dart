@@ -85,20 +85,28 @@ class MemoryVectors {
 
 // 相似度只用于召回。询问具体属性时，原文还要有相应的证据。
 bool _supports(String term, String source) {
-  if (RegExp(r'几次|多少次|次数|几回|多少回').hasMatch(term) &&
-      !RegExp(r'(?:\d+|[零一二两三四五六七八九十百千万]+)\s*(?:次|回|趟)').hasMatch(source)) {
+  if (RegExp(r'(?:几|多少)[次回趟]|次数|趟数').hasMatch(term) &&
+      !RegExp(
+        r'(?<![上下第每\d零一二两三四五六七八九十百千万])(?:\d+|[零一二两三四五六七八九十百千万]+)\s*(?:次|回(?!家|来|去|到|头|想)|趟)',
+      ).hasMatch(source)) {
     return false;
   }
   if (RegExp(r'哪年|哪一年|几几年|年份').hasMatch(term) &&
       !RegExp(
-        r'(?<!\d)(?:19|20)\d{2}(?:年|[-/.]\d{1,2}|(?!\d|次|元|公里))|[〇零一二三四五六七八九]{4}年',
+        r'(?<!\d)(?:19|20)\d{2}(?:\s*年|[-/.]\d{1,2}|(?!\d|\s*(?:次|回|趟|元|块|公里|千米|米|分钟|小时|天|km)))|[〇零一二三四五六七八九]{4}年',
       ).hasMatch(source)) {
     return false;
   }
   if (RegExp(r'几点|时刻|什么时间').hasMatch(term) &&
       !RegExp(
-        r'(?<!\d)(?:[01]?\d|2[0-3])(?:[:：][0-5]\d|点|时(?!长))|[零一二两三四五六七八九十]+点',
-      ).hasMatch(source)) {
+            r'(?<!\d)(?:[01]?\d|2[0-3])(?:[:：][0-5]\d|点|时(?!长))|[零一二两三四五六七八九十]+点',
+          )
+          .allMatches(source)
+          .any(
+            (match) =>
+                !RegExp(r'(?:耗时|用时|历时|持续|时长)[：:\s]*$')
+                    .hasMatch(source.substring(0, match.start)),
+          )) {
     return false;
   }
   if (RegExp(r'几号|哪天|哪一天|日期').hasMatch(term) &&
@@ -121,7 +129,7 @@ bool _supports(String term, String source) {
       !RegExp('$number(?:元|块)').hasMatch(source)) {
     return false;
   }
-  if (RegExp(r'多少(?!次|回|公里|千米|分钟|元|块|钱)').hasMatch(term) &&
+  if (RegExp(r'多少(?!次|回|趟|公里|千米|分钟|元|块|钱)').hasMatch(term) &&
       !RegExp(r'[\d零一二两三四五六七八九十百千万]+\s*(?:元|块|点|时|分|秒|次|公里|号|天|米|个)')
           .hasMatch(source)) {
     return false;

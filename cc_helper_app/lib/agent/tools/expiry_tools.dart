@@ -585,6 +585,13 @@ class ExpiryQueryTool extends _ExpiryTool {
             .toList(),
         pageHint: hasMore ? '还有更多，可以说「继续」看下一页。' : null,
       ),
+      followUp: hasMore
+          ? ExpiryPageFollowUp({
+              for (final key in ['status', 'category', 'keyword', 'withinDays'])
+                if (args.containsKey(key)) key: args[key]!,
+              'offset': offset + pageSize,
+            })
+          : null,
       data: <String, Object>{
         'module': 'expiry',
         'count': items.length,

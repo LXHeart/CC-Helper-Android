@@ -299,6 +299,7 @@ class CardPayload {
     this.confirm,
     this.trend = const <TrendPoint>[],
     this.recordId,
+    this.linkId,
   });
 
   /// 卡片种类。
@@ -345,6 +346,9 @@ class CardPayload {
 
   /// Stable identity for a fresh lookup; never a serialized write instruction.
   final String? recordId;
+
+  /// 联动记录的只读关联，仅供历史卡同步状态。
+  final String? linkId;
 
   /// 记录类模块的成功结果卡与查询卡可挂快操作；习惯的幂等撤销卡也可操作。
   /// 失败、待确认与无记录的卡不挂。
@@ -412,6 +416,7 @@ class CardPayload {
       confirm: clearConfirm ? null : (confirm ?? this.confirm),
       trend: trend ?? this.trend,
       recordId: recordId ?? this.recordId,
+      linkId: linkId,
     );
   }
 
@@ -440,6 +445,7 @@ class CardPayload {
           ? ToolStatus.cancelled.name
           : status.name,
       if (quickRecordId != null) 'recordId': quickRecordId,
+      if (linkId != null) 'linkId': linkId,
       'fields': <Map<String, Object?>>[
         for (final field in fields)
           <String, Object?>{
@@ -462,20 +468,25 @@ class CardPayload {
           },
       ],
       'disclosures': <Map<String, Object?>>[
-        for (final disclosure in disclosures)
-          <String, Object?>{
-            'text': disclosure.text,
-            if (disclosure.tone != null) 'tone': disclosure.tone,
-          },
+        if (linkId == null || !disablePendingInteraction)
+          for (final disclosure in disclosures)
+            <String, Object?>{
+              'text': disclosure.text,
+              if (disclosure.tone != null) 'tone': disclosure.tone,
+            },
         if (pendingConfirmation && confirm != null) ...<Map<String, Object?>>[
           <String, Object?>{'text': confirm!.scope},
           <String, Object?>{'text': confirm!.irreversible, 'tone': 'danger'},
         ],
         if (hasLiveActions && (!supportsRecordActions || quickRecordId == null))
-          <String, Object?>{'text': '历史卡片仅供查看，请在新消息中重新发起操作。'},
+          <String, Object?>{
+            'text': linkId != null
+                ? '历史卡片仅供查看，请在联动记录中处理。'
+                : '历史卡片仅供查看，请在新消息中重新发起操作。',
+          },
       ],
       if (failureReason != null) 'failureReason': failureReason,
-      if (pageHint != null) 'pageHint': pageHint,
+      if (pageHint != null && module != CardModule.expiry) 'pageHint': pageHint,
       'trend': <Map<String, Object?>>[
         for (final point in trend)
           <String, Object?>{'month': point.month, 'amountFen': point.amountFen},
@@ -558,6 +569,9 @@ class CardPayload {
         edited: edited == true,
         pageHint: pageHint as String?,
         trend: trend,
+        linkId: module == CardModule.todo && raw['linkId'] is String
+            ? raw['linkId'] as String
+            : null,
         recordId: allowsReferences && raw['recordId'] is String
             ? raw['recordId']! as String
             : null,

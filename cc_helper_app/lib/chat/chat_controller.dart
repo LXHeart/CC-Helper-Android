@@ -2032,6 +2032,7 @@ class ChatController extends Notifier<ChatState> {
     // already awaiting storage. Preserve any commit already in progress, but
     // prevent its late reply and every subsequent tool or fallback action.
     _cancelledTurns.add(entryId);
+    if (_draft?.userId == entryId) _draft = null;
     if (_deviceTurn == entryId) {
       unawaited(ref.read(localRuntimeProvider).cancel());
       _dropAgentEntry(entryId);
@@ -2128,8 +2129,9 @@ class ChatController extends Notifier<ChatState> {
           if (!_isCurrentLifecycle(generation)) return;
           if (!authorized) {
             final history = ref.read(chatHistoryProvider);
-            if (history is PersistedChatHistorySource)
+            if (history is PersistedChatHistorySource) {
               await history.remove(item.id);
+            }
             if (!_isCurrentLifecycle(generation)) return;
             continue;
           }
@@ -2183,6 +2185,28 @@ class ChatController extends Notifier<ChatState> {
             ],
           ),
         );
+      }
+      // 设置页操作时，关联卡可能还没加载。按页读取一次最新状态。
+      if (older.any((entry) => entry.card?.linkId != null)) {
+        try {
+          final links = await ref.read(crossDomainLinkStoreProvider).list();
+          if (!_isCurrentLifecycle(generation)) return;
+          final byId = {for (final link in links) link.id: link};
+          for (var i = 0; i < older.length; i++) {
+            final entry = older[i];
+            final link = byId[entry.card?.linkId];
+            if (link == null ||
+                link.status == CrossDomainLinkStatus.suggested ||
+                entry.card!.statusLabel == link.status.label) {
+              continue;
+            }
+            final card = _updatedLinkCard(entry, link);
+            older[i] = entry.copyWith(card: card, text: card.summary);
+          }
+        } on Object {
+          if (!_isCurrentLifecycle(generation)) return;
+          // 联动记录暂时不可用时仍可查看原始只读快照。
+        }
       }
       state = state.copyWith(
         entries: <ChatEntry>[...older, ...state.entries],
@@ -3201,7 +3225,7 @@ class ChatController extends Notifier<ChatState> {
                   result.status == ToolStatus.cancelled) {
                 _turnsWithToolExecution.add(id);
               }
-              _onToolResult(result);
+              _onToolResult(result, userId: id);
             },
             notesAuthorized: _notesAuthorizedTurns.contains(id),
           );
@@ -3309,9 +3333,15 @@ class ChatController extends Notifier<ChatState> {
   /// · 待确认卡 → 新起一条卡片条目（不可逆操作**未同意前无任何数据变更**）；
   /// · 已确认的执行结果 → **原地迁移**那张确认卡（design-spec §2.5：
   ///   「执行后卡片原地迁移为结果卡片，不另发一条」）。
-  void _onToolResult(ToolResult result, {String? confirmationId}) {
+  void _onToolResult(
+    ToolResult result, {
+    String? confirmationId,
+    String? userId,
+  }) {
     final card = result.card;
     final followUp = result.followUp;
+    // 同一轮连续出卡时，只有最后一张物品查询卡可以续查。
+    if (_draft?.query?.$1 == 'expiry.query') _draft = null;
     if (result.status == ToolStatus.confirmPending &&
         followUp is ConfirmFollowUp) {
       final entryId = _nextId();
@@ -3376,6 +3406,13 @@ class ChatController extends Notifier<ChatState> {
         card: card,
       ),
     );
+    if (userId != null && followUp is ExpiryPageFollowUp) {
+      _draft = _Draft(
+        entryId,
+        userId,
+        query: ('expiry.query', followUp.args, card.summary),
+      );
+    }
     final entry = state.entries.last;
     _historyAppend(
       entryId,
@@ -3753,7 +3790,7 @@ class ChatController extends Notifier<ChatState> {
               ),
             );
         if (_turnCancelled(entryId, generation: generation)) return;
-        _onToolResult(toolResult);
+        _onToolResult(toolResult, userId: entryId);
         _appendAgentReply('$prefix${_ruleToolReply(toolResult)}');
       case RuleOutOfScope(:final replyText):
         _appendAgentReply('$prefix$replyText');
@@ -4245,6 +4282,25 @@ class ChatController extends Notifier<ChatState> {
 
   final _linksInFlight = <String>{};
 
+  CardPayload _updatedLinkCard(
+    ChatEntry entry,
+    CrossDomainLink link, [
+    String? message,
+  ]) {
+    final card = switch (link.status) {
+      CrossDomainLinkStatus.confirmed => crossDomainConfirmedCard(link),
+      CrossDomainLinkStatus.suggested => crossDomainSuggestionCard(link),
+      _ => entry.card!.copyWith(
+        summary: message ?? '「${link.sourceName}」联动建议${link.status.label}。',
+        status: ToolStatus.cancelled,
+        statusLabel: link.status.label,
+        actions: const [],
+        disclosures: const [],
+      ),
+    };
+    return entry.historyReadOnly ? card.historySnapshot() : card;
+  }
+
   /// 设置和对话共用同一操作，避免重复确认，同步收起仍可操作的旧卡。
   Future<String> handleLinkAction(
     String actionId,
@@ -4273,22 +4329,8 @@ class ChatController extends Notifier<ChatState> {
       final link = result.link;
       if (link != null) {
         for (final entry in state.entries) {
-          final old = entry.card;
-          if (old == null ||
-              !old.actions.any((a) => a.payload['linkId'] == linkId)) {
-            continue;
-          }
-          final card = switch (link.status) {
-            CrossDomainLinkStatus.confirmed => crossDomainConfirmedCard(link),
-            CrossDomainLinkStatus.suggested => crossDomainSuggestionCard(link),
-            _ => old.copyWith(
-              summary: result.message,
-              status: ToolStatus.cancelled,
-              statusLabel: link.status.label,
-              actions: const [],
-              disclosures: const [],
-            ),
-          };
+          if (entry.card?.linkId != linkId) continue;
+          final card = _updatedLinkCard(entry, link, result.message);
           _update(entry.id, (e) => e.copyWith(card: card, text: card.summary));
           _persistCardUpdate(entry.id, card);
         }
@@ -5350,8 +5392,9 @@ bool isEmptyArrangementCard(ToolResult result) {
   if (result.status != ToolStatus.ok ||
       card.kind != CardKind.query ||
       card.rows.isNotEmpty ||
-      card.fields.isNotEmpty)
+      card.fields.isNotEmpty) {
     return false;
+  }
   return const {
     '没有符合条件的日程',
     '没有符合条件的待办',
@@ -5367,8 +5410,9 @@ String cleanArrangementReply(
   String request, {
   bool hasResultCards = false,
 }) {
-  if (text.trim().isEmpty || !_arrangementRequest.hasMatch(request))
+  if (text.trim().isEmpty || !_arrangementRequest.hasMatch(request)) {
     return text;
+  }
   const category = r'(?:日程(?:安排)?|(?:到期|未完成)?待办(?:事项)?|习惯|物品(?:到期)?|睡眠)';
   const none = r'(?:暂无|没有|无)';
   const today = r'(?:今天的?|今日)?';

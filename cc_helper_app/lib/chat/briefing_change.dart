@@ -24,6 +24,9 @@ class BriefingChange {
     '物品': 'items',
   };
   static final _module = RegExp(_keys.keys.map(RegExp.escape).join('|'));
+  static final _absent = RegExp(
+    '^(?:今天|今日|明天)?没有(?:${_module.pattern})(?:[、和与](?:${_module.pattern}))*\$',
+  );
   static final _time = RegExp(r'(?<![0-9])([0-9]{1,2})[:：]([0-9]{2})(?![0-9])');
 
   /// 避免把与简报同名的普通待办或笔记当作配置指令。
@@ -31,9 +34,9 @@ class BriefingChange {
     final input = text.trim();
     final lead = _lead.firstMatch(input);
     if (lead == null) return false;
-    if (lead[1] != null) return true;
     final rest = input.substring(lead.end).trimLeft();
-    if (rest.contains('提醒我') || RegExp('吗|[?？]').hasMatch(rest)) return false;
+    if (RegExp('提醒(?:我|一下|下)|帮我设个提醒|吗|[?？]').hasMatch(rest)) return false;
+    if (lead[1] != null) return true;
     return _operation.matchAsPrefix(rest) != null ||
         RegExp(r'^(?:播报时间|时间)?(?:改为|改成|改到|调到|设为|设置|修改|调整)|^\d{1,2}[:：]')
             .hasMatch(rest) ||
@@ -58,16 +61,23 @@ class BriefingChange {
     var time = before.time;
     var range = before.range;
     const unclear = FormatException('请分别说明要调整哪些内容，例如早报去掉待办，加上记账。');
+    const conflict = FormatException('前后的设置要求有冲突，请说明最终要保留哪些设置。');
     var changedTime = false;
+    bool? requestedActive;
+    String? requestedRange;
+    final visibility = <String, bool>{};
+    void requestVisibility(String key, bool show) {
+      if (visibility.putIfAbsent(key, () => show) != show) throw conflict;
+    }
+
     for (final raw in text.trim().split(RegExp(r'[，,。；;\n]'))) {
       final part = raw
           .replaceAll(RegExp(r'\s+'), '')
           .replaceFirst(RegExp(r'^(?:请帮我|帮我|请)?(?:把|将)?'), '')
           .replaceFirst(period.label, '');
-      if (part.isEmpty ||
-          RegExp(r'^(今天|今日|明天)?没有').hasMatch(part) &&
-              !_operation.hasMatch(part)) {
-        continue;
+      if (part.isEmpty || _absent.hasMatch(part)) continue;
+      if (RegExp('如果|没有.*就').hasMatch(part)) {
+        throw const FormatException('暂不支持按条件调整简报，请直接说明要改的内容和时间。');
       }
       final ops = _operation.allMatches(part).toList();
       if (ops.length > 1) throw unclear;
@@ -92,6 +102,8 @@ class BriefingChange {
       }
       if (keys.contains('ledger') && choice != null) {
         range = choice == '今天' ? '今日' : choice;
+        if (requestedRange != null && requestedRange != range) throw conflict;
+        requestedRange = range;
         if (!period.ranges.contains(range)) {
           throw const FormatException('早报的记账周期可以选本周或本月，统计到昨晚。');
         }
@@ -116,13 +128,28 @@ class BriefingChange {
       } else if (keys.isEmpty) {
         if (!const ['关闭', '停用', '取消', '开启', '启用'].contains(op)) throw unclear;
         active = op == '开启' || op == '启用';
+        if (requestedActive != null && requestedActive != active) {
+          throw conflict;
+        }
+        requestedActive = active;
       } else if (op.startsWith('只') || op.endsWith('最前') || op == '置顶') {
         order = [...keys, ...order.where((k) => !keys.contains(k))];
-        if (op.startsWith('只')) enabled = keys;
-      } else if (const ['加上', '加入', '新增', '添加', '开启', '启用'].contains(op)) {
-        enabled.addAll(keys);
+        if (op.startsWith('只')) {
+          for (final key in briefingLabels.keys) {
+            requestVisibility(key, keys.contains(key));
+          }
+          enabled = keys;
+        }
       } else {
-        enabled.removeAll(keys);
+        final show = const ['加上', '加入', '新增', '添加', '开启', '启用'].contains(op);
+        for (final key in keys) {
+          requestVisibility(key, show);
+        }
+        if (show) {
+          enabled.addAll(keys);
+        } else {
+          enabled.removeAll(keys);
+        }
       }
     }
     if (enabled.isEmpty) throw const FormatException('每份简报至少保留一项内容。');
