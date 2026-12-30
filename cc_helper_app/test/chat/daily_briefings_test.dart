@@ -16,6 +16,7 @@ import 'package:cc_helper_app/settings/briefing_settings_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/settings_backup.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -307,7 +308,119 @@ void main() {
     expect(_config(second, morning).time, '06:00');
   });
 
-  test('早报启用记账后只提醒一次到期订阅，不自动入账', () async {
+  test('简报按片段组合提议，普通待办不被配置入口拦截，歧义请求零写入', () async {
+    final prefs = _Prefs();
+    final app = await _app(prefs: prefs, clock: DateTime.now);
+    final settings = app.read(briefingPreferencesProvider).requireValue;
+    final mixed = BriefingChange.parse('早报去掉待办，加上记账', settings);
+    expect(mixed.after.visible, ['schedule', 'habits', 'sleep', 'ledger']);
+    expect(mixed.after.active, isTrue);
+    final off = BriefingChange.parse('关闭早报，今天没有待办', settings);
+    expect(off.after.active, isFalse);
+    expect(off.after.visible, morning.defaults);
+    expect(BriefingChange.matches('早报审核这件事明天提醒我'), isFalse);
+    expect(BriefingChange.matches('早报审核进度如何？'), isFalse);
+    expect(BriefingChange.matches('早报播报时间改为 08:45'), isTrue);
+    expect(
+      BriefingChange.parse('早报播报时间改为 08:45', settings).after.time,
+      '08:45',
+    );
+    for (final invalid in [
+      '早报去掉待办，加上未知内容',
+      '早报去掉待办加上记账',
+      '早报改成 07:45 或 08:20',
+    ]) {
+      expect(
+        () => BriefingChange.parse(invalid, settings),
+        throwsFormatException,
+      );
+    }
+    expect(prefs.writes, 0);
+  });
+
+  testWidgets('设置跨午夜预览按新日期统计，排序修改后仍显示当天待办', (tester) async {
+    var now = DateTime(2026, 12, 30, 23, 59, 58);
+    final app = await _app(prefs: _Prefs(), clock: () => now);
+    final todo = app.read(toolServicesProvider).todoCommands!;
+    expect((await todo.add(title: '昨天完成', dueISO: '2026-12-30')).ok, isTrue);
+    expect((await todo.add(title: '今天完成', dueISO: '2026-12-31')).ok, isTrue);
+    tester.view.physicalSize = const Size(430, 1850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: app,
+        child: const MaterialApp(home: BriefingSettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String date() =>
+        tester.widget<BriefingCard>(find.byType(BriefingCard)).card.statusLabel;
+    expect(date(), contains('12 月 30 日'));
+    expect(find.textContaining('昨天完成'), findsOneWidget);
+    now = DateTime(2026, 12, 31);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(date(), contains('12 月 31 日'));
+    await tester.tap(find.byTooltip('上移日程'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('今天完成'), findsOneWidget);
+    expect(find.textContaining('昨天完成'), findsNothing);
+    expect(_config(app, morning).visible.first, 'schedule');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('设置、对话及备份导入均允许全部九项，预览不截断', (tester) async {
+    final prefs = _Prefs();
+    final app = await _app(prefs: prefs, clock: DateTime.now);
+    final draft = BriefingChange.parse(
+      '早报只显示待办、日程、物品到期、记账、习惯、体重、睡眠、笔记、提醒',
+      app.read(briefingPreferencesProvider).requireValue,
+    );
+    expect(draft.after.visible, briefingLabels.keys);
+    tester.view.physicalSize = const Size(430, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: app,
+        child: const MaterialApp(home: BriefingSettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final key in briefingLabels.keys.where(
+      (k) => !morning.defaults.contains(k),
+    )) {
+      final row = find.byKey(ValueKey('briefing-option-$key'));
+      await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+      await tester.pumpAndSettle();
+    }
+    final enabled = _config(app, morning).visible;
+    expect(enabled, hasLength(9));
+    expect(
+      tester
+          .widget<BriefingCard>(find.byType(BriefingCard))
+          .card
+          .rows
+          .map((r) => r.tag),
+      enabled,
+    );
+    const key = 'cc.briefings.v1';
+    final transfer = SettingsBackup.forTransfer({
+      'version': 1,
+      'values': {key: prefs.getString(key)!},
+    })!;
+    final restored = await _app(
+      prefs: MemorySettingsPrefs(
+        Map<String, Object>.from(transfer['values'] as Map<String, dynamic>),
+      ),
+      clock: DateTime.now,
+    );
+    expect(_config(restored, morning).visible, enabled);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('早报启用记账后只提醒一次到期订阅，重读后可进入预算与订阅，不自动入账', (tester) async {
     final app = await _app(
       prefs: _Prefs(),
       clock: () => DateTime(2026, 12, 23, 8),
@@ -334,6 +447,22 @@ void main() {
     expect(bills, hasLength(1));
     expect(bills.single.value, contains('待确认 1 笔 · 合计 25.00 元'));
     expect(bills.single.value, contains('确认入账'));
+    expect(bills.single.route, 'ledger');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BriefingCard(
+            card: history.entries
+                .firstWhere((e) => e.card?.summary == '早报')
+                .card!,
+          ),
+        ),
+        routes: {'/budget': (_) => const Text('预算与订阅')},
+      ),
+    );
+    await tester.tap(find.textContaining('待确认账单'));
+    await tester.pumpAndSettle();
+    expect(find.text('预算与订阅'), findsOneWidget);
     expect(await services.ledger.list(), isEmpty);
   });
 
@@ -415,7 +544,7 @@ void main() {
     expect(disabled.next(midnight), DateTime(2027, 1, 1, 20, 30));
   });
 
-  testWidgets('老配置保留九项，展示前六项，色块和底部按钮打开对应清单', (tester) async {
+  testWidgets('老配置展示全部九项，色块和底部按钮打开对应清单', (tester) async {
     tester.view.physicalSize = const Size(360, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -429,13 +558,16 @@ void main() {
       'sleep',
       'items',
       'ledger',
+      'weight',
+      'notes',
+      'reminders',
     ]);
     final card = await DailyBriefings(
       app.read(toolServicesProvider),
       DateTime(2026, 12, 23),
       loadReminderPreviewInputs,
     ).build(legacy);
-    expect(card.rows, hasLength(6));
+    expect(card.rows, hasLength(9));
     // 用有内容的快照遍历各模块入口，空项过滤单独由空库用例断言。
     final populated = card.historySnapshot().copyWith(
       rows: [

@@ -1377,6 +1377,10 @@ class PendingBill {
   /// 确认时刻（毫秒；未确认时为 null）。
   final int? confirmedAt;
 
+  /// 按实际扣款日归属。旧版跨月周账单的原始月份保留在 [monthKey]。
+  String get dueMonth =>
+      dueDateKey.length >= 7 ? dueDateKey.substring(0, 7) : monthKey;
+
   /// 是否待确认。
   bool get isPending => status == 'pending';
 

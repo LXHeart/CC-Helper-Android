@@ -92,13 +92,20 @@ class BriefingCard extends StatelessWidget {
             ),
           ],
           for (final extra in card.fields)
-            Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: Text(
-                '${extra.label} · ${extra.value}',
-                style: TextStyle(fontSize: 12, color: tokens.color('text')),
+            if (!preview && extra.route == 'ledger')
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).pushNamed('/budget'),
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: Text('${extra.label} · ${extra.value}'),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Text(
+                  '${extra.label} · ${extra.value}',
+                  style: TextStyle(fontSize: 12, color: tokens.color('text')),
+                ),
               ),
-            ),
           if (!preview)
             TextButton(
               onPressed: () =>

@@ -95,6 +95,25 @@ void main() {
           .setMockMethodCallHandler(channel, null);
     });
 
+    test('CC-0131 已授权后以实际登记回执为准，显示精确、降级和失败', () async {
+      final bridge = MethodChannelTodoAlarmBridge();
+      const payload = TodoAlarmPayload(source: 'alarm', todoId: 'test');
+      for (final (value, expected, label) in [
+        ('exact', AlarmReceipt.exact, '精确排程'),
+        ('approximate', AlarmReceipt.approximate, '近似排程'),
+        ('failed', AlarmReceipt.failed, '排程失败'),
+      ]) {
+        responder = (method, args) =>
+            method == 'canScheduleExactAlarms' ? true : value;
+        expect(await bridge.scheduleWithReceipt(payload, 42), expected);
+        expect(
+          await bridge.schedule(payload, 42),
+          expected != AlarmReceipt.failed,
+        );
+        expect((await bridge.lastScheduleResult())?.label, contains(label));
+      }
+    });
+
     test('schedule：exact 授权 → {id, at, exact:true, payload}', () async {
       responder = (method, args) =>
           method == 'canScheduleExactAlarms' ? true : true;

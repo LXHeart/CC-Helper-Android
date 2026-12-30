@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,15 +25,16 @@ class BriefingSettingsPage extends ConsumerStatefulWidget {
 class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
   BriefingPeriod _period = BriefingPeriod.morning;
   bool _saving = false;
-  late DailyBriefings _source = _loadSource();
   BriefingConfig? _displayed;
   Future<CardPayload>? _preview;
+  Timer? _midnight;
+  DateTime? _previewDay;
 
-  DailyBriefings _loadSource() => DailyBriefings(
-    ref.read(toolServicesProvider),
-    ref.read(briefingClockProvider)(),
-    loadReminderPreviewInputs,
-  );
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    super.dispose();
+  }
 
   Future<void> _save(BriefingConfig next) async {
     if (_saving) return;
@@ -60,12 +63,6 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
   void _toggle(BriefingConfig config, String key, bool value) {
     final enabled = config.enabled.toSet();
     if (value) {
-      if (enabled.length >= 6) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('每份简报最多显示 6 项，请先取消其他项。')));
-        return;
-      }
       enabled.add(key);
     } else {
       enabled.remove(key);
@@ -118,9 +115,21 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
   }
 
   Widget _content(BriefingConfig config) {
-    if (_displayed != config) {
+    final now = ref.read(briefingClockProvider)();
+    final day = DateTime(now.year, now.month, now.day);
+    if (_displayed != config || day != _previewDay) {
       _displayed = config;
-      _preview = _source.build(config);
+      _previewDay = day;
+      _preview = DailyBriefings(
+        ref.read(toolServicesProvider),
+        now,
+        loadReminderPreviewInputs,
+      ).build(config);
+      _midnight?.cancel();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      _midnight = Timer(tomorrow.difference(now), () {
+        if (mounted) setState(() => _previewDay = null);
+      });
     }
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return AbsorbPointer(
@@ -192,7 +201,6 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
               if (snapshot.hasError) {
                 return TextButton(
                   onPressed: () => setState(() {
-                    _source = _loadSource();
                     _displayed = null;
                   }),
                   child: const Text('重新加载预览'),

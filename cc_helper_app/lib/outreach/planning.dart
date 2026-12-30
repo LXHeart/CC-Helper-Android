@@ -155,9 +155,12 @@ class PlanView {
 
   List<Conflict> _conflictsOn(int offset) {
     final day = dayOf(plusDays(now, offset));
+    // 同一来源在同一天只展开一次。同名同时间的独立记录仍须判断冲突。
+    final seen = <String>{};
     final rows = [
       for (final e in events)
-        if (e.startTime != null &&
+        if (seen.add(e.id) &&
+            e.startTime != null &&
             e.endTime != null &&
             !RegExp(r'取消|无需参加|不用参加|不参加').hasMatch(e.note))
           for (final b in blocks(e, day))
@@ -170,12 +173,6 @@ class PlanView {
       final (a, from) = rows[i];
       for (final (b, to) in rows.skip(i + 1)) {
         if (to.start >= from.end) break;
-        if (a.id == b.id ||
-            a.title == b.title &&
-                from.start == to.start &&
-                from.end == to.end) {
-          continue;
-        }
         if (offset != 0 &&
             (![a, b].every(needsCoordination) || movable(a) || movable(b))) {
           continue;

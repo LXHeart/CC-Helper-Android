@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:dio/dio.dart' show CancelToken, DioException, DioExceptionType;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -437,7 +439,9 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
   final Set<String> _tested = {};
   final Set<String> _selected = {};
   String? _savedKey;
-  bool _loading = false;
+  CancelToken? _request;
+  bool _saving = false;
+  bool get _loading => _request != null || _saving;
   bool _keyReady = true;
   String? _error;
   bool _advanced = false;
@@ -458,7 +462,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     );
     _protocol =
         provider?.protocol ?? preset?.protocol ?? AiProtocol.chatCompletions;
-    _models = provider?.models.map((model) => model.id).toList() ?? [];
+    _models = provider?.models.map((model) => model.id).toSet().toList() ?? [];
     _selected.addAll(
       provider?.models
               .where((model) => model.enabled)
@@ -473,10 +477,12 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
 
   Future<void> _loadSavedKey(String id) async {
     try {
-      _savedKey = await ref
+      final savedKey = await ref
           .read(secureSecretStoreProvider)
           .read(id == 'legacy' ? kSecureApiKey : '$kModelPoolSecretPrefix$id');
-      if (mounted) setState(() => _keyReady = true);
+      if (!mounted) return;
+      _savedKey = savedKey;
+      setState(() => _keyReady = true);
     } on Object {
       if (mounted)
         setState(() {
@@ -488,6 +494,8 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
 
   @override
   void dispose() {
+    _request?.cancel();
+    _savedKey = null;
     _name.dispose();
     _url.dispose();
     _key.dispose();
@@ -496,68 +504,115 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     super.dispose();
   }
 
-  String get _effectiveKey =>
-      _key.text.trim().isNotEmpty ? _key.text.trim() : (_savedKey ?? '');
+  // 保存过的密钥只属于原来的接口，换地址后须显式填写新密钥。
+  String _endpoint(String url) => url.trim().replaceFirst(RegExp(r'/+$'), '');
 
-  Future<void> _fetch() async {
-    if (!_keyReady || _effectiveKey.isEmpty || _url.text.trim().isEmpty) {
-      setState(() => _error = '请填写 API 地址和密钥');
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _error = null;
-      _tested.clear();
-      _selected.clear();
-    });
-    try {
-      final models = await ModelPoolService().fetchModels(
-        baseUrl: _url.text.trim(),
-        protocol: _protocol,
-        key: _effectiveKey,
-      );
-      if (!mounted) return;
-      setState(() {
-        _models = models;
-        _loading = false;
-      });
-    } on Object {
-      if (mounted)
-        setState(() {
-          _loading = false;
-          _error = '获取模型失败，请检查地址、协议和密钥';
-        });
-    }
+  bool get _endpointChanged =>
+      widget.provider != null &&
+      _endpoint(_url.text) != _endpoint(widget.provider!.baseUrl);
+
+  String get _effectiveKey {
+    final typed = _key.text.trim();
+    if (typed.isNotEmpty || _endpointChanged) return typed;
+    return _savedKey ?? '';
   }
 
-  Future<void> _test(String model) async {
+  void _cancel({bool changed = false}) {
+    _request?.cancel();
     setState(() {
-      _loading = true;
+      _request = null;
+      _error = null;
+      if (changed) {
+        _selected.clear();
+        _tested.clear();
+      }
+    });
+  }
+
+  // 每次连接都由独立令牌标识。即使用户改回原值，旧回包也无法更新表单。
+  Future<void> _connect({String? model}) async {
+    if (_loading) return;
+    final key = _effectiveKey;
+    final url = _url.text.trim();
+    final protocol = _protocol;
+    if (!_keyReady || key.isEmpty || url.isEmpty) {
+      setState(() {
+        _error = _endpointChanged && url.isNotEmpty && key.isEmpty
+            ? 'API 地址已更换，请重新填写密钥'
+            : '请填写 API 地址和密钥';
+      });
+      return;
+    }
+    final token = CancelToken();
+    setState(() {
+      _request = token;
       _error = null;
     });
+    final service = ref.read(modelPoolServiceProvider);
+    bool current() => mounted && _request == token;
     try {
-      await ModelPoolService().testModel(
-        baseUrl: _url.text.trim(),
-        protocol: _protocol,
-        key: _effectiveKey,
-        model: model,
-      );
-      if (mounted)
-        setState(() {
-          _tested.add(model);
-          _loading = false;
-        });
-    } on Object {
-      if (mounted)
-        setState(() {
-          _tested.remove(model);
-          _loading = false;
-          _error = '$model 连接失败';
-        });
+      if (model == null) {
+        final models = await service.fetchModels(
+          baseUrl: url,
+          protocol: protocol,
+          key: key,
+          cancelToken: token,
+        );
+        if (!current()) return;
+        // 旧版 Google 清单使用完整的 models/... 路径，保留已有分配所用的 ID。
+        if (protocol == AiProtocol.googleGenerateContent) {
+          final old = _models.toSet();
+          for (var i = 0; i < models.length; i++) {
+            final path = 'models/${models[i]}';
+            if (old.contains(path) && !old.contains(models[i])) {
+              models[i] = path;
+            }
+          }
+        }
+        final available = models.toSet();
+        final removed = _selected.difference(available);
+        _models = models;
+        _selected.retainAll(available);
+        _tested.retainAll(available);
+        if (removed.isNotEmpty) _error = '以下已选模型不再提供：${removed.join('、')}';
+      } else {
+        final passed = await service.testModel(
+          baseUrl: url,
+          protocol: protocol,
+          key: key,
+          model: model,
+          cancelToken: token,
+        );
+        if (!current()) return;
+        if (!passed) throw const FormatException('没有收到有效回复');
+        _tested.add(model);
+      }
+    } on Object catch (error) {
+      if (!current()) return;
+      if (model != null) {
+        _tested.remove(model);
+        _selected.remove(model);
+      }
+      final timeout =
+          error is TimeoutException ||
+          error is DioException &&
+              const {
+                DioExceptionType.connectionTimeout,
+                DioExceptionType.sendTimeout,
+                DioExceptionType.receiveTimeout,
+              }.contains(error.type);
+      _error = timeout
+          ? '连接超时，请重试'
+          : model == null
+          ? '获取模型失败，请检查地址、协议和密钥'
+          : '$model 连接失败，请检查配置后重试';
+    } finally {
+      if (current()) setState(() => _request = null);
     }
   }
 
   Future<void> _save() async {
+    if (_loading) return;
     if (_name.text.trim().isEmpty || _url.text.trim().isEmpty) {
       setState(() => _error = '请填写供应商名称和 API 地址');
       return;
@@ -586,7 +641,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       return;
     }
     setState(() {
-      _loading = true;
+      _saving = true;
       _error = null;
     });
     try {
@@ -594,13 +649,13 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       final slot = id == 'legacy'
           ? kSecureApiKey
           : '$kModelPoolSecretPrefix$id';
-      final previousKey = await secretStore.read(slot);
-      if (_key.text.trim().isNotEmpty) await secretStore.write(slot, key);
+      final writeKey = _key.text.trim().isNotEmpty;
+      final controller = ref.read(modelPoolProvider.notifier);
       final pool = ref.read(_visiblePoolProvider);
       final next = PoolProvider(
         id: id,
         name: _name.text.trim(),
-        baseUrl: _url.text.trim().replaceAll(RegExp(r'/$'), ''),
+        baseUrl: _endpoint(_url.text),
         protocol: _protocol,
         models: [
           for (final model in _models)
@@ -613,11 +668,12 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
         ...pool.providers.where((provider) => provider.id != old?.id),
         next,
       ];
-      final saved = await ref
-          .read(modelPoolProvider.notifier)
-          .save(pool.copyWith(providers: providers));
+      final previousKey = await secretStore.read(slot);
+      if (!mounted) return;
+      if (writeKey) await secretStore.write(slot, key);
+      final saved = await controller.save(pool.copyWith(providers: providers));
       if (!saved) {
-        if (_key.text.trim().isNotEmpty) {
+        if (writeKey) {
           if (previousKey == null) {
             await secretStore.delete(slot);
           } else {
@@ -626,12 +682,13 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
         }
         throw StateError('设置未保存');
       }
+      if (!mounted) return;
       ref.read(connectivityProvider.notifier).reportKeyConfigured();
-      if (mounted) Navigator.pop(context);
+      Navigator.pop(context);
     } on Object {
       if (mounted)
         setState(() {
-          _loading = false;
+          _saving = false;
           _error = '保存失败，请重试';
         });
     }
@@ -639,6 +696,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(modelPoolServiceProvider);
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * .94,
       child: Column(
@@ -674,28 +732,49 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                         ),
                       ),
                   ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => _protocol = value);
-                  },
+                  onChanged: _saving
+                      ? null
+                      : (value) {
+                          if (value == null || value == _protocol) return;
+                          _protocol = value;
+                          _cancel(changed: true);
+                        },
                 ),
                 _field(
                   'API 密钥',
                   _key,
                   obscure: true,
-                  hint: widget.provider == null ? '粘贴密钥' : '留空以保留已保存密钥',
+                  hint: widget.provider == null || _endpointChanged
+                      ? '粘贴密钥'
+                      : '留空以保留已保存密钥',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: _loading ? null : _fetch,
+                  onPressed: _loading || !_keyReady ? null : () => _connect(),
                   icon: const Icon(Icons.download),
                   label: Text(
-                    _loading
+                    _request != null
                         ? '正在连接…'
                         : _models.isEmpty
                         ? '获取模型'
                         : '重新获取模型',
                   ),
                 ),
+                if (_request != null)
+                  TextButton(
+                    onPressed: () => _cancel(),
+                    child: const Text('取消连接'),
+                  ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
                 if (_models.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   const Text(
@@ -709,16 +788,22 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                       value: _selected.contains(model),
                       title: Text(model),
                       secondary: TextButton(
-                        onPressed: _loading ? null : () => _test(model),
+                        onPressed: _loading || !_keyReady
+                            ? null
+                            : () => _connect(model: model),
                         child: Text(_tested.contains(model) ? '已通过' : '测试连接'),
                       ),
-                      onChanged: !_tested.contains(model)
+                      onChanged:
+                          _loading ||
+                              (!_selected.contains(model) &&
+                                  !_tested.contains(model))
                           ? null
                           : (selected) => setState(() {
-                              if (selected == true)
+                              if (selected == true) {
                                 _selected.add(model);
-                              else
+                              } else {
                                 _selected.remove(model);
+                              }
                             }),
                     ),
                 ],
@@ -741,16 +826,6 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                     ),
                   ],
                 ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _loading ? null : _save,
@@ -776,6 +851,10 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     padding: const EdgeInsets.only(bottom: 8),
     child: TextField(
       controller: controller,
+      enabled: !_saving,
+      onChanged: controller == _url || controller == _key
+          ? (_) => _cancel(changed: true)
+          : null,
       obscureText: obscure,
       keyboardType: number ? TextInputType.number : TextInputType.text,
       decoration: InputDecoration(labelText: label, hintText: hint),

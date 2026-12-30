@@ -553,6 +553,7 @@ class SleepDeleteTool extends _SleepTool {
         ),
       );
     }
+    final device = record.source == RecordSource.device;
     final confirmed =
         ctx.confirmationId != null && ctx.confirmationId!.isNotEmpty;
     if (!confirmed) {
@@ -562,7 +563,9 @@ class SleepDeleteTool extends _SleepTool {
         question:
             '要删掉 ${record.dateKey} 的睡眠记录'
             '（${sleep_fn.sleepFormatDuration(record.minutes)}）吗？',
-        scope: '删除后这条记录不再出现在统计和趋势里，其他记录不受影响。',
+        scope: device
+            ? '仅在本机隐藏这条记录，之后同步会跳过它。Health Connect 和来源应用中的记录不变。'
+            : '删除后这条记录不再出现在统计和趋势里，其他记录不受影响。',
         irreversible: '底部提示消失后不可撤销。',
       );
       return ToolResult(
@@ -577,13 +580,24 @@ class SleepDeleteTool extends _SleepTool {
         data: <String, Object>{'module': 'sleep', 'id': record.id},
       );
     }
-    await repo.remove(record.id);
+    if (!await repo.remove(record.id)) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.sleep,
+          summary: '未能删除这条睡眠记录',
+          reason: '请刷新记录后重试。',
+        ),
+      );
+    }
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(
         kind: CardKind.result,
         module: CardModule.sleep,
-        summary: '已删除一条睡眠记录 · ${sleep_fn.sleepFormatDuration(record.minutes)}',
+        summary: device
+            ? '已在本机隐藏这条睡眠记录，之后同步将跳过它。'
+            : '已删除一条睡眠记录 · ${sleep_fn.sleepFormatDuration(record.minutes)}',
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[

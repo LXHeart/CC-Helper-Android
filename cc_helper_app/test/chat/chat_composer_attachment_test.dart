@@ -188,7 +188,11 @@ class _FakeAlbumChannel implements AttachmentAlbumChannel {
   }
 
   @override
-  Future<DevicePhotoPage> queryPhotos({int offset = 0, int limit = 60}) async {
+  Future<DevicePhotoPage> queryPhotos({
+    int offset = 0,
+    int limit = 60,
+    AlbumCursor? before,
+  }) async {
     queryCalls += 1;
     final error = queryError;
     if (error != null) throw error;

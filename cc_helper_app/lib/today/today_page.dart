@@ -22,7 +22,8 @@ import '../data_center/module_form_page.dart';
 import '../data_center/dc_writes.dart';
 import '../notify/missed_reminders.dart';
 import '../notify/notify_prefs.dart' show loadNotifyPrefs;
-import '../notify/scheduled_task_engine.dart' show kScheduledTaskTimingShort;
+import '../notify/scheduled_task_engine.dart'
+    show kScheduledTaskTimingShort, missedScheduledReminders;
 import '../notify/publish_gate.dart' show readTodoReminderSwitch;
 import '../settings/settings_controller.dart' show settingsProvider;
 import '../settings/settings_store.dart'
@@ -47,34 +48,36 @@ final scheduleClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-/// 未送达提醒（批 P0-3 · 提醒必达：派生自 todo 信封账态，已读确认过滤后）。
-///
-/// ⚠️ 读盘失败 → 空列表（中心不展示；读失败本身由待办列表的「读取失败」行承担）。
-/// ⚠️ **总开关关 → 空列表**（与发布门同口径：关了就不投递，中心也不展示；
-///   设置页切换后经 `settingsProvider` 重算，立即生效；设置尚未读出时
-///   回落到 `readTodoReminderSwitch` 直接读同一键，默认开）。
+/// 汇总各自的失败记录，待办开关只控制待办来源，已读不影响任何补发状态。
 final FutureProvider<List<MissedReminder>> missedRemindersProvider =
     FutureProvider<List<MissedReminder>>((Ref ref) async {
       // 待办域变了 → 重算（与 todoListProvider 同口径 · D-B7-02）。
       ref.watch(todoRevisionProvider);
       final settings = ref.watch(settingsProvider).value;
+      final session = ref.read(storageSessionProvider);
+      final scheduled = ref.watch(scheduledTaskListProvider).value;
       final enabled =
           settings?.todoReminderEnabled ?? await readTodoReminderSwitch();
-      if (!enabled) return <MissedReminder>[];
-      final session = ref.read(storageSessionProvider);
-      try {
-        final read = await session.service.todoStore.loadState();
-        if (TodoStore.isReadError(read.state)) return <MissedReminder>[];
-        final prefs = await loadNotifyPrefs();
-        final acks = await prefs.loadMissedAcks();
-        final nowMs = DateTime.now().millisecondsSinceEpoch;
-        return missedTodoReminders(
-          read.tasks,
-          nowMs,
-        ).where((item) => !acks.contains(item.ackKey)).toList();
-      } on Object {
-        return <MissedReminder>[];
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final items = missedScheduledReminders(
+        scheduled?.tasks ?? const [],
+        nowMs,
+      );
+      if (enabled) {
+        try {
+          final read = await session.service.todoStore.loadState();
+          if (!TodoStore.isReadError(read.state)) {
+            items.addAll(missedTodoReminders(read.tasks, nowMs));
+          }
+        } on Object {
+          // 待办不可读时仍可查看定时任务。
+        }
       }
+      final prefs = await loadNotifyPrefs();
+      final acks = await prefs.loadMissedAcks();
+      items.removeWhere((item) => acks.contains(item.ackKey));
+      items.sort((a, b) => b.missedAtEpochMs.compareTo(a.missedAtEpochMs));
+      return items;
     });
 
 /// Local, source-linked daily schedule with two saved grouping choices.
@@ -1395,11 +1398,19 @@ class _TodayPageState extends ConsumerState<_TodayContent>
       module: DataCenterModule.todo,
       id: missed.todoId,
       title: missed.title,
-      reason: '${missed.reason.label} · ${missed.dueLabel ?? '未定日期'}',
+      reason:
+          '${missed.source} · ${missed.reason.label} · ${missed.dueLabel ?? '未定日期'}',
     );
     return InkWell(
       key: ValueKey<String>('missed-${missed.todoId}'),
-      onTap: () => _openItem(item),
+      onTap: () {
+        Navigator.of(context).pop();
+        if (missed.isScheduled) {
+          _openScheduledTaskCenter(missed.todoId);
+        } else {
+          _openItem(item);
+        }
+      },
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(
@@ -1426,7 +1437,7 @@ class _TodayPageState extends ConsumerState<_TodayContent>
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${missed.reason.label} · ${missed.dueLabel ?? '未定日期'}',
+                    '${missed.source} · ${missed.reason.label} · ${missed.dueLabel ?? '未定日期'}',
                     style: TextStyle(
                       fontSize: AppFontScale.micro.size,
                       height: 1.45,
@@ -1629,9 +1640,11 @@ class _TodayPageState extends ConsumerState<_TodayContent>
   }
 
   /// 打开定时任务中心页；返回后刷新今天页（入口行要按最新任务重算）。
-  Future<void> _openScheduledTaskCenter() async {
+  Future<void> _openScheduledTaskCenter([String? focusId]) async {
     await Navigator.of(context).push<void>(
-      IslandRoute<void>(builder: (_) => const ScheduledTaskCenterPage()),
+      IslandRoute<void>(
+        builder: (_) => ScheduledTaskCenterPage(focusId: focusId),
+      ),
     );
     if (mounted) await _refresh();
   }

@@ -23,6 +23,7 @@ class PersonalMemoryController {
     MemoryPrivacy privacy = MemoryPrivacy.ordinary,
     List<MemoryUse> allowedUses = const <MemoryUse>[],
     int? expiresAt,
+    bool clearExpiry = false,
     bool confirmPrivate = false,
   }) => store.save(
     id: previous?.id,
@@ -40,7 +41,7 @@ class PersonalMemoryController {
     privacy: privacy,
     allowedUses: allowedUses,
     expiresAt: expiresAt,
-    clearExpiry: previous?.expiresAt != null && expiresAt == null,
+    clearExpiry: clearExpiry,
     confirmPrivate: confirmPrivate,
   );
 

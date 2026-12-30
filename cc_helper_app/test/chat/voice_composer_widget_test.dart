@@ -92,7 +92,11 @@ class _AlbumUnknown implements AttachmentAlbumChannel {
       PhotoAccessStatus.unknown;
 
   @override
-  Future<DevicePhotoPage> queryPhotos({int offset = 0, int limit = 60}) async {
+  Future<DevicePhotoPage> queryPhotos({
+    int offset = 0,
+    int limit = 60,
+    AlbumCursor? before,
+  }) async {
     return const DevicePhotoPage.empty();
   }
 

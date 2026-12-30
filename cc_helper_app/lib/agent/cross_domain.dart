@@ -452,8 +452,11 @@ class CrossDomainEngine {
       final id = 'cd-${CrossDomainRule.expiryTodo.key}-${item.id}-$expiryDate';
       if (byId.containsKey(id)) {
         final prior = byId[id]!;
-        if (prior.status == CrossDomainLinkStatus.suggested) out.add(prior);
-        continue;
+        if (prior.status != CrossDomainLinkStatus.suggested) continue;
+        if (prior.sourceName == item.name) {
+          out.add(prior);
+          continue;
+        }
       }
       final link = CrossDomainLink(
         id: id,
@@ -575,7 +578,10 @@ class CrossDomainEngine {
 
   /// 确认一条待确认建议（规则 ①）：经命令层生成待办，**成功落库后**才把
   /// 联动记录置 `confirmed`（失败 → 记录保持 `suggested`，可再试）。
-  Future<CrossDomainActionResult> confirm(String linkId) async {
+  Future<CrossDomainActionResult> confirm(
+    String linkId, {
+    String? expectedName,
+  }) async {
     final link = await links.find(linkId);
     if (link == null) {
       return const CrossDomainActionResult(ok: false, message: '这条联动建议已经不在了。');
@@ -599,13 +605,79 @@ class CrossDomainEngine {
         message: '待办写入通道还没接上，这条待办这次没能生成。',
       );
     }
-    final expiryDate = link.sourceDate ?? '';
+    if (!settings.expiryTodo) {
+      return const CrossDomainActionResult(
+        ok: false,
+        message: '物品联动已关闭，未生成待办。',
+      );
+    }
+    if (expectedName != null && link.sourceName != expectedName) {
+      return CrossDomainActionResult(
+        ok: false,
+        link: link,
+        message: '物品名称已变更，请核对新建议。',
+      );
+    }
+    final expiry = services.expiry;
+    bool valid(ExpiryRecord? item) =>
+        item != null &&
+        item.name == link.sourceName &&
+        effectiveExpiryDate(item) == link.sourceDate &&
+        expiryTodoCandidates([item], _clock()).isNotEmpty;
+    Future<CrossDomainActionResult> stale(ExpiryRecord? item) async {
+      final eligible =
+          item != null && expiryTodoCandidates([item], _clock()).isNotEmpty;
+      final changed = eligible && effectiveExpiryDate(item) == link.sourceDate;
+      final replacement = changed
+          ? CrossDomainLink(
+              id: link.id,
+              rule: link.rule,
+              status: link.status,
+              sourceId: link.sourceId,
+              sourceName: item.name,
+              sourceDate: link.sourceDate,
+              detail: '「${item.name}」${link.sourceDate} 到期。',
+              dateKey: todayKey,
+              createdAtMs: _clock().millisecondsSinceEpoch,
+            )
+          : link.copyWith(
+              status: CrossDomainLinkStatus.dismissed,
+              decidedAtMs: _clock().millisecondsSinceEpoch,
+            );
+      await links.save(replacement);
+      if (eligible && !changed) await scanExpirySuggestions();
+      return CrossDomainActionResult(
+        ok: false,
+        link: replacement,
+        message: eligible
+            ? '物品信息已变更，未生成待办。请核对联动记录中的新建议。'
+            : '来源物品已不符合提醒条件，旧建议已关闭，未生成待办。',
+      );
+    }
+
+    final item = await expiry.find(link.sourceId);
+    if (!valid(item)) return stale(item);
+    final expiryDate = link.sourceDate!;
+    var invalidated = false;
+    ExpiryRecord? current;
     final outcome = await commands.add(
+      expiryLinkId: link.id,
+      sourceStillValid: expiry is! PersistedExpiryRepository
+          ? null
+          : () {
+              current = expiry
+                  .listLoaded(limit: null)
+                  .where((e) => e.id == link.sourceId)
+                  .firstOrNull;
+              invalidated = !valid(current);
+              return !invalidated;
+            },
       title: expiryTodoTitle(link.sourceName),
       dueISO: expiryDate,
       note: '来自物品联动：${link.sourceName}，$expiryDate 到期。',
       source: todoSourceChat,
     );
+    if (invalidated) return stale(current);
     if (!outcome.ok) {
       return CrossDomainActionResult(
         ok: false,
@@ -623,7 +695,15 @@ class CrossDomainEngine {
       targetTodoId: targetTodoId,
       decidedAtMs: _clock().millisecondsSinceEpoch,
     );
-    await links.save(confirmed);
+    try {
+      await links.save(confirmed);
+    } on ToolWriteException {
+      return CrossDomainActionResult(
+        ok: false,
+        message: '待办已保存，联动记录更新失败。请重新确认以关联这条待办。',
+        targetTodoId: targetTodoId,
+      );
+    }
     return CrossDomainActionResult(
       ok: true,
       message: '已生成待办「${expiryTodoTitle(link.sourceName)}」，到期日 $expiryDate。',
@@ -741,7 +821,10 @@ CardPayload crossDomainSuggestionCard(CrossDomainLink link) {
       CardAction(
         id: 'link_confirm',
         label: '生成待办',
-        payload: <String, Object>{'linkId': link.id},
+        payload: <String, Object>{
+          'linkId': link.id,
+          'sourceName': link.sourceName,
+        },
       ),
       CardAction(
         id: 'link_dismiss',

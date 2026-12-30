@@ -155,6 +155,7 @@ class CardField {
     required this.label,
     required this.value,
     this.numeric = false,
+    this.route,
   });
 
   /// 字段名（13dp `--text-sub` 居左）。
@@ -165,6 +166,9 @@ class CardField {
 
   /// 是否为数字（数字用 tabular 排版、不加粗）。
   final bool numeric;
+
+  /// 简报附加信息的只读入口标识。历史快照只认固定入口。
+  final String? route;
 }
 
 /// 卡片的条目行 / 候选行。
@@ -442,6 +446,8 @@ class CardPayload {
             'label': field.label,
             'value': field.value,
             'numeric': field.numeric,
+            if (module == CardModule.briefing && field.route == 'ledger')
+              'route': field.route,
           },
       ],
       'rows': <Map<String, Object?>>[
@@ -505,6 +511,9 @@ class CardPayload {
           label: item['label'] as String,
           value: item['value'] as String,
           numeric: item['numeric'] == true,
+          route: module == CardModule.briefing && item['route'] == 'ledger'
+              ? 'ledger'
+              : null,
         );
       });
       final rows = _historyList(raw['rows'], (item) {

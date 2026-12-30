@@ -1,0 +1,377 @@
+import 'dart:async';
+
+import 'package:cc_helper_app/local_agent/routing.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+import 'package:cc_helper_app/settings/model_pool_page.dart';
+import 'package:cc_helper_app/settings/model_pool_service.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/fake_secure_secret_store.dart';
+
+const _root = 'https://supplier.invalid';
+const _replies = <AiProtocol, Map<String, Object>>{
+  AiProtocol.chatCompletions: {
+    'choices': [
+      {
+        'message': {'role': 'assistant', 'content': 'OK'},
+      },
+    ],
+  },
+  AiProtocol.anthropicMessages: {
+    'content': [
+      {'type': 'text', 'text': 'OK'},
+    ],
+  },
+  AiProtocol.googleInteractions: {
+    'outputs': [
+      {'type': 'text', 'text': 'OK'},
+    ],
+  },
+  AiProtocol.googleGenerateContent: {
+    'candidates': [
+      {
+        'content': {
+          'parts': [
+            {'text': 'OK'},
+          ],
+        },
+      },
+    ],
+  },
+  AiProtocol.responses: {
+    'output': [
+      {
+        'type': 'message',
+        'content': [
+          {'type': 'output_text', 'text': 'OK'},
+        ],
+      },
+    ],
+  },
+};
+
+class _Server {
+  _Server() {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          requests.add(options);
+          final data = await replies.removeAt(0);
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 200,
+              data: data,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  final dio = Dio();
+  final requests = <RequestOptions>[];
+  final replies = <FutureOr<Object?>>[];
+  late final service = ModelPoolService(
+    dio: dio,
+    operationTimeout: const Duration(seconds: 5),
+  );
+
+  Future<List<String>> fetch(AiProtocol protocol) =>
+      service.fetchModels(baseUrl: _root, protocol: protocol, key: 'stub');
+}
+
+Future<_Server> _open(WidgetTester tester, AiProtocol protocol) async {
+  tester.view.physicalSize = const Size(620, 1300);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final server = _Server();
+  final pool = ModelPoolConfig(
+    providers: [
+      PoolProvider(
+        id: 'a',
+        name: '供应商',
+        baseUrl: _root,
+        protocol: protocol,
+        models: const [
+          PoolModel(id: 'alpha'),
+          PoolModel(id: 'beta'),
+        ],
+      ),
+    ],
+  );
+  final secrets = FakeSecureSecretStore({'${kModelPoolSecretPrefix}a': 'stub'});
+  final prefs = MemorySettingsPrefs({kModelPoolPref: pool.encode()});
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        settingsPrefsProvider.overrideWith((_) async => prefs),
+        activeModelsProvider.overrideWith((_) async => <String>{}),
+        secureSecretStoreProvider.overrideWithValue(secrets),
+        modelPoolServiceProvider.overrideWithValue(server.service),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: const ModelPoolPage(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(PopupMenuButton<String>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('编辑'));
+  await tester.pumpAndSettle();
+  return server;
+}
+
+Future<void> _tap(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label).first);
+  await tester.pumpAndSettle();
+}
+
+List<CheckboxListTile> _tiles(WidgetTester tester) =>
+    tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
+
+void main() {
+  testWidgets('可以直接停用旧模型，重新启用前仍须测试通过', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    expect(_tiles(tester).first.value, isTrue);
+    await _tap(tester, 'alpha');
+    expect(_tiles(tester).first.value, isFalse);
+    expect(_tiles(tester).first.onChanged, isNull);
+    expect(server.requests, isEmpty);
+    server.replies.add(_replies[AiProtocol.chatCompletions]);
+    await _tap(tester, '测试连接');
+    await _tap(tester, 'alpha');
+    expect(_tiles(tester).first.value, isTrue);
+  });
+
+  for (final protocol in AiProtocol.values) {
+    testWidgets('CC-0002 ${protocol.name} 仅有效文本回复可以勾选', (tester) async {
+      final server = await _open(tester, protocol);
+      final valid = _replies[protocol]!;
+      server.replies.addAll([
+        <String, Object>{},
+        {
+          ...valid,
+          'error': {'message': 'failed'},
+        },
+        _replies[AiProtocol.values[(protocol.index + 1) %
+            AiProtocol.values.length]],
+        valid,
+      ]);
+      for (var i = 0; i < 3; i++) {
+        await _tap(tester, '测试连接');
+        expect(_tiles(tester).first.onChanged, isNull);
+        expect(_tiles(tester).first.value, isFalse);
+      }
+      await _tap(tester, '测试连接');
+      expect(_tiles(tester).first.onChanged, isNotNull);
+      await _tap(tester, 'alpha');
+      expect(_tiles(tester).first.value, isTrue);
+    });
+  }
+
+  testWidgets('CC-0001 获取和测试均可在超时后立即重试', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    for (final label in ['重新获取模型', '测试连接']) {
+      final delayed = Completer<Object?>();
+      server.replies.add(delayed.future);
+      await _tap(tester, label);
+      expect(find.text('取消连接'), findsOneWidget);
+      final options = server.requests.last;
+      expect(options.connectTimeout, isNotNull);
+      expect(options.receiveTimeout, isNotNull);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('连接超时，请重试'), findsOneWidget);
+      expect(options.cancelToken!.isCancelled, isTrue);
+      server.replies.add(
+        label == '测试连接'
+            ? _replies[AiProtocol.chatCompletions]
+            : {
+                'data': [
+                  {'id': 'alpha'},
+                ],
+              },
+      );
+      await _tap(tester, label);
+      delayed.complete(<String, Object>{});
+      await tester.pumpAndSettle();
+      expect(find.text('连接超时，请重试'), findsNothing);
+      expect(find.text('beta'), findsNothing);
+    }
+    expect(find.text('已通过'), findsOneWidget);
+    expect(server.requests, hasLength(4));
+  });
+
+  for (final field in ['地址', '密钥', '协议']) {
+    testWidgets('CC-0003 修改$field 清除已通过状态并拒绝迟到回复', (tester) async {
+      final server = await _open(tester, AiProtocol.chatCompletions);
+      final delayed = Completer<Object?>();
+      server.replies.addAll([
+        _replies[AiProtocol.chatCompletions],
+        delayed.future,
+      ]);
+      await _tap(tester, '测试连接');
+      expect(find.text('已通过'), findsOneWidget);
+      await _tap(tester, '测试连接');
+      expect(server.requests, hasLength(2));
+      if (field == '协议') {
+        await _tap(tester, AiProtocol.chatCompletions.label);
+        await tester.tap(find.text(AiProtocol.responses.label).last);
+      } else {
+        await tester.enterText(
+          find.byType(TextField).at(field == '地址' ? 1 : 2),
+          field == '地址' ? 'https://other.invalid' : 'replacement',
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(server.requests.last.cancelToken!.isCancelled, isTrue);
+      delayed.complete(_replies[AiProtocol.chatCompletions]);
+      await tester.pumpAndSettle();
+      expect(find.text('已通过'), findsNothing);
+      for (final tile in _tiles(tester)) {
+        expect(tile.value, isFalse);
+        expect(tile.onChanged, isNull);
+      }
+      await _tap(tester, '保存供应商修改');
+      expect(find.text('请测试并选择至少一个模型'), findsOneWidget);
+    });
+  }
+
+  testWidgets('编辑供应商更换域名后，必须重新填写密钥才能连接', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'https://other.invalid/v1',
+    );
+    server.replies.add(_replies[AiProtocol.chatCompletions]);
+    await _tap(tester, '测试连接');
+    expect(server.requests, isEmpty);
+    expect(find.text('API 地址已更换，请重新填写密钥'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(2), 'replacement');
+    await _tap(tester, '测试连接');
+    expect(server.requests.single.uri.host, 'other.invalid');
+    expect(find.text('已通过'), findsOneWidget);
+  });
+
+  testWidgets('CC-0039 失败不清空两个选中项，成功再按 ID 合并并提示移除项', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    server.replies.addAll([
+      _replies[AiProtocol.chatCompletions],
+      _replies[AiProtocol.chatCompletions],
+      <String, Object>{},
+      {
+        'data': [
+          {'id': 'gamma'},
+          {'id': 'beta'},
+        ],
+      },
+    ]);
+    await _tap(tester, '测试连接');
+    await _tap(tester, '测试连接');
+    await _tap(tester, '重新获取模型');
+    expect(find.textContaining('获取模型失败'), findsOneWidget);
+    expect(_tiles(tester).map((tile) => tile.value), [true, true]);
+    expect(find.text('已通过'), findsNWidgets(2));
+    await _tap(tester, '重新获取模型');
+    expect(find.textContaining('不再提供：alpha'), findsOneWidget);
+    expect(_tiles(tester).map((tile) => tile.value), [false, true]);
+    expect(find.text('已通过'), findsOneWidget);
+  });
+
+  test('CC-0041 同 ID 保留首次，同名不同 ID 均保留', () async {
+    final server = _Server();
+    server.replies.add({
+      'data': [
+        {'id': 'a', 'name': 'A'},
+        {'id': ' a ', 'name': 'B'},
+        {'id': 'b', 'name': 'A'},
+      ],
+    });
+    expect(await server.fetch(AiProtocol.responses), ['a', 'b']);
+  });
+
+  test('CC-0063 Google 及 Anthropic 各读取两页，跨页去重', () async {
+    for (final protocol in [
+      AiProtocol.googleGenerateContent,
+      AiProtocol.googleInteractions,
+      AiProtocol.anthropicMessages,
+    ]) {
+      final server = _Server();
+      final google = protocol != AiProtocol.anthropicMessages;
+      server.replies.addAll(
+        google
+            ? [
+                {
+                  'models': [
+                    {'name': 'models/a'},
+                  ],
+                  'nextPageToken': 'p2',
+                },
+                {
+                  'models': [
+                    {'name': 'a'},
+                    {'name': 'models/b'},
+                  ],
+                },
+              ]
+            : [
+                {
+                  'data': [
+                    {'id': 'a'},
+                  ],
+                  'has_more': true,
+                  'last_id': 'p2',
+                },
+                {
+                  'data': [
+                    {'id': 'a'},
+                    {'id': 'b'},
+                  ],
+                  'has_more': false,
+                },
+              ],
+      );
+      expect(await server.fetch(protocol), ['a', 'b']);
+      expect(server.requests.last.queryParameters, {
+        if (google) 'pageToken': 'p2' else 'after_id': 'p2',
+      });
+    }
+  });
+
+  testWidgets('CC-0063 用户取消第二页后不应用部分列表', (tester) async {
+    final server = await _open(tester, AiProtocol.googleInteractions);
+    final pending = Completer<Object?>();
+    server.replies.addAll([
+      {
+        'models': [
+          {'name': 'models/new'},
+        ],
+        'nextPageToken': 'p2',
+      },
+      pending.future,
+    ]);
+    await _tap(tester, '重新获取模型');
+    expect(server.requests, hasLength(2));
+    await _tap(tester, '取消连接');
+    expect(server.requests.last.cancelToken!.isCancelled, isTrue);
+    pending.complete({
+      'models': [
+        {'name': 'models/newer'},
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('重新获取模型'), findsOneWidget);
+    expect(find.text('new'), findsNothing);
+    expect(_tiles(tester).map((tile) => tile.value), [true, true]);
+  });
+}

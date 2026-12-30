@@ -465,6 +465,30 @@ class ExpiryAddTool extends _ExpiryTool {
   );
 }
 
+/// 查询和统计都只允许未指定分类的请求查看全库。
+Future<(String?, ToolResult?)> _categoryFilter(
+  ExpiryRepository repo,
+  Object? raw,
+) async {
+  final name = asString(raw)?.trim() ?? '';
+  if (name.isEmpty) return (null, null);
+  for (final category in await repo.categories()) {
+    if (category.name == name) return (category.id, null);
+  }
+  if (name == '未分类') return ('', null);
+  return (
+    null,
+    ToolResult(
+      status: ToolStatus.failed,
+      card: failureCard(
+        module: CardModule.expiry,
+        summary: '找不到分类「$name」',
+        reason: '请核对物品分类名称后再试。',
+      ),
+    ),
+  );
+}
+
 /// `expiry.query` —— 查询物品。
 class ExpiryQueryTool extends _ExpiryTool {
   /// 构造工具。
@@ -487,6 +511,11 @@ class ExpiryQueryTool extends _ExpiryTool {
       },
       'category': <String, Object>{'type': 'string', 'description': '分类名。'},
       'keyword': <String, Object>{'type': 'string', 'description': '名称关键词。'},
+      'offset': <String, Object>{
+        'type': 'integer',
+        'minimum': 0,
+        'description': '首查填 0。续查时沿用原筛选条件，填上次返回的 nextOffset。',
+      },
       'withinDays': <String, Object>{
         'type': 'integer',
         'description': '到期窗口（天）。',
@@ -497,19 +526,32 @@ class ExpiryQueryTool extends _ExpiryTool {
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final services = ctx.requireServices();
-    final categoryArg = asString(args['category']);
-    var categoryId = '';
-    if (categoryArg != null && categoryArg.isNotEmpty) {
-      for (final item in await services.expiry.categories()) {
-        if (item.name == categoryArg) categoryId = item.id;
-      }
+    final (categoryId, failure) = await _categoryFilter(
+      services.expiry,
+      args['category'],
+    );
+    if (failure != null) return failure;
+    const pageSize = 50;
+    final offset = args.containsKey('offset') ? asInt(args['offset']) : 0;
+    if (offset == null || offset < 0 || offset > 0x7fffffff) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '无法读取这一页',
+          reason: '请使用上次查询返回的偏移量。',
+        ),
+      );
     }
-    final items = await services.expiry.list(
+    final matches = await services.expiry.list(
+      limit: offset + pageSize + 1,
       status: asString(args['status']),
-      categoryId: categoryId.isEmpty ? null : categoryId,
+      categoryId: categoryId,
       keyword: asString(args['keyword']),
       withinDays: asInt(args['withinDays']),
     );
+    final items = matches.skip(offset).take(pageSize).toList();
+    final hasMore = matches.length > offset + pageSize;
     if (items.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,
@@ -541,9 +583,13 @@ class ExpiryQueryTool extends _ExpiryTool {
               ),
             )
             .toList(),
-        pageHint: items.length >= 50 ? '还有更多，可以说「继续」看下一页。' : null,
+        pageHint: hasMore ? '还有更多，可以说「继续」看下一页。' : null,
       ),
-      data: <String, Object>{'module': 'expiry', 'count': items.length},
+      data: <String, Object>{
+        'module': 'expiry',
+        'count': items.length,
+        if (hasMore) 'nextOffset': offset + pageSize,
+      },
     );
   }
 }
@@ -651,7 +697,8 @@ class ExpiryUpdateTool extends _ExpiryTool {
       );
     }
     final shelfLifeArg = asInt(args['shelfLifeValue']);
-    if (shelfLifeArg != null && (shelfLifeArg < 1 || shelfLifeArg > 9999)) {
+    if (args.containsKey('shelfLifeValue') &&
+        (shelfLifeArg == null || shelfLifeArg < 1 || shelfLifeArg > 9999)) {
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -661,13 +708,23 @@ class ExpiryUpdateTool extends _ExpiryTool {
         ),
       );
     }
-    if (productionDate != null) {
-      updated = updated.copyWith(
-        productionDate: productionDate,
-        shelfLifeValue: shelfLifeArg ?? updated.shelfLifeValue,
-        shelfLifeUnit: asString(args['shelfLifeUnit']) ?? updated.shelfLifeUnit,
+    final unit = asString(args['shelfLifeUnit']);
+    if (args.containsKey('shelfLifeUnit') &&
+        !const {'y', 'm', 'd'}.contains(unit)) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '这件没改上',
+          reason: '请指定保质期单位为年、月或天。',
+        ),
       );
     }
+    updated = updated.copyWith(
+      productionDate: productionDate,
+      shelfLifeValue: shelfLifeArg,
+      shelfLifeUnit: unit,
+    );
     final directDate = _updateDateArg(args['directExpiryDate'], ctx);
     if (directDate == null && _isNonEmptyArg(args['directExpiryDate'])) {
       return _updateDateAsk('directExpiryDate', args['directExpiryDate']);
@@ -681,7 +738,8 @@ class ExpiryUpdateTool extends _ExpiryTool {
     if (updated.productionDate != null && updated.shelfLifeValue == null) {
       return _updateHalfGroupAsk('shelfLifeValue', updated.name);
     }
-    if (updated.productionDate == null && updated.shelfLifeValue != null) {
+    if (updated.productionDate == null &&
+        (updated.shelfLifeValue != null || unit != null)) {
       return _updateHalfGroupAsk('productionDate', updated.name);
     }
     // ⚠️ **批 10 · B01-1**：有效到期日变化 → 清空 ackAt / handledAt（PRD
@@ -848,6 +906,29 @@ class ExpiryDeleteTool extends _ExpiryTool {
   }
 }
 
+Future<int> _changeAllReminders(ExpiryRepository repo, String? ackAt) async {
+  final List<String> changed;
+  if (repo is BulkExpiryReminderRepository) {
+    changed = await repo.setReminderPauseForAll(ackAt);
+  } else {
+    changed = <String>[];
+    for (final item in await repo.list(limit: null)) {
+      final paused = item.ackAt != null;
+      if (paused == (ackAt != null)) continue;
+      final saved = await repo.update(
+        item.copyWith(ackAt: ackAt, clearAckAt: ackAt == null),
+      );
+      changed.add(saved.id);
+    }
+  }
+  if (ackAt != null) {
+    for (final id in changed) {
+      await cancelScheduledFor(id);
+    }
+  }
+  return changed.length;
+}
+
 /// `expiry.ack` —— 先别提醒（TOOL-AC-09：**不是删除**）。
 class ExpiryAckTool extends _ExpiryTool {
   /// 构造工具。
@@ -879,21 +960,13 @@ class ExpiryAckTool extends _ExpiryTool {
     final services = ctx.requireServices();
     final all = asBool(args['all']) ?? false;
     if (all) {
-      final items = await services.expiry.list();
-      var count = 0;
-      for (final item in items) {
-        if (item.ackAt != null) continue;
-        await services.expiry.update(item.copyWith(ackAt: ctx.todayIso()));
-        // ⚠️ **批 6 / client-notify-b6**：先别提醒 → **取消该物品的准点预排**。
-        await cancelScheduledFor(item.id);
-        count += 1;
-      }
+      final count = await _changeAllReminders(services.expiry, ctx.todayIso());
       return ToolResult(
         status: ToolStatus.ok,
         card: CardPayload(
           kind: CardKind.result,
           module: CardModule.expiry,
-          summary: '已对全部物品停止提醒',
+          summary: '已对全部在管物品停止提醒',
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
           fields: <CardField>[numberField('处理件数', '$count')],
@@ -974,19 +1047,13 @@ class ExpiryRestoreTool extends _ExpiryTool {
     final services = ctx.requireServices();
     final all = asBool(args['all']) ?? false;
     if (all) {
-      final items = await services.expiry.list();
-      var count = 0;
-      for (final item in items) {
-        if (item.ackAt == null) continue;
-        await services.expiry.update(item.copyWith(clearAckAt: true));
-        count += 1;
-      }
+      final count = await _changeAllReminders(services.expiry, null);
       return ToolResult(
         status: ToolStatus.ok,
         card: CardPayload(
           kind: CardKind.result,
           module: CardModule.expiry,
-          summary: '已恢复全部物品的提醒',
+          summary: '已恢复全部在管物品的提醒',
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
           fields: <CardField>[numberField('恢复件数', '$count')],
@@ -1139,16 +1206,12 @@ class ExpiryStatsTool extends _ExpiryTool {
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final services = ctx.requireServices();
-    final categoryArg = asString(args['category']);
-    var categoryId = '';
-    if (categoryArg != null && categoryArg.isNotEmpty) {
-      for (final item in await services.expiry.categories()) {
-        if (item.name == categoryArg) categoryId = item.id;
-      }
-    }
-    final counts = await services.expiry.stats(
-      categoryId: categoryId.isEmpty ? null : categoryId,
+    final (categoryId, failure) = await _categoryFilter(
+      services.expiry,
+      args['category'],
     );
+    if (failure != null) return failure;
+    final counts = await services.expiry.stats(categoryId: categoryId);
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(

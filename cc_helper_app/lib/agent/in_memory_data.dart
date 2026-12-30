@@ -202,7 +202,8 @@ class InMemoryExpiryRepository implements ExpiryRepository {
     result.sort((a, b) {
       final aDate = effectiveExpiryDate(a) ?? '9999-12-31';
       final bDate = effectiveExpiryDate(b) ?? '9999-12-31';
-      return aDate.compareTo(bDate);
+      final byDate = aDate.compareTo(bDate);
+      return byDate != 0 ? byDate : a.id.compareTo(b.id);
     });
     return limit == null ? result : result.take(limit).toList();
   }

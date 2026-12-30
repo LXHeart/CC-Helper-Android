@@ -438,7 +438,7 @@ class L1KitService implements KitService {
       return const KitOutcome(
         ok: false,
         value: '',
-        error: '这几个数算不了（年限 1–60 年、年化收益率 0–50%）。',
+        error: '年限换算成月后四舍五入，至少 1 期，最长 60 年。年化收益率须在 0–50% 之间。',
       );
     }
     return KitOutcome(
@@ -448,7 +448,7 @@ class L1KitService implements KitService {
           '${_trimNumber(years)} 年测算：期末约 ${_money(plan['future'])}',
       note:
           '本金合计 ${_money(plan['principal'])}，收益约 ${_money(plan['interest'])}；'
-          '按每月复利一次测算，未计手续费与税费。',
+          '按月复利，共 ${plan['months']} 期，未计手续费与税费。',
     );
   }
 

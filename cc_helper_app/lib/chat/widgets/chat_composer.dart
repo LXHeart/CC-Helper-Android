@@ -155,6 +155,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _recentIds = <int>{};
   int _photoRequest = 0;
   int? _nextPhotoOffset;
+  AlbumCursor? _photoCursor;
   final Map<int, String> _recentPhotoDrafts = <int, String>{};
   bool _recordingHapticSent = false;
 
@@ -446,6 +447,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _recentPhotos.clear();
     _recentIds.clear();
     _nextPhotoOffset = 0;
+    _photoCursor = null;
     setState(() {
       _loadingRecent = true;
       _recentError = null;
@@ -483,11 +485,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       final limit = (columns * 2 + 4).clamp(16, 60);
       final page = await ref
           .read(attachmentAlbumProvider)
-          .queryPhotos(offset: offset, limit: limit);
+          .queryPhotos(offset: offset, limit: limit, before: _photoCursor);
       if (!_currentPanel(requestId)) return;
       _recentPhotos.addAll(
         page.photos.where((photo) => _recentIds.add(photo.id)),
       );
+      _photoCursor = page.nextCursor;
       _nextPhotoOffset = page.hasMore && page.nextOffset > offset
           ? page.nextOffset
           : null;

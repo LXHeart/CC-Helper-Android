@@ -412,6 +412,7 @@ class StorageClearResult {
 class StorageBackupResult {
   /// 构造备份结果。
   const StorageBackupResult({
+    this.missingImages = const [],
     required this.ok,
     this.json,
     this.reason,
@@ -430,6 +431,9 @@ class StorageBackupResult {
 
   /// 是否成功。
   final bool ok;
+
+  /// 每个缺失的图片引用对应一条记录说明。
+  final List<String> missingImages;
 
   /// 业务与设置 JSON 文本。
   final String? json;
@@ -2141,9 +2145,16 @@ class SleepStore {
       (r) => r.id,
     );
     if (records == null) return withoutData('corrupted');
+    // 排除标记只属于当前设备，不放进备份信封。
+    final Object? excluded = parsed['excludedDeviceIds'] ?? const <String>[];
+    if (excluded is! List<dynamic> ||
+        excluded.any((id) => id is! String || id.isEmpty)) {
+      return withoutData('corrupted');
+    }
     return SleepReadResult(
       state: 'ok',
       records: records,
+      excludedDeviceIds: Set<String>.unmodifiable(excluded.cast<String>()),
       envelope: exportEnvelope(records, updatedAt: _updatedAt(parsed)),
     );
   }
@@ -2168,6 +2179,12 @@ class SleepStore {
   /// **读 → 改 → 写**（写路径唯一入口；纪律同 [NotesStore.mutate]）。
   Future<Map<String, dynamic>> mutate(
     List<SleepRecord>? Function(List<SleepRecord> records) fn,
+  ) => mutateWithExclusions((rows, _) => fn(rows));
+
+  /// 同步时在写队列内复核排除标记，避免等待期间被删除的记录再次导入。
+  Future<Map<String, dynamic>> mutateWithExclusions(
+    List<SleepRecord>? Function(List<SleepRecord> records, Set<String> excluded)
+    fn,
   ) async {
     final result = await queue.submit<Map<String, dynamic>>(() async {
       final r = await loadState();
@@ -2178,9 +2195,16 @@ class SleepStore {
           'records': <SleepRecord>[],
         };
       }
+      // 移除设备记录和保存排除标记在同一次写入完成。撤销删除时同步清掉标记。
+      final excluded = <String>{
+        ...r.excludedDeviceIds,
+        for (final record in r.records)
+          if (record.source == 'health_connect' || record.id.startsWith('hc_'))
+            record.id,
+      };
       List<SleepRecord>? next;
       try {
-        next = fn(r.records);
+        next = fn(r.records, r.excludedDeviceIds);
       } catch (_) {
         return <String, dynamic>{
           'ok': false,
@@ -2195,7 +2219,8 @@ class SleepStore {
           'records': <SleepRecord>[],
         };
       }
-      final ok = await _write(next);
+      excluded.removeAll(next.map((record) => record.id));
+      final ok = await _write(next, excluded);
       return <String, dynamic>{
         'ok': ok,
         'reason': ok ? '' : 'saveFailed',
@@ -2207,11 +2232,12 @@ class SleepStore {
   }
 
   /// 写回（独立键 + 带版本号）。
-  Future<bool> _write(List<SleepRecord> records) async {
+  Future<bool> _write(List<SleepRecord> records, Set<String> excluded) async {
     final envelope = exportEnvelope(
       records,
       updatedAt: coreNow().millisecondsSinceEpoch,
     );
+    if (excluded.isNotEmpty) envelope['excludedDeviceIds'] = excluded.toList();
     return _business.write(sleepKey, jsonEncode(envelope));
   }
 
@@ -2229,6 +2255,7 @@ class SleepReadResult {
   const SleepReadResult({
     required this.state,
     required this.records,
+    this.excludedDeviceIds = const <String>{},
     this.envelope,
   });
 
@@ -2237,6 +2264,9 @@ class SleepReadResult {
 
   /// 条目（只在 `ok` 时有内容）。
   final List<SleepRecord> records;
+
+  /// 本机已隐藏的设备记录 ID。
+  final Set<String> excludedDeviceIds;
 
   /// 存储信封的可用副本（`empty` / `ok` 时有）。
   final Map<String, dynamic>? envelope;
@@ -4376,7 +4406,14 @@ class StorageService {
   ///   **零新原语**（裁定 X5：不新建锁 / 不新建队列）。
   /// ⚠️ **失败语义**：重读仍坏 → 保留旧内存态并如实报失败（`mainReadFailed`）；
   ///   todo / notes / habits 读失败 → 整体导出失败（各自 `*ReadFailed`）。
-  Future<StorageBackupResult> exportBackup([int? now]) async {
+  Future<StorageBackupResult> exportBackup([int? now]) =>
+      _export(now, rescue: false);
+
+  /// 只用于手动确认后的救援导出。自动轮换始终要求图片齐全。
+  Future<StorageBackupResult> exportRescueBackup() =>
+      _export(null, rescue: true);
+
+  Future<StorageBackupResult> _export(int? now, {required bool rescue}) async {
     if (!gate.isOpen) {
       return StorageBackupResult(ok: false, reason: gate.reason);
     }
@@ -4617,10 +4654,21 @@ class StorageService {
       }
       _stripEntryMetadata(payload);
       _stripEntryMetadata(payload['todo'] as Map<String, dynamic>);
+      var missing = const <String>[];
       final dir = chatImageDirectory(rawStore);
       if (dir != null) {
         try {
-          await ImageBundle(dir, imageSupportDirectory).export(payload);
+          missing = await ImageBundle(
+            dir,
+            imageSupportDirectory,
+          ).export(payload);
+          if (missing.isNotEmpty && !rescue) {
+            return StorageBackupResult(
+              ok: false,
+              reason: 'imageReadFailed',
+              missingImages: missing,
+            );
+          }
         } on Object {
           return const StorageBackupResult(
             ok: false,
@@ -4630,6 +4678,7 @@ class StorageService {
       }
       return StorageBackupResult(
         ok: true,
+        missingImages: missing,
         json: jsonEncode(payload),
         reason: '',
         todoState: todoRes.state,
@@ -4749,11 +4798,18 @@ class StorageService {
       }
       plan.exportedAt = DateTime.parse(time);
     }
+    if (decoded.containsKey('missingImages')) {
+      final count = decoded['missingImages'];
+      if (count is! int || count <= 0) {
+        return plan.result(reason: 'invalidBackup');
+      }
+    }
     if (decoded.keys.any(
       (key) =>
           key != 'schemaVersion' &&
           key != 'exportedAt' &&
           key != 'imageFiles' &&
+          key != 'missingImages' &&
           !keys.contains(key),
     )) {
       return plan.result(reason: 'unknownKey');

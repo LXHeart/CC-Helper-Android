@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../agent/domain_models.dart';
 import '../agent/l1_kit_service.dart';
-import '../core_logic/kit/kit.dart' show kitInvestPlan, kitInvestTarget;
+import '../core_logic/kit/kit.dart' show kitInvestMonths, kitInvestPlan, kitInvestTarget;
 import 'tool_form.dart';
 import '../tokens/app_tokens.dart';
 
@@ -76,6 +76,10 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
       setState(() => _result = const KitOutcome(ok: false, value: '', error: '年限须大于 0 且不超过 60 年，年化收益率须在 0–50% 之间。'));
       return;
     }
+    if (kitInvestMonths(years) == null) {
+      setState(() => _result = const KitOutcome(ok: false, value: '', error: '投资年限不足一期，请增加年限。'));
+      return;
+    }
     if (_reverse) {
       final target = _number(_investmentTarget);
       if (target == null || target <= 0) {
@@ -108,7 +112,8 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
     setState(() => _result = KitOutcome(
       ok: true,
       value: '期末资产约 ${_money(future)}',
-      note: '投入本金合计 ${_money(principal)}，收益约 ${_money(future - principal)}；年度明细：$yearlySummary。按核心定投算法口径估算，未计手续费与税费。',
+      note: '共 ${plan['months']} 期，投入本金合计 ${_money(principal)}，收益约 ${_money(future - principal)}。'
+          '${yearly.isEmpty ? '' : '年度明细：$yearlySummary。'}未计手续费与税费。',
     ));
   }
 
@@ -191,6 +196,7 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
             ),
             if (_reverse) _field(_investmentTarget, '目标金额（元）') else _field(_monthly, '每月定投（元）'),
             _field(_years, '投资年限（年）'),
+            const Text('年限换算成月后四舍五入，至少 1 期。'),
             _field(_rate, '年化收益率（%）'),
           ],
           const SizedBox(height: 24),

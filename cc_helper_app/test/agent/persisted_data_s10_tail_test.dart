@@ -16,7 +16,10 @@ import 'dart:convert';
 
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/agent/expiry_rules.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/agent/tool_registry.dart';
+import 'package:cc_helper_app/agent/tools/expiry_tools.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
@@ -177,6 +180,141 @@ void main() {
 
   tearDown(() {
     coreNow = DateTime.now;
+  });
+
+  ToolContext context() => ToolContext(services: services, now: coreNow());
+
+  test('CC-0242 单独修改保质期数值或单位，重新计算到期日并重置提醒', () async {
+    final item = _expiryItem(directExpiry: '')
+      ..['prod'] = '2026-11-01'
+      ..['shelfVal'] = 15
+      ..['shelfUnit'] = 'd';
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope(items: [item])));
+    await session.service.load();
+    final result = await const ExpiryUpdateTool().execute({
+      'id': 'it_1',
+      'shelfLifeValue': 30,
+    }, context());
+    expect(result.status, ToolStatus.ok);
+    final row = _diskItem(store, 'it_1');
+    expect(row['shelfVal'], 30);
+    expect(row.keys, isNot(contains('alerted')));
+    expect(row.keys, isNot(contains('ackAt')));
+    expect(row.keys, isNot(contains('handledAt')));
+    final changed = (await services.expiry.find('it_1'))!;
+    expect(effectiveExpiryDate(changed), '2026-12-01');
+    expect(changed.shelfLifeUnit, 'd');
+    final unit = await const ExpiryUpdateTool().execute({
+      'id': 'it_1',
+      'shelfLifeUnit': 'm',
+    }, context());
+    expect(unit.status, ToolStatus.ok);
+    expect(
+      effectiveExpiryDate((await services.expiry.find('it_1'))!),
+      '2029-05-01',
+    );
+  });
+
+  test('CC-0243 与 CC-0250 查询边界与全量操作分离，同日并列按 ID 续查', () async {
+    const query = ExpiryQueryTool();
+    final ids = [
+      for (var i = 51; i > 0; i--) 'e${i.toString().padLeft(2, '0')}',
+    ];
+    for (final id in ids) {
+      await services.expiry.add(
+        ExpiryRecord(
+          id: id,
+          name: '食品$id',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: '2026-12-01',
+        ),
+      );
+      if (id == 'e03' || id == 'e02') {
+        final result = await query.execute({}, context());
+        expect(result.card.rows, hasLength(id == 'e03' ? 49 : 50));
+        expect(result.card.pageHint, isNull);
+        expect(result.data!['nextOffset'], isNull);
+      }
+    }
+    final first = await query.execute({}, context());
+    expect(first.card.pageHint, isNotNull);
+    expect(first.card.rows, hasLength(50));
+    expect(first.data!['nextOffset'], 50);
+    final second = await query.execute({
+      'offset': first.data!['nextOffset']!,
+    }, context());
+    expect(second.card.rows.single.payload['id'], 'e51');
+    expect(second.card.pageHint, isNull);
+    expect(
+      [...first.card.rows, ...second.card.rows].map((r) => r.payload['id']),
+      ids.reversed,
+    );
+    store.writeLog.clear();
+    final paused = await const ExpiryAckTool().execute({
+      'all': true,
+    }, context());
+    expect(paused.data!['count'], 51);
+    expect(store.writeLog.where((k) => k == StorageKeys.main), hasLength(1));
+    for (final id in ids) {
+      expect(_diskItem(store, id)['ackAt'], isNotNull);
+    }
+    final resumed = await const ExpiryRestoreTool().execute({
+      'all': true,
+    }, context());
+    expect(resumed.data!['count'], 51);
+    for (final id in ids) {
+      expect(_diskItem(store, id)['ackAt'], isNull);
+    }
+    expect(
+      _diskItem(store, 'it_1')['ackAt'],
+      isNotNull,
+      reason: '已处理的物品不在批量范围',
+    );
+    expect(
+      (await const ExpiryRestoreTool().execute({
+        'all': true,
+      }, context())).data!['count'],
+      0,
+    );
+  });
+
+  test('CC-0249 分类查询与统计区分无筛选、已知空分类和未知分类', () async {
+    for (final category in ['食品', '日用', '空分类']) {
+      final items = await services.expiry.categories();
+      final target =
+          items.where((c) => c.name == category).firstOrNull ??
+          await services.expiry.addCategory(category);
+      if (category == '空分类') continue;
+      await services.expiry.add(
+        ExpiryRecord(
+          id: 'i_${target.id}',
+          name: category,
+          categoryId: target.id,
+          categoryName: category,
+          directExpiryDate: '2027-01-01',
+        ),
+      );
+    }
+    const query = ExpiryQueryTool();
+    const stats = ExpiryStatsTool();
+    for (final tool in [query, stats]) {
+      final unknown = await tool.execute({'category': '不存在'}, context());
+      expect(unknown.status, ToolStatus.failed);
+      expect(unknown.card.rows, isEmpty);
+      expect(unknown.card.summary, contains('不存在'));
+    }
+    for (final (category, count) in [('空分类', 0), ('食品', 1), ('', 2)]) {
+      final filter = <String, Object>{
+        if (category.isNotEmpty) 'category': category,
+      };
+      final rows = await query.execute(filter, context());
+      final counts = await stats.execute(filter, context());
+      expect(rows.status, ToolStatus.ok);
+      expect(rows.card.rows, hasLength(count));
+      expect(counts.status, ToolStatus.ok);
+      expect(counts.data!['managed'], count);
+    }
   });
 
   group('AD-031 · 仓库层 complete 继承父代 reminder（旁路补齐）', () {

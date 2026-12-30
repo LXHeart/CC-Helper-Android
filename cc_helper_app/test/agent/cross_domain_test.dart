@@ -22,7 +22,8 @@ import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart' show setDB;
 import 'package:cc_helper_app/settings/settings_store.dart';
-import 'package:cc_helper_app/storage/envelope.dart' show CheckIn, Habit;
+import 'package:cc_helper_app/storage/envelope.dart'
+    show CheckIn, Habit, StorageKeys;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -220,6 +221,38 @@ void main() {
       expect((await engine.undo(suggestion.id)).ok, isFalse);
     });
 
+    test('联动写入失败后重新确认，只关联原待办，撤销不会误删同名待办', () async {
+      final raw = FakeRawStore();
+      final session = await _session(raw);
+      addTearDown(() => setDB(null));
+      final services = buildPersistedToolServices(session: session);
+      await services.expiry.add(
+        _item(id: 'milk', name: '牛奶', directExpiryDate: _day(1)),
+      );
+      await services.todoCommands!.add(
+        title: expiryTodoTitle('牛奶'),
+        dueISO: _day(1),
+      );
+      final manualId = (await services.todo.list()).single.id;
+      final links = PersistedCrossDomainLinkRepository(session: session);
+      final engine = _engine(services, links);
+      final suggestion = (await engine.scanExpirySuggestions()).single;
+      raw.failWriteKeys.add(StorageKeys.main);
+      final failed = await engine.confirm(suggestion.id);
+      expect(failed.ok, isFalse);
+      expect(failed.message, contains('待办已保存'));
+      raw.failWriteKeys.clear();
+      final written = await services.todo.list();
+      expect(written, hasLength(2));
+      final linkedId = written.singleWhere((t) => t.id != manualId).id;
+      final retried = await engine.confirm(suggestion.id);
+      expect(retried.ok, isTrue);
+      expect(retried.targetTodoId, linkedId);
+      expect(await services.todo.list(), hasLength(2));
+      expect((await engine.undo(suggestion.id)).ok, isTrue);
+      expect((await services.todo.list()).single.id, manualId);
+    });
+
     test('忽略后同一到期日不再重复建议', () async {
       final session = await _session(FakeRawStore());
       addTearDown(() => setDB(null));
@@ -234,6 +267,58 @@ void main() {
       expect(await engine.scanExpirySuggestions(), isEmpty);
       expect(await services.todo.list(), isEmpty);
     });
+
+    for (final operation in ['删除', '处理', '暂停', '改期', '更名']) {
+      test('来源物品$operation后旧联动不能新增待办', () async {
+        final session = await _session(FakeRawStore());
+        addTearDown(() => setDB(null));
+        final services = buildPersistedToolServices(session: session);
+        final item = await services.expiry.add(
+          _item(id: 'milk', name: '牛奶', directExpiryDate: _day(2)),
+        );
+        final links = PersistedCrossDomainLinkRepository(session: session);
+        final engine = _engine(services, links);
+        final old = (await engine.scanExpirySuggestions()).single;
+        if (operation == '删除') {
+          await services.expiry.remove(item.id);
+        } else {
+          await services.expiry.update(switch (operation) {
+            '处理' => item.copyWith(handledAt: _day(0)),
+            '暂停' => item.copyWith(ackAt: _day(0)),
+            '改期' => item.copyWith(directExpiryDate: _day(3)),
+            _ => item.copyWith(name: '酸奶'),
+          });
+        }
+        final result = await engine.confirm(
+          old.id,
+          expectedName: old.sourceName,
+        );
+        expect(result.ok, isFalse);
+        expect(await services.todo.list(), isEmpty);
+        expect(
+          (await engine.confirm(old.id, expectedName: old.sourceName)).ok,
+          isFalse,
+        );
+        expect(await services.todo.list(), isEmpty);
+        final pending = (await links.list()).where(
+          (l) => l.status == CrossDomainLinkStatus.suggested,
+        );
+        if (operation == '更名' || operation == '改期') {
+          final fresh = pending.single;
+          expect(fresh.sourceDate, operation == '改期' ? _day(3) : _day(2));
+          expect(fresh.sourceName, operation == '更名' ? '酸奶' : '牛奶');
+          expect(
+            (await engine.confirm(fresh.id, expectedName: fresh.sourceName)).ok,
+            isTrue,
+          );
+          final todo = (await services.todo.list()).single;
+          expect(todo.title, expiryTodoTitle(fresh.sourceName));
+          expect(todo.dueDate, fresh.sourceDate);
+        } else {
+          expect(pending, isEmpty);
+        }
+      });
+    }
 
     test('确认不存在的建议如实失败，不写待办', () async {
       final session = await _session(FakeRawStore());

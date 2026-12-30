@@ -46,6 +46,21 @@ class Succeeded extends QueueEvent {
   final ChatMessage message;
 }
 
+/// 已达工具轮次上限。保留结果，不触发失败重试和本地兜底。
+class ToolLimitReached extends QueueEvent {
+  /// 仅保留调用名称，不在提示和历史中暴露工具参数。
+  const ToolLimitReached(this.message, this.rounds, this.pending);
+
+  /// 对应消息。
+  final ChatMessage message;
+
+  /// 已处理的工具轮数。
+  final int rounds;
+
+  /// 模型最后请求、尚未执行的工具。
+  final List<String> pending;
+}
+
 /// 某条消息处理失败（就地标记 + 可重试）。
 class Failed extends QueueEvent {
   /// 构造处理失败事件。

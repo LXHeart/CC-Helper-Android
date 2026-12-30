@@ -59,6 +59,12 @@ class AttachmentErrorCode {
   /// PDF 已损坏或不是有效的 PDF。
   static const String pdfDamaged = 'pdf_damaged';
 
+  /// 文档已打开，但页面渲染失败。
+  static const String pdfRenderFailed = 'pdf_render_failed';
+
+  /// 页面已渲染，但无法写入缓存。
+  static const String pdfSaveFailed = 'pdf_save_failed';
+
   /// 读写失败。
   static const String ioFailed = 'io_failed';
 

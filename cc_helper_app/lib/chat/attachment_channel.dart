@@ -130,6 +130,8 @@ AttachmentFailure attachmentFailureOf(String code) {
       AttachmentErrorCode.decodeFailed => ChatCopy.attachmentDecodeFailed,
       AttachmentErrorCode.pdfEncrypted => ChatCopy.attachmentPdfEncrypted,
       AttachmentErrorCode.pdfDamaged => ChatCopy.attachmentPdfDamaged,
+      AttachmentErrorCode.pdfRenderFailed => ChatCopy.attachmentPdfRenderFailed,
+      AttachmentErrorCode.pdfSaveFailed => ChatCopy.attachmentPdfSaveFailed,
       AttachmentErrorCode.ioFailed => ChatCopy.attachmentIoFailed,
       AttachmentErrorCode.timeout => ChatCopy.attachmentTimeout,
       AttachmentErrorCode.imageQuotaExceeded =>

@@ -111,7 +111,8 @@ import '../settings/settings_widgets.dart' show showStrongConfirm;
 import '../theme/app_theme.dart' show choiceLabelStyle;
 import '../tokens/app_tokens.dart';
 import '../widgets/line_icons.dart';
-import '../data_center/data_center_controller.dart' show scheduledTaskRevisionProvider;
+import '../data_center/data_center_controller.dart'
+    show scheduledTaskRevisionProvider;
 import '../data_center/data_center_widgets.dart';
 
 // ---------------------------------------------------------------------------
@@ -223,7 +224,10 @@ List<ScheduledTaskRecord> scheduledTaskCenterOrder(
 /// 定时任务中心页（设置页 / 今日页双入口；设计 §9-C7）。
 class ScheduledTaskCenterPage extends ConsumerStatefulWidget {
   /// 构造中心页。
-  const ScheduledTaskCenterPage({super.key});
+  const ScheduledTaskCenterPage({super.key, this.focusId});
+
+  /// 从未送达提醒进入时，把对应任务排在最前。
+  final String? focusId;
 
   @override
   ConsumerState<ScheduledTaskCenterPage> createState() =>
@@ -516,6 +520,8 @@ class _ScheduledTaskCenterPageState
           .toList(),
       commands.nextRunOf,
     );
+    final index = ordered.indexWhere((t) => t.id == widget.focusId);
+    if (index > 0) ordered.insert(0, ordered.removeAt(index));
     return <Widget>[
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),

@@ -102,6 +102,9 @@ class DevicePhoto {
   final String? thumbPath;
 }
 
+/// MediaStore 的排序键。添加时间为秒，可能为空，不能用拍摄时间代替。
+typedef AlbumCursor = ({int? added, int id});
+
 /// 一页照片查询结果。
 class DevicePhotoPage {
   /// 构造一页结果。
@@ -109,13 +112,15 @@ class DevicePhotoPage {
     required this.photos,
     required this.hasMore,
     required this.nextOffset,
+    this.nextCursor,
   });
 
   /// 空页。
   const DevicePhotoPage.empty()
     : photos = const <DevicePhoto>[],
       hasMore = false,
-      nextOffset = 0;
+      nextOffset = 0,
+      nextCursor = null;
 
   /// 本页照片（按时间倒序）。
   final List<DevicePhoto> photos;
@@ -125,6 +130,9 @@ class DevicePhotoPage {
 
   /// 下一页偏移量。
   final int nextOffset;
+
+  /// 新版原生端返回的稳定分页起点，旧版仍使用偏移量。
+  final AlbumCursor? nextCursor;
 }
 
 /// 相册页一次性返回给输入区的结果。
@@ -169,7 +177,11 @@ abstract class AttachmentAlbumChannel {
   Future<PhotoAccessStatus> requestPhotoAccess();
 
   /// 分页查询本机照片（需要已授权）。
-  Future<DevicePhotoPage> queryPhotos({int offset = 0, int limit = 60});
+  Future<DevicePhotoPage> queryPhotos({
+    int offset = 0,
+    int limit = 60,
+    AlbumCursor? before,
+  });
 
   /// 处理用户在 APP 相册里选中的照片（按给定顺序，逐项成功 / 失败）。
   Future<AttachmentPickResult> processPhotos(
@@ -232,11 +244,19 @@ class MethodChannelAttachmentAlbumChannel implements AttachmentAlbumChannel {
   }
 
   @override
-  Future<DevicePhotoPage> queryPhotos({int offset = 0, int limit = 60}) async {
+  Future<DevicePhotoPage> queryPhotos({
+    int offset = 0,
+    int limit = 60,
+    AlbumCursor? before,
+  }) async {
     try {
       final raw = await _methodChannel
           .invokeMethod<Object?>(kAlbumQueryPhotosMethod, <String, Object?>{
             'offset': offset,
+            if (before != null) ...{
+              'beforeId': before.id,
+              'beforeAdded': before.added,
+            },
             'limit': limit,
           })
           .timeout(timeout);
@@ -257,11 +277,15 @@ class MethodChannelAttachmentAlbumChannel implements AttachmentAlbumChannel {
         photos.add(DevicePhoto.fromNative(item));
       }
       final hasMore = raw['hasMore'] == true;
+      final cursor = raw['cursor'];
       final next = readAttachmentInt(raw['nextOffset']) ?? offset + photos.length;
       return DevicePhotoPage(
         photos: photos,
         hasMore: hasMore,
         nextOffset: next,
+        nextCursor: photos.isNotEmpty && cursor is Map
+            ? (added: readAttachmentInt(cursor['added']), id: photos.last.id)
+            : null,
       );
     } on AttachmentAlbumException {
       rethrow;

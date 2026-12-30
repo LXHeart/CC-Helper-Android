@@ -1586,7 +1586,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
   int _daysRemaining(int? expiresAt) {
     if (expiresAt == null) return 0;
     final remaining = expiresAt - DateTime.now().millisecondsSinceEpoch;
-    if (remaining <= 0) return 0;
+    if (remaining <= 0) return -1;
     return (remaining / Duration.millisecondsPerDay).ceil();
   }
 
@@ -1703,19 +1703,21 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               ),
             DropdownButtonFormField<int>(
               key: const Key('memory-expiry'),
-              initialValue: _expiryDays == 0
-                  ? 0
+              initialValue: _expiryDays <= 0
+                  ? _expiryDays
                   : (_expiryDays <= 30
                         ? 30
                         : _expiryDays <= 90
                         ? 90
                         : 365),
               decoration: const InputDecoration(labelText: '有效期'),
-              items: const <DropdownMenuItem<int>>[
-                DropdownMenuItem(value: 0, child: Text('长期有效')),
-                DropdownMenuItem(value: 30, child: Text('30 天')),
-                DropdownMenuItem(value: 90, child: Text('90 天')),
-                DropdownMenuItem(value: 365, child: Text('1 年')),
+              items: <DropdownMenuItem<int>>[
+                if (_daysRemaining(widget.item?.expiresAt) < 0)
+                  const DropdownMenuItem(value: -1, child: Text('保持已过期')),
+                const DropdownMenuItem(value: 0, child: Text('长期有效')),
+                const DropdownMenuItem(value: 30, child: Text('30 天')),
+                const DropdownMenuItem(value: 90, child: Text('90 天')),
+                const DropdownMenuItem(value: 365, child: Text('1 年')),
               ],
               onChanged: _saving
                   ? null
@@ -1755,7 +1757,8 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         enabled: _enabled,
         privacy: _privacy,
         allowedUses: _allowedUses.toList(growable: false),
-        expiresAt: !_expiryChanged
+        clearExpiry: _expiryChanged && _expiryDays == 0,
+        expiresAt: !_expiryChanged || _expiryDays < 0
             ? widget.item?.expiresAt
             : _expiryDays == 0
             ? null

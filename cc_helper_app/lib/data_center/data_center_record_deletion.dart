@@ -26,6 +26,7 @@ class RecordDeletionTarget {
     this.restore,
     this.imageNames = const <String>[],
     this.checkinCount = 0,
+    this.deviceSleep = false,
   });
 
   /// User-visible record name used in confirmation copy.
@@ -39,6 +40,9 @@ class RecordDeletionTarget {
 
   /// All check-in rows belonging to a habit.
   final int checkinCount;
+
+  /// 本机隐藏设备睡眠时，不会删除来源应用中的记录。
+  final bool deviceSleep;
 }
 
 /// Result of the shared confirm-and-delete flow.
@@ -236,6 +240,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
           if (raw == null) return null;
           return RecordDeletionTarget(
             name: '${sleepFormatDuration(record.minutes)}（${record.dateKey}）',
+            deviceSleep: record.source == RecordSource.device,
             restore: () async =>
                 (await store.mutate(
                   (rows) =>
@@ -325,6 +330,7 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
       module,
       name: target.name,
       checkinCount: target.checkinCount,
+      deviceSleep: target.deviceSleep,
     );
     final confirmed = await showStrongConfirm(
       context,
@@ -387,7 +393,7 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
       SnackBar(
         persist: false,
         content: Text(
-          '已删除「${target.name}」',
+          target.deviceSleep ? '已在本机隐藏「${target.name}」' : '已删除「${target.name}」',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

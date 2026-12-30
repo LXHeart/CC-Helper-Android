@@ -241,6 +241,35 @@ abstract class TodoAlarmGateway {
   Future<bool> configure(int callbackHandle);
 }
 
+/// 区分本次实际登记结果与权限检查。旧版通道的 true 只表示已受理。
+enum AlarmReceipt {
+  /// 系统已接受精确排程。
+  exact('最近一次已精确排程。'),
+
+  /// 普通通知已按近似时刻登记。
+  approximate('最近一次为近似排程，提醒可能延迟。'),
+
+  /// 系统未接受本次排程。
+  failed('最近一次排程失败，请检查系统权限并重试。'),
+
+  /// 兼容仅返回成功标志的旧通道。
+  accepted('最近一次已登记，精度未知。');
+
+  const AlarmReceipt(this.label);
+
+  /// 设置页的最近一次排程提示。
+  final String label;
+
+  /// 解析原生回执，未知值不代表成功。
+  static AlarmReceipt? parse(Object? value) => switch (value) {
+    'exact' => exact,
+    'approximate' => approximate,
+    'failed' || false => failed,
+    true => accepted,
+    _ => null,
+  };
+}
+
 /// 生产实现（MethodChannel `cc_helper/alarm`）。
 class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
   /// 对照当前记录，撤掉已删除记录和旧版本的响铃或稍后提醒。
@@ -262,8 +291,34 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
     }
   }
 
+  /// 跨前后台读取最近一笔登记结果。
+  Future<AlarmReceipt?> lastScheduleResult() async {
+    try {
+      return AlarmReceipt.parse(
+        await kTodoAlarmChannel.invokeMethod('lastScheduleResult'),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
   @override
   Future<bool> schedule(
+    TodoAlarmPayload payload,
+    int atMs, {
+    bool? exact,
+    bool timedTodo = false,
+  }) async =>
+      await scheduleWithReceipt(
+        payload,
+        atMs,
+        exact: exact,
+        timedTodo: timedTodo,
+      ) !=
+      AlarmReceipt.failed;
+
+  /// 返回本次实际提交方式，权限检查结果仅决定优先尝试的方式。
+  Future<AlarmReceipt> scheduleWithReceipt(
     TodoAlarmPayload payload,
     int atMs, {
     bool? exact,
@@ -281,9 +336,9 @@ class MethodChannelTodoAlarmBridge implements TodoAlarmGateway {
           'payload': payload.encode(),
         },
       );
-      return ok == true;
+      return AlarmReceipt.parse(ok) ?? AlarmReceipt.failed;
     } on Object {
-      return false;
+      return AlarmReceipt.failed;
     }
   }
 

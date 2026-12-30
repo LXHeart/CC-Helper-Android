@@ -12,7 +12,7 @@
 //   · 放弃：排队中的直接丢弃；处理中的**取消**当前请求并标记为已放弃。
 //
 // 【与冻结契约的关系】
-//   · 冻结契约在 `agent/send_queue.dart`（`SendQueue` / `QueueEvent` 五类）——**不改**；
+//   · 队列事件定义见 agent/send_queue.dart；
 //   · 本文件是它的实装；回复正文走**附加流** [replies]（不改冻结事件集）。
 //
 // 【批 2 扩展（工具轮续跑）】
@@ -93,7 +93,7 @@ typedef ToolRoundHandler = FutureOr<LlmRequest?> Function(
   List<ToolCallRequest> calls,
 );
 
-/// 队列的回复事件（**附加流**，不改动 C-3 冻结的事件集）。
+/// 队列的回复事件（附加流，处理终态由 QueueEvent 通知）。
 sealed class QueueReply {
   /// 构造回复事件。
   const QueueReply();
@@ -391,8 +391,19 @@ class SerialSendQueue implements SendQueue {
         return;
       }
       final calls = outcome.calls;
-      if (calls.isEmpty || onToolCalls == null || round >= maxToolRounds) {
-        _settleSuccess(message, buffer.toString());
+      if (calls.isNotEmpty && round >= maxToolRounds) {
+        _finish(
+          message,
+          ToolLimitReached(
+            message,
+            round,
+            List.unmodifiable(calls.map((call) => call.toolId)),
+          ),
+        );
+        return;
+      }
+      if (calls.isEmpty || onToolCalls == null) {
+        _finish(message, Succeeded(message), text: buffer.toString());
         return;
       }
       round += 1;
@@ -401,10 +412,10 @@ class SerialSendQueue implements SendQueue {
       if (!_isCurrent(message, generation)) return;
       if (next == null) {
         // 工具结果已由 `onResult` 直接出卡（设计意图：不再问模型）→ 本轮结束。
-        // 仍需 `_settleSuccess` 释放队列锁（`_active`/`_running`/`_pump`）；
+        // 仍需 `_finish` 释放队列锁（`_active`/`_running`/`_pump`）；
         // 空 `buffer` 的「不覆盖已有气泡」由消费者侧处理（见 chat_controller
         // `QueueTextDone` 的空串分支）。
-        _settleSuccess(message, buffer.toString());
+        _finish(message, Succeeded(message), text: buffer.toString());
         return;
       }
       request = next;
@@ -584,8 +595,8 @@ class SerialSendQueue implements SendQueue {
     return calls;
   }
 
-  /// 处理成功。
-  void _settleSuccess(ChatMessage message, String text) {
+  /// 完成或到达上限均清理请求，不自动重试已处理的调用。
+  void _finish(ChatMessage message, QueueEvent event, {String? text}) {
     if (_closed || _active != message) return;
     _active = null;
     _activeGeneration = null;
@@ -593,8 +604,8 @@ class SerialSendQueue implements SendQueue {
     _subscription = null;
     _cancelSignals.remove(message);
     _requestCache.remove(message);
-    _replies.add(QueueTextDone(message: message, text: text));
-    _events.add(Succeeded(message));
+    if (text != null) _replies.add(QueueTextDone(message: message, text: text));
+    _events.add(event);
     _pump();
   }
 

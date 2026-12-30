@@ -480,6 +480,11 @@ class ScoreBoard {
   /// 是否有可撤销的操作。
   bool get canUndo => _history.isNotEmpty;
 
+  List<List<int>> get _nextHistory => [
+    ..._history.skip(_history.length == 100 ? 1 : 0),
+    scores,
+  ];
+
   /// 增减一队分数；限制可用步长和分数范围。
   ScoreBoard add(int team, int delta) {
     if (team < 0 || team >= scores.length || !const [1, 2, 3, -1].contains(delta)) {
@@ -487,11 +492,11 @@ class ScoreBoard {
     }
     final next = [...scores];
     next[team] = (next[team] + delta).clamp(-999999, 999999).toInt();
-    return ScoreBoard._(next, [..._history.take(99), scores]);
+    return ScoreBoard._(next, _nextHistory);
   }
 
   /// 全部归零，这一步也可撤销。
-  ScoreBoard reset() => ScoreBoard._(List<int>.filled(scores.length, 0), [..._history.take(99), scores]);
+  ScoreBoard reset() => ScoreBoard._(List<int>.filled(scores.length, 0), _nextHistory);
 
   /// 撤销最近一步；没有历史时保持原状态。
   ScoreBoard undo() => _history.isEmpty ? this : ScoreBoard._(_history.last, _history.sublist(0, _history.length - 1));

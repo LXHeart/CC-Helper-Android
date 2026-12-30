@@ -530,8 +530,10 @@ String kitYmd(DateTime d) {
   return '${d.year}-${p(d.month)}-${p(d.day)}';
 }
 
-/// 天序号（**本地零点**；照搬 `Math.floor(t / 86400000)`）。
-int kitDayIndex(DateTime d) => (d.millisecondsSinceEpoch / 86400000).floor();
+/// 按年月日取天序号，避免时区和夏令时改变相邻自然日的间隔。
+int kitDayIndex(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+    Duration.millisecondsPerDay;
 
 /// 相差天数口径：**结束日 − 开始日**（不含开始日，含结束日）。
 Map<String, dynamic>? kitDateDiff(Object? startStr, Object? endStr) {
@@ -801,10 +803,18 @@ Map<String, dynamic>? kitMortgagePlan(Map<String, dynamic>? o) {
       : 'equal';
   final schedule = <Map<String, dynamic>>[];
   if (method == 'equal') {
-    // 等额本息：M = P·i·(1+i)^n / ((1+i)^n − 1)；**i = 0 时退化成 P/n**（不除零）
-    final monthly = i == 0
-        ? p / n
-        : p * i * math.pow(1 + i, n) / (math.pow(1 + i, n) - 1);
+    // 极小利率下 (1 + i)^n - 1 会丢失精度甚至为零，改用每期现值之和。
+    final double monthly;
+    if (i < 1e-6) {
+      var factor = 0.0;
+      for (var k = 0; k < n; k++) {
+        factor = (factor + 1) / (1 + i);
+      }
+      monthly = p / factor;
+    } else {
+      final growth = math.pow(1 + i, n);
+      monthly = p * i * growth / (growth - 1);
+    }
     var remain = p;
     for (var k = 1; k <= n; k++) {
       final interest = remain * i;
@@ -840,6 +850,7 @@ Map<String, dynamic>? kitMortgagePlan(Map<String, dynamic>? o) {
     totalPay += s['pay']! as double;
     totalInterest += s['interest']! as double;
   }
+  if (!totalPay.isFinite || !totalInterest.isFinite) return null;
   return <String, dynamic>{
     'months': n,
     'method': method,
@@ -851,20 +862,23 @@ Map<String, dynamic>? kitMortgagePlan(Map<String, dynamic>? o) {
   };
 }
 
+/// 年限折算月数后四舍五入，最少一期。非法或不足一期时返回 null。
+int? kitInvestMonths(double years) {
+  if (!years.isFinite || years <= 0 || years > kitInvestMaxYears) return null;
+  final months = coreJsRound(years * 12);
+  return months > 0 ? months : null;
+}
+
 /// 复利定投：每月固定投入，按年化收益率复利（**期末投入**口径）。
 Map<String, dynamic>? kitInvestPlan(Map<String, dynamic>? o) {
   final m = _kitField(o, 'monthly');
   final y = _kitField(o, 'years');
   final r = _kitField(o, 'annualRate');
-  if (!m.isFinite || !y.isFinite || !r.isFinite) return null;
-  if (m < 0 ||
-      y <= 0 ||
-      y > kitInvestMaxYears ||
-      r < 0 ||
-      r > kitInvestMaxRate) {
+  final n = kitInvestMonths(y);
+  if (n == null || !m.isFinite || m < 0 ||
+      !r.isFinite || r < 0 || r > kitInvestMaxRate) {
     return null;
   }
-  final n = coreJsRound(y * 12);
   // ⚠️ **几何月率**（(1+r)^(1/12) − 1），不是 r/12 的线性近似。
   final i = math.pow(1 + r / 100, 1 / 12) - 1;
   var value = 0.0;
@@ -873,6 +887,7 @@ Map<String, dynamic>? kitInvestPlan(Map<String, dynamic>? o) {
   for (var k = 1; k <= n; k++) {
     value = value * (1 + i) + m; // 先计息、后投入
     contributed += m;
+    if (!value.isFinite || !contributed.isFinite) return null;
     if (k % 12 == 0) {
       yearly.add(<String, dynamic>{
         'year': k / 12,
@@ -895,15 +910,11 @@ Map<String, dynamic>? kitInvestTarget(Map<String, dynamic>? o) {
   final target = _kitField(o, 'target');
   final y = _kitField(o, 'years');
   final r = _kitField(o, 'annualRate');
-  if (!target.isFinite || !y.isFinite || !r.isFinite) return null;
-  if (target <= 0 ||
-      y <= 0 ||
-      y > kitInvestMaxYears ||
-      r < 0 ||
-      r > kitInvestMaxRate) {
+  final n = kitInvestMonths(y);
+  if (n == null || !target.isFinite || target <= 0 ||
+      !r.isFinite || r < 0 || r > kitInvestMaxRate) {
     return null;
   }
-  final n = coreJsRound(y * 12);
   final i = math.pow(1 + r / 100, 1 / 12) - 1;
   final factor = i == 0 ? n.toDouble() : (math.pow(1 + i, n) - 1) / i;
   if (factor <= 0) return null;

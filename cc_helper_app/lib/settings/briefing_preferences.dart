@@ -116,7 +116,7 @@ class BriefingConfig {
   final int version;
 
   /// 显示顺序。
-  List<String> get visible => order.where(enabled.contains).take(6).toList();
+  List<String> get visible => order.where(enabled.contains).toList();
 
   /// 与统计口径一致的周期名称。
   String get rangeLabel =>
@@ -257,11 +257,6 @@ class BriefingPreferencesController extends AsyncNotifier<BriefingPreferences> {
     if (before.version != draft.version ||
         (undoId != null && previous.undo?.id != undoId)) {
       return '${draft.period.label}设置已变化，请先核对当前设置。';
-    }
-    if (undoId == null &&
-        draft.enabled.length > 6 &&
-        draft.enabled.difference(before.enabled).isNotEmpty) {
-      return '每份简报最多显示 6 项，请先取消其他项。';
     }
     final updated = draft.copyWith(version: before.version + 1);
     final undo = receipt != null

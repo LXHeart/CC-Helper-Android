@@ -12,7 +12,7 @@
 // 走命令层；待办已被用户删掉时同样记撤销，不算失败）。
 //
 //
-// · 本页**只读记录 + 调引擎撤销**，不直接碰存储与网络；
+// · 本页**读取记录，调用共享的确认、忽略和撤销操作**，不直接碰存储与网络；
 // · 撤销失败如实弹 SnackBar，不假装已撤销。
 // ============================================================================
 
@@ -20,9 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/cross_domain.dart';
-import '../agent/persisted_data.dart';
 import '../chat/chat_controller.dart';
-import 'settings_store.dart';
 
 /// 一条联动记录 + 它指向的待办此刻的真实状态。
 class _LinkRow {
@@ -69,10 +67,9 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
   }
 
   Future<List<_LinkRow>> _load() async {
-    final session = ref.read(storageSessionProvider);
-    final repo = PersistedCrossDomainLinkRepository(session: session);
+    final repo = ref.read(crossDomainLinkStoreProvider);
+    final todos = ref.read(toolServicesProvider).todo;
     final links = await repo.list();
-    final todos = PersistedTodoRepository(session: session);
     final rows = <_LinkRow>[];
     for (final link in links) {
       final targetId = link.targetTodoId;
@@ -104,20 +101,19 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
     });
   }
 
-  Future<void> _undo(CrossDomainLink link) async {
-    final session = ref.read(storageSessionProvider);
-    final repo = PersistedCrossDomainLinkRepository(session: session);
-    final prefs = await ref.read(settingsPrefsProvider.future);
-    final engine = CrossDomainEngine(
-      services: ref.read(toolServicesProvider),
-      links: repo,
-      settings: CrossDomainSettings.fromPrefs(prefs),
-    );
-    final result = await engine.undo(link.id);
+  Future<void> _decide(CrossDomainLink link, String action) async {
+    final message = await ref
+        .read(chatControllerProvider.notifier)
+        .handleLinkAction(
+          action,
+          link.id,
+          expectedName: link.sourceName,
+          fromSettings: true,
+        );
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(result.message)));
-    if (result.ok) _reload();
+        .showSnackBar(SnackBar(content: Text(message)));
+    _reload();
   }
 
   @override
@@ -178,11 +174,25 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
                         Text('$decisionLabel：${_dateTimeText(decidedAt)}'),
                       if (_targetLineOf(row) case final String targetLine)
                         Text(targetLine),
+                      if (link.rule == CrossDomainRule.expiryTodo &&
+                          link.status == CrossDomainLinkStatus.suggested)
+                        Wrap(
+                          children: [
+                            TextButton(
+                              onPressed: () => _decide(link, 'link_confirm'),
+                              child: const Text('确认生成待办'),
+                            ),
+                            TextButton(
+                              onPressed: () => _decide(link, 'link_dismiss'),
+                              child: const Text('忽略'),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                   trailing: canUndo
                       ? TextButton(
-                          onPressed: () => _undo(link),
+                          onPressed: () => _decide(link, 'link_undo'),
                           child: const Text('撤销'),
                         )
                       : null,

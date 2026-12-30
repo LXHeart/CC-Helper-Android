@@ -26,9 +26,25 @@ import '../support/fake_raw_store.dart';
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/raw_store.dart';
+import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 
 import 'voice_fakes.dart';
+
+class _MemoryStore extends FakeRawStore {
+  int? remaining;
+  @override
+  Future<RawRead> read(String key) {
+    if (key == StorageKeys.personalMemory && remaining != null) {
+      if (remaining == 0) {
+        return Future.value(const RawRead(RawReadState.ioError));
+      }
+      remaining = remaining! - 1;
+    }
+    return super.read(key);
+  }
+}
 
 class _Device extends LocalRuntime {
   final prompts = <String>[];
@@ -66,6 +82,7 @@ void main() {
   final morning = DateTime(today.year, today.month, today.day, 11, 4);
   late DateTime clock;
   late _Device device;
+  late _MemoryStore raw;
   late ProviderContainer c;
   late ChatController chat;
   late MemorySettingsPrefs prefs;
@@ -109,7 +126,7 @@ void main() {
         [TextDelta('完成'), Done()],
       ],
     );
-    final raw = FakeRawStore();
+    raw = _MemoryStore();
     final queue = SerialWriteQueue();
     final session = StorageSession(
       StorageService(
@@ -171,6 +188,39 @@ void main() {
       remote.requests.single.messages.map((e) => e.content).join(),
       isNot(contains('私密')),
     );
+  });
+
+  test('早报审核的提醒进入待办补问，改播报时间进入简报提议', () async {
+    chat.send('早报审核这件事明天提醒我');
+    await settle();
+    expect(entries().last.text, contains('早报审核'));
+    expect(entries().last.text, contains('明天几点'));
+    expect(chat.briefingProposalId, isNull);
+    chat.send('早报改为 08:15');
+    await settle();
+    await pumpEventQueue();
+    expect(chat.briefingProposalId, isNotNull);
+    expect(entries().last.card!.fields.single.value, contains('08:15'));
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('本机记忆二次读取异常不展示首读结果，正常无命中提示不同', () async {
+    final store = c.read(storageSessionProvider).service.personalMemoryStore;
+    await store.save(title: '旅行', content: '苏州园林', enabled: true);
+    raw.remaining = 1;
+    chat.send('查记忆旅行');
+    await settle();
+    expect(raw.remaining, 0);
+    expect(entries().last.text, contains('记忆读取失败'));
+    expect(entries().any((entry) => entry.text.contains('苏州园林')), isFalse);
+    raw.remaining = null;
+    chat.send('查记忆轮滑');
+    await settle();
+    expect(entries().last.text, contains('没有找到有效且获准的相关记忆'));
+    chat.send('查记忆旅行');
+    await settle();
+    expect(entries().last.text, contains('苏州园林'));
+    expect(remote.requests, isEmpty);
   });
 
   test('本机回答只使用相关授权记忆，生成中撤权即废弃，不保留旧回答', () async {

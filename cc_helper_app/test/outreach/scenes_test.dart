@@ -336,6 +336,97 @@ void main() {
     await scan();
     expect(posted, isEmpty);
   });
+  for (final remove in [false, true]) {
+    test('CC-0286 首条${remove ? '删除' : '过期'}后保留第二项，最后一项失效才撤组', () async {
+      final first = await registration(suffix: '，本人必须到场协调');
+      final second = await task(
+        '借相机',
+        day: '2027-01-11',
+        permit: true,
+        note: '借用说明：2027-01-08 17:00 前登记，逾期无法借用，本人必须到场协调',
+      );
+      await state.edit((box) {
+        for (final id in [first, second]) {
+          box['items'][id]['critical'] = true;
+        }
+      });
+      await scan();
+      final notice = posted.single;
+      expect(notice.until, 17 * 60);
+      if (remove) {
+        expect((await TodoCommands(db.todoStore).delete(first)).ok, isTrue);
+      } else {
+        time = DateTime(2027, 1, 8, 16);
+      }
+      await scan();
+      expect(cancelled, isEmpty);
+      expect((await cc.open(key: notice.id))!.text, contains('相机'));
+      time = DateTime(2027, 1, 8, 17);
+      await scan();
+      expect(cancelled, [notice.id]);
+      expect(posted, hasLength(1));
+      expect(await cc.open(key: notice.id), isNull);
+    });
+  }
+  test('CC-0289 同名周会分开判断，同来源重复读取只计算一次', () async {
+    await event('部门1', '14:00', '15:00');
+    await event('部门2', '14:00', '15:00');
+    final view = await PlanView.read(db, time);
+    expect(view.conflicts.single.overlap, 60);
+    final repeated = await PlanView.read(
+      db,
+      time,
+      current: [...view.events, ...view.events],
+    );
+    expect(repeated.conflicts.single.id, view.conflicts.single.id);
+  });
+  for (final repeat in ['daily', 'weekly', 'none']) {
+    test('CC-0292 避让 $repeat 场次，离开时间窗才投递', () async {
+      await registration();
+      final reminder = ScheduledTaskRecord.newTask(
+        title: '午间提醒',
+        nowMs: time.subtract(const Duration(hours: 2)).millisecondsSinceEpoch,
+        trigger: ScheduledTaskTrigger(
+          repeat: repeat,
+          time: '12:10',
+          weekday: repeat == 'weekly' ? time.weekday : null,
+          onceDate: repeat == 'none' ? dayOf(time) : null,
+        ),
+      );
+      await db.scheduledTaskStore.mutate((_) => [reminder]);
+      await scan();
+      time = DateTime(2027, 1, 8, 12, 25);
+      await scan();
+      expect(posted, isEmpty);
+      time = DateTime(2027, 1, 8, 12, 26);
+      await scan();
+      expect(posted, hasLength(1));
+    });
+  }
+  test('CC-0292 跨午夜和已消费、暂停的场次', () {
+    final task = ScheduledTaskRecord.newTask(
+      title: '午夜提醒',
+      nowMs: time.millisecondsSinceEpoch,
+      trigger: const ScheduledTaskTrigger(repeat: 'daily', time: '00:05'),
+    );
+    final before = DateTime(2027, 1, 8, 23, 50);
+    expect(nearExplicitReminder(task, before), isTrue);
+    expect(
+      nearExplicitReminder(
+        task.copyWith(status: scheduledTaskStatusPaused),
+        before,
+      ),
+      isFalse,
+    );
+    final point = DateTime(2027, 1, 9, 0, 5);
+    expect(
+      nearExplicitReminder(
+        task.copyWith(consumedThrough: point.millisecondsSinceEpoch),
+        point,
+      ),
+      isFalse,
+    );
+  });
   test('AO12 AP7 两项重要提醒合并，只扣一次额外额度，撤权后旧入口失效', () async {
     final a = await registration(suffix: '，本人必须到场协调');
     final b = await task(

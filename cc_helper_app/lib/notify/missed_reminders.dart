@@ -49,9 +49,16 @@ class MissedReminder {
     required this.missedAtEpochMs,
     required this.revision,
     this.dueLabel,
+    this.isScheduled = false,
   });
 
-  /// 待办 id。
+  /// 是否来自定时任务中心。
+  final bool isScheduled;
+
+  /// 列表中显示的来源。
+  String get source => isScheduled ? '定时任务' : '待办';
+
+  /// 对应来源的记录 id。
   final String todoId;
 
   /// 标题（取任务现值）。
@@ -70,7 +77,8 @@ class MissedReminder {
   final String? dueLabel;
 
   /// 已读确认键（`todoId|revision`；新一轮提醒 revision 变了 → 重新出现）。
-  String get ackKey => '$todoId|$revision';
+  String get ackKey =>
+      isScheduled ? 'scheduled:$todoId|$revision' : '$todoId|$revision';
 }
 
 /// 派生未送达提醒（**纯函数**；不吃 IO）。

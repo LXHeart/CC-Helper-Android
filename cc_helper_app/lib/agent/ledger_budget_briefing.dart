@@ -13,7 +13,7 @@
 //     `ledger.add`、绝不改账单状态（不确认、不忽略）。
 //   · **与数据中心 `ledgerBudgetProvider` 同口径**（`ledgerBudgetProvider` 的
 //     读法）：先 `ensureBillsForMonth` 再 `store.loadState()`，待确认账单 =
-//     本月 + `isPending`。
+//     截至简报基准日已经到期的账单。
 //   · **不依赖 Flutter / provider**：经 `ToolServices.ledgerBudgetCommands`
 //     取读侧，纯 Dart，可被纯 Dart 单测直接消费（简报本身在 agent 层聚合）。
 //   · **读失败不伪装 0**（总则「不说谎」）：读不出来 / 生成不了 / 服务包未接
@@ -70,7 +70,7 @@ Future<List<BriefingItem>> ledgerBudgetBriefingExtras({
     var totalCents = 0;
     var deferredCount = 0;
     for (final bill in state.bills) {
-      if (bill.monthKey.compareTo(monthKey) > 0) continue;
+      if (bill.dueDateKey.compareTo(dateKey) > 0) continue;
       if (bill.isDeferred) {
         deferredCount += 1;
         continue;

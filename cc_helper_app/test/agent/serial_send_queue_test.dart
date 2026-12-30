@@ -80,6 +80,49 @@ void main() {
       expect(events.whereType<Succeeded>().single.message, same(second));
     });
 
+    test('工具轮耗尽是独立终态，空文本时不发成功事件，下一条继续', () async {
+      final llm = _FakeLlmClient();
+      final dispatched = <String>[];
+      final queue = SerialSendQueue(
+        llm: llm,
+        maxToolRounds: 1,
+        requestBuilder: (m) => _request(m.content),
+        onToolCalls: (_, req, calls) {
+          dispatched.addAll(calls.map((c) => c.toolId));
+          return req;
+        },
+      );
+      addTearDown(queue.dispose);
+      final events = <QueueEvent>[];
+      final replies = <QueueReply>[];
+      queue.events.listen(events.add);
+      queue.replies.listen(replies.add);
+      const first = ChatMessage(role: 'user', content: '操作');
+      const second = ChatMessage(role: 'user', content: '后续消息');
+      queue.enqueue(first);
+      queue.enqueue(second);
+      for (final tool in ['ledger.add', 'todo.add']) {
+        await Future<void>.delayed(Duration.zero);
+        llm.controllers.last
+          ..add(ToolCallStart(callId: tool, toolId: tool))
+          ..add(const Done());
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(dispatched, ['ledger.add']);
+      final stopped = events.whereType<ToolLimitReached>().single;
+      expect(stopped.message, same(first));
+      expect(stopped.pending, ['todo.add']);
+      expect(events.whereType<Succeeded>(), isEmpty);
+      expect(replies.whereType<QueueTextDone>(), isEmpty);
+      expect(llm.controllers, hasLength(3));
+      llm.controllers.last
+        ..add(const TextDelta('下一条'))
+        ..add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Succeeded>().single.message, same(second));
+      expect(replies.whereType<QueueTextDone>().single.text, '下一条');
+    });
+
     test('工具轮意外抛错时释放队列，保留同一消息重试能力', () async {
       final llm = _FakeLlmClient();
       var builds = 0;

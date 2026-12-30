@@ -273,6 +273,52 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  test('耗尽工具轮后提示未完成，保留首笔账目，未执行的待办不会补写', () async {
+    final session = await _storageSession(FakeRawStore());
+    final llm = ScriptedLlmClient(
+      responses: [
+        [
+          ..._callEvents('c0', 'ledger.add', {
+            'amount': 35.0,
+            'category': '餐饮',
+            'direction': 'out',
+          }),
+          const Done(),
+        ],
+        for (var i = 1; i <= 3; i++)
+          [..._callEvents('c$i', 'ledger.query', {}), const Done()],
+        [
+          ..._callEvents('c4', 'todo.add', {'title': '未执行的待办'}),
+          const Done(),
+        ],
+        [const TextDelta('下一条已处理'), const Done()],
+      ],
+    );
+    final app = _container(session, llm);
+    addTearDown(app.dispose);
+    final chat = app.read(chatControllerProvider.notifier);
+    chat.send('午餐花了 35，顺便安排明天的事项');
+    await _settleUntil(() => llm.requests.length >= 5);
+    await _settle();
+    final entries = app.read(chatControllerProvider).entries;
+    expect(entries.any((e) => e.status == ChatStatus.incomplete), isTrue);
+    expect(
+      entries.any(
+        (e) =>
+            e.text.contains('未完成') &&
+            e.text.contains('未执行') &&
+            e.text.contains('待办'),
+      ),
+      isTrue,
+    );
+    chat.send('请继续聊天');
+    await _settle();
+    expect(app.read(chatControllerProvider).entries.last.text, '下一条已处理');
+    expect(await app.read(toolServicesProvider).ledger.list(), hasLength(1));
+    expect(await app.read(toolServicesProvider).todo.list(), isEmpty);
+    expect(llm.requests, hasLength(6));
+  });
+
   group('LLM 提议路 · 内部 schema 附加', () {
     test('首请求 tools 尾部含 preference.candidate（注册表投影 +1）；system 带用途说明', () async {
       final raw = FakeRawStore();

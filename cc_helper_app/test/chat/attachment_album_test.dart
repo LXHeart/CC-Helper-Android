@@ -63,7 +63,11 @@ class _FakeAlbumChannel implements AttachmentAlbumChannel {
   }
 
   @override
-  Future<DevicePhotoPage> queryPhotos({int offset = 0, int limit = 60}) async {
+  Future<DevicePhotoPage> queryPhotos({
+    int offset = 0,
+    int limit = 60,
+    AlbumCursor? before,
+  }) async {
     queries.add((offset, limit));
     final error = queryError;
     if (error != null) throw error;
@@ -87,7 +91,7 @@ class _AlbumRig {
 
 Future<_AlbumRig> _openAlbum(
   WidgetTester tester,
-  _FakeAlbumChannel album, {
+  AttachmentAlbumChannel album, {
   int remainingImages = 9,
   DateTime? referenceNow,
 }) async {
@@ -550,6 +554,47 @@ void main() {
       expect(rig.result!.photoIds, <int>[3, 2]);
     });
 
+    testWidgets('CC-0072 分页期间插入和删除同秒照片，续查不重不漏，刷新可见新图', (tester) async {
+      final ids = <int>[5, 4, 3, 2, 1];
+      final cursors = <int?>[];
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == kAlbumPhotoAccessMethod) return 'granted';
+        expect(call.method, kAlbumQueryPhotosMethod);
+        final args = call.arguments as Map<Object?, Object?>;
+        final before = args['beforeId'] as int?;
+        cursors.add(before);
+        if (before != null) expect(args['beforeAdded'], 1000);
+        final page = ids.where((id) => before == null || id < before).toList();
+        return {
+          'items': [
+            for (final id in page.take(2))
+              {'id': id, 'name': '$id.jpg', 'width': 10, 'height': 10, 'dateTaken': 1766200000000},
+          ],
+          'cursor': {'added': 1000},
+          'hasMore': page.length > 2,
+          'nextOffset': (args['offset']! as int) + page.take(2).length,
+        };
+      });
+      await _openAlbum(tester, const MethodChannelAttachmentAlbumChannel());
+      ids.insertAll(0, [7, 6]);
+      Future<void> more() async {
+        await tester.tap(find.byKey(const Key('attachment-album-load-more')));
+        await tester.pumpAndSettle();
+      }
+      await more();
+      ids.removeWhere((id) => id >= 4);
+      await more();
+      expect(cursors, [null, 4, 2]);
+      for (var id = 1; id <= 5; id++) {
+        expect(find.byKey(Key('attachment-album-photo-$id')), findsOneWidget);
+      }
+      ids.insert(0, 8);
+      await tester.tap(find.byTooltip('刷新相册'));
+      await tester.pumpAndSettle();
+      expect(cursors.last, isNull);
+      expect(find.byKey(const Key('attachment-album-photo-8')), findsOneWidget);
+    });
+
     testWidgets('granted → 不弹申请；支持「加载更多」分页追加', (tester) async {
       final album = _FakeAlbumChannel()
         ..pages.addAll(<DevicePhotoPage>[
@@ -559,9 +604,9 @@ void main() {
             nextOffset: 2,
           ),
           DevicePhotoPage(
-            photos: <DevicePhoto>[_photo(3)],
+            photos: <DevicePhoto>[_photo(2), _photo(3)],
             hasMore: false,
-            nextOffset: 3,
+            nextOffset: 4,
           ),
         ]);
 
@@ -574,6 +619,7 @@ void main() {
       await tester.tap(find.byKey(const Key('attachment-album-load-more')));
       await tester.pumpAndSettle();
       expect(album.queries, <(int, int)>[(0, 60), (2, 60)]);
+      expect(find.byKey(const Key('attachment-album-photo-2')), findsOneWidget);
       expect(find.byKey(const Key('attachment-album-photo-3')), findsOneWidget);
       expect(find.byKey(const Key('attachment-album-load-more')), findsNothing);
     });

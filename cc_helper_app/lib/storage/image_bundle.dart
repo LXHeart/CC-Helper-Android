@@ -110,23 +110,35 @@ class ImageBundle {
     }
   }
 
-  Future<void> export(Map<String, dynamic> data) async {
-    await _visit(data, (name, isChat) async {
-      if (!_files.containsKey(name)) {
-        final dir = isChat
-            ? chat
-            : Directory('${(await support()).path}/record_images');
-        final file = File('${dir.path}/$name');
-        if (await FileSystemEntity.type(file.path, followLinks: false) !=
-            FileSystemEntityType.file)
-          throw const FormatException();
-        final bytes = await file.readAsBytes();
-        if (bytes.isEmpty) throw const FormatException();
-        _files[name] = base64Encode(bytes);
-      }
-      return name;
-    }, exporting: true);
+  /// 打包可读取的图片，返回缺图的记录。其他读取异常仍中断导出。
+  Future<List<String>> export(Map<String, dynamic> data) async {
+    final missing = <String>[];
+    await _visit(
+      data,
+      (name, isChat) async {
+        if (!_files.containsKey(name)) {
+          final dir = isChat
+              ? chat
+              : Directory('${(await support()).path}/record_images');
+          final file = File('${dir.path}/$name');
+          final type = await FileSystemEntity.type(
+            file.path,
+            followLinks: false,
+          );
+          if (type == FileSystemEntityType.notFound) return null;
+          if (type != FileSystemEntityType.file) throw const FormatException();
+          final bytes = await file.readAsBytes();
+          if (bytes.isEmpty) throw const FormatException();
+          _files[name] = base64Encode(bytes);
+        }
+        return name;
+      },
+      exporting: true,
+      missing: missing,
+    );
     if (_files.isNotEmpty) data['imageFiles'] = _files;
+    if (missing.isNotEmpty) data['missingImages'] = missing.length;
+    return missing;
   }
 
   Future<void> restore(
@@ -159,26 +171,35 @@ class ImageBundle {
 
   Future<void> _visit(
     Map<String, dynamic> data,
-    Future<String> Function(String, bool) transform, {
+    Future<String?> Function(String, bool) transform, {
+    List<String>? missing,
     required bool exporting,
   }) async {
-    Future<void> records(Object? rows) async {
+    Future<void> records(Object? rows, String label) async {
       if (rows is! List) return;
       for (final row in rows.whereType<Map<Object?, Object?>>()) {
         final images = row['images'];
         if (images is! List || images.isEmpty) continue;
         if (!recordImagesWritable(images)) throw const FormatException();
-        row['images'] = [
-          for (final name in images.cast<String>())
-            await transform(name, false),
-        ];
+        final kept = <String>[];
+        for (final name in images.cast<String>()) {
+          final value = await transform(name, false);
+          if (value != null) {
+            kept.add(value);
+          } else {
+            missing!.add(
+              '$label · ${row['title'] ?? row['name'] ?? row['id']}',
+            );
+          }
+        }
+        row['images'] = kept;
       }
     }
 
-    await records(data['items']);
-    await records(data['ledgerEntries']);
-    await records(data['todo']?['tasks']);
-    await records(data['schedule']?['events']);
+    await records(data['items'], '物品');
+    await records(data['ledgerEntries'], '记账');
+    await records(data['todo']?['tasks'], '待办');
+    await records(data['schedule']?['events'], '日程');
     final archives = data['chat.archives']?['archives'];
     for (final topic in [data['chat'], if (archives is List) ...archives]) {
       if (topic is! Map || topic['entries'] is! List) continue;
@@ -205,7 +226,13 @@ class ImageBundle {
           }
           final name = exporting ? File(path).uri.pathSegments.last : path;
           if (!_chatName.hasMatch(name)) throw const FormatException();
-          item['path'] = await transform(name, true);
+          final saved = await transform(name, true);
+          if (saved == null) {
+            missing!.add('对话 · ${entry['id']}');
+            item.remove('path');
+          } else {
+            item['path'] = saved;
+          }
         }
       }
     }

@@ -1,7 +1,11 @@
 import 'dart:convert';
 
 import '../agent/schedule_rules.dart';
+import '../core_logic/scheduled_task/next_scheduled_run.dart';
+import '../core_logic/scheduled_task/scheduled_task.dart';
 import '../notify/dnd_window.dart';
+import '../notify/reminder_planner.dart';
+import '../notify/schedule_reminder.dart';
 import '../notify/reminder_scheduler.dart';
 import '../settings/settings_store.dart';
 import '../storage/envelope.dart';
@@ -35,6 +39,63 @@ final _requirement = RegExp(
 String? registrationVersion(String note) {
   final match = _requirement.firstMatch(note);
   return match == null ? null : stamp([match[1], match[2]]);
+}
+
+/// 只避让尚未消费的实际场次。两端都包含，跨日按同一时间轴计算。
+bool nearExplicitReminder(ScheduledTaskRecord task, DateTime now) {
+  if (!task.isActive || task.actionKind != scheduledTaskActionRemind) {
+    return false;
+  }
+  final minute = now.millisecondsSinceEpoch ~/ 60000 * 60000;
+  final start = minute - 15 * 60000 - 1;
+  final runs = scheduledRunsBetween(
+    trigger: task.trigger,
+    anchorMs: task.createdAt,
+    afterMs: task.consumedThroughMs > start ? task.consumedThroughMs : start,
+    untilMs: minute + 15 * 60000,
+    zone: const DeviceLocalTaskZone(),
+  );
+  return runs.count > 0;
+}
+
+/// 待办用实际排程，日程沿用排程器的提前量和免打扰顺延规则。
+bool _nearPlannedReminder(PlanView view, ReminderGlobalSettings settings) {
+  final time = view.now;
+  final minute = time.millisecondsSinceEpoch ~/ 60000;
+  bool near(Object? value) =>
+      value is int && (value ~/ 60000 - minute).abs() <= 15;
+  for (final task in view.tasks.values) {
+    final ledger = task['ledger'];
+    if (ledger is Map &&
+        task['reminder'] != null &&
+        (ledger['state'] == 'scheduled' || ledger['state'] == 'deferred') &&
+        near(ledger['deferredToEpoch'] ?? ledger['plannedAtEpoch'])) {
+      return true;
+    }
+  }
+  final zone = FixedOffsetZone(offsetMinutes: time.timeZoneOffset.inMinutes);
+  final start = (minute - 15) * 60000 - 1;
+  final firstDay = DateTime.fromMillisecondsSinceEpoch(start);
+  for (final event in view.events) {
+    if (event.reminder == null) continue;
+    for (var i = 0; i <= 8; i++) {
+      final plan = planScheduleReminder(
+        event: event,
+        settings: settings,
+        zone: zone,
+        nowMs: start,
+        occurrenceDate: dayOf(plusDays(firstDay, i)),
+      );
+      if (near(plan.deferredToEpoch ?? plan.basePointEpoch)) return true;
+      if (plan.state != 'unplanned' ||
+          plan.mode == 'custom' ||
+          event.repeat == null ||
+          event.repeat == 'none') {
+        break;
+      }
+    }
+  }
+  return false;
 }
 
 /// 前台、后台、通知落点共用同一个检查器。
@@ -220,7 +281,8 @@ class NoticeEngine {
     final retired = (box['retired'] ??= <String, dynamic>{}) as Map;
     final dates = (box['sentDays'] ??= <String, dynamic>{}) as Map;
     final groups = (box['groups'] ??= <String, dynamic>{}) as Map;
-    var dirty = false;
+    final retiring = <String>{};
+    final liveGroups = <String>{};
     for (final id in sent.keys.toList().cast<String>()) {
       if (retired[id] != null) continue;
       final current = all.where((v) => v.id == id).firstOrNull;
@@ -230,12 +292,17 @@ class NoticeEngine {
           stamp(current.preview) != sent[id] ||
           (box['dismissed'] as Map?)?[id] != null ||
           (box['seen'] as Map?)?[id] != null) {
-        await cancel(groups[id] as String? ?? id);
+        retiring.add(groups[id] as String? ?? id);
         retired[id] = day;
-        dirty = true;
+      } else {
+        liveGroups.add(groups[id] as String? ?? id);
       }
     }
-    if (dirty) await save();
+    // 合并通知只显示通用文案，点击时重新读取有效成员。最后一项失效才撤下。
+    for (final group in retiring.difference(liveGroups)) {
+      await cancel(group);
+    }
+    if (retiring.isNotEmpty) await save();
     if (reconcileOnly ||
         !view.allowed ||
         box['calendar'] != true ||
@@ -285,12 +352,18 @@ class NoticeEngine {
     }
     final scheduled = await db.scheduledTaskStore.loadState();
     if (ScheduledTaskStore.isReadError(scheduled.state) ||
-        scheduled.tasks.any(
-          (s) =>
-              s.isActive &&
-              s.trigger.onceDate == day &&
-              ((scheduleMinuteOfDay(s.trigger.time) ?? -100) - minute).abs() <=
-                  15,
+        scheduled.tasks.any((s) => nearExplicitReminder(s, time)) ||
+        _nearPlannedReminder(
+          view,
+          ReminderGlobalSettings(
+            dndEnabled: settings['dnd'] == true,
+            dndStartMinute: dndStartMinuteOf(
+              prefs.getString(SettingsPrefKeys.dndStart),
+            ),
+            dndEndMinute: dndEndMinuteOf(
+              prefs.getString(SettingsPrefKeys.dndEnd),
+            ),
+          ),
         )) {
       return;
     }
@@ -359,6 +432,8 @@ class NoticeEngine {
       box[counter] = (box[counter] as int) + 1;
       box['lastNotice'] = time.millisecondsSinceEpoch;
       await save();
+      final until = bundle.map((s) => s.until).reduce((a, b) => a > b ? a : b);
+      final expires = DateTime(time.year, time.month, time.day, 0, until);
       final notification = bundle.length == 1
           ? candidate
           : (
@@ -366,12 +441,12 @@ class NoticeEngine {
               detail: genericReminder,
               preview: genericReminder,
               reason: '多项事务需要协调',
-              until: candidate.until,
+              until: until,
               important: true,
               push: true,
               conflict: null,
             );
-      if (!await post(notification, cutoff.difference(now()).inMilliseconds)) {
+      if (!await post(notification, expires.difference(now()).inMilliseconds)) {
         for (final item in bundle) {
           sent.remove(item.id);
           groups.remove(item.id);

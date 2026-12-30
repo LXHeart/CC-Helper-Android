@@ -181,6 +181,13 @@ class ReminderRequest {
   static ReminderRequest? draft(String text) {
     if (text.length > 140 || text.contains('\n')) return null;
     text = _spoken(text);
+    // 事项在前、指令在句尾时，仍走同一套安全检查和缺失时间追问。
+    final trailingRequest = RegExp(
+      r'^([^，,。；;！？!?]{1,40}?)这件事[，, ]*(今天|明天|后天)提醒我[。！!]*$',
+    ).firstMatch(text);
+    if (trailingRequest != null && !_unsafe.hasMatch(trailingRequest[1]!)) {
+      text = '提醒我${trailingRequest[2]} ${trailingRequest[1]}';
+    }
     // 只匹配完整的设闹钟命令，避免把查询、取消或修改识别成新建。
     final alarmRequest = _alarmCommand(text);
     if (alarmRequest != null) return alarmRequest;

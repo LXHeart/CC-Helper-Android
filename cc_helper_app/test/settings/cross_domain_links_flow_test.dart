@@ -1,4 +1,6 @@
 import 'package:cc_helper_app/agent/cross_domain.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart'
+    show briefingClockProvider, chatControllerProvider;
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -112,6 +114,82 @@ void main() {
     expect(await services.todo.list(), hasLength(1));
     expect(await engine.scanExpirySuggestions(), isEmpty);
     expect(await links.list(), hasLength(2));
+  });
+
+  testWidgets('联动记录页确认和忽略后，聊天卡同步收起，重复点击不再生成待办', (tester) async {
+    final session = await _session(FakeRawStore());
+    final services = buildPersistedToolServices(session: session);
+    await services.expiry.add(_item('milk', '牛奶', '2026-12-23'));
+    await services.expiry.add(_item('yogurt', '酸奶', '2026-12-24'));
+    final app = ProviderContainer(
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
+        settingsPrefsProvider.overrideWith(
+          (ref) async => MemorySettingsPrefs(),
+        ),
+        briefingClockProvider.overrideWithValue(
+          () => DateTime(2026, 12, 21, 9, 5),
+        ),
+      ],
+    );
+    addTearDown(app.dispose);
+    final controller = app.read(chatControllerProvider.notifier);
+    await controller.initHistory();
+    await controller.deliverBriefingIfNeeded();
+    final links = PersistedCrossDomainLinkRepository(session: session);
+    final original = await links.list();
+    final milk = original.firstWhere((l) => l.sourceName == '牛奶');
+    final yogurt = original.firstWhere((l) => l.sourceName == '酸奶');
+    String messageFor(String id) => app
+        .read(chatControllerProvider)
+        .entries
+        .singleWhere((e) => e.id == id)
+        .card!
+        .statusLabel;
+    String idOf(String linkId) => app
+        .read(chatControllerProvider)
+        .entries
+        .singleWhere(
+          (e) =>
+              e.card?.actions.any((a) => a.payload['linkId'] == linkId) == true,
+        )
+        .id;
+    final milkId = idOf(milk.id);
+    final yogurtId = idOf(yogurt.id);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: app,
+        child: const MaterialApp(home: CrossDomainLinksPage()),
+      ),
+    );
+    await _settle(tester);
+    Future<void> act(String name, String label) async {
+      final card = find.ancestor(
+        of: find.text('来源：$name'),
+        matching: find.byType(Card),
+      );
+      final button = find.descendant(of: card, matching: find.text(label));
+      await tester.tap(button);
+      if (label == '确认生成待办') await tester.tap(button);
+      await _settle(tester);
+    }
+
+    await act('牛奶', '确认生成待办');
+    expect(messageFor(milkId), '已确认');
+    expect((await services.todo.list()).single.title, '处理即将到期：牛奶');
+    await act('酸奶', '忽略');
+    expect(messageFor(yogurtId), '已忽略');
+    expect(
+      (await links.find(yogurt.id))!.status,
+      CrossDomainLinkStatus.dismissed,
+    );
+    expect(await services.todo.list(), hasLength(1));
+    expect(find.text('确认生成待办'), findsNothing);
+    await act('牛奶', '撤销');
+    expect(messageFor(milkId), '已撤销');
+    expect(await services.todo.list(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('settings-link-records：显示来源、确认时间与目标状态；撤销读取真实结果', (tester) async {

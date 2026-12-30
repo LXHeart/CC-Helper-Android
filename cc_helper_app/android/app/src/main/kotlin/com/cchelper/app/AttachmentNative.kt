@@ -172,8 +172,6 @@ object AttachmentNative {
     private const val ERROR_UNSUPPORTED_TYPE = "unsupported_type"
     private const val ERROR_TOO_LARGE = "too_large"
     private const val ERROR_DECODE_FAILED = "decode_failed"
-    private const val ERROR_PDF_ENCRYPTED = "pdf_encrypted"
-    private const val ERROR_PDF_DAMAGED = "pdf_damaged"
     private const val ERROR_IO_FAILED = "io_failed"
     private const val ERROR_PERMISSION_DENIED = "permission_denied"
     private const val ERROR_IMAGE_QUOTA = "image_quota_exceeded"
@@ -682,7 +680,11 @@ object AttachmentNative {
         try {
             EXECUTOR.execute {
                 val outcome = try {
-                    queryAlbumPage(appContext, offset, limit)
+                    queryAlbumPage(
+                        appContext, offset, limit,
+                        (args?.get("beforeId") as? Number)?.toLong(),
+                        (args?.get("beforeAdded") as? Number)?.toLong()
+                    )
                 } catch (error: SecurityException) {
                     failure(ERROR_PERMISSION_DENIED, "没有相册访问权限")
                 } catch (error: Throwable) {
@@ -724,7 +726,9 @@ object AttachmentNative {
      * 后台：按 DATE_ADDED 倒序（并以 _ID 兜底保证分页稳定）读 MediaStore 图片。
      * 每项 dateTaken 优先取 DATE_TAKEN，缺失时按 DATE_ADDED×1000 兜底。
      */
-    private fun queryAlbumPage(appContext: Context, offset: Int, limit: Int): Outcome {
+    private fun queryAlbumPage(
+        appContext: Context, offset: Int, limit: Int, beforeId: Long?, beforeAdded: Long?
+    ): Outcome {
         val resolver = appContext.contentResolver
         val albumDirectory = albumThumbDirectory(appContext)
         val projection = arrayOf(
@@ -735,19 +739,32 @@ object AttachmentNative {
             MediaStore.Images.Media.DATE_TAKEN,
             MediaStore.Images.Media.DATE_ADDED
         )
-        val sortOrder =
-            "${MediaStore.Images.Media.DATE_ADDED} DESC, ${MediaStore.Images.Media._ID} DESC"
+        val date = MediaStore.Images.Media.DATE_ADDED
+        val key = MediaStore.Images.Media._ID
+        val sortOrder = "$date DESC, $key DESC"
+        // 同秒照片按 ID 排序。游标之前的插入或删除不影响下一页，NULL 最后。
+        val selection = when {
+            beforeId == null -> null
+            beforeAdded == null -> "$date IS NULL AND $key < ?"
+            else -> "($date < ? OR ($date = ? AND $key < ?) OR $date IS NULL)"
+        }
+        val selectionArgs = when {
+            beforeId == null -> null
+            beforeAdded == null -> arrayOf(beforeId.toString())
+            else -> arrayOf(beforeAdded.toString(), beforeAdded.toString(), beforeId.toString())
+        }
+        var lastAdded: Long? = null
         val items = ArrayList<Map<String, Any>>(limit)
         var hasMore = false
         val cursor = resolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             projection,
-            null,
-            null,
+            selection,
+            selectionArgs,
             sortOrder
         ) ?: return failure(ERROR_IO_FAILED, "读取本机相册失败，请重试")
         cursor.use { rows ->
-            if (rows.moveToPosition(offset)) {
+            if (rows.moveToPosition(if (beforeId == null) offset else 0)) {
                 val idColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
                 val nameColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
                 val widthColumn = rows.getColumnIndexOrThrow(MediaStore.Images.Media.WIDTH)
@@ -773,7 +790,8 @@ object AttachmentNative {
                         rows.getInt(heightColumn).coerceAtLeast(0)
                     }
                     val taken = if (rows.isNull(takenColumn)) 0L else rows.getLong(takenColumn)
-                    val added = if (rows.isNull(addedColumn)) 0L else rows.getLong(addedColumn)
+                    lastAdded = if (rows.isNull(addedColumn)) null else rows.getLong(addedColumn)
+                    val added = lastAdded ?: 0L
                     val dateTaken = if (taken > 0L) {
                         taken
                     } else {
@@ -798,6 +816,7 @@ object AttachmentNative {
         }
         val payload = linkedMapOf<String, Any>(
             "items" to items,
+            "cursor" to mapOf("added" to lastAdded),
             "hasMore" to hasMore,
             "nextOffset" to (offset + items.size)
         )
@@ -1317,25 +1336,30 @@ object AttachmentNative {
         var renderer: PdfRenderer? = null
         var page: PdfRenderer.Page? = null
         try {
-            val openedDescriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
-            descriptor = openedDescriptor
-            val openedRenderer = PdfRenderer(openedDescriptor)
+            val openedRenderer = PdfStep.OPEN.runStep {
+                val openedDescriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
+                descriptor = openedDescriptor
+                PdfRenderer(openedDescriptor)
+            }
             renderer = openedRenderer
-            val totalPages = openedRenderer.pageCount
+            val totalPages = PdfStep.OPEN.runStep { openedRenderer.pageCount }
             val renderedCount = minOf(totalPages, MAX_PDF_PAGES)
             val pages = ArrayList<Map<String, Any>>(renderedCount)
             for (index in 0 until renderedCount) {
                 if (isStale(pending)) return failure(ERROR_IO_FAILED, "页面已关闭，PDF 处理被中断")
-                val opened = openedRenderer.openPage(index)
+                val opened = PdfStep.RENDER.runStep { openedRenderer.openPage(index) }
                 page = opened
-                val bitmap = renderPdfPage(opened)
+                val bitmap = PdfStep.RENDER.runStep { renderPdfPage(opened) }
                 try {
-                    val target = newOutputFile(pending, directory, "jpg")
-                    target.outputStream().use { sink ->
-                        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, sink)) {
-                            throw IOException("pdf page compress failed")
+                    val target = PdfStep.SAVE.runStep {
+                        val output = newOutputFile(pending, directory, "jpg")
+                        output.outputStream().use { sink ->
+                            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, sink)) {
+                                throw IOException("pdf page compress failed")
+                            }
+                            sink.flush()
                         }
-                        sink.flush()
+                        output
                     }
                     val pagePayload: Map<String, Any> = mapOf(
                         "path" to target.path,
@@ -1346,7 +1370,7 @@ object AttachmentNative {
                 } finally {
                     bitmap.recycle()
                 }
-                opened.close()
+                PdfStep.RENDER.runStep { opened.close() }
                 page = null
             }
             val payload: Map<String, Any> = mapOf(
@@ -1357,16 +1381,8 @@ object AttachmentNative {
                 "totalPages" to totalPages
             )
             return Outcome(payload, null, null)
-        } catch (error: SecurityException) {
-            // 打开或渲染抛 SecurityException = 需要密码或密码不对。
-            return failure(ERROR_PDF_ENCRYPTED, "PDF 已加密，请先解除密码后再选择")
-        } catch (error: IOException) {
-            return failure(ERROR_PDF_DAMAGED, "PDF 文件已损坏或不是有效的 PDF")
-        } catch (error: OutOfMemoryError) {
-            return failure(ERROR_IO_FAILED, "内存不足，PDF 渲染失败")
-        } catch (error: Exception) {
-            Log.w(TAG, "pdf render failed: ${error.javaClass.simpleName}")
-            return failure(ERROR_PDF_DAMAGED, "PDF 文件已损坏或无法读取")
+        } catch (error: PdfFailure) {
+            return failure(error.step.code, error.step.hint)
         } finally {
             try {
                 page?.close()

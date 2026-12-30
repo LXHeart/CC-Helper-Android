@@ -85,12 +85,44 @@ class MemoryVectors {
 
 // 相似度只用于召回。询问具体属性时，原文还要有相应的证据。
 bool _supports(String term, String source) {
-  if (RegExp(r'哪年|哪一年|几几年|年份').hasMatch(term) &&
-      !RegExp(r'(?:19|20)\d{2}|[〇零一二三四五六七八九]{4}年').hasMatch(source)) {
+  if (RegExp(r'几次|多少次|次数|几回|多少回').hasMatch(term) &&
+      !RegExp(r'(?:\d+|[零一二两三四五六七八九十百千万]+)\s*(?:次|回|趟)').hasMatch(source)) {
     return false;
   }
-  if (RegExp(r'多少|几点|几次|几公里|几分钟|几号').hasMatch(term) &&
-      !RegExp(r'\d|[零一二两三四五六七八九十百千万]+(?:元|块|点|时|分|秒|次|公里|号|天|米|个)')
+  if (RegExp(r'哪年|哪一年|几几年|年份').hasMatch(term) &&
+      !RegExp(
+        r'(?<!\d)(?:19|20)\d{2}(?:年|[-/.]\d{1,2}|(?!\d|次|元|公里))|[〇零一二三四五六七八九]{4}年',
+      ).hasMatch(source)) {
+    return false;
+  }
+  if (RegExp(r'几点|时刻|什么时间').hasMatch(term) &&
+      !RegExp(
+        r'(?<!\d)(?:[01]?\d|2[0-3])(?:[:：][0-5]\d|点|时(?!长))|[零一二两三四五六七八九十]+点',
+      ).hasMatch(source)) {
+    return false;
+  }
+  if (RegExp(r'几号|哪天|哪一天|日期').hasMatch(term) &&
+      !RegExp(
+        r'(?:\d{1,2}|[一二三四五六七八九十]+)\s*(?:日|号)|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}',
+      ).hasMatch(source)) {
+    return false;
+  }
+  // 询问具体单位时，其他数字不能作为答案。例如骑行花销不能证明里程。
+  const number = r'(?:\d+(?:\.\d+)?|[零一二两三四五六七八九十百千万]+)\s*';
+  if (RegExp(r'(?:几|多少)(?:公里|千米)').hasMatch(term) &&
+      !RegExp('$number(?:公里|千米)').hasMatch(source)) {
+    return false;
+  }
+  if (RegExp(r'(?:几|多少)分钟').hasMatch(term) &&
+      !RegExp('$number分钟').hasMatch(source)) {
+    return false;
+  }
+  if (RegExp(r'(?:几|多少)(?:元|块|钱)').hasMatch(term) &&
+      !RegExp('$number(?:元|块)').hasMatch(source)) {
+    return false;
+  }
+  if (RegExp(r'多少(?!次|回|公里|千米|分钟|元|块|钱)').hasMatch(term) &&
+      !RegExp(r'[\d零一二两三四五六七八九十百千万]+\s*(?:元|块|点|时|分|秒|次|公里|号|天|米|个)')
           .hasMatch(source)) {
     return false;
   }
@@ -117,7 +149,12 @@ Future<List<MemoryHit>> findMemories(
   if (term.isEmpty || ExperienceFact.excluded.hasMatch(term) || !active()) {
     return [];
   }
-  final eligible = items.where((m) => searchable(m, now())).toList();
+  final eligible = items
+      .where(
+        (m) =>
+            searchable(m, now()) && _supports(term, '${m.title}\n${m.content}'),
+      )
+      .toList();
   if (eligible.isEmpty) return [];
   final exactCount = eligible
       .where((m) => '${m.title}\n${m.content}'.toLowerCase().contains(term))
@@ -145,7 +182,7 @@ Future<List<MemoryHit>> findMemories(
       }
       if (!score.isFinite) continue;
       cache?._vectors[key] = v;
-      if (score < 0.46 || !_supports(term, text)) continue;
+      if (score < 0.46) continue;
     } else {
       continue;
     }

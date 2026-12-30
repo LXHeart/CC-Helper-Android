@@ -115,6 +115,8 @@ class TodoCommands {
     required String title,
     String dueISO = '',
     bool reuseMatching = false,
+    String? expiryLinkId,
+    bool Function()? sourceStillValid,
     String repeat = '',
     String note = '',
     String source = todoSourceManual,
@@ -154,9 +156,16 @@ class TodoCommands {
     if (normalizedReminder == null) {
       return CommandOutcome.failOf(_errReminderInvalid);
     }
+    // 联动和待办分开保存。按联动 ID 重试时只认这次生成的待办，不能借用同名手动记录。
+    final linkedId = expiryLinkId == null ? null : 't-$expiryLinkId';
     TodoTask? match;
     final result = await store.mutate((List<TodoTask> tasks) {
-      if (reuseMatching) {
+      // 排队时来源可能变化。只允许同步复核已加载的数据，避免嵌套入队。
+      if (sourceStillValid != null && !sourceStillValid()) return null;
+      if (linkedId != null) {
+        match = tasks.where((t) => t['id'] == linkedId).firstOrNull;
+        if (match != null) return tasks;
+      } else if (reuseMatching) {
         for (final task in tasks) {
           if (task['done'] != true &&
               task['title'] == title.trim() &&
@@ -169,6 +178,7 @@ class TodoCommands {
       }
       final task = todoMakeTaskV2(<String, dynamic>{
         ...input,
+        'id': ?linkedId,
         'now': coreNow(),
       });
       task['dueTime'] = normalizedDueTime;

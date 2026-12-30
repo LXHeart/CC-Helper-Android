@@ -166,9 +166,6 @@ class PersonalMemoryStore {
     if (chosenPrivacy == MemoryPrivacy.private && !confirmPrivate) {
       throw const PersonalMemoryException('privateConfirmation');
     }
-    if (expiresAt != null && expiresAt <= now().millisecondsSinceEpoch) {
-      throw const PersonalMemoryException('invalidExpiry');
-    }
     if (occurredOn != null && !PersonalMemory.validOccurrenceDate(occurredOn)) {
       throw const PersonalMemoryException('invalidInput');
     }
@@ -218,6 +215,19 @@ class PersonalMemoryStore {
           throw const PersonalMemoryException('limit');
         }
         final timestamp = now().millisecondsSinceEpoch;
+        // 允许原样保留已过期时间，不能借普通编辑续期或新增授权。
+        final expiry = clearExpiry ? null : expiresAt ?? existing?.expiresAt;
+        if (expiry != null &&
+            expiry <= timestamp &&
+            (existing == null ||
+                expiry != existing.expiresAt ||
+                (enabled && !existing.enabled) ||
+                (allowedUses?.any(
+                      (use) => !existing.allowedUses.contains(use),
+                    ) ??
+                    false))) {
+          throw const PersonalMemoryException('invalidExpiry');
+        }
         final updated = existing != null && timestamp < existing.updatedAt
             ? existing.updatedAt
             : timestamp;
@@ -238,7 +248,7 @@ class PersonalMemoryStore {
           allowedUses: List.unmodifiable(
             allowedUses ?? existing?.allowedUses ?? const <MemoryUse>[],
           ),
-          expiresAt: clearExpiry ? null : expiresAt ?? existing?.expiresAt,
+          expiresAt: expiry,
           createdAt: existing?.createdAt ?? updated,
           occurredOn: clearOccurrenceDate
               ? null

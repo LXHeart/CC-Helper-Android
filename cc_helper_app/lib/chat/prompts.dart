@@ -111,6 +111,12 @@ class ChatCopy {
   /// PDF 已损坏或不是有效的 PDF（`pdf_damaged`）。
   static const String attachmentPdfDamaged = '这份 PDF 打不开，可能已损坏或不是有效的 PDF。';
 
+  /// 已打开文档，页面未能渲染。
+  static const String attachmentPdfRenderFailed = '无法渲染 PDF 页面，请稍后重试。';
+
+  /// 缓存写入失败。
+  static const String attachmentPdfSaveFailed = '无法保存 PDF 页面，请检查存储空间后重试。';
+
   /// 读写失败（`io_failed`）。
   static const String attachmentIoFailed = '附件没读取成功，请再试一次。';
 

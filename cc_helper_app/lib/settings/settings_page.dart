@@ -82,6 +82,8 @@ import 'background_budget.dart';
 import 'background_budget_page.dart';
 import 'app_update_rows.dart';
 import 'battery_optimization.dart';
+import '../notify/todo_alarm_bridge.dart'
+    show AlarmReceipt, MethodChannelTodoAlarmBridge;
 import 'notification_permission.dart';
 import 'note_history_page.dart' show NoteHistorySettingsPage;
 import 'record_list_page.dart';
@@ -168,6 +170,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   /// **准点提醒授权状态**（批 6 / client-notify-b6：null = 还没读到）。
   bool? _exactAlarmAllowed;
+  AlarmReceipt? _lastAlarm;
   Map<String, bool?> _alarmDisplay = const {};
 
   /// **电池优化白名单状态**（批 P0-3 · 提醒必达：null = 还没读到）。
@@ -250,7 +253,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     }
   }
 
+  // 最近一次登记通过独立通道读取，不能阻塞通知权限和电池引导。
+  Future<void> _refreshAlarmReceipt() async {
+    final receipt = await MethodChannelTodoAlarmBridge().lastScheduleResult();
+    if (mounted && receipt != _lastAlarm) setState(() => _lastAlarm = receipt);
+  }
+
   Future<void> _refreshNotificationStates() async {
+    unawaited(_refreshAlarmReceipt());
     final permission = await NotificationPermission.readEnabled();
     final exact = await NotificationPermission.canScheduleExact();
     final battery = await BatteryOptimization.readIncluded();
@@ -829,7 +839,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '准时提醒',
             icon: 'alert',
-            description: '部分真我手机会显示待办的下次闹钟时间。后台受限时，提醒可能延迟。',
+            description: [
+              ?_lastAlarm?.label,
+              '部分真我手机会显示待办的下次闹钟时间。后台受限时，提醒可能延迟。',
+            ].join(' '),
             // ⚠️ **批 6 · S-B6-03**：三态与权限行一致（null = 「状态未知」，
             //   **不假装未授权**；OV-3）。
             valueText: NotificationPermission.exactAlarmLabel(
@@ -2439,7 +2452,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _busy = true;
       _clearFeedback();
     });
-    final outcome = await ops.exportBackup();
+    var outcome = await ops.exportBackup();
+    if (!mounted) return;
+    if (!outcome.ok && outcome.missingImages.isNotEmpty) {
+      final rescue = await showStrongConfirm(
+        context,
+        title: '缺少图片，无法完整导出',
+        scopeLines: [
+          '缺少 ${outcome.missingImages.length} 张图片。救援备份会保留文字和其余图片，本机记录不变。',
+          ...outcome.missingImages.toSet(),
+          '也可以取消，找回图片后再完整导出。',
+        ],
+        confirmLabel: '导出救援备份',
+      );
+      if (!mounted) return;
+      if (rescue) outcome = await ops.exportBackup(rescue: true);
+    }
     if (!outcome.ok || outcome.json == null) {
       if (!mounted) return;
       setState(() {
@@ -2482,6 +2510,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _feedbackDanger = feedback.danger;
       _feedbackText = [
         feedback.text,
+        if (result.ok && outcome.missingImages.isNotEmpty)
+          '救援备份缺少 ${outcome.missingImages.length} 张图片。',
         if (result.ok && outcome.chatTextTruncated) '部分消息正文已截断（每条最多 50000 字）。',
         if (result.ok && outcome.chatListTruncated)
           '对话历史已截断（最近 500 条、约 512KB 以内）。',

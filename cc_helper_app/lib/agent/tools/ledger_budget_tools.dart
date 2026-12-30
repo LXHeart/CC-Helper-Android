@@ -166,8 +166,8 @@ abstract class _LedgerBudgetTool extends ToolSpec {
   /// 月份参数解析（`month` / `scope`；默认本月；非法 → null 由调用方报）。
   String? monthOf(Map<String, Object> args, ToolContext ctx) {
     final monthArg = asString(args['month']);
-    if (monthArg != null && monthArg.isNotEmpty) {
-      return budgetIsMonthKey(monthArg) ? monthArg : null;
+    if (args.containsKey('month')) {
+      return monthArg != null && budgetIsMonthKey(monthArg) ? monthArg : null;
     }
     final today = ctx.todayIso();
     if (asString(args['scope']) == 'last') {
@@ -490,10 +490,10 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
       periodEnd: range.end,
     );
     final pendingBills = snapshot.bills
-        .where((PendingBill b) => b.monthKey == month && b.isPending)
+        .where((PendingBill b) => b.dueMonth == month && b.isPending)
         .toList();
     final deferredBills = snapshot.bills
-        .where((PendingBill b) => b.monthKey == month && b.isDeferred)
+        .where((PendingBill b) => b.dueMonth == month && b.isDeferred)
         .toList();
     if (budget == null) {
       return ToolResult(
@@ -835,42 +835,52 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final month = monthOf(args, ctx);
+    if (month == null) {
+      return failOf(errBudgetMonthInvalid, summary: '账单月份应为 YYYY-MM');
+    }
     final commands = commandsOf(ctx);
-    final month = monthOf(args, ctx) ?? ctx.todayIso().substring(0, 7);
-    // ⚠️ 查询时按需生成当月待确认账单（幂等；生成本身不产生任何账目）。
-    if (month == ctx.todayIso().substring(0, 7)) {
-      await commands.ensureBillsForMonth(
+    final today = ctx.todayIso();
+    // 只补齐所查月份已到期的账单，不自动入账。
+    if (month.compareTo(today.substring(0, 7)) <= 0) {
+      final ensured = await commands.ensureBillsForMonth(
         monthKey: month,
-        todayIso: ctx.todayIso(),
+        todayIso: today,
       );
+      if (!ensured.ok) return failOf(ensured.reason, summary: '账单核对失败，请重试');
     }
     final snapshot = await snapshotOf(commands);
-    final keyword = asString(args['keyword']);
-    var subscriptions = snapshot.subscriptions;
-    if (keyword != null && keyword.isNotEmpty) {
-      subscriptions = subscriptions
-          .where((Subscription s) => s.name.contains(keyword))
-          .toList();
-    }
+    final keyword = asString(args['keyword'])?.trim() ?? '';
     final byId = {
-      for (final subscription in subscriptions) subscription.id: subscription,
+      for (final subscription in snapshot.subscriptions)
+        subscription.id: subscription,
     };
-    final explicitMonth = asString(args['month']) != null;
+    final explicitMonth = args.containsKey('month') || args['scope'] == 'last';
+    final matchedIds = <String>{};
+    var corrected = 0;
     final pendingBills = <PendingBill>[];
     final billsBySubscription = <String, PendingBill>{};
     var deferredCount = 0;
     for (final bill in snapshot.bills) {
-      if (!byId.containsKey(bill.subscriptionId)) continue;
-      if (explicitMonth
-          ? bill.monthKey != month
-          : bill.monthKey.compareTo(month) > 0) {
+      final subscription = byId[bill.subscriptionId];
+      if (subscription == null || !_matchesBill(bill, subscription, keyword)) {
         continue;
       }
+      if (explicitMonth
+          ? bill.dueMonth != month
+          : bill.dueMonth.compareTo(month) > 0) {
+        continue;
+      }
+      if (bill.monthKey != bill.dueMonth) corrected++;
+      matchedIds.add(bill.subscriptionId);
       if (bill.isDeferred) deferredCount++;
       if (!bill.isPending) continue;
       pendingBills.add(bill);
       billsBySubscription[bill.subscriptionId] = bill;
     }
+    final subscriptions = snapshot.subscriptions
+        .where((s) => s.name.contains(keyword) || matchedIds.contains(s.id))
+        .toList();
     if (subscriptions.isEmpty && pendingBills.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,
@@ -952,6 +962,13 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
           if (deferredCount > 0) numberField('已延后账单', '$deferredCount 笔'),
         ],
         rows: rows,
+        disclosures: [
+          if (corrected > 0)
+            CardDisclosure(
+              text: '有 $corrected 笔历史账单的原月份与扣款日不符。本次按扣款日展示，原记录和确认状态均未改动。',
+              tone: 'hint',
+            ),
+        ],
         pageHint: pendingBills.isNotEmpty ? '说「确认入账 + 名称」可以把待确认账单记进来。' : null,
       ),
       data: <String, Object>{
@@ -985,6 +1002,14 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
     );
   }
 }
+
+bool _matchesBill(
+  PendingBill bill,
+  Subscription? subscription,
+  String keyword,
+) =>
+    bill.subscriptionName.contains(keyword) ||
+    (subscription?.name.contains(keyword) ?? false);
 
 /// 待确认账单定位（`id` 优先；`keyword` 按订阅名找本月待确认账单）。
 ///
@@ -1032,9 +1057,6 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
     return null;
   }
 
-  String subscriptionName(String subscriptionId) =>
-      subscriptionOf(subscriptionId)?.name ?? subscriptionId;
-
   if (id != null && id.isNotEmpty) {
     for (final bill in bills) {
       if (bill.id == id) {
@@ -1054,7 +1076,7 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
       ),
     );
   }
-  final keyword = asString(args['keyword']) ?? asString(args['name']);
+  final keyword = (asString(args['keyword']) ?? asString(args['name']))?.trim();
   if (keyword == null || keyword.isEmpty) {
     return (
       null,
@@ -1077,21 +1099,15 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
   }
   // ⚠️ 待确认优先于已确认（同名订阅既有待确认、又有已确认历史时，
   //   确认动作应落到待确认那笔；只剩已确认时才走幂等成功）。
-  var hits = bills
-      .where((PendingBill b) => b.isPending && statuses.contains(b.status))
+  final matches = bills
       .where(
-        (PendingBill b) => subscriptionName(b.subscriptionId).contains(keyword),
+        (bill) =>
+            statuses.contains(bill.status) &&
+            _matchesBill(bill, subscriptionOf(bill.subscriptionId), keyword),
       )
       .toList();
-  if (hits.isEmpty) {
-    hits = bills
-        .where((PendingBill b) => statuses.contains(b.status))
-        .where(
-          (PendingBill b) =>
-              subscriptionName(b.subscriptionId).contains(keyword),
-        )
-        .toList();
-  }
+  final pending = matches.where((bill) => bill.isPending).toList();
+  final hits = pending.isEmpty ? matches : pending;
   if (hits.isEmpty) {
     return (
       null,
@@ -1113,12 +1129,13 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
     // ⚠️ 同名同额同周期同扣款日、只有首次扣款月不同的两条订阅（Q5 之后是合法
     //   并存态）在同月各生成一张金额与扣款日都相同的待确认账单 → 候选行必须
     //   带出首次扣款月，否则两行字面完全一样，用户无从判断该确认哪一笔（C10）。
+    final subscription = subscriptionOf(bill.subscriptionId);
+    final name = bill.subscriptionName.isNotEmpty
+        ? bill.subscriptionName
+        : subscription?.name ?? bill.subscriptionId;
     return CardRow(
-      title: '待确认 · ${subscriptionName(bill.subscriptionId)}',
-      tag: billDueDateTag(
-        bill.dueDateKey,
-        subscriptionOf(bill.subscriptionId)?.startMonthKey ?? '',
-      ),
+      title: '${bill.isConfirmed ? '已确认' : '待确认'} · $name',
+      tag: billDueDateTag(bill.dueDateKey, subscription?.startMonthKey ?? ''),
       value: formatMoney(bill.amountCents),
       payload: <String, Object>{
         'id': bill.id,
@@ -1227,7 +1244,7 @@ class LedgerSubscriptionConfirmTool extends _LedgerBudgetTool {
         fields: <CardField>[
           numberField('金额', formatMoney(confirmedBill.amountCents)),
           field('扣款日', confirmedBill.dueDateKey),
-          field('账单月份', confirmedBill.monthKey),
+          field('账单月份', confirmedBill.dueMonth),
           // 入账是不可逆的一步：同名同额同周期同扣款日、只有锚不同的两条订阅
           // 生成的账单在这三项上完全相同 → 成功卡也要带出锚点，用户才能核对
           // 「记进来的是哪一条」（C12）。订阅已删（只剩已确认账单）时不写。

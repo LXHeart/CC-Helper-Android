@@ -406,7 +406,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
 ///   物品归属置空与分类删除在**同一次 `commit`（同一次 save）**内完成——
 ///   要么全提交、要么全不提交，失败如实抛，不留部分改动。
 class PersistedExpiryRepository extends PersistedRepositoryBase
-    implements ExpiryRepository, AtomicExpiryRepository {
+    implements BulkExpiryReminderRepository, AtomicExpiryRepository {
   /// 构造仓储。
   PersistedExpiryRepository({required super.session});
 
@@ -470,9 +470,36 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       }
       out.add((record, date ?? '9999-12-31'));
     }
-    out.sort((a, b) => a.$2.compareTo(b.$2));
+    out.sort((a, b) {
+      final byDate = a.$2.compareTo(b.$2);
+      return byDate != 0 ? byDate : a.$1.id.compareTo(b.$1.id);
+    });
     final matches = limit == null ? out : out.take(limit);
     return matches.map((row) => row.$1).toList();
+  }
+
+  @override
+  Future<List<String>> setReminderPauseForAll(String? ackAt) async {
+    await ensureReady();
+    ensureReadable(_moduleKey);
+    final changed = <String>[];
+    await commit((db) {
+      final items = mutableListOf(db, 'items');
+      for (var i = 0; i < items.length; i++) {
+        final row = Map<String, dynamic>.from(items[i] as Map);
+        if (_dayOf(row['handledAt']) != null) continue;
+        final paused = _dayOf(row['ackAt']) != null;
+        if (paused == (ackAt != null)) continue;
+        if (ackAt == null) {
+          row.remove('ackAt');
+        } else {
+          row['ackAt'] = _dayMillis(ackAt);
+        }
+        items[i] = row;
+        changed.add(_strOf(row['id']));
+      }
+    });
+    return changed;
   }
 
   @override
@@ -1570,7 +1597,9 @@ class PersistedSleepRepository extends PersistedRepositoryBase
     wakeTime: record.wakeTime,
     minutes: record.minutes,
     note: record.note,
-    source: _sourceOf(record.source),
+    source: record.id.startsWith('hc_')
+        ? RecordSource.device
+        : _sourceOf(record.source),
     edited: record.edited,
     createdAt: record.createdAt,
   );
@@ -1666,6 +1695,7 @@ class PersistedSleepRepository extends PersistedRepositoryBase
       throw ToolWriteException(_sleepError(_strOf(made['code'])));
     }
     final recordMap = Map<String, dynamic>.from(made['record'] as Map);
+    recordMap['source'] = _sourceName(entry.source);
     recordMap['id'] = entry.id;
     recordMap['edited'] = true;
     recordMap['createdAt'] = entry.createdAt;

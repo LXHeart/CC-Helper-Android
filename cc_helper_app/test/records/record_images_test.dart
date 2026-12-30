@@ -269,6 +269,40 @@ void main() {
       return path;
     }
 
+    test('CC-0016 完整导出报告缺图，救援备份恢复所有文字和其余图片', () async {
+      final source = await open('source');
+      final repo = buildPersistedToolServices(session: source.session);
+      final file = File('${tmp.path}/source/record_images/$_a');
+      await file.create(recursive: true);
+      await file.writeAsString('kept');
+      await repo.todo.add(
+        const TodoRecord(id: '', title: '买菜', images: [_a, _b]),
+      );
+      await repo.todo.add(const TodoRecord(id: '', title: '文字记录'));
+      final strict = await source.exportBackup();
+      expect(strict.ok, isFalse);
+      expect(strict.json, isNull);
+      expect(strict.missingImages, ['待办 · 买菜']);
+      final rescue = await source.exportBackup(rescue: true);
+      final json = rescue.json!;
+      expect(jsonDecode(json)['missingImages'], 1);
+      expect(json, isNot(contains(_b)));
+      expect((await source.exportBackup()).ok, isFalse);
+      final dest = await open('dest');
+      final preview = await dest.inspectBackupJson(json);
+      expect(preview.lines.join(), contains('救援备份缺少 1 张图片'));
+      expect((await dest.restoreBackup(json)).ok, isTrue);
+      final restored = await buildPersistedToolServices(session: dest.session)
+          .todo
+          .list();
+      expect(restored.map((r) => r.title), unorderedEquals(['买菜', '文字记录']));
+      final name = restored.firstWhere((r) => r.title == '买菜').images.single;
+      expect(
+        await File('${tmp.path}/dest/record_images/$name').readAsString(),
+        'kept',
+      );
+    });
+
     test('跨目录还原四类业务记录及活动和归档聊天，预检不写盘，图片损坏回滚', () async {
       final source = await open('source');
       final repo = buildPersistedToolServices(session: source.session);

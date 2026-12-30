@@ -53,6 +53,9 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
   bool _loadingMore = false;
   bool _hasMore = false;
   int _nextOffset = 0;
+  AlbumCursor? _cursor;
+  int _generation = 0;
+  final _photoIds = <int>{};
   String? _error;
   final List<DevicePhoto> _photos = <DevicePhoto>[];
   final List<int> _selectedIds = <int>[];
@@ -103,6 +106,10 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
 
   Future<void> _reload() async {
     setState(() {
+      _generation++;
+      _loadingPhotos = _loadingMore = false;
+      _cursor = null;
+      _photoIds.clear();
       _photos.clear();
       _nextOffset = 0;
       _hasMore = false;
@@ -113,6 +120,8 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
 
   Future<void> _loadMore() async {
     if (_loadingPhotos || _loadingMore) return;
+    final generation = _generation;
+    bool current() => mounted && generation == _generation;
     setState(() {
       if (_photos.isEmpty) {
         _loadingPhotos = true;
@@ -124,25 +133,26 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
     try {
       final page = await ref
           .read(attachmentAlbumProvider)
-          .queryPhotos(offset: _nextOffset, limit: 60);
-      if (!mounted) return;
+          .queryPhotos(offset: _nextOffset, limit: 60, before: _cursor);
+      if (!current()) return;
       setState(() {
-        _photos.addAll(page.photos);
-        _hasMore = page.hasMore;
+        _photos.addAll(page.photos.where((photo) => _photoIds.add(photo.id)));
+        _hasMore = page.hasMore && page.nextOffset > _nextOffset;
+        _cursor = page.nextCursor;
         _nextOffset = page.nextOffset;
       });
     } on AttachmentAlbumException catch (error) {
-      if (!mounted) return;
+      if (!current()) return;
       if (error.code == AttachmentErrorCode.permissionDenied) {
         setState(() => _status = PhotoAccessStatus.denied);
       } else {
         setState(() => _error = error.message);
       }
     } on Object {
-      if (!mounted) return;
+      if (!current()) return;
       setState(() => _error = ChatCopy.attachmentAlbumUnavailable);
     } finally {
-      if (mounted) {
+      if (current()) {
         setState(() {
           _loadingPhotos = false;
           _loadingMore = false;
@@ -294,6 +304,11 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
                     fontSize: AppFontScale.micro.size,
                     color: tokens.color('sub'),
                   ),
+                ),
+                IconButton(
+                  tooltip: '刷新相册',
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
                 ),
               ],
             ),

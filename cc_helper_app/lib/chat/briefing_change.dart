@@ -13,12 +13,36 @@ class BriefingChange {
   /// 尚未写入的设置。
   final BriefingConfig after;
 
-  /// 避免把与简报同名的普通待办或笔记当作配置指令。
-  static bool matches(String text) =>
-      RegExp(r'^(?:请|帮我|请帮我)?(?:把|将|关闭|停用|开启|启用|设置|修改|调整|取消)?(?:早报|晚报)')
-          .hasMatch(text);
+  static final _lead = RegExp(
+    r'^(?:请帮我|帮我|请)?(?:把|将)?(关闭|停用|开启|启用|设置|修改|调整|取消)?(?:早报|晚报)',
+  );
+  static final _operation = RegExp(
+    '只看|只显示|只展示|只留|只保留|排在最前|放到最前|放在最前|置顶|移除|去掉|不看|不显示|不展示|关闭|取消|停用|加上|加入|新增|添加|开启|启用',
+  );
+  static final _keys = <String, String>{
+    for (final entry in briefingLabels.entries) entry.value: entry.key,
+    '物品': 'items',
+  };
+  static final _module = RegExp(_keys.keys.map(RegExp.escape).join('|'));
+  static final _time = RegExp(r'(?<![0-9])([0-9]{1,2})[:：]([0-9]{2})(?![0-9])');
 
-  /// 不支持的时间、空选择及歧义请求返回可直接展示的提示。
+  /// 避免把与简报同名的普通待办或笔记当作配置指令。
+  static bool matches(String text) {
+    final input = text.trim();
+    final lead = _lead.firstMatch(input);
+    if (lead == null) return false;
+    if (lead[1] != null) return true;
+    final rest = input.substring(lead.end).trimLeft();
+    if (rest.contains('提醒我') || RegExp('吗|[?？]').hasMatch(rest)) return false;
+    return _operation.matchAsPrefix(rest) != null ||
+        RegExp(r'^(?:播报时间|时间)?(?:改为|改成|改到|调到|设为|设置|修改|调整)|^\d{1,2}[:：]')
+            .hasMatch(rest) ||
+        ((rest.startsWith('把') || _module.matchAsPrefix(rest) != null) &&
+            (_operation.hasMatch(rest) ||
+                RegExp('记账.*(?:本周|本月|今天|今日)').hasMatch(rest)));
+  }
+
+  /// 按片段组合修改。任一指令有歧义时整份草稿都不生成。
   static BriefingChange parse(String text, BriefingPreferences prefs) {
     final periods = BriefingPeriod.values
         .where((p) => text.contains(p.label))
@@ -28,53 +52,80 @@ class BriefingChange {
     }
     final period = periods.single;
     final before = prefs.configs[period]!;
-    final requested = <String, int>{};
-    for (final entry in briefingLabels.entries) {
-      final index = text.indexOf(entry.key == 'items' ? '物品' : entry.value);
-      if (index >= 0) requested[entry.key] = index;
-    }
-    final keys = requested.keys.toList()
-      ..sort((a, b) => requested[a]!.compareTo(requested[b]!));
     var order = before.order;
     var enabled = before.enabled.toSet();
     var active = before.active;
-    final only = RegExp('只看|只显示|只展示|只留|只保留').hasMatch(text);
-    final first = RegExp('排在最前|放到最前|放在最前|置顶').hasMatch(text);
-    if (keys.isNotEmpty) {
-      if (only || first) {
-        order = [
-          ...keys,
-          ...before.order.where((k) => !requested.containsKey(k)),
-        ];
-        if (only) enabled = keys.toSet();
-      } else if (RegExp('移除|去掉|不看|不显示|不展示|关闭|取消').hasMatch(text)) {
-        enabled.removeAll(keys);
-      } else if (RegExp('加上|加入|新增|添加|开启|启用').hasMatch(text)) {
-        enabled.addAll(keys);
+    var time = before.time;
+    var range = before.range;
+    const unclear = FormatException('请分别说明要调整哪些内容，例如早报去掉待办，加上记账。');
+    var changedTime = false;
+    for (final raw in text.trim().split(RegExp(r'[，,。；;\n]'))) {
+      final part = raw
+          .replaceAll(RegExp(r'\s+'), '')
+          .replaceFirst(RegExp(r'^(?:请帮我|帮我|请)?(?:把|将)?'), '')
+          .replaceFirst(period.label, '');
+      if (part.isEmpty ||
+          RegExp(r'^(今天|今日|明天)?没有').hasMatch(part) &&
+              !_operation.hasMatch(part)) {
+        continue;
       }
-    } else if (RegExp('关闭|停用|开启|启用|取消').hasMatch(text)) {
-      active = RegExp('开启|启用').hasMatch(text);
-    }
-    if (enabled.length > 6 && enabled.difference(before.enabled).isNotEmpty) {
-      throw const FormatException('每份简报最多显示 6 项，请先取消其他项。');
+      final ops = _operation.allMatches(part).toList();
+      if (ops.length > 1) throw unclear;
+      final op = ops.firstOrNull?[0];
+      final keys = <String>{
+        for (final m in _module.allMatches(part)) _keys[m[0]]!,
+      };
+      final choices = RegExp('本周|本月|今天|今日').allMatches(part);
+      if (choices.length > 1) throw unclear;
+      final choice = choices.firstOrNull?[0];
+      if (choice != null && !keys.contains('ledger')) throw unclear;
+      final match = _time.firstMatch(part);
+      if (match != null || RegExp('[0-9][:：]').hasMatch(part)) {
+        if (match == null ||
+            changedTime ||
+            _time.allMatches(part).length != 1 ||
+            parseHhMmToMinute(match[0]!.replaceAll('：', ':')) == null) {
+          throw const FormatException('请填写一个有效的播报时间，例如 07:30。');
+        }
+        changedTime = true;
+        time = '${match[1]!.padLeft(2, '0')}:${match[2]}';
+      }
+      if (keys.contains('ledger') && choice != null) {
+        range = choice == '今天' ? '今日' : choice;
+        if (!period.ranges.contains(range)) {
+          throw const FormatException('早报的记账周期可以选本周或本月，统计到昨晚。');
+        }
+      }
+      final rest = part
+          .replaceAll(_operation, '')
+          .replaceAll(_module, '')
+          .replaceAll(_time, '')
+          .replaceAll(
+            RegExp(
+              '播报时间|时间|播报|改为|改成|改到|调到|设为|设置|修改|调整|周期|显示|本周|本月|今天|今日|以及|和|与|、|把|将|再|并|的|请|了|吧',
+            ),
+            '',
+          );
+      if (rest.isNotEmpty) throw unclear;
+      if (op == null) {
+        if (keys.isNotEmpty
+            ? (keys.length != 1 || !keys.contains('ledger') || choice == null)
+            : match == null) {
+          throw unclear;
+        }
+      } else if (keys.isEmpty) {
+        if (!const ['关闭', '停用', '取消', '开启', '启用'].contains(op)) throw unclear;
+        active = op == '开启' || op == '启用';
+      } else if (op.startsWith('只') || op.endsWith('最前') || op == '置顶') {
+        order = [...keys, ...order.where((k) => !keys.contains(k))];
+        if (op.startsWith('只')) enabled = keys;
+      } else if (const ['加上', '加入', '新增', '添加', '开启', '启用'].contains(op)) {
+        enabled.addAll(keys);
+      } else {
+        enabled.removeAll(keys);
+      }
     }
     if (enabled.isEmpty) throw const FormatException('每份简报至少保留一项内容。');
-    var time = before.time;
-    final match = RegExp(r'(?:^|[^0-9])([0-9]{1,2})[:：]([0-9]{2})(?![0-9])')
-        .firstMatch(text);
-    if (match != null) time = '${match[1]!.padLeft(2, '0')}:${match[2]}';
-    if (parseHhMmToMinute(time) == null ||
-        (match == null && RegExp('[0-9][:：]').hasMatch(text))) {
-      throw const FormatException('请填写有效的播报时间，例如 07:30。');
-    }
-    var range = before.range;
-    if (requested.containsKey('ledger')) {
-      final choice = RegExp('本周|本月|今天|今日').firstMatch(text)?[0];
-      if (choice != null) range = choice == '今天' ? '今日' : choice;
-      if (!period.ranges.contains(range)) {
-        throw const FormatException('早报的记账周期可以选本周或本月，统计到昨晚。');
-      }
-    }
     final change = BriefingChange(
       before,
       before.copyWith(

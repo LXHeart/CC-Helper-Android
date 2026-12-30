@@ -1,103 +1,202 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'model_pool.dart';
 
+/// 同一表单复用连接，离开表单后关闭。
+final Provider<ModelPoolService> modelPoolServiceProvider =
+    Provider.autoDispose<ModelPoolService>((ref) {
+      final dio = Dio();
+      ref.onDispose(() => dio.close(force: true));
+      return ModelPoolService(dio: dio);
+    });
+
+/// 供应商模型发现与非流式连接测试。
 class ModelPoolService {
-  ModelPoolService({Dio? dio}) : _dio = dio ?? Dio();
+  /// [operationTimeout] 对整次操作生效，包括所有分页。
+  ModelPoolService({
+    Dio? dio,
+    this.operationTimeout = const Duration(seconds: 40),
+  }) : _dio = dio ?? Dio();
+
   final Dio _dio;
 
+  /// 获取或测试一次的总时限。
+  final Duration operationTimeout;
+
+  Future<T> _bounded<T>(
+    CancelToken? cancel,
+    Future<T> Function(CancelToken) run,
+  ) {
+    final token = cancel ?? CancelToken();
+    return run(token).timeout(
+      operationTimeout,
+      onTimeout: () {
+        token.cancel();
+        throw TimeoutException('连接超时');
+      },
+    );
+  }
+
+  Options _options(AiProtocol protocol, String key) => Options(
+    headers: _headers(protocol, key),
+    connectTimeout: const Duration(seconds: 8),
+    sendTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 20),
+    followRedirects: false,
+  );
+
+  /// 按协议读取到最后一页。中断或失败时不会返回半份列表。
   Future<List<String>> fetchModels({
     required String baseUrl,
     required AiProtocol protocol,
     required String key,
-  }) async {
-    final url = switch (protocol) {
-      AiProtocol.chatCompletions ||
-      AiProtocol.responses => '${baseUrl.trimRight()}/models',
-      AiProtocol.anthropicMessages => '${baseUrl.trimRight()}/models',
-      AiProtocol.googleInteractions ||
-      AiProtocol.googleGenerateContent => '${baseUrl.trimRight()}/models',
-    };
-    final response = await _dio.get<Object?>(
-      url,
-      options: Options(headers: _headers(protocol, key)),
-    );
-    final body = response.data;
-    final rows = body is Map ? body['data'] ?? body['models'] : null;
-    if (rows is! List) throw const FormatException('模型列表格式不正确');
-    final models = <String>[];
-    for (final row in rows) {
-      if (row is! Map) continue;
-      final id = row['id'] ?? row['name'];
-      if (id is String && id.isNotEmpty) models.add(id);
-    }
+    CancelToken? cancelToken,
+  }) => _bounded(cancelToken, (token) async {
+    final root = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    final google =
+        protocol == AiProtocol.googleInteractions ||
+        protocol == AiProtocol.googleGenerateContent;
+    final models = <String>{};
+    final cursors = <String>{};
+    String? cursor;
+    do {
+      if (token.isCancelled) throw token.cancelError!;
+      final response = await _dio.get<Object?>(
+        '$root/models',
+        queryParameters: {(google ? 'pageToken' : 'after_id'): ?cursor},
+        options: _options(protocol, key),
+        cancelToken: token,
+      );
+      final body = response.data;
+      if (body is! Map || body['error'] != null) {
+        throw const FormatException('模型列表格式不正确');
+      }
+      final rows = body['data'] ?? body['models'];
+      if (rows is! List) throw const FormatException('模型列表格式不正确');
+      for (final row in rows) {
+        if (row is! Map) continue;
+        final raw = row['id'] ?? row['name'];
+        if (raw is! String) continue;
+        final id = raw.trim();
+        if (id.isEmpty || id == 'models/') continue;
+        models.add(google && id.startsWith('models/') ? id.substring(7) : id);
+      }
+      cursor = null;
+      if (google &&
+          body['nextPageToken'] != null &&
+          body['nextPageToken'] != '') {
+        cursor = body['nextPageToken'] as String;
+      } else if (protocol == AiProtocol.anthropicMessages &&
+          body['has_more'] == true) {
+        cursor = body['last_id'] as String? ?? '';
+      }
+      if (cursor != null && (cursor.trim().isEmpty || !cursors.add(cursor))) {
+        throw const FormatException('供应商返回了无效的下一页标记');
+      }
+    } while (cursor != null);
     if (models.isEmpty) throw const FormatException('服务没有返回可用模型');
-    return models;
-  }
+    return models.toList();
+  });
 
+  /// 仅在对应协议确实返回非空文本时通过。
   Future<bool> testModel({
     required String baseUrl,
     required AiProtocol protocol,
     required String key,
     required String model,
-  }) async {
-    final root = baseUrl.trimRight();
-    final response = switch (protocol) {
-      AiProtocol.chatCompletions => await _dio.post<Object?>(
-        '$root/chat/completions',
-        data: {
-          'model': model,
-          'messages': [
-            {'role': 'user', 'content': 'Reply with OK.'},
-          ],
-          'max_tokens': 4,
-        },
-        options: Options(headers: _headers(protocol, key)),
-      ),
-      AiProtocol.anthropicMessages => await _dio.post<Object?>(
-        '$root/messages',
-        data: {
-          'model': model,
-          'max_tokens': 4,
-          'messages': [
-            {'role': 'user', 'content': 'Reply with OK.'},
-          ],
-        },
-        options: Options(headers: _headers(protocol, key)),
-      ),
-      AiProtocol.responses => await _dio.post<Object?>(
-        '$root/responses',
-        data: {
-          'model': model,
-          'input': 'Reply with OK.',
-          'max_output_tokens': 4,
-        },
-        options: Options(headers: _headers(protocol, key)),
-      ),
-      AiProtocol.googleInteractions => await _dio.post<Object?>(
-        '$root/interactions',
-        data: {'model': model, 'input': 'Reply with OK.'},
-        options: Options(headers: _headers(protocol, key)),
-      ),
-      AiProtocol.googleGenerateContent => await _dio.post<Object?>(
-        '$root/${model.startsWith('models/') ? model : 'models/$model'}:generateContent',
-        data: {
-          'contents': [
-            {
-              'parts': [
-                {'text': 'Reply with OK.'},
-              ],
-            },
-          ],
-          'generationConfig': {'maxOutputTokens': 4},
-        },
-        options: Options(headers: _headers(protocol, key)),
-      ),
+    CancelToken? cancelToken,
+  }) => _bounded(cancelToken, (token) async {
+    final root = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    const prompt = 'Reply with OK.';
+    final path = switch (protocol) {
+      AiProtocol.chatCompletions => 'chat/completions',
+      AiProtocol.anthropicMessages => 'messages',
+      AiProtocol.responses => 'responses',
+      AiProtocol.googleInteractions => 'interactions',
+      AiProtocol.googleGenerateContent =>
+        '${model.startsWith('models/') ? model : 'models/$model'}:generateContent',
     };
-    return response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300;
-  }
+    final data = switch (protocol) {
+      AiProtocol.chatCompletions || AiProtocol.anthropicMessages => {
+        'model': model,
+        'messages': [
+          {'role': 'user', 'content': prompt},
+        ],
+        'max_tokens': 16,
+      },
+      AiProtocol.responses => {
+        'model': model,
+        'input': prompt,
+        'max_output_tokens': 16,
+      },
+      AiProtocol.googleInteractions => {'model': model, 'input': prompt},
+      AiProtocol.googleGenerateContent => {
+        'contents': [
+          {
+            'parts': [
+              {'text': prompt},
+            ],
+          },
+        ],
+        'generationConfig': {'maxOutputTokens': 16},
+      },
+    };
+    final response = await _dio.post<Object?>(
+      '$root/$path',
+      data: data,
+      options: _options(protocol, key),
+      cancelToken: token,
+    );
+    final body = response.data;
+    final status = response.statusCode ?? 0;
+    if (status < 200 ||
+        status >= 300 ||
+        body is! Map ||
+        body['error'] != null ||
+        (body['status'] != null && body['status'] != 'completed')) {
+      return false;
+    }
+    bool text(Object? value) => value is String && value.trim().isNotEmpty;
+    bool parts(Object? items, String? type) =>
+        items is List &&
+        items.any(
+          (item) =>
+              item is Map &&
+              (type == null || item['type'] == type) &&
+              item['thought'] != true &&
+              text(item['text']),
+        );
+    return switch (protocol) {
+      AiProtocol.chatCompletions => switch (body['choices']) {
+        [{'message': {'content': final Object content}}, ...] => text(content),
+        _ => false,
+      },
+      AiProtocol.anthropicMessages => parts(body['content'], 'text'),
+      AiProtocol.responses => switch (body['output']) {
+        final List<Object?> output => output.any(
+          (item) =>
+              item is Map &&
+              item['type'] == 'message' &&
+              parts(item['content'], 'output_text'),
+        ),
+        _ => false,
+      },
+      AiProtocol.googleInteractions => parts(
+        body['outputs'] ?? body['output'],
+        'text',
+      ),
+      AiProtocol.googleGenerateContent => switch (body['candidates']) {
+        [{'content': {'parts': final Object content}}, ...] => parts(
+          content,
+          null,
+        ),
+        _ => false,
+      },
+    };
+  });
 
   Map<String, Object> _headers(AiProtocol protocol, String key) =>
       switch (protocol) {

@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * 【纪律】
  *   · 全部主线程操作（FlutterEngine / MethodChannel 都是 @UiThread）；
- *   · 失败不抛出通道外：schedule 失败回 false（Dart 侧如实降级）；
+ *   · 失败不抛出通道外：schedule 返回实际提交方式，失败回 failed（Dart 侧如实降级）；
  *   · alarm id = Dart 传入的稳定 id（FNV-1a of "todo-alarm|<todoId>"），
  *     与 flutter_local_notifications 的通知 id 命名空间隔离。
  */
@@ -122,6 +122,7 @@ object TodoAlarmNative {
                 Log.i(TAG, "configure: callback handle stored ($handle)")
                 result.success(true)
             }
+            "lastScheduleResult" -> result.success(prefs(context).getString("lastScheduleResult", null))
             "canScheduleExactAlarms" -> {
                 result.success(canScheduleExact(context))
             }
@@ -132,13 +133,13 @@ object TodoAlarmNative {
                 val payload = call.argument<String>("payload")
                 if (id == null || at == null || payload == null) {
                     Log.i(TAG, "schedule: invalid args")
-                    result.success(false)
+                    result.success(AlarmReceipt.failed.name)
                     return
                 }
                 val timedTodo = call.argument<Boolean>("timedTodo") == true
-                val ok = scheduleAlarm(context, id, at, exact, timedTodo, payload)
-                Log.i(TAG, "schedule: id=$id at=$at requestedExact=$exact ok=$ok")
-                result.success(ok)
+                val receipt = scheduleAlarm(context, id, at, exact, timedTodo, payload)
+                prefs(context).edit().putString("lastScheduleResult", receipt.name).apply()
+                result.success(receipt.name)
             }
             "cancel" -> {
                 val id = call.argument<Number>("id")?.toInt()
@@ -220,44 +221,36 @@ object TodoAlarmNative {
         exact: Boolean,
         timedTodo: Boolean,
         payloadJson: String,
-    ): Boolean {
+    ): AlarmReceipt {
         return try {
             val pi = pendingIntent(context, id, payloadJson)
             val am = alarmManager(context)
-            if (org.json.JSONObject(payloadJson).optBoolean("ringing")) {
-                if (!canScheduleExact(context)) {
-                    am.cancel(pi)
-                    return false
-                }
-                am.setAlarmClock(AlarmManager.AlarmClockInfo(at,null),pi)
-                return true
-            }
-            if (exact && canScheduleExact(context)) {
-                // 真我 Android 17 即使已允许后台运行，也会扩大普通精确闹钟的时间窗。
-                if (timedTodo && Build.BRAND.equals("realme", ignoreCase = true) &&
-                    Build.VERSION.SDK_INT >= 37
-                ) {
-                    try {
-                        am.setAlarmClock(AlarmManager.AlarmClockInfo(at, showTodos(context)), pi)
-                        Log.i(TAG, "setAlarmClock: id=$id at=$at")
-                        return true
-                    } catch (error: RuntimeException) {
-                        Log.w(TAG, "setAlarmClock failed, retry exact: $error")
+            val ringing = org.json.JSONObject(payloadJson).optBoolean("ringing")
+            val receipt = registerAlarm(
+                exact = (exact || ringing) && canScheduleExact(context),
+                ringing = ringing,
+                submitExact = {
+                    if (ringing) {
+                        am.setAlarmClock(AlarmManager.AlarmClockInfo(at, null), pi)
+                    } else if (timedTodo && Build.BRAND.equals("realme", ignoreCase = true) &&
+                        Build.VERSION.SDK_INT >= 37
+                    ) {
+                        try {
+                            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, showTodos(context)), pi)
+                        } catch (error: RuntimeException) {
+                            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                        }
+                    } else {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
                     }
-                }
-                try {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                    return true
-                } catch (error: SecurityException) {
-                    // 检查权限和提交之间可能被撤权，按原时刻退回普通提醒。
-                    Log.w(TAG, "exact alarm denied, retry inexact: $error")
-                }
-            }
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            true
+                },
+                submitApproximate = { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) },
+            )
+            if (ringing && receipt == AlarmReceipt.failed) am.cancel(pi)
+            receipt
         } catch (error: Exception) {
             Log.w(TAG, "schedule failed: $error")
-            false
+            AlarmReceipt.failed
         }
     }
 

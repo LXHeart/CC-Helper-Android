@@ -63,6 +63,7 @@ class ClearOutcome {
 class ExportOutcome {
   /// 构造导出结果。
   const ExportOutcome({
+    this.missingImages = const [],
     required this.ok,
     this.json,
     this.reason,
@@ -75,6 +76,9 @@ class ExportOutcome {
 
   /// 是否成功。
   final bool ok;
+
+  /// 缺失图片所关联的记录，仅供用户确认救援范围。
+  final List<String> missingImages;
 
   /// 24 键 JSON 文本（成功时非空）。
   final String? json;
@@ -122,10 +126,14 @@ class RestoreOutcome {
     this.reasonCode,
     this._archives, {
     this.imagesCleaned = true,
+    this.missingImageCount = 0,
   });
 
   /// 业务恢复成功后，文件回收可能需要冷启动重试。
   final bool imagesCleaned;
+
+  /// 救援包中未能导出的图片引用数。
+  final int missingImageCount;
 
   final StorageRestoreResult _result;
   final _ArchiveReport? _archives;
@@ -227,6 +235,7 @@ class RestoreOutcome {
 
   /// 预检时列出可恢复条数，提交后列出实际条数。缺失和合法空表分开呈现。
   List<String> get lines => <String>[
+    if (missingImageCount > 0) '救援备份缺少 $missingImageCount 张图片，恢复后这些图片将不可用。',
     if (!imagesCleaned) '部分旧图片未能清理，请重新打开应用后重试。',
     for (final item in entries.entries)
       '${_label(item.key)}：${_description(item.key, item.value)}',
@@ -330,17 +339,21 @@ class DataOps {
 
   /// 导出备份（**不含密钥**；todo / 日程 / 睡眠 / 对话历史 / 偏好 / 周摘要 /
   /// 预算与订阅 / 定时任务 / 联动记录 / 归档话题读失败 → 整体失败）。
-  Future<ExportOutcome> exportBackup() async {
-    final result = await storage.exportBackup();
+  Future<ExportOutcome> exportBackup({bool rescue = false}) async {
+    final result = rescue
+        ? await storage.exportRescueBackup()
+        : await storage.exportBackup();
     if (!result.ok || result.json == null) {
       return ExportOutcome(
         ok: false,
+        missingImages: result.missingImages,
         reason: _exportReason(result.reason),
         reasonCode: result.reason,
       );
     }
     return ExportOutcome(
       ok: true,
+      missingImages: result.missingImages,
       json: result.json,
       chatTruncated: result.chatTruncated,
       chatTextTruncated: result.chatTextTruncated,
@@ -416,6 +429,9 @@ class DataOps {
         _ => result.reason,
       },
       archives._report,
+      missingImageCount: result.ok
+          ? (decoded?['missingImages'] as int? ?? 0)
+          : 0,
       imagesCleaned: cleaned,
     );
   }

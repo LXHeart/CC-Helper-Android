@@ -950,7 +950,8 @@ class ChatController extends Notifier<ChatState> {
     }
 
     ref.listen(modelPoolProvider, (previous, next) {
-      if (previous?.preference(AiCapability.text) != next.preference(AiCapability.text)) {
+      if (previous?.preference(AiCapability.text) !=
+          next.preference(AiCapability.text)) {
         _draft = null;
         if (_deviceProposal != null && !_localWriting) _clearLocal();
       }
@@ -2822,6 +2823,7 @@ class ChatController extends Notifier<ChatState> {
       Queued(:final message) => message,
       Started(:final message) => message,
       Succeeded(:final message) => message,
+      ToolLimitReached(:final message) => message,
       Failed(:final message) => message,
       Abandoned(:final message) => message,
     };
@@ -2829,7 +2831,10 @@ class ChatController extends Notifier<ChatState> {
         event is! Abandoned) {
       return;
     }
-    if (event is Succeeded || event is Failed || event is Abandoned) {
+    if (event is Succeeded ||
+        event is ToolLimitReached ||
+        event is Failed ||
+        event is Abandoned) {
       _remoteTurns.remove(_entryIdByMessage[eventMessage])?.complete();
     }
     switch (event) {
@@ -2854,12 +2859,41 @@ class ChatController extends Notifier<ChatState> {
           ),
         );
         state = state.copyWith(processing: true);
-      case Succeeded(:final message):
+      case Succeeded(:final message) || ToolLimitReached(:final message):
         final id = _entryIdByMessage[message];
         if (id == null) return;
+        if (event is ToolLimitReached) {
+          final registry = ref.read(toolRegistryProvider);
+          final pending = event.pending
+              .map(
+                (name) =>
+                    registry
+                        .byId(name)
+                        ?.description
+                        .split(RegExp('[。，；：（]'))
+                        .first ??
+                    '其他操作',
+              )
+              .join('、');
+          _onQueueReply(
+            QueueTextDone(
+              message: message,
+              text:
+                  '部分操作未完成。已达到 ${event.rounds} 轮工具调用上限，已保存的记录仍有效，请核对结果卡。'
+                  '还有 ${event.pending.length} 项未执行（$pending）。',
+            ),
+          );
+        }
         _focusedReplies.remove(id);
         _activeVoiceTurns.remove(id);
-        _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
+        _update(
+          id,
+          (entry) => entry.copyWith(
+            status: event is ToolLimitReached
+                ? ChatStatus.incomplete
+                : ChatStatus.done,
+          ),
+        );
         final voiceEntry = _find(id);
         if (voiceEntry?.voiceStatus != null) _persistVoiceEntry(voiceEntry!);
         final attachments = _pendingAttachmentCleanup.remove(id);
@@ -3402,7 +3436,13 @@ class ChatController extends Notifier<ChatState> {
       case 'link_undo':
         // P1-5 跨域联动卡动作（确认生成待办 / 本次不用 / 一键撤销）。
         final linkId = action.payload['linkId']?.toString() ?? '';
-        unawaited(_handleLinkAction(action.id, linkId));
+        unawaited(
+          handleLinkAction(
+            action.id,
+            linkId,
+            expectedName: action.payload['sourceName'] as String?,
+          ),
+        );
         return;
       case 'candidates_confirm':
         return;
@@ -4036,6 +4076,7 @@ class ChatController extends Notifier<ChatState> {
       services: services,
       links: ref.read(crossDomainLinkStoreProvider),
       settings: CrossDomainSettings.fromPrefs(prefs),
+      clock: clock,
     );
     final sentKeys = {
       BriefingPeriod.morning: SettingsPrefKeys.briefingSentDate,
@@ -4096,7 +4137,9 @@ class ChatController extends Notifier<ChatState> {
           dateKey: day,
         );
         for (final item in bills) {
-          extras.add(CardField(label: item.title, value: item.detail));
+          extras.add(
+            CardField(label: item.title, value: item.detail, route: item.route),
+          );
         }
       }
       final card = await builder.build(config, extras: extras);
@@ -4200,55 +4243,66 @@ class ChatController extends Notifier<ChatState> {
     );
   }
 
-  /// P1-5 联动卡动作（确认生成待办 / 本次不用 / 一键撤销）。
-  ///
-  /// ⚠️ 确认 / 撤销的落库都走 [CrossDomainEngine]（命令层 / 写队列）；
-  ///   结果如实回一条 agent 气泡 +（确认成功时）一张带撤销按钮的回执卡。
-  Future<void> _handleLinkAction(String actionId, String linkId) async {
-    if (linkId.isEmpty) return;
+  final _linksInFlight = <String>{};
+
+  /// 设置和对话共用同一操作，避免重复确认，同步收起仍可操作的旧卡。
+  Future<String> handleLinkAction(
+    String actionId,
+    String linkId, {
+    String? expectedName,
+    bool fromSettings = false,
+  }) async {
+    if (linkId.isEmpty || !_linksInFlight.add(linkId)) return '正在处理这条建议。';
+    final generation = _lifecycleGeneration;
     try {
       final prefs = await ref.read(settingsPrefsProvider.future);
+      if (!_isCurrentLifecycle(generation)) return '页面已关闭。';
       final engine = CrossDomainEngine(
         services: ref.read(toolServicesProvider),
         links: ref.read(crossDomainLinkStoreProvider),
         settings: CrossDomainSettings.fromPrefs(prefs),
+        clock: ref.read(briefingClockProvider),
       );
-      final CrossDomainActionResult result;
-      switch (actionId) {
-        case 'link_confirm':
-          result = await engine.confirm(linkId);
-        case 'link_dismiss':
-          result = await engine.dismiss(linkId);
-        case 'link_undo':
-          result = await engine.undo(linkId);
-        default:
-          return;
+      final result = await switch (actionId) {
+        'link_confirm' => engine.confirm(linkId, expectedName: expectedName),
+        'link_dismiss' => engine.dismiss(linkId),
+        'link_undo' => engine.undo(linkId),
+        _ => throw ArgumentError.value(actionId),
+      };
+      if (!_isCurrentLifecycle(generation)) return result.message;
+      final link = result.link;
+      if (link != null) {
+        for (final entry in state.entries) {
+          final old = entry.card;
+          if (old == null ||
+              !old.actions.any((a) => a.payload['linkId'] == linkId)) {
+            continue;
+          }
+          final card = switch (link.status) {
+            CrossDomainLinkStatus.confirmed => crossDomainConfirmedCard(link),
+            CrossDomainLinkStatus.suggested => crossDomainSuggestionCard(link),
+            _ => old.copyWith(
+              summary: result.message,
+              status: ToolStatus.cancelled,
+              statusLabel: link.status.label,
+              actions: const [],
+              disclosures: const [],
+            ),
+          };
+          _update(entry.id, (e) => e.copyWith(card: card, text: card.summary));
+          _persistCardUpdate(entry.id, card);
+        }
       }
-      _appendAgentReply(result.message);
-      if (result.ok && actionId == 'link_confirm' && result.link != null) {
-        final id = _nextId();
-        final now = DateTime.now();
-        final card = crossDomainConfirmedCard(result.link!);
-        _append(
-          ChatEntry(
-            id: id,
-            role: ChatRole.agent,
-            text: result.message,
-            status: ChatStatus.done,
-            createdAt: now,
-            card: card,
-          ),
-        );
-        _historyAppend(
-          id,
-          'agent',
-          result.message,
-          now,
-          card: card.historySnapshot(),
-        );
-      }
+      if (!fromSettings) _appendAgentReply(result.message);
+      return result.message;
     } on Object {
-      _appendAgentReply('这条联动操作这次没能完成，可以再试一次。');
+      const failure = '这条联动操作这次没能完成，请核对联动记录。';
+      if (!fromSettings && _isCurrentLifecycle(generation)) {
+        _appendAgentReply(failure);
+      }
+      return failure;
+    } finally {
+      _linksInFlight.remove(linkId);
     }
   }
 

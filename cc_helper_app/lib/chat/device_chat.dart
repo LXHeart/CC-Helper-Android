@@ -685,7 +685,12 @@ extension _DeviceChat on ChatController {
   ) async {
     final store = _deviceRef.read(personalMemoryControllerProvider).store;
     final data = await store.loadState();
-    if (!active() || !data.readable) throw const FormatException();
+    if (!active()) return;
+    const failed = '记忆读取失败，请稍后重试。';
+    if (!data.readable) {
+      _showEvidence([], failed);
+      return;
+    }
     int now() => DateTime.now().millisecondsSinceEpoch;
     final term = text
         .replaceFirst(
@@ -709,9 +714,11 @@ extension _DeviceChat on ChatController {
     }
     final current = await store.loadState();
     if (!active()) return;
-    final items = current.readable
-        ? resolveHits(hits, current.items, now())
-        : <PersonalMemory>[];
+    if (!current.readable) {
+      _showEvidence([], failed);
+      return;
+    }
+    final items = resolveHits(hits, current.items, now());
     _showEvidence(
       items,
       items.isEmpty

@@ -206,6 +206,13 @@ abstract class ExpiryRepository {
   Future<ExpiryCounts> stats({String? categoryId});
 }
 
+/// 全部在管物品的提醒开关可以一次写入的仓储。
+abstract interface class BulkExpiryReminderRepository
+    implements ExpiryRepository {
+  /// 传日期暂停提醒，传 null 恢复提醒。返回本次实际变更的物品 ID。
+  Future<List<String>> setReminderPauseForAll(String? ackAt);
+}
+
 /// 可在单次持久化提交中完成物品归类清空与分类删除的仓储。
 ///
 /// 持久化实现用此能力落实 AD-041③ 的单一提交边界；不具备该能力的适配器

@@ -19,6 +19,7 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/settings/notification_permission.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
@@ -100,6 +101,29 @@ Future<void> _tapExactAlarmRow(WidgetTester tester) async {
 }
 
 void main() {
+  for (final receipt in [
+    AlarmReceipt.exact,
+    AlarmReceipt.approximate,
+    AlarmReceipt.failed,
+  ]) {
+    testWidgets('CC-0131 设置页展示 ${receipt.name} 实际登记回执', (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        kTodoAlarmChannel,
+        (call) async =>
+            call.method == 'lastScheduleResult' ? receipt.name : null,
+      );
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(kTodoAlarmChannel, null),
+      );
+      await _pumpSettings(
+        tester,
+        session: await _buildSession(),
+        actions: _FakeActions(ExactAlarmJumpResult.granted),
+      );
+      expect(find.textContaining(receipt.label), findsOneWidget);
+    });
+  }
   group('准点授权跳转结果 → 就地反馈（逻辑层 · D-B6-07）', () {
     test('granted → 「已授权准点提醒」+ 不走危险色', () {
       final feedback = NotificationPermission.exactAlarmFeedback(

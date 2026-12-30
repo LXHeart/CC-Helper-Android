@@ -18,6 +18,13 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/date_utils.dart';
+import 'package:cc_helper_app/core_logic/scheduled_task/scheduled_task.dart';
+import 'package:cc_helper_app/notify/scheduled_task_engine.dart';
+import 'package:cc_helper_app/theme/app_theme.dart';
+import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/today/scheduled_task_center_page.dart';
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
@@ -60,7 +67,7 @@ _FakeSettingsController _settingsWith({required bool enabled}) =>
     );
 
 /// 播种一条 `skipped` 账态的待办（1 小时前错过，窗内）。
-Future<StorageSession> _buildSessionWithSkipped() async {
+Future<StorageSession> _buildSessionWithSkipped({bool failed = false}) async {
   final raw = FakeRawStore();
   final queue = SerialWriteQueue();
   final todoStore = TodoStore(rawStore: raw, queue: queue);
@@ -82,7 +89,8 @@ Future<StorageSession> _buildSessionWithSkipped() async {
     dueTime: '09:30',
     reminder: <String, dynamic>{'mode': 'atDeadline', 'sound': 'silent'},
     ledger: <String, dynamic>{
-      'state': 'skipped',
+      'state': failed ? 'consumed' : 'skipped',
+      if (failed) 'publishState': 'publishFailed',
       'generation': 1,
       'plannedAtEpoch': missedAt,
       'plannedAtZone': 'Asia/Shanghai',
@@ -93,6 +101,83 @@ Future<StorageSession> _buildSessionWithSkipped() async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  testWidgets('CC-0046 待办发布失败与任务超窗汇总，分别进入来源', (tester) async {
+    final session = await _buildSessionWithSkipped(failed: true);
+    final point = DateTime.now().subtract(const Duration(days: 2));
+    final day = point.toIso8601String().substring(0, 10);
+    final task =
+        ScheduledTaskRecord.newTask(
+          id: 'st1n1',
+          title: '定时喝水',
+          trigger: ScheduledTaskTrigger(
+            repeat: 'none',
+            onceDate: day,
+            time: '12:00',
+          ),
+          nowMs: point.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
+        ).copyWith(
+          consumedThrough: point.millisecondsSinceEpoch,
+          lastResult: scheduledTaskResultFailed,
+          lastError: scheduledTaskCatchUpExpiredError(
+            executionDateKey: day,
+            time: '12:00',
+          ),
+        );
+    await session.service.scheduledTaskStore.mutate((_) => [task]);
+    final container = ProviderContainer(
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        settingsProvider.overrideWith(() => _settingsWith(enabled: true)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const TodayPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final scheduled in [true, false]) {
+      await tester.tap(find.byKey(const ValueKey('missed-entry')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('待办 · 当时没发出去'), findsOneWidget);
+      expect(find.textContaining('定时任务 · 已过提醒有效期'), findsOneWidget);
+      await tester.tap(
+        find.byKey(ValueKey(scheduled ? 'missed-st1n1' : 'missed-t1')),
+      );
+      await tester.pumpAndSettle();
+      if (scheduled) {
+        expect(
+          tester
+              .widget<ScheduledTaskCenterPage>(
+                find.byType(ScheduledTaskCenterPage),
+              )
+              .focusId,
+          task.id,
+        );
+      } else {
+        expect(
+          tester.widget<ModuleDetailPage>(find.byType(ModuleDetailPage)).id,
+          't1',
+        );
+      }
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+    }
+    expect(
+      (await session.service.scheduledTaskStore.loadState())
+          .tasks
+          .single
+          .lastResult,
+      scheduledTaskResultFailed,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   test('总开关开 → 中心出现该条', () async {
     final session = await _buildSessionWithSkipped();

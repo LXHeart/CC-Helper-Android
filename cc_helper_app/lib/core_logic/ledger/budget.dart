@@ -291,7 +291,7 @@ List<String> budgetWeeklyDueDatesInMonth({
   var day = first;
   if (day.isBefore(monthStart)) {
     final gap = monthStart.difference(day).inDays;
-    day = day.add(Duration(days: gap - gap % 7));
+    day = day.add(Duration(days: ((gap + 6) ~/ 7) * 7));
   }
   final dates = <String>[];
   while (!day.isAfter(monthEnd)) {

@@ -39,6 +39,9 @@ enum ChatStatus {
   /// 已完成。
   done,
 
+  /// 有未执行的操作，结果已保留，不按失败重试。
+  incomplete,
+
   /// 失败（就地标记 + 重试 / 放弃）。
   failed,
 

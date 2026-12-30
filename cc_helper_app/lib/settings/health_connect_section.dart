@@ -76,13 +76,27 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
         setState(() => _error = '授权状态已变化，请检查系统权限后重新读取。');
         return;
       }
-      setState(() => _snapshot = snapshot);
+      var visible = snapshot;
       if (permissions.sleep && snapshot.sleep.isNotEmpty) {
-        await importHealthConnectSleep(
+        final imported = await importHealthConnectSleep(
           snapshot.sleep,
           ref.read(storageSessionProvider).service.sleepStore,
         );
+        if (imported.excludedDeviceIds.isNotEmpty) {
+          visible = HealthConnectSnapshot(
+            steps: snapshot.steps,
+            dailySteps: snapshot.dailySteps,
+            sleep: snapshot.sleep
+                .where(
+                  (row) => !imported.excludedDeviceIds.contains(row.localId),
+                )
+                .toList(),
+            origins: snapshot.origins,
+            readAt: snapshot.readAt,
+          );
+        }
       }
+      if (mounted) setState(() => _snapshot = visible);
     } on HealthConnectException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } on Object {
@@ -179,7 +193,7 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
                   title: sleep ? '睡眠权限' : '步数权限',
                   icon: sleep ? 'moon' : 'chart',
                   description: sleep
-                      ? '授权后自动导入近 7 天睡眠，相同时段只保留一次'
+                      ? '授权后自动导入近 7 天睡眠，相同时段只保留一次，本机已隐藏的记录不再导入'
                       : '仅读取近 7 天步数',
                   valueText: granted ? '已授权' : '去授权',
                   onTap: _busy

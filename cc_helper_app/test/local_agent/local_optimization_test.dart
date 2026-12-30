@@ -75,6 +75,48 @@ void main() {
     expect(await query(), hasLength(1));
     expect(count, 4);
   });
+  test('相似度相同时，骑行次数、年份、时刻和日期需要对应的依据', () async {
+    final samples = {
+      '次数': '沿湖骑行三次',
+      '年份': '2026 年骑行',
+      '时刻': '骑行时间 08:15',
+      '日期': '周末骑行在 12 号',
+      '距离': '骑行 12.5 公里',
+      '时长': '骑行四十分钟',
+      '金额': '骑行花了 20 元',
+    };
+    final docs = [
+      for (final e in samples.entries)
+        PersonalMemory(
+          id: e.key,
+          title: '骑行',
+          content: e.value,
+          enabled: true,
+          createdAt: 1,
+          updatedAt: 1,
+        ),
+    ];
+    for (final e in {
+      '骑行几次': '次数',
+      '骑行多少次': '次数',
+      '骑行哪一年': '年份',
+      '骑行几点': '时刻',
+      '骑行几号': '日期',
+      '骑行几公里': '距离',
+      '骑行多少公里': '距离',
+      '骑行几分钟': '时长',
+      '骑行花了多少钱': '金额',
+    }.entries) {
+      final hits = await findMemories(
+        e.key,
+        docs,
+        active: () => true,
+        now: () => 5,
+        embed: (_) async => _unit(),
+      );
+      expect(hits.map((hit) => hit.id), [e.value], reason: e.key);
+    }
+  });
   test('询问年份或次数时，只有相似描述的记录不能作答', () async {
     for (final q in ['骑行几次', '骑行具体是哪年']) {
       final list = await findMemories(

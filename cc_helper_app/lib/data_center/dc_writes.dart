@@ -247,6 +247,7 @@ DeleteConfirmCopy deleteConfirmCopyOf(
   DataCenterModule module, {
   required String name,
   int checkinCount = 0,
+  bool deviceSleep = false,
 }) {
   switch (module) {
     case DataCenterModule.expiry:
@@ -315,6 +316,17 @@ DeleteConfirmCopy deleteConfirmCopyOf(
         confirmLabel: '删除这场日程',
       );
     case DataCenterModule.sleep:
+      if (deviceSleep) {
+        return DeleteConfirmCopy(
+          title: '在本机隐藏「$name」？',
+          scopeLines: <String>[
+            '这条记录将从本机睡眠记录和统计中移除，之后同步会跳过它。',
+            'Health Connect 和来源应用中的记录不变。',
+            '可在底部提示消失前撤销。',
+          ],
+          confirmLabel: '仅在本机隐藏',
+        );
+      }
       return DeleteConfirmCopy(
         title: '删除「$name」？',
         scopeLines: <String>[

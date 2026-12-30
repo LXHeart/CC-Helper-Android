@@ -79,6 +79,10 @@ class HealthConnectSleepSession {
   /// 设备型号。
   final String? model;
 
+  /// 本机记录键，与同步去重和删除排除标记一致。
+  String get localId =>
+      id.isEmpty ? 'hc_${source}_${startMs}_$endMs' : 'hc_$id';
+
   /// 当前时区下的本地入睡时间。
   DateTime get startLocal =>
       DateTime.fromMillisecondsSinceEpoch(startMs).toLocal();
@@ -126,7 +130,14 @@ class HealthConnectSnapshot {
 /// 睡眠同步结果。
 class HealthConnectImportResult {
   /// 创建睡眠同步结果。
-  const HealthConnectImportResult({required this.added, required this.skipped});
+  const HealthConnectImportResult({
+    required this.added,
+    required this.skipped,
+    this.excludedDeviceIds = const <String>{},
+  });
+
+  /// 健康页读取设备数据时也要隐藏这些记录。
+  final Set<String> excludedDeviceIds;
 
   /// 本次新增的睡眠记录数。
   final int added;
@@ -297,10 +308,9 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
     if (minutes < sleepMinMinutes || minutes > sleepMaxMinutes) continue;
     if ((minutes - actualMinutes).abs() > 1) continue;
 
-    final id = session.id.isEmpty
-        ? 'hc_${session.source}_${session.startMs}_${session.endMs}'
-        : 'hc_${session.id}';
-    if (existingIds.contains(id) ||
+    final id = session.localId;
+    if (initial.excludedDeviceIds.contains(id) ||
+        existingIds.contains(id) ||
         !existingTimes.add((dateKey, bedtime, wakeTime))) {
       continue;
     }
@@ -321,16 +331,23 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
     existingIds.add(id);
   }
   if (candidates.isEmpty) {
-    return HealthConnectImportResult(added: 0, skipped: sessions.length);
+    return HealthConnectImportResult(
+      added: 0,
+      skipped: sessions.length,
+      excludedDeviceIds: initial.excludedDeviceIds,
+    );
   }
 
   var added = 0;
-  final result = await store.mutate((records) {
+  var excludedIds = initial.excludedDeviceIds;
+  final result = await store.mutateWithExclusions((records, excluded) {
+    excludedIds = excluded;
     final ids = records.map((record) => record.id).toSet();
     final times = records.map((r) => (r.date, r.bedtime, r.wakeTime)).toSet();
     final missing = candidates
         .where(
           (record) =>
+              !excluded.contains(record.id) &&
               !ids.contains(record.id) &&
               times.add((record.date, record.bedtime, record.wakeTime)),
         )
@@ -344,6 +361,7 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
   return HealthConnectImportResult(
     added: added,
     skipped: sessions.length - added,
+    excludedDeviceIds: excludedIds,
   );
 }
 

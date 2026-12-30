@@ -130,26 +130,7 @@
 //         [resumeTask]（`catchUp: true` / `false`），无对话轮承载确认单。
 //     「确认则按原动作补跑一次、不确认只保留计数，恢复后都从下一周期继续」
 //     是两条路径的共同语义；取消确认卡不撤销恢复（任务已恢复、计数保留）。
-//   · **暂停期间的错过不进 P0-3 未送达中心**（`notify/missed_reminders.dart`
-//     只派生 todo 账态）：本引擎对暂停任务**不认领、不发布**，错过只落在
-//     任务自身的 `missedCount` / `lastResult` 上。
-//
-// 【与 P0-3 未送达中心的关系（本批不做；主会话 2026-12-14 裁决，用户尚未确认）】
-//   · 设计要求：生效中任务的提醒「应发未发」时进 P0-3 未送达中心（窗口同口径，
-//     需核对）——见设计 §3.5 表格最后一行（personal-agent-design-2026-12-10.md
-//     :604）与 §7 衔接点表（:638）。
-//   · **本批不做**，三条理由：
-//     ① 不在 PA-2B 工单的分步清单与文件清单里（工单文件清单没有
-//        `notify/missed_reminders.dart` 与提醒中心 UI），属跨域联动、新功能，
-//        不是评审修订；
-//     ② 未送达中心是**待办信封账态的派生视图**（只吃待办 map），并入定时任务
-//        要新增派生输入并接提醒中心 UI，会改动 PA-2B 之外的模块；
-//     ③ 窗口口径本身没定：本引擎的补发窗 [kScheduledTaskCatchUpDays] = **1 天**，
-//        未送达中心 `kMissedReminderWindowDays` = **7 天**，设计两处都标了
-//        「需核对」——属产品裁决，不是实现能自己定的。
-//   · 本批的替代做法：超窗未执行在**任务行留痕**（`lastResult = failed` + 含
-//     日期时刻的原因原文，[scheduledTaskCatchUpExpiredError]），且只留一次
-//     （水位抬到该执行点）。待产品裁决窗口口径后另行接入未送达中心。
+//   · 今日页只读汇总发布失败与超窗记录。暂停期间的错过仅在任务行展示。
 //
 // 【分层】notify 层：只经 RawStore 派生出的 Store 碰存储（本文件不碰 RawStore）、
 //   不碰 UI、不发通知插件（只经 `NotifyGateway` 抽象）。触发器 / 提醒管线 /
@@ -169,6 +150,7 @@ import '../settings/notification_permission.dart'
 import '../settings/settings_store.dart' show SettingsPrefs;
 import '../storage/scheduled_task_store.dart';
 import '../storage/storage_service.dart' show kScheduledTaskErrorClaimPending;
+import 'missed_reminders.dart';
 import 'notify_gateway.dart' show NotifyGateway;
 import 'publish_gate.dart' show GateFacts, evaluatePublishGate;
 import 'reminder_planner.dart';
@@ -408,13 +390,54 @@ const String kScheduledTaskTimingNote =
 /// 执行时机披露的短句（挂在任务行「下次执行」行尾 / 确认卡）。
 const String kScheduledTaskTimingShort = '（到点后等下一次打开应用或后台扫描才执行，不保证准点）';
 
+const _scheduledTaskExpiredPrefix = '到点的那一次没执行（';
+
 /// 超出补发窗口、那一次没执行 → 写进任务行的原因原文（评审 C6）。
 String scheduledTaskCatchUpExpiredError({
   required String executionDateKey,
   required String time,
 }) =>
-    '到点的那一次没执行（$executionDateKey $time）：已超过 '
+    '$_scheduledTaskExpiredPrefix$executionDateKey $time）：已超过 '
     '$kScheduledTaskCatchUpDays 天补发窗口，不补发；需要的话请手动执行一次';
+
+/// 按任务最后一次结果汇总。仅展示近七天，保留定时任务自己的补发窗口。
+List<MissedReminder> missedScheduledReminders(
+  List<ScheduledTaskRecord> tasks,
+  int nowMs,
+) {
+  final result = <MissedReminder>[];
+  for (final task in tasks) {
+    if (task.lastResult != scheduledTaskResultFailed) continue;
+    final expired =
+        task.lastError?.startsWith(_scheduledTaskExpiredPrefix) == true;
+    if (!expired &&
+        task.lastError != kScheduledTaskErrorPublishFailed &&
+        task.lastError != kScheduledTaskErrorNoticeFailed) {
+      continue;
+    }
+    final point = expired ? task.consumedThrough : task.lastRunAt;
+    if (point == null ||
+        point > nowMs ||
+        nowMs - point >
+            const Duration(days: kMissedReminderWindowDays).inMilliseconds) {
+      continue;
+    }
+    result.add(
+      MissedReminder(
+        todoId: task.id,
+        isScheduled: true,
+        title: task.title,
+        revision: point,
+        missedAtEpochMs: point,
+        reason: expired ? MissedReason.outOfWindow : MissedReason.publishFailed,
+        dueLabel: DateTime.fromMillisecondsSinceEpoch(point)
+            .toString()
+            .substring(0, 16),
+      ),
+    );
+  }
+  return result;
+}
 
 /// 一次到期检查对单条任务最多向后推进多少个执行点（防御上限）。
 ///

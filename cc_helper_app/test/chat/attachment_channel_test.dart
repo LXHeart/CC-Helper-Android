@@ -204,7 +204,7 @@ void main() {
     expect(calls, 0);
   });
 
-  test('8 个原生错误码映射到 ChatCopy，未知码保留原码', () async {
+  test('原生错误码映射到 ChatCopy，未知码保留原码', () async {
     const expected = <String, String>{
       'busy': ChatCopy.attachmentBusy,
       'no_camera': ChatCopy.attachmentNoCamera,
@@ -213,6 +213,8 @@ void main() {
       'decode_failed': ChatCopy.attachmentDecodeFailed,
       'pdf_encrypted': ChatCopy.attachmentPdfEncrypted,
       'pdf_damaged': ChatCopy.attachmentPdfDamaged,
+      'pdf_render_failed': ChatCopy.attachmentPdfRenderFailed,
+      'pdf_save_failed': ChatCopy.attachmentPdfSaveFailed,
       'io_failed': ChatCopy.attachmentIoFailed,
     };
     for (final entry in expected.entries) {

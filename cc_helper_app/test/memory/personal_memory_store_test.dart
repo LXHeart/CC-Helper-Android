@@ -36,6 +36,54 @@ void main() {
     isA<PersonalMemoryException>().having((error) => error.code, 'code', code),
   );
 
+  test('到期后允许更正和停用，只有显式选择新期限才会恢复授权', () async {
+    var now = 1000;
+    final store = PersonalMemoryStore(
+      rawStore: raw,
+      queue: SerialWriteQueue(),
+      gate: MaintenanceGate(),
+      now: () => DateTime.fromMillisecondsSinceEpoch(now),
+    );
+    final original = await store.save(
+      title: '出行',
+      content: '步行',
+      enabled: true,
+      allowedUses: [MemoryUse.backgroundReview],
+      expiresAt: 2000,
+    );
+    now = 2000;
+    final edited = await store.save(
+      id: original.id,
+      expectedRevision: original.revision,
+      title: original.title,
+      content: '骑行',
+      enabled: true,
+      expiresAt: original.expiresAt,
+    );
+    expect(edited.expiresAt, 2000);
+    expect(await store.readEnabled(), isEmpty);
+    expect(await store.readEnabled(use: MemoryUse.backgroundReview), isEmpty);
+    await store.setEnabled(edited, false);
+    final stopped = (await store.loadState()).items.single;
+    expect(stopped.enabled, isFalse);
+    expect(stopped.content, '骑行');
+    expect(stopped.expiresAt, 2000);
+    await expectLater(store.setEnabled(stopped, true), fails('invalidExpiry'));
+    await expectLater(
+      store.save(title: '新条目', content: '已过期', expiresAt: now),
+      fails('invalidExpiry'),
+    );
+    await store.save(
+      id: stopped.id,
+      expectedRevision: stopped.revision,
+      title: stopped.title,
+      content: stopped.content,
+      enabled: true,
+      expiresAt: 3000,
+    );
+    expect((await store.readEnabled()).single.expiresAt, 3000);
+  });
+
   test(
     'memory use permissions, expiry, and privacy confirmation are enforced',
     () async {

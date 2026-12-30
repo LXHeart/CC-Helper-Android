@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/agent/tool_registry.dart';
+import 'package:cc_helper_app/agent/tools/sleep_tools.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/data_center/data_center_models.dart';
+import 'package:cc_helper_app/data_center/dc_writes.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/settings/health_settings_page.dart';
 import 'package:cc_helper_app/settings/health_connect.dart';
@@ -121,6 +125,67 @@ void main() {
     expect((imported.added, imported.skipped), (1, 1));
     expect((await importHealthConnectSleep([entry('other')], store)).added, 0);
     expect((await store.loadState()).records.single.source, 'health_connect');
+  });
+
+  test('CC-0211 同步、编辑、删除、冷启动同步，再撤销删除', () async {
+    final (raw, session) = await _session();
+    HealthConnectSleepSession entry(String id, int day) =>
+        HealthConnectSleepSession(
+          id: id,
+          startMs: DateTime(2025, 1, day, 23).millisecondsSinceEpoch,
+          endMs: DateTime(2025, 1, day + 1, 7).millisecondsSinceEpoch,
+          source: 'watch',
+          deviceType: 'watch',
+          manufacturer: null,
+          model: null,
+        );
+    final first = entry('one', 1);
+    final second = entry('two', 2);
+    final store = session.service.sleepStore;
+    final services = buildPersistedToolServices(session: session);
+    final repo = services.sleep!;
+    expect((await importHealthConnectSleep([first], store)).added, 1);
+    final record = (await repo.list()).single;
+    await repo.update(record.copyWith(note: '更新备注'));
+    final original = (await store.loadState()).records.single;
+    expect(original.source, 'health_connect');
+    final copy = deleteConfirmCopyOf(
+      DataCenterModule.sleep,
+      name: '设备睡眠',
+      deviceSleep: true,
+    );
+    expect(copy.confirmLabel, '仅在本机隐藏');
+    const tool = SleepDeleteTool();
+    final ctx = ToolContext(services: services);
+    final args = {'id': record.id};
+    final pending = await tool.execute(args, ctx);
+    final prompt = pending.followUp! as ConfirmFollowUp;
+    expect(prompt.scope, contains('仅在本机隐藏'));
+    final confirmed = ctx.copyWith(confirmationId: prompt.confirmationId);
+    raw.failWriteKeys.add(StorageKeys.sleep);
+    expect((await tool.execute(args, confirmed)).status, ToolStatus.failed);
+    raw.failWriteKeys.clear();
+    expect((await store.loadState()).excludedDeviceIds, isEmpty);
+    expect((await tool.execute(args, confirmed)).status, ToolStatus.ok);
+    expect(await repo.list(), isEmpty);
+    final reopened = SleepStore(rawStore: raw);
+    final imported = await importHealthConnectSleep([first, second], reopened);
+    expect((imported.added, imported.skipped), (1, 1));
+    expect(imported.excludedDeviceIds, {first.localId});
+    expect((await repo.list()).single.id, second.localId);
+    expect(
+      (await reopened.loadState()).envelope!.containsKey('excludedDeviceIds'),
+      isFalse,
+    );
+    expect(
+      (await importHealthConnectSleep([first, second], reopened)).added,
+      0,
+    );
+    await reopened.mutate((rows) => [...rows, original]);
+    expect((await reopened.loadState()).excludedDeviceIds, isEmpty);
+    expect(await repo.list(), hasLength(2));
+    expect(await repo.remove(second.localId), isTrue);
+    expect((await reopened.loadState()).excludedDeviceIds, {second.localId});
   });
 
   testWidgets('健康设置进入真实记录并说明 Health Connect 接入方式', (tester) async {
