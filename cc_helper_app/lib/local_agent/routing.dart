@@ -38,7 +38,10 @@ final activeModelsProvider = FutureProvider<Set<String>>((ref) async {
     final installed = await runtime.status();
     return {
       for (final key in ['vl', 'asr', 'bge'])
-        if (installed[key] == true && enabled(prefs, key)) key,
+        // 待校验时保留本机路由，推理前仍必须通过校验，避免冷启动改走云端。
+        if ((installed[key] == true || installed['pending_$key'] == true) &&
+            enabled(prefs, key))
+          key,
     };
   } on Object {
     return {};

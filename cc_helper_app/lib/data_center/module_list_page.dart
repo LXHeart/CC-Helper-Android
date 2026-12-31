@@ -163,6 +163,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     _ledgerFilter = widget.initialLedgerFilter ?? const LedgerFilter();
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnight();
+    if (widget.module == DataCenterModule.habits) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) refreshHabitDateIfStale(ref);
+      });
+    }
   }
 
   /// 排下一次零点刷新（每次触发后重排；dispose 时取消）。
@@ -293,6 +298,12 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
               child: const Text('清除筛选'),
             ),
           if (widget.module == DataCenterModule.expiry &&
+              ref.watch(expiryCategoriesProvider).value?.failed == true)
+            OutlinedButton(
+              onPressed: () => ref.invalidate(expiryCategoriesProvider),
+              child: const Text('分类读取失败，点击重试'),
+            ),
+          if (widget.module == DataCenterModule.expiry &&
               (hasRows || filtered || _searchOpen) &&
               ref.watch(expiryCategoriesProvider).value?.failed == false)
             OutlinedButton(
@@ -418,7 +429,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     });
   }
 
-  Future<void> _toggleHabitInline(DataCenterRow row) async {
+  Future<void> _toggleHabitInline(DataCenterRow row, String day) async {
     if (_habitActionId != null) return;
     setState(() {
       _habitActionId = row.id;
@@ -427,11 +438,14 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     try {
       final commands = ref.read(habitsCommandsProvider);
       final outcome = row.checkDone == true
-          ? await commands.uncheckToday(row.id)
-          : await commands.checkIn(row.id);
+          ? await commands.uncheckToday(row.id, expectedDay: day)
+          : await commands.checkIn(row.id, expectedDay: day);
       if (!mounted) return;
       setState(() {
-        if (!outcome.ok) _inlineError = habitsReasonText(outcome.reason);
+        if (!outcome.ok) {
+          ref.invalidate(habitsListProvider);
+          _inlineError = habitsReasonText(outcome.reason);
+        }
       });
     } on Object {
       if (mounted) setState(() => _inlineError = '习惯操作未完成，请重试。');
@@ -1064,7 +1078,11 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
               tokens,
               listHeight,
               rows,
-              handled > 0 ? '所有物品都已处理' : '还没有物品记录',
+              data.records.isEmpty
+                  ? '还没有物品记录'
+                  : handled == data.records.length
+                  ? '所有物品都已处理'
+                  : '这个条件下没有记录',
               header: data.records.isEmpty
                   ? null
                   : _stats(tokens, [
@@ -1502,8 +1520,9 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final busy = _habitActionId == row.id;
     // 同一时刻只放行一个写请求（另一行在途 / 列表刷新中同样先不放行）。
-    final unavailable =
-        _habitActionId != null || ref.watch(habitsListProvider).isLoading;
+    final state = ref.watch(habitsListProvider);
+    final day = state.value?.value?.todayKey;
+    final unavailable = _habitActionId != null || state.isLoading || day == null;
     final done = row.checkDone == true;
     final label = busy
         ? '保存中…'
@@ -1530,7 +1549,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
         button: true,
         enabled: !unavailable,
         label: semanticLabel,
-        onTap: unavailable ? null : () => _toggleHabitInline(row),
+        onTap: unavailable ? null : () => _toggleHabitInline(row, day),
         child: Tooltip(
           // 图标无文字：长按提示就是当前状态标签，保存中也切到「保存中…」。
           // 读屏名称由上面 Semantics 的 label 承担，且那颗节点
@@ -1540,7 +1559,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
           message: label,
           child: InkWell(
             key: Key('dc-habit-action-${row.id}'),
-            onTap: unavailable ? null : () => _toggleHabitInline(row),
+            onTap: unavailable ? null : () => _toggleHabitInline(row, day),
             customBorder: const CircleBorder(),
             child: SizedBox(
               width: 44, // 热区 ≥44×44（design-spec §7.1）。
@@ -2025,14 +2044,7 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage>
 /// 不做归档模型、不做排序拖拽；
 /// · 命名校验只在仓储一份（trim / 1–10 字 / 不重名；`PersistedExpiryRepository`
 ///   抛 [ToolWriteException] → 文案原样透传，两入口同因 AUX-AC-31）；
-/// · 删除 = **先挡默认分类、再清物后删类**：默认分类不给改名 / 删除链接、
-///   就地标「· 默认分类不可删除」（dc-category 镜头；仓储判据仍是权威），
-///   其余分类把该分类下物品（含已处理 / 先别提醒）逐条置空 `cat`
-///   （走既有仓储 update）后再删分类——物品保留、归类改「未分类」，
-///   **不删物**；中途失败则删类被既有校验拒绝（该分类下还有物品），
-///   不产生悬空物品；
-/// · 每行「N 件」计数取自 `expiryListProvider`（含已处理 / 先别提醒——
-///   它们同样保留置空，与删除确认范围同一口径）；
+/// · 默认分类不可删除。其余分类有物品时先指定迁入分类，计数含已处理和暂停提醒的物品。
 /// · 「新增分类」入口保留（AD-037）；
 /// · 强确认文案写明对象与连带范围（design-spec §2.5，不泛「确定」）。
 class _CategoryManagePage extends ConsumerStatefulWidget {
@@ -2117,7 +2129,13 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.sp3),
                 child: Text('分类读取中…'),
               )
-            else if (read.failed) ...<Widget>[Text(read.error!)] else
+            else if (read.failed) ...<Widget>[
+              Text(read.error!),
+              TextButton(
+                onPressed: () => ref.invalidate(expiryCategoriesProvider),
+                child: const Text('重新读取分类'),
+              ),
+            ] else
               DataCenterCard(
                 margin: EdgeInsets.zero,
                 child: Column(
@@ -2281,17 +2299,9 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
     }
   }
 
-  /// 删除一个分类：**先清物后删类**（物品保留、`cat` 置空 → 显示「未分类」）。
-  ///
-  /// 连带说明的数据源 = 该分类下的物品数（含已处理 / 先别提醒——它们同样
-  /// 保留置空）；物品读不出来就**不删**（顺序保证：清不干净时既有校验会
-  /// 拒绝删类，不会留下悬空物品）。
+  /// 非空分类必须先指定迁入目标。迁移物品和删除分类在同一次提交中完成，
+  /// 提交失败时保留原分类和归属。
   Future<void> _delete(ExpiryCategory category) async {
-    // ⚠️ **默认分类先挡在确认之前**（沿用 L1 `canDeleteCategory` 的 `def`
-    //   口径）：否则「先清物后删类」会在默认分类上**先置空物品、再被仓储
-    //   拒绝**——失败的操作还改了数据。这里只读 `def` 标记做前置挡板，
-    //   仓储判据仍是权威（重复拒绝无害）；`getDB()` 直读的先例 = 控制器读
-    //   `threshold`（data_center_controller.dart 物品列表）。
     if (_isDefaultCategory(category.id)) {
       setState(() {
         _errorText = '默认分类不可删除';
@@ -2315,6 +2325,7 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
     if (!mounted) return;
     // 原型 `items-category-delete-confirm`：分类下有物品时**先指定迁入分类**，
     // 未指定就拦在确认之前（零写入）；没有可迁入的分类同样拦。
+    // 确认后由仓储一次提交分类删除和全部物品归属；提交失败则保留原分类和归属。
     String? moveToCategoryId;
     String? moveToName;
     if (inCategory.isNotEmpty) {
@@ -2368,8 +2379,18 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
       final outcome = await ExpiryCommands(repo).deleteCategory(
         categoryId: category.id,
         moveToCategoryId: moveToCategoryId,
+        expectedScope: categoryDeletionScope(
+          categoryId: category.id,
+          name: category.name,
+          moveToCategoryId: moveToCategoryId,
+          moveToName: moveToName,
+          itemIds: inCategory.map((item) => item.id),
+        ),
       );
       if (!outcome.ok) {
+        if (moveToCategoryId == null && outcome.reason == 'invalid_input') {
+          throw const ToolWriteException('分类下已有物品，请重新选择迁入分类。');
+        }
         if (outcome.reason == 'category_delete_rollback_incomplete') {
           throw const _CategoryDeleteRollbackIncomplete();
         }
@@ -2380,10 +2401,9 @@ class _CategoryManagePageState extends ConsumerState<_CategoryManagePage> {
         _errorText = null;
       });
     } on ToolWriteException catch (error) {
-      // ⚠️ AD-041③：删除分类是**单一提交边界**（置空与删类同一次提交）——
-      //    失败即整体未提交，不再有「已将 N 件改为未分类」的部分成功文案。
       if (!mounted) return;
       setState(() {
+        ref.invalidate(expiryListProvider);
         _errorText = '分类没删掉，本次没有改动任何物品：${error.reason}';
       });
     } on ToolReadException {

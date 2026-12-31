@@ -5,8 +5,10 @@ import 'dart:typed_data';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart' show coreNow;
 import 'package:cc_helper_app/memory/personal_memory_page.dart';
 import 'package:cc_helper_app/memory/personal_memory.dart';
+import 'package:cc_helper_app/memory/memory_policy.dart';
 import 'package:cc_helper_app/memory/preference_store.dart';
 import 'package:cc_helper_app/memory/user_preference.dart';
 import 'package:cc_helper_app/memory/weekly_summary.dart';
@@ -252,6 +254,94 @@ void main() {
     final after = await state.read();
     expect(after['reviewGrants'], isEmpty);
     expect(after['reviewNotes'], true);
+  });
+
+  testWidgets('CC-0295 主动建议页区分系统回执未知和提交成功', (tester) async {
+    await initialize();
+    final state = OutreachState(raw);
+    await open(tester, size: const Size(360, 900));
+    for (final (status, label) in [
+      ('claimed', '尚未收到系统回执'),
+      ('submitted', '已提交给系统'),
+      ('failed', '本次未提交'),
+      ('unknown', '无法确认系统是否收到'),
+    ]) {
+      await state.edit(
+        (box) => box['noticeAttempts'] = [
+          {'at': 123456789, 'status': status},
+        ],
+      );
+      await tester.tap(find.byTooltip('主动建议与临时记忆'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(label), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('CC-0306 待办读失败时仍可撤回外发授权和总开关', (tester) async {
+    await initialize();
+    final state = OutreachState(raw);
+    final prefs = MemorySettingsPrefs();
+    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    await writeBackgroundBudget(
+      prefs,
+      BackgroundBudgetConfig(
+        enabled: true,
+        modelAssignment: model.assignment,
+        endpointId: model.endpoint,
+        monthlyTokenLimit: 30000,
+        confirmedAt: DateTime(2027, 1, 9, 10),
+        reviewMode: ReviewMode.notify,
+      ),
+    );
+    await state.edit((box) => box.addAll({
+      'todos': true,
+      'progressChat': true,
+      'reviewNotes': true,
+      'reviewGrants': {'reviewNotes': reviewDestination(prefs)!.id},
+    }));
+    raw.failReadKeys.add(StorageKeys.todo);
+    await open(tester, size: const Size(390, 2500), prefs: prefs);
+    await tester.tap(find.byTooltip('主动建议与临时记忆'));
+    await tester.pumpAndSettle();
+    final grant = find.byKey(const Key('grant-reviewNotes'));
+    expect(tester.widget<SwitchListTile>(grant).value, isTrue);
+    await tester.ensureVisible(grant);
+    await tester.tap(grant);
+    await tester.pumpAndSettle();
+    expect((await state.read())['reviewGrants'], isEmpty);
+    expect(find.text('暂时无法读取待办清单'), findsOneWidget);
+    final enabled = find.text('主动建议');
+    await tester.ensureVisible(enabled);
+    await tester.tap(enabled);
+    await tester.pumpAndSettle();
+    expect((await state.read())['enabled'], false);
+  });
+
+  testWidgets('CC-0307 撤权后写入失败时显示待清理', (tester) async {
+    await initialize();
+    final state = OutreachState(raw);
+    await state.edit((box) => box['history'] = true);
+    final event = ScheduleEvent(
+      id: 'old-study', title: '学英语', note: '', source: 'confirmedStudy',
+      startDate: '2027-01-07', endDate: '2027-01-07',
+      startTime: '16:00', endTime: '16:30',
+      createdAt: 1, updatedAt: 1,
+    );
+    expect((await service.scheduleStore.mutate((_) => [event]))['ok'], true);
+    raw.failWriteKeys.add(StorageKeys.schedule);
+    await open(tester, size: const Size(390, 1200));
+    await tester.tap(find.byTooltip('主动建议与临时记忆'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('分析英语学习改期'));
+    await tester.pumpAndSettle();
+    final box = await state.read();
+    expect(box['history'], isFalse);
+    expect(box[OutreachState.historyCleanupPending], isTrue);
+    expect(find.text('原时段记录尚未清理，存储恢复后会自动重试。'), findsOneWidget);
+    expect((await service.scheduleStore.loadState()).events.single.originalStart,
+        '2027-01-07 16:00');
   });
 
   testWidgets('调节入口打开独立用途，关闭聊天联想须确认，取消不清除', (tester) async {
@@ -955,10 +1045,13 @@ void main() {
   );
 
   testWidgets(
-    'P1-D: about-you renders the latest weekly summary and marks read failures',
+    'CC-0214 两个入口在周日和周一如实标示当前周和上周摘要',
     (tester) async {
+      final originalNow = coreNow;
+      addTearDown(() => coreNow = originalNow);
+      coreNow = () => DateTime(2026, 12, 20, 23, 59);
       await initialize();
-      final generatedAt = DateTime(2026, 12, 13, 21).millisecondsSinceEpoch;
+      final generatedAt = DateTime(2026, 12, 20, 21).millisecondsSinceEpoch;
       seedWeekly(<WeeklySummary>[
         const WeeklySummary(
           weekStart: '2026-12-07',
@@ -1002,11 +1095,24 @@ void main() {
       expect(
         find.descendant(
           of: weekly,
-          matching: find.text('生成于 2026-12-13 21:00 · 本地规则汇总，未调用 AI'),
+          matching: find.text('生成于 2026-12-20 21:00 · 本地规则汇总，未调用 AI'),
         ),
         findsOneWidget,
       );
       expect(find.textContaining('2026-12-07 起'), findsNothing);
+      await showList(tester);
+      await tester.scrollUntilVisible(find.text('本周（2026-12-14 起）'), 200);
+      expect(find.text('本周（2026-12-14 起）'), findsOneWidget);
+      coreNow = () => DateTime(2026, 12, 21);
+      await tester.tap(find.byKey(const Key('memory-view-about')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('上周（2026-12-14 起）'), 200);
+      expect(find.text('本周摘要尚未生成'), findsOneWidget);
+      expect(find.text('本周（2026-12-14 起）'), findsNothing);
+      await showList(tester);
+      await tester.scrollUntilVisible(find.text('上周（2026-12-14 起）'), 200);
+      expect(find.text('本周摘要尚未生成'), findsOneWidget);
+      expect(find.text('本周（2026-12-14 起）'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -1079,13 +1185,94 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('常去的超市'), findsNothing);
-      expect(find.text('已停用，这条记忆保留在本机。'), findsOneWidget);
+      expect(find.text('普通对话用途已关闭。'), findsOneWidget);
       final remaining = saved().single;
       expect(remaining.id, 'fact_b');
       expect(remaining.enabled, isFalse);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('CC-0258 关闭对话后保留后台回顾并可单独撤回', (tester) async {
+    await initialize();
+    seedFacts(const [PersonalMemory(
+      id: 'independent',
+      title: '平日骑车',
+      content: '周中骑车通勤',
+      createdAt: 1000,
+      updatedAt: 1000,
+      enabled: true,
+      allowedUses: [MemoryUse.backgroundReview],
+    )]);
+    await open(tester, size: const Size(390, 1100));
+    await tester.tap(find.byKey(const Key('memory-view-about')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('about-fact-disable-independent')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('其他用途：后台回顾'), findsOneWidget);
+    final store = service.personalMemoryStore;
+    expect(await store.readEnabled(), isEmpty);
+    expect(await store.readEnabled(use: MemoryUse.backgroundReview), hasLength(1));
+    await tester.tap(find.byKey(const Key('about-fact-edit-independent')));
+    await tester.pumpAndSettle();
+    final review = find.byKey(const Key('memory-use-backgroundReview'));
+    await tester.ensureVisible(review);
+    await tester.tap(review);
+    await tester.tap(find.byKey(const Key('memory-save')));
+    await tester.pumpAndSettle();
+    expect(await store.readEnabled(use: MemoryUse.backgroundReview), isEmpty);
+    expect(saved().single.id, 'independent');
+    expect(find.text('平日骑车'), findsNothing);
+  });
+
+  testWidgets('CC-0262 关于你、列表和编辑器使用同一到期时间', (tester) async {
+    await initialize();
+    final originalClock = coreNow;
+    addTearDown(() => coreNow = originalClock);
+    final expiry = DateTime(2030, 6, 20, 9, 15);
+    final epoch = expiry.millisecondsSinceEpoch;
+    coreNow = () => expiry.subtract(const Duration(minutes: 1));
+    seedFacts([PersonalMemory(
+      id: 'timed', title: '临时安排', content: '早班乘公交',
+      createdAt: 1000, updatedAt: 1000, enabled: true, expiresAt: epoch,
+    )]);
+    await open(tester, size: const Size(390, 1100));
+    final about = find.byKey(const Key('memory-view-about'));
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+    expect(find.text('临时安排'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('about-fact-edit-timed')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('memory-expiry')));
+    await tester.pumpAndSettle();
+    expect(find.text('保留原有效期（2030-06-20 09:15）'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('memory-save')));
+    await tester.pumpAndSettle();
+    expect(saved().single.expiresAt, epoch);
+    await showList(tester);
+    await tester.tap(find.text('使用中'));
+    await tester.pumpAndSettle();
+    expect(find.text('临时安排'), findsOneWidget);
+    coreNow = () => expiry;
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+    expect(find.text('临时安排'), findsNothing);
+    await showList(tester);
+    expect(find.text('临时安排'), findsNothing);
+    await tester.tap(find.text('已过期'));
+    await tester.pumpAndSettle();
+    expect(find.text('临时安排'), findsOneWidget);
+    expect(find.text('已过期，各项用途均已失效'), findsOneWidget);
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('memory-expiry')));
+    await tester.pumpAndSettle();
+    expect(find.text('已过期（2030-06-20 09:15）'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(saved().single.expiresAt, epoch);
+    expect(await service.personalMemoryStore.readEnabled(at: epoch), isEmpty);
+  });
 
   testWidgets(
     'P1-D: about-you disables and forgets preferences with the shared gates',

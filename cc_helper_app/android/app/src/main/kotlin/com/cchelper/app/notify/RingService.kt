@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.media.*
 import android.os.*
 import android.provider.Settings
+import android.util.TypedValue
 import java.lang.ref.WeakReference
 import android.view.Gravity
 import android.view.WindowManager
@@ -57,8 +58,9 @@ class RingService : Service() {
                 .putExtra("id",id).putExtra("title",title).putExtra("body",body)) != null
         } catch (_: RuntimeException) { false }
         fun control(id: Int, snooze: Boolean) { active?.finishAlarm(id,snooze) }
-        fun isRinging(id: Int) = active?.alarms?.containsKey(id) == true
-        fun latest(): Intent? = active?.alarms?.values?.lastOrNull()
+        internal val changes = RingChanges()
+        internal fun current(id: Int): Intent? =
+            active?.alarms?.let { it[id] ?: it.values.lastOrNull() }
     }
     private val alarms = linkedMapOf<Int, Intent>()
     private val handler = Handler(Looper.getMainLooper())
@@ -81,6 +83,7 @@ class RingService : Service() {
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         })
         alarms[id] = intent
+        changes.notifyChanged()
         startForeground(notificationId(id),notification(id,intent))
         showAlarm(intent)
         if (player == null) {
@@ -142,6 +145,7 @@ class RingService : Service() {
             }
         }
         alarms.remove(id)
+        changes.notifyChanged()
         if(alarms.isEmpty()) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -152,7 +156,10 @@ class RingService : Service() {
         notifications.cancel(notificationId(id))
     }
     override fun onDestroy() {
-        if (active === this) active=null
+        if (active === this) {
+            active = null
+            changes.notifyChanged()
+        }
         handler.removeCallbacksAndMessages(null)
         player?.release()
         vibrator.cancel()
@@ -161,20 +168,27 @@ class RingService : Service() {
     }
 }
 
+// All changes and lifecycle callbacks run on the main looper.
+internal class RingChanges {
+    private val observers = mutableSetOf<() -> Unit>()
+    fun start(observer: () -> Unit) {
+        if (observers.add(observer)) observer()
+    }
+    fun stop(observer: () -> Unit) { observers.remove(observer) }
+    fun notifyChanged() { observers.toList().forEach { it() } }
+}
+
 class RingActivity : Activity() {
-    private val handler = Handler(Looper.getMainLooper())
-    private val check = object: Runnable {
-        override fun run() {
-            val next = RingService.latest()
-            if (next == null) {
-                finish()
-                return
-            }
-            if (!RingService.isRinging(intent.getIntExtra("id",0))) {
+    private var renderedAlarm: Intent? = null
+    private val refresh = {
+        val next = RingService.current(intent.getIntExtra("id", 0))
+        if (!isFinishing) {
+            if (next == null) finish()
+            else if (next !== renderedAlarm) {
                 setIntent(next)
                 render()
+                renderedAlarm = next
             }
-            handler.postDelayed(this,400)
         }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -182,39 +196,51 @@ class RingActivity : Activity() {
         if(Build.VERSION.SDK_INT>=27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_SECURE)
-        if (!RingService.isRinging(intent.getIntExtra("id",0))) {
-            finish()
-            return
-        }
-        render()
-        handler.post(check)
     }
-    override fun onNewIntent(next:Intent) { super.onNewIntent(next); setIntent(next); render() }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onStart() {
+        super.onStart()
+        RingService.changes.start(refresh)
+    }
+    override fun onStop() {
+        RingService.changes.stop(refresh)
+        super.onStop()
+    }
+    override fun onNewIntent(next:Intent) { super.onNewIntent(next); setIntent(next); refresh() }
     private fun render() {
-        val id=intent.getIntExtra("id",0)
-        val layout=LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL
-            gravity=Gravity.CENTER
-            setPadding(64,80,64,80)
-            setBackgroundColor(Color.rgb(18,24,31))
+        val id = intent.getIntExtra("id", 0)
+        fun dp(value: Int) = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics
+        ).toInt()
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(24), dp(24), dp(24))
         }
-        fun caption(value:String?,size:Float) {
+        fun caption(value: String?, size: Float) {
+            if (value.isNullOrBlank()) return
             layout.addView(TextView(this).apply {
-                text=value; textSize=size; gravity=Gravity.CENTER; maxLines=3
-                setTextColor(Color.WHITE); setPadding(0,16,0,32)
+                text = value
+                textSize = size
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setPadding(0, dp(4), 0, dp(12))
             })
         }
         caption("CC Helper  ·  闹钟",16f)
         caption(SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date()),56f)
         caption(intent.getStringExtra("title"),25f)
         caption(intent.getStringExtra("body"),16f)
-        for (snooze in listOf(true,false)) {
+        for (snooze in listOf(true, false)) {
             layout.addView(Button(this).apply {
-                text=if(snooze) "稍后 10 分钟" else "关闭闹钟"
-                setOnClickListener { RingService.control(id,snooze); if (RingService.latest() == null) finish() }
-            },-1,-2)
+                text = if (snooze) "稍后 10 分钟" else "关闭闹钟"
+                minHeight = dp(48)
+                setOnClickListener { RingService.control(id, snooze) }
+            }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
-        setContentView(layout)
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Color.rgb(18, 24, 31))
+            addView(layout)
+        })
     }
 }

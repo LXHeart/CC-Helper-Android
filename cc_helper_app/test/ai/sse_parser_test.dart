@@ -18,6 +18,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('SseParser', () {
+    test('CC-0068 未闭合、多行和连续短帧分别受限', () {
+      final parser = SseParser(maxFrameUnits: 8)..addText('data:123');
+      expect(() => parser.addText('4'), throwsA(isA<SseLimitExceeded>()));
+      expect(() => SseParser(maxFrameUnits: 10)..addText('data:x\ndata:y'),
+          throwsA(isA<SseLimitExceeded>()));
+      final total = SseParser(maxFrameUnits: 8, maxResponseUnits: 16)
+        ..addText('data:x\n\ndata:y\n\n');
+      expect(total.takeFrames().map((e) => e.data), ['x', 'y']);
+      expect(() => total.addText('d'), throwsA(isA<SseLimitExceeded>()));
+    });
     test('按空行切帧：多帧 + [DONE] 哨兵', () {
       final parser = SseParser();
       parser.addText(

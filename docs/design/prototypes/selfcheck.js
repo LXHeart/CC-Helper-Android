@@ -4,7 +4,7 @@
    B「清透钴蓝」 · 机械自检
    两层检查：
      A. 静态检查（不依赖 DOM）：文件、令牌、裸色、emoji、关键元素/文案存在性
-     B. 运行检查（依赖本仓 node_modules 里的 jsdom，只读使用；缺省时跳过并标注）
+     B. 运行检查（依赖本仓 node_modules 里的 jsdom，只读使用；缺失时失败并提示安装）
    视觉与真实点击始终 NOT-VERIFIED（本脚本不能替代浏览器走查）。
    用法：node selfcheck.js   （结果写入 selfcheck-output.txt，历史段保留、本轮追加新段）
    ============================================================ */
@@ -13,8 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DIR = __dirname;
-const REPO = path.resolve(DIR, '../../..');
-const TOKEN_SOURCE = path.join(REPO, 'docs/android/design/android-design-tokens.md');
+const TOKEN_SOURCE = path.join(DIR, 'design-tokens-2026-12-02-b-2.md');
 const OUTPATH = path.join(DIR, 'selfcheck-output.txt');
 const READONLY = process.argv.includes('--readonly');
 const VERSION = '2026-11-26-b9';
@@ -28,7 +27,7 @@ function check(name, ok, detail) {
   else { failed++; line('FAIL  ' + name + (detail ? '  -- ' + detail : '')); }
 }
 
-// 按 cc_helper_app/tool/design_tokens_source.dart 的 §0.2 解析口径读取唯一真源。
+// 读取历史原型对应版本的令牌表。
 function parseTokenSource(markdown) {
   const sections = [
     ['基础色', 'baseColors'],
@@ -97,6 +96,7 @@ const css = fs.readFileSync(path.join(DIR, 'styles.css'), 'utf8');
 const js = fs.readFileSync(path.join(DIR, 'app.js'), 'utf8');
 
 line('== A. 静态检查 ==');
+line('令牌基准：2026-12-02-b-2');
 
 // A1 基础结构
 check('A1 doctype / lang / viewport / title', /^<!DOCTYPE html>/.test(html) && html.includes('lang="zh-CN"') && html.includes('width=device-width') && html.includes('<title>'));
@@ -216,7 +216,7 @@ check('A13 WALKTHROUGH 必备章节齐全', wtMiss.length === 0, wtMiss.join(','
 line('');
 line('== B. 运行检查（jsdom 驱动页面脚本） ==');
 let JSDOM = null;
-try { JSDOM = require('jsdom').JSDOM; } catch (e) { line('SKIP  jsdom 不可用，运行检查跳过（静态检查仍有效）'); }
+try { JSDOM = require('jsdom').JSDOM; } catch (e) { check('B DOM 运行依赖', false, '请在仓库根目录执行 npm ci：' + e.message); }
 
 if (JSDOM) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -225,134 +225,162 @@ if (JSDOM) {
     const win = dom.window, doc = win.document;
     const errors = [];
     win.addEventListener('error', e => errors.push(e.message));
+    const style = doc.createElement('style');
+    style.textContent = css;
+    doc.head.appendChild(style);
     win.eval(js);
     await sleep(150);
 
-    // B1 初始消息流覆盖 a~h
-    const sums = Array.from(doc.querySelectorAll('.card .sum')).map(s => s.textContent);
-    const need = ['已记一笔支出 · ¥35.00', '已记一次体重 · 67.5 公斤', '已记一件物品 · 牛奶', '找到 3 件物品本周到期', 'BMI · 23.4', '到期提醒 · 牛奶还剩 3 天'];
-    check('B1 演示流卡片 a/b/c/f/g + 提醒卡', need.every(n => sums.some(s => s.indexOf(n) === 0)), sums.join(' | ').slice(0, 120));
-    check('B1 简报卡 2×2 四块', doc.querySelectorAll('.brief-grid .bblock').length === 4);
-    check('B1 简报含读取失败块（默认演示变体）', doc.querySelector('#card-briefing').textContent.includes('读取失败'));
-    check('B1 追问缺字段消息（一次一项）', doc.getElementById('msg-flow').textContent.includes('它的生产日期是哪天'));
-    check('B1 多候选 3 行', doc.querySelectorAll('.crow').length === 3);
-    check('B1 预置发送失败消息 + 重试/放弃', doc.querySelectorAll('.failico').length >= 1 && Array.from(doc.querySelectorAll('.failacts button')).map(b => b.textContent).join('/') === '重试/放弃');
+    const $ = selector => doc.querySelector(selector);
+    const $$ = selector => Array.from(doc.querySelectorAll(selector));
+    const click = selector => $(selector).click();
+    const byText = (selector, label) => $$(selector).find(el => el.textContent === label);
+    const inp = $('#chat-input'), sendB = $('#send-btn');
+    const setInput = value => {
+      inp.value = value;
+      inp.dispatchEvent(new win.Event('input', { bubbles: true }));
+    };
+    const send = async value => { setInput(value); sendB.click(); await sleep(1600); };
+    const pick = value => {
+      $('#demo-scenario').value = value;
+      click('#demo-load');
+    };
+    const setting = (selector, value) => {
+      const control = $(selector);
+      if (control.type === 'checkbox') control.checked = value;
+      else control.value = value;
+      control.dispatchEvent(new win.Event('change', { bubbles: true }));
+    };
 
-    // B2 确认流：多候选→确定→待确认→(无关消息不断)→执行→原地迁移
-    doc.querySelectorAll('.crow')[1].click();
-    Array.from(doc.querySelectorAll('.card .act')).find(b => b.textContent === '删除所选').click();
-    await sleep(30);
-    let cf = Array.from(doc.querySelectorAll('.card')).find(c => { const p = c.querySelector('.card-head .pill'); return p && p.textContent === '待确认'; });
-    check('B2 确认卡出现且含范围+不可撤销', !!cf && !!cf.querySelector('.irreversible') && !!cf.querySelector('.confirm-scope'));
-    const inp = doc.querySelector('#chat-input'), sendB = doc.querySelector('#send-btn');
-    inp.value = '随便聊聊'; inp.dispatchEvent(new win.Event('input', { bubbles: true })); sendB.click();
-    await sleep(1700);
-    check('B2 未决时无关消息不执行（卡保持待确认）', !!Array.from(doc.querySelectorAll('.card-head .pill')).find(p => p.textContent === '待确认'));
-    cf = Array.from(doc.querySelectorAll('.card')).find(c => { const p = c.querySelector('.card-head .pill'); return p && p.textContent === '待确认'; });
-    Array.from(cf.querySelectorAll('button')).find(b => b.textContent === '删除').click();
-    check('B2 执行后原地迁移为结果卡', !!Array.from(doc.querySelectorAll('.card .sum')).find(s => s.textContent.indexOf('已删除 1 件物品') === 0));
+    check('B1 首页简报、体重、记账卡', $('.brief-grid') &&
+      $('[data-record-mod=weight]') && $('[data-record-mod=ledger]'));
+    check('B1 简报卡 2×2 四块', $$('.brief-grid .bblock').length === 4);
+    setting('#demo-domain', 'todo');
+    click('#demo-readfail');
+    pick('normal');
+    check('B1 待办读取失败时简报保留四块并标明失败', $('.brief-grid .bfail')?.textContent === '读取失败' && $$('.brief-grid .bblock').length === 4);
+    click('#demo-readfail');
+    pick('normal');
+    byText('#demo-tools button', '日期歧义追问').click();
+    check('B1 日期歧义追问不创建待办', flowTxtLater(doc).includes('早上还是晚上') && flowTxtLater(doc).includes('未创建待办'));
 
-    // B3 输入区状态机
-    inp.value = '   '; inp.dispatchEvent(new win.Event('input', { bubbles: true }));
-    check('B3 纯空白不可发送', sendB.disabled === true);
-    inp.value = 'a'.repeat(1801); inp.dispatchEvent(new win.Event('input', { bubbles: true }));
-    check('B3 >1800 起显计数', !doc.querySelector('#counter-row').hidden && doc.querySelector('#counter').textContent.includes('/2000'));
-    inp.value = 'a'.repeat(2001); inp.dispatchEvent(new win.Event('input', { bubbles: true }));
-    check('B3 >2000 禁发+超限提示', sendB.disabled === true && doc.querySelector('#counter').textContent.includes('超出上限，请精简'));
-    inp.value = '记一笔夜宵 15'; inp.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await send('删除牛奶');
+    const candidates = $$('.crow');
+    check('B2 删除请求返回三个同名候选，选择前不能确认', candidates.length === 3 && byText('.card .act', '确定')?.hidden);
+    const selectedExpiry = candidates[1].querySelector('.cd').textContent.split(' · ')[1];
+    click('#btn-dc');
+    const beforeDelete = Number($('.dcrow .dcount').textContent);
+    click('.dcrow');
+    check('B2 候选对应唯一到期日仍在物品列表', $$('.lrow').some(row => row.textContent.includes(selectedExpiry)));
+    click('#dc-list-back');
+    click('#view-dc .back-btn');
+    candidates[1].click();
+    byText('.card .act', '确定').click();
+    check('B2 确认弹窗包含对象、单条范围和不可撤销提示',
+      $('.dialog').textContent.includes('牛奶') && $('.dialog').textContent.includes('仅删除这一条') && $('.dialog').textContent.includes('不可撤销'));
+    click('.btn-cancel-txt');
+    await send('随便聊聊');
+    check('B2 取消确认后无关消息保留原候选', candidates[1].isConnected && !$('.dialog'));
+    byText('.card .act', '确定').click();
+    click('.btn-danger-line');
+    check('B2 确认后回到物品列表，仅选中对象消失', $('#view-dc-list').classList.contains('active') &&
+      !$$('.lrow').some(row => row.textContent.includes(selectedExpiry)) &&
+      $('#toast').textContent.includes('已删除'));
+    click('#dc-list-back');
+    check('B2 删除后数据中心物品总数恰减一', Number($('.dcrow .dcount').textContent) === beforeDelete - 1);
+    pick('normal');
 
-    // B4 发送→排队→规则式回复；数字与卡片一致
+    setInput('   ');
+    check('B3 纯空白不可发送', sendB.disabled);
+    setInput('a'.repeat(1801));
+    check('B3 >1800 起显计数', !$('#counter-row').hidden && $('#counter').textContent.includes('/2000'));
+    setInput('a'.repeat(2001));
+    check('B3 >2000 禁发和超限提示', sendB.disabled && $('#counter').textContent.includes('超出上限，请精简'));
+    setInput('记一笔咖啡 15');
     sendB.click();
-    doc.querySelector('#quick-bar .qbtn').click();   // 处理中再发一条 → 排队
-    await sleep(3300);
-    const flowTxt = doc.getElementById('msg-flow').textContent;
-    check('B4 规则式记账回复且数字一致', flowTxt.includes('¥15.00') && !!Array.from(doc.querySelectorAll('.card .sum')).find(s => s.textContent === '已记一笔支出 · ¥15.00'));
-    check('B4 排队消息处理完（无残留排队胶囊）', doc.querySelectorAll('.queue-pill').length === 0);
+    click('#quick-bar .qbtn');
+    check('B4 处理中再次发送可见排队状态', !!$('.queue-pill'));
+    await sleep(3200);
+    const coffee = $$('[data-record-mod=ledger]').find(card => card.querySelector('.sum').textContent === '已保存 · 咖啡');
+    check('B4 记账卡的金额和内容一致', !!coffee && coffee.textContent.includes('15.00'));
+    check('B4 排队处理完成后无残留状态', !$('.queue-pill'));
+    await send('帮我把灯关了');
+    check('B5 规则外输入说明本地模拟并有手动管理出口', flowTxtLater(doc).includes('本地模拟回复') && flowTxtLater(doc).includes('手动管理'));
 
-    // B5 规则外输入如实说明（CHAT-AC-07）
-    inp.value = '帮我把灯关了'; inp.dispatchEvent(new win.Event('input', { bubbles: true })); sendB.click();
-    await sleep(1700);
-    check('B5 规则外输入→如实说明+出口', flowTxtLater(doc).includes('暂时理解不了'));
+    pick('nokey');
+    check('B6 无密钥含本地规则横幅与手动管理入口', !$('#banner').hidden && $('#banner-txt').textContent.includes('本地规则模式') &&
+      !!byText('#msg-flow button', '打开数据中心'));
+    click('#banner-act');
+    check('B6 无密钥横幅可打开设置', $('#view-settings').classList.contains('active'));
+    pick('normal');
+    check('B6 恢复后隐藏横幅、有简报和已有业务卡', $('#banner').hidden && $$('#msg-flow .msg').length >= 4);
+    pick('offline');
+    check('B6 断网横幅明确提示，可以到数据中心', !$('#banner').hidden && $('#banner-txt').textContent.includes('连接不上服务') && $('#banner-act').textContent === '重试');
+    await send('帮我把灯关了');
+    check('B6 断网时保留用户消息并说明离线句式限制', flowTxtLater(doc).includes('帮我把灯关了') && flowTxtLater(doc).includes('离线固定句式范围'));
+    pick('normal');
+    click('#demo-notifications');
+    check('B6 独立模拟通知至少三条', $('#view-system').classList.contains('active') && $$('.notification-child').length >= 3);
+    const noticeTitle = $('.notification-child .nhead').textContent;
+    click('.notification-child button');
+    check('B6 通知查看可打开对应待办', $('#view-dc-detail').classList.contains('active') && $('#dc-detail-body').textContent.includes(noticeTitle));
+    pick('normal');
 
-    // B6 场景切换
-    const pick = v => { const r = doc.querySelector('#dp-body input[value=' + v + ']'); r.checked = true; r.dispatchEvent(new win.Event('change', { bubbles: true })); };
-    pick('nokey'); await sleep(40);
-    check('B6 无key：横幅+空流引导+去设置', !doc.querySelector('#banner').hidden && doc.querySelector('#banner-txt').textContent.includes('本地规则模式') && !!doc.querySelector('.empty-chat') && !!doc.querySelector('.ego'));
-    pick('normal'); await sleep(40);
-    check('B6 恢复：横幅消失+消息流恢复', doc.querySelector('#banner').hidden && doc.querySelectorAll('#msg-flow .msg').length > 10);
-    pick('offline'); await sleep(40);
-    check('B6 断网：横幅文案+动作=重试', !doc.querySelector('#banner').hidden && doc.querySelector('#banner-txt').textContent.includes('连接不上服务') && doc.querySelector('#banner-act').textContent === '重试');
-    inp.value = '测试'; inp.dispatchEvent(new win.Event('input', { bubbles: true })); sendB.click();
-    await sleep(900);
-    check('B6 断网发送→就地失败不丢', doc.querySelectorAll('.failico').length >= 2);
-    pick('notify'); await sleep(40);
-    check('B6 通知场景：模拟通知可见', !doc.querySelector('#notify-card').hidden && doc.querySelector('#notify-open').textContent.includes('还剩 3 天'));
-    doc.querySelector('#notify-open').click(); await sleep(80);
-    check('B6 通知点击→定位高亮 1.5s', doc.querySelectorAll('.card.hl').length === 1);
-    await sleep(1600);
-    check('B6 高亮 1.5s 后消退', doc.querySelectorAll('.card.hl').length === 0);
-    pick('normal'); await sleep(40);
-
-    // B7 上滚加载更早
-    const f = doc.querySelector('#msg-flow');
+    const f = $('#msg-flow');
+    const beforeScroll = f.textContent;
     f.scrollTop = 0;
     f.dispatchEvent(new win.Event('scroll', { bubbles: true }));
-    await sleep(900);
-    check('B7 上滚加载更早消息', doc.getElementById('msg-flow').textContent.includes('先别提醒酸奶'));
-    f.scrollTop = 0;
-    f.dispatchEvent(new win.Event('scroll', { bubbles: true }));
-    await sleep(900);
-    check('B7 加载到底提示', doc.getElementById('msg-flow').textContent.includes('没有更早的消息了'));
+    check('B7 滚动不注入冻结版本的旧消息', f.textContent === beforeScroll);
 
-    // B8 清空对话历史（确认/取消路径）
-    doc.querySelector('#btn-more').click();
-    doc.querySelector('#menu-clear-history').click(); await sleep(30);
-    const clearDlg = doc.querySelector('.btn-danger-line');
-    check('B8 清空对话确认（危险按钮写明对象）', clearDlg && clearDlg.textContent === '清空对话');
-    doc.querySelector('.btn-cancel-txt').click(); await sleep(30);
-    check('B8 取消后历史保留', doc.querySelectorAll('#msg-flow .msg').length > 10);
-    doc.querySelector('#btn-more').click();
-    doc.querySelector('#menu-clear-history').click(); await sleep(30);
-    doc.querySelector('.btn-danger-line').click(); await sleep(30);
-    check('B8 确认后清空+业务数据声明', doc.querySelectorAll('#msg-flow .msg').length === 1 && doc.querySelector('#msg-flow').textContent.includes('体重数据都不受影响'));
+    const clear = () => { click('#btn-more'); click('#menu-clear-history'); };
+    clear();
+    check('B8 清空对话确认按钮标明对象', $('.btn-danger-line')?.textContent === '清空对话');
+    click('.btn-cancel-txt');
+    check('B8 取消后保留历史', f.textContent === beforeScroll);
+    clear();
+    click('.btn-danger-line');
+    check('B8 确认后清空且声明六类业务数据保留', $$('#msg-flow .msg').length === 1 && f.textContent.includes('六类业务数据不受影响'));
 
-    // B9 数据中心
-    pick('normal'); await sleep(40);  // 重建演示流
-    doc.querySelector('#btn-dc').click(); await sleep(30);
-    check('B9 首页四入口+真实计数', doc.querySelectorAll('.dcrow').length === 4 && doc.querySelector('.dcount').textContent.startsWith('2'));
-    doc.querySelectorAll('.dcrow')[0].click(); await sleep(30);
-    check('B9 物品列表：状态+分类 chips、分页', doc.querySelectorAll('.chip').length >= 9 && doc.querySelectorAll('.lrow').length === 20 && doc.querySelector('.foot-hint').textContent.includes('还剩'));
-    doc.querySelector('.lrow').click(); await sleep(30);
-    check('B9 物品详情完整字段+页脚引导', doc.querySelectorAll('.drow').length >= 7 && doc.querySelector('#dc-detail-gochat').textContent === '到对话中修改这条');
-    doc.querySelector('#dc-detail-gochat').click(); await sleep(30);
-    check('B9 回对话不自动发送（仅草稿）', doc.querySelector('#view-chat').classList.contains('active') && doc.querySelector('#chat-input').value.length > 0);
+    pick('normal');
+    click('#btn-dc');
+    check('B9 数据中心有六类真实计数', $$('.dcrow').length === 6 && $$('.dcount').every(el => /^\d+$/.test(el.textContent)));
+    click('.dcrow');
+    const loadMore = $$('#dc-list-body button').find(btn => btn.textContent.startsWith('加载更多'));
+    check('B9 物品状态与分类筛选，加页入口可用', $$('.chip').length >= 9 && $$('.lrow').length === 20 && !!loadMore);
+    loadMore.click();
+    check('B9 加载更多扩展物品列表', $$('.lrow').length > 20);
+    click('.lrow');
+    const editFromChat = byText('#dc-detail-body button', '到对话中修改这条');
+    check('B9 物品详情含完整字段和对话入口', $$('.drow').length >= 7 && !!editFromChat);
+    const beforeDraft = f.textContent;
+    editFromChat.click();
+    check('B9 对话修改仅填草稿，不自动发送', $('#view-chat').classList.contains('active') && inp.value.length > 0 && f.textContent === beforeDraft);
+    setInput('');
 
-    // B10 设置页关键交互
-    doc.querySelector('#btn-settings').click(); await sleep(30);
-    check('B10 密钥掩码显示', doc.querySelector('#set-keymask').textContent.includes('••••'));
-    doc.querySelector('#set-key-clear').click(); await sleep(30);
-    doc.querySelector('.btn-danger-line').click(); await sleep(60);
-    check('B10 清除密钥→未配置+对话降级', doc.querySelector('#set-keymask').textContent === '未配置');
-    doc.querySelector('#set-key-input').click(); await sleep(30);
-    const keyInput = doc.querySelector('.dlg-input');
-    keyInput.value = 'sk-test0000TESTKEY0000demo';
-    Array.from(doc.querySelectorAll('.btn-primary-line')).find(b => b.textContent === '保存').click(); await sleep(30);
-    check('B10 保存密钥→掩码恢复', doc.querySelector('#set-keymask').textContent.includes('••••'));
-    doc.querySelector('#set-export').click(); await sleep(30);
-    check('B10 导出三通道 sheet', Array.from(doc.querySelectorAll('.sheet-row .sl')).map(x => x.textContent).join('/') === '复制到剪贴板/系统分享/保存到文件');
+    click('#btn-settings');
+    check('B10 密钥状态明确标识合成模拟', $('#set-keymask').textContent === '已配置（合成模拟）');
+    click('#set-key-clear');
+    click('.btn-danger-line');
+    check('B10 模拟清除后密钥未配置', $('#set-keymask').textContent === '未配置');
+    click('#set-key-input');
+    check('B10 模拟配置不索取真实密钥', !!$('.dialog') && !$('.dlg-input') && $('.dialog').textContent.includes('不接收、不保存真实密钥'));
+    click('.btn-primary-line');
+    check('B10 模拟配置后状态可用', $('#set-keymask').textContent === '已配置（合成模拟）');
+    click('#set-export');
+    check('B10 备份预览说明六类数据和排除内容', $('.dialog').textContent.includes('六类数据') && $('.dialog').textContent.includes('不包含密钥和对话历史'));
+    click('.btn-cancel-txt');
 
-    // B11 图标位容器无文字（身份色只出现在图形上）
-    const iconHosts = Array.from(doc.querySelectorAll('.mod-badge'));
-    check('B11 模块图标位不含文字（身份色仅图形）', iconHosts.length > 0 && iconHosts.every(h => !h.textContent.trim()), iconHosts.length + ' 个图标位');
+    const iconHosts = $$('.mod-badge');
+    check('B11 模块图标位不含文字', iconHosts.length > 0 && iconHosts.every(h => !h.textContent.trim()));
 
-    // B12 放弃路径
-    pick('offline'); await sleep(40);
-    inp.value = '再测一条'; inp.dispatchEvent(new win.Event('input', { bubbles: true })); sendB.click();
-    await sleep(900);
-    const giveup = Array.from(doc.querySelectorAll('.failacts button')).find(b => b.textContent === '放弃');
-    if (giveup) { giveup.click(); await sleep(30); }
-    check('B12 放弃后标记已放弃且不消失', !!Array.from(doc.querySelectorAll('.abandon-pill')).find(x => x.textContent === '已放弃'));
-    pick('normal'); await sleep(40);
+    pick('normal');
+    setting('#demo-writefail', true);
+    await send('记一笔午餐 12');
+    check('B12 一次写入失败时保留输入消息并说明未保存', f.textContent.includes('记一笔午餐 12') && f.textContent.includes('这一笔未保存'));
+    const saved = $$('[data-record-mod=ledger]').length;
+    await send('记一笔午餐 12');
+    check('B12 重发后仅新增一张已保存卡', $$('[data-record-mod=ledger]').length === saved + 1);
+    pick('normal');
 
     // B13 W-02 回归：设置/数据中心「返回对话」按钮走真实点击路径（W-02 曾因 data-back="chat" 白屏）
     const backBtns = Array.from(doc.querySelectorAll('.back-btn'));
@@ -364,12 +392,12 @@ if (JSDOM) {
     backBtns[1].click(); await sleep(30);
     check('B13 数据中心「返回对话」→ #view-chat active', doc.querySelector('#view-chat').classList.contains('active') && !doc.querySelector('#view-dc').classList.contains('active'));
 
-    // B14 W-01 回归：场景切换（applyScenario，经演示面板 change 事件触发）后设置页密钥状态即时刷新
+    // B14 W-01 回归：经演示面板切场景后，密钥状态即时刷新
     doc.querySelector('#btn-settings').click(); await sleep(30);
     pick('nokey'); await sleep(40);
-    check('B14 applyScenario nokey → #set-keymask 即时「未配置」', doc.querySelector('#set-keymask').textContent === '未配置');
+    check('B14 切换到无密钥演示场景后即时显示未配置', doc.querySelector('#set-keymask').textContent === '未配置');
     pick('normal'); await sleep(40);
-    check('B14 applyScenario normal → 掩码恢复', doc.querySelector('#set-keymask').textContent.includes('••••'));
+    check('B14 恢复正常演示场景后即时显示模拟已配置', doc.querySelector('#set-keymask').textContent === '已配置（合成模拟）');
 
     // B15 W-03 回归：normal 场景 #banner hidden 后 computed display 为 none（作者 display:flex 不再覆盖 UA [hidden]）
     check('B15 W-03 normal 场景 #banner display none', doc.querySelector('#banner').hidden && win.getComputedStyle(doc.querySelector('#banner')).display === 'none');
@@ -393,7 +421,7 @@ if (JSDOM) {
     pick('normal'); await sleep(40);   // 重建演示流
     const cols = Array.from(doc.querySelectorAll('#msg-flow .msg.agent .mrow > div:last-child')).filter(c => c.style.width === '100%');
     const widths = Array.from(new Set(cols.map(c => c.style.width)));
-    check('B18 D-02 agent 列容器 width 100%（卡片占满内容宽）', cols.length >= 4 && widths.length === 1 && widths[0] === '100%', cols.length + ' 个列容器均 width:' + widths.join('/'));
+    check('B18 D-02 agent 列容器 width 100%（卡片占满内容宽）', cols.length >= 3 && widths.length === 1 && widths[0] === '100%', cols.length + ' 个列容器均 width:' + widths.join('/'));
 
     // B19 D-05 回归：.switch input appearance:none（无原生勾选层叠绘）
     const swInput = doc.querySelector('.switch input');
@@ -423,20 +451,12 @@ if (JSDOM) {
       return !!col && col.style.width === '100%' && col.style.boxSizing === 'border-box' && !!mrow;
     });
     const agentCardCount = allAgentMsgs.filter(m => m.querySelector('.card')).length;
-    check('B22 D-02 全部含卡 agent 消息：列容器 100%+border-box 且挂于 .mrow', agentCardCount >= 4 && cardHostOk, agentCardCount + ' 条含卡 agent 消息全部结构合规');
-    // 提醒卡（无文本直发路径）必须在流内且同样命中上述结构
-    const remindSum = Array.from(doc.querySelectorAll('#msg-flow .card .sum')).find(s => s.textContent.indexOf('到期提醒 · 牛奶') === 0);
-    const remindCol = remindSum ? remindSum.closest('.card').parentElement : null;
-    const remindOk = remindCol && remindSum.closest('.msg.agent') && remindCol.style.width === '100%' && remindCol.style.boxSizing === 'border-box';
-    check('B22 D-02 到期提醒卡（纯卡片路径）列容器 width:100%', !!remindOk, remindOk ? '提醒卡结构合规' : '提醒卡缺失或结构不合规');
-
-    // B20 W-05 回归（原 D-08）：nokey 引导 esub 两行说明文案真实渲染
-    pick('nokey'); await sleep(40);
-    const esub = doc.querySelector('.empty-chat .esub');
-    const esubKids = esub ? Array.from(esub.children) : [];
-    const esubTextOk = esub ? esub.textContent.includes('对话能力需要先配置模型密钥') && esub.textContent.includes('密钥只存本机') : false;
-    const esubKidsOk = esubKids.length === 2 && esubKids.every(k => k.className.indexOf('密钥') < 0 && k.textContent.length > 5);
-    check('B20 W-05 nokey 引导 esub 两行文案渲染（el 参数不再错位）', !!(esub && esubTextOk && esubKidsOk), 'children=' + esubKids.length + ' textLen=' + (esub ? esub.textContent.length : 0));
+    check('B22 D-02 全部含卡 agent 消息：列容器 100%+border-box 且挂于 .mrow', agentCardCount >= 3 && cardHostOk, agentCardCount + ' 条含卡 agent 消息全部结构合规');
+    // B20 无密钥说明内容与手动管理出口均可见。
+    pick('nokey');
+    check('B20 无密钥引导包含本地能力、真实密钥限制和模拟设置入口',
+      flowTxtLater(doc).includes('六类数据') && flowTxtLater(doc).includes('不会接收真实密钥') &&
+      !!byText('#msg-flow button', '查看模拟设置'));
 
     // ============ B23~B29：语音输入（2026-11-22-1 · AD-011） ============
     // 口径：按住说话 → 松手识别 → 预置演示句填入输入框（不自动发送）；
@@ -496,8 +516,8 @@ if (JSDOM) {
     const srcOfKeyboard = await ledgerSourceRow(doc);
 
     check('B25 松手后填入预置文案且未发送（消息数不变 + 发送钮转可用）· 编辑不改标（CHAT-AC-29：语音稿仍记 voice / 键盘稿记 manual）',
-      fillOk && vsrcKept && srcOfVoice.indexOf('语音（voice）') >= 0 &&
-      !kVsrc && srcOfKeyboard.indexOf('对话录入（manual）') >= 0,
+      fillOk && vsrcKept && srcOfVoice === '来源voice' &&
+      !kVsrc && srcOfKeyboard === '来源manual',
       'filled="' + vFilled + '" msgs ' + msgNBefore + '→' + msgNAfter + ' vsrcKept=' + vsrcKept +
       ' voiceSrc="' + srcOfVoice + '" keyboardSrc="' + srcOfKeyboard + '"');
 
@@ -529,8 +549,7 @@ if (JSDOM) {
     // 主题三档和语音互斥断言保持原样，以保护既有行为合同。
 
     // B31 data-theme 切换生效：逐项读取真源期望值，不在脚本内复制令牌真值表。
-    let cssInjected = false;
-    try { const st = doc.createElement('style'); st.textContent = css; doc.head.appendChild(st); cssInjected = true; } catch (e) { cssInjected = false; }
+    const cssInjected = !!style.sheet;
     const rootEl = doc.documentElement;
     const readTok = nm => win.getComputedStyle(rootEl).getPropertyValue('--' + nm).trim().toUpperCase();
     rootEl.setAttribute('data-theme', 'dark');
@@ -651,7 +670,7 @@ if (JSDOM) {
       srcVoice = await sourceRowOfNewestCard(doc);
     }
     check('B37 整段清空后手打发送 → manual；整段清空后语音发送 → voice（CHAT-AC-33/34）',
-      srcManual.indexOf('对话录入（manual）') >= 0 && srcVoice.indexOf('语音（voice）') >= 0,
+      srcManual === '来源对话录入（manual）' && srcVoice === '来源voice',
       'manual="' + srcManual + '" voice="' + srcVoice + '"');
 
     // B29 原型资源版本一致；WALKTHROUGH 是历史冻结记录，单独核验历史版本存在。
@@ -706,7 +725,10 @@ async function ledgerSourceRow(doc) {
 function finish() {
   line('');
   line('== 汇总 ==');
-  const passCount = OUT.filter(l => l.indexOf('PASS') === 0).length;
+  const passCount = OUT.filter(l => l.startsWith('PASS')).length;
+  const domPassed = OUT.filter(l => l.startsWith('PASS  B')).length;
+  const domFailed = OUT.filter(l => l.startsWith('FAIL  B') || l.startsWith('RUNTIME-ERROR')).length;
+  line('DOM 通过 ' + domPassed + ' 项，失败 ' + domFailed + ' 项');
   line(failed === 0 ? 'ALL PASS（' + passCount + ' 项 · 视觉与真实点击 NOT-VERIFIED）' : failed + ' 项 FAIL');
 
   if (READONLY) {

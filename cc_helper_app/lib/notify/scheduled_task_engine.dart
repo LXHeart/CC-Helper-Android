@@ -83,7 +83,7 @@
 //     判：手动执行也写 `lastRunAt`，到点前手动执行过的一次性任务到点仍会执行
 //     （「手动执行不改变 `nextRunAt`」，设计 §3.3 :584）。
 //   · **已消费水位与「最近更新时刻」是两个字段**（评审 C4）：水位 =
-//     `ScheduledTaskRecord.consumedThroughMs`（见 [_consumedThrough]），
+//     `ScheduledTaskRecord.consumedThroughMs`（见 [_timing.consumedThrough]），
 //     `updatedAt` 只是 revision。编辑标题 / 暂停都不抬水位，所以到点后还没被
 //     扫描处理的那一次不会因为用户编辑 / 暂停而消失：编辑后下一次扫描照常
 //     执行；暂停则把暂停时刻之前未处理的到期点如实记成错过（[pauseTask]）。
@@ -112,7 +112,7 @@
 //     拍板口径，后台只是同一条扫描链上的顺带刷新）。
 //   · **暂停区间的起点 = 已消费水位**（评审 C4 之后的口径）：设计 §3.1 的字段表
 //     没有「暂停时刻 / 水位」字段，本引擎用记录自己的 `consumedThrough`
-//     （`ScheduledTaskRecord.consumedThroughMs`，见 [_consumedThrough]）当起点：
+//     （`ScheduledTaskRecord.consumedThroughMs`，见 [_timing.consumedThrough]）当起点：
 //     ① 暂停**不抬水位**（`updatedAt` = 暂停时刻只是 revision）——暂停时刻之前
 //     到点却还没被处理的那几次（到点时没扫描 / 免打扰 / 权限受阻）从此不会再
 //     执行，[pauseTask] 立刻把它们记成错过，不让它们无痕消失；② 暂停期间的
@@ -151,6 +151,8 @@ import '../settings/settings_store.dart' show SettingsPrefs;
 import '../storage/scheduled_task_store.dart';
 import '../storage/storage_service.dart' show kScheduledTaskErrorClaimPending;
 import 'missed_reminders.dart';
+import 'scheduled_task_timing.dart';
+import 'scheduled_task_results.dart';
 import 'notify_gateway.dart' show NotifyGateway;
 import 'publish_gate.dart' show GateFacts, evaluatePublishGate;
 import 'reminder_planner.dart';
@@ -158,6 +160,7 @@ import 'reminder_zone_tz.dart' show buildDeviceReminderZone;
 import 'reminder_scheduler.dart' show AlertBucket, AlertPayload;
 import 'todo_alarm_bridge.dart' show buildTodoReminderSettings;
 
+export 'scheduled_task_timing.dart';
 export '../storage/storage_service.dart' show kScheduledTaskErrorClaimPending;
 
 // ---------------------------------------------------------------------------
@@ -203,9 +206,6 @@ const String scheduledTaskRunAlreadyConsumed = 'alreadyConsumed';
 
 /// 裁决：认领写盘失败 → 如实中止、**不发布**（否则会重投）。
 const String scheduledTaskRunClaimFailed = 'claimFailed';
-
-/// 跳过原因：还没到点。
-const String scheduledTaskSkipNotDue = 'notDue';
 
 /// 跳过原因：任务已暂停（暂停期间的错过计数归步骤 6）。
 const String scheduledTaskSkipPaused = 'paused';
@@ -357,11 +357,6 @@ const String kScheduledTaskTodoCreatedPrefix = '已自动建待办';
 /// 告知提醒的标题前缀（日程）。
 const String kScheduledTaskScheduleCreatedPrefix = '已自动建日程';
 
-/// 补发窗口（自然日）：执行点所在本地日与扫描当日相差不超过该值（含当天）。
-///
-/// 见文件头「时点口径」：当天 + 次日（跨午夜免打扰顺延）可补发，更早不补。
-const int kScheduledTaskCatchUpDays = 1;
-
 /// `create_todo` 的相对到期天数上限（`action.dueInDays`：今天 0 / 明天 1 /
 /// 后天 2 / 大后天 3；评审 C8）。
 ///
@@ -438,13 +433,6 @@ List<MissedReminder> missedScheduledReminders(
   }
   return result;
 }
-
-/// 一次到期检查对单条任务最多向后推进多少个执行点（防御上限）。
-///
-/// 正常规则用不到（水位最多落后几天）；只在「长期未运行 + 日推进」这类
-/// 异常样本上触底 —— 触底时**返回已找到的最后一个执行点**（单调前进），
-/// 不谎称「没有到点」。
-const int kScheduledTaskMaxCatchUpPoints = 400;
 
 // ---------------------------------------------------------------------------
 // 二、公共小件（载荷映射 / 文案 / 计划输入适配 / 门事实）
@@ -579,86 +567,6 @@ class ReminderZoneTaskZone extends ScheduledTaskZone {
 // ---------------------------------------------------------------------------
 // 三、到点判断（纯函数）
 // ---------------------------------------------------------------------------
-
-/// 「最近一个已到点的执行点」的判定结果。
-///
-/// 两种形态互斥：到点（[pointMs] 非空、[reasonCode] 为 null）与不到点
-/// （[pointMs] 为 null、[reasonCode] 说明原因）。**没有 0 值兜底**。
-class ScheduledTaskDuePoint {
-  /// 到点：最近一个 `<= nowMs` 的执行点。
-  const ScheduledTaskDuePoint.due({
-    required this.pointMs,
-    required this.dateKey,
-  }) : reasonCode = null;
-
-  /// 不到点（[reasonCode] = `notDue` 或步骤 2 的原因码）。
-  const ScheduledTaskDuePoint.none(this.reasonCode)
-    : pointMs = null,
-      dateKey = null;
-
-  /// 执行点（epoch 毫秒）；不到点 = null。
-  final int? pointMs;
-
-  /// 执行点所在本地日（`YYYY-MM-DD`）；不到点 = null。
-  final String? dateKey;
-
-  /// 不到点的原因码；到点 = null。
-  final String? reasonCode;
-
-  /// 是否到点。
-  bool get isDue => pointMs != null;
-}
-
-/// 从 [watermarkMs] 往后迭代，返回**最近一个 `<= nowMs` 的执行点**。
-///
-/// [watermarkMs] = 调用方给的**已消费水位**（引擎传 [_consumedThrough] =
-/// `ScheduledTaskRecord.consumedThroughMs`；严格晚于水位才算未消费 —— 与
-/// `nextScheduledRun` 的严格 `>` 同口径，恰好落在执行点上也视为已过）。
-///
-/// 多个执行点同时过期时**取最近的那一个**（一次扫描最多补一条，不刷屏）；
-/// 迭代上限 [kScheduledTaskMaxCatchUpPoints]（触底返回已找到的最后一个点，
-/// 单调前进、不谎称没有到点）。
-ScheduledTaskDuePoint latestScheduledRunAt({
-  required ScheduledTaskTrigger trigger,
-  required int watermarkMs,
-  required int nowMs,
-  required ScheduledTaskZone zone,
-}) {
-  var cursor = watermarkMs;
-  int? lastPoint;
-  String? lastDate;
-  String? notDueReason;
-  for (var i = 0; i <= kScheduledTaskMaxCatchUpPoints; i++) {
-    final next = nextScheduledRun(trigger: trigger, nowMs: cursor, zone: zone);
-    if (!next.isComputable) {
-      // 没有更晚的执行点（一次档今天已过 / 缺口 / 无未来）。
-      notDueReason = next.reasonCode;
-      break;
-    }
-    final point = next.nextRunAt!;
-    if (point > nowMs) break;
-    lastPoint = point;
-    lastDate = zone.localDateKey(point);
-    cursor = point;
-  }
-  if (lastPoint == null) {
-    return ScheduledTaskDuePoint.none(notDueReason ?? scheduledTaskSkipNotDue);
-  }
-  return ScheduledTaskDuePoint.due(pointMs: lastPoint, dateKey: lastDate!);
-}
-
-/// 执行点是否在补发窗口内（执行点本地日与扫描当日相差 ≤
-/// [kScheduledTaskCatchUpDays]）。
-///
-/// ISO `YYYY-MM-DD` 等长 → 字典序即时间序，不另做日期运算。
-bool scheduledTaskWithinCatchUp({
-  required String executionDateKey,
-  required String scanDateKey,
-}) {
-  if (executionDateKey.compareTo(scanDateKey) > 0) return false;
-  final limit = todoAddDaysIso(executionDateKey, kScheduledTaskCatchUpDays);
-  return scanDateKey.compareTo(limit) <= 0;
-}
 
 // ---------------------------------------------------------------------------
 // 四、报告
@@ -920,6 +828,9 @@ class ScheduledTaskEngine {
   /// 依赖束。
   final ScheduledTaskEngineDeps deps;
 
+  ScheduledTaskTiming get _timing => ScheduledTaskTiming(ReminderZoneTaskZone(deps.zone));
+  ScheduledTaskResults get _results => ScheduledTaskResults(deps.store);
+
   /// **一次到期检查**（触发源①的前台接线与②③的后台段共用同一个入口）。
   ///
   /// 读盘失败 → 报告 `readFailed`，**不执行、不写盘**（不把损坏档覆盖掉）。
@@ -977,7 +888,7 @@ class ScheduledTaskEngine {
         taskId: taskId,
       );
     }
-    final window = _missedWindow(task, nowMs);
+    final window = _timing.missedWindow(task, nowMs);
     final missed = window.isComputable && window.count > task.missedCount
         ? window.count
         : task.missedCount;
@@ -1182,7 +1093,7 @@ class ScheduledTaskEngine {
         resumedInStore = true;
         return null;
       }
-      final w = _missedWindow(current, nowMs);
+      final w = _timing.missedWindow(current, nowMs);
       effectiveMissed = w.isComputable && w.count > current.missedCount
           ? w.count
           : current.missedCount;
@@ -1382,7 +1293,7 @@ class ScheduledTaskEngine {
     }
     if (!task.isActionSupported ||
         task.trigger.errorCode != null ||
-        !_isExecutionPoint(task, point)) {
+        !_timing.isExecutionPoint(task, point)) {
       return ScheduledTaskStatusChange(
         state: scheduledTaskChangeCredentialRejected,
         taskId: taskId,
@@ -1421,7 +1332,7 @@ class ScheduledTaskEngine {
   /// 管线、不另算第二套计划点**（设计 §4 纪律 #5）。
   ///
   /// 【写什么】认领把 `lastRunAt` 写成**本次执行时刻 `now`** + 占位失败态，并把
-  /// 已消费水位抬到 `max(原水位, now)`（只抬不降，见 [_consumedThrough]）；写盘
+  /// 已消费水位抬到 `max(原水位, now)`（只抬不降，见 [_timing.consumedThrough]）；写盘
   /// 成功才动作 / 发布；成功 → `lastResult = success`、`lastError = null`，
   /// 失败 → `failed` + 原因原文（**不自动重试**，设计 §3.4 :595）。
   /// 因此「手动执行不改变 `nextRunAt`」（设计 §3.3 :584）：`nextRunAt` 是
@@ -1505,7 +1416,7 @@ class ScheduledTaskEngine {
         lastResult: scheduledTaskResultFailed,
         lastError: kScheduledTaskErrorClaimPending,
         updatedAt: nowMs,
-        consumedThrough: _raiseWatermark(current, nowMs),
+        consumedThrough: _timing.raiseWatermark(current, nowMs),
       );
       return next;
     });
@@ -1532,7 +1443,7 @@ class ScheduledTaskEngine {
     // ── 动作 + 发布 + 写结果（与到点执行共用同一份实现）────────────────────
     final action = await _runAction(task, scanDateKey: scanDateKey);
     if (action.error != null) {
-      final written = await _finalize(
+      final written = await _results.finish(
         taskId: taskId,
         point: nowMs,
         result: scheduledTaskResultFailed,
@@ -1554,7 +1465,7 @@ class ScheduledTaskEngine {
       body: action.body,
     );
     if (!published) {
-      final written = await _finalize(
+      final written = await _results.finish(
         taskId: taskId,
         point: nowMs,
         result: scheduledTaskResultFailed,
@@ -1571,7 +1482,7 @@ class ScheduledTaskEngine {
         executionDateKey: scanDateKey,
       );
     }
-    final written = await _finalize(
+    final written = await _results.finish(
       taskId: taskId,
       point: nowMs,
       result: scheduledTaskResultSuccess,
@@ -1589,14 +1500,14 @@ class ScheduledTaskEngine {
 
   /// 暂停任务的全量错过回算（**幂等**：同一个 now 跑两次得同一个数）。
   ///
-  /// 区间 = `(_consumedThrough, now]`，点数与 [scheduledRunsBetween] 同源；
+  /// 区间 = `(_timing.consumedThrough, now]`，点数与 [scheduledRunsBetween] 同源；
   /// 写盘只改 `missedCount` / `lastResult = missed`，**不抬水位、不改
   /// `updatedAt`**（区间起点不能动，否则会漏数 / 多数，见文件头）。
   Future<({int missedCount, bool saved})> _recountPausedMisses(
     ScheduledTaskRecord task, {
     required int nowMs,
   }) async {
-    final window = _missedWindow(task, nowMs);
+    final window = _timing.missedWindow(task, nowMs);
     if (!window.isComputable) {
       return (missedCount: task.missedCount, saved: true);
     }
@@ -1630,36 +1541,6 @@ class ScheduledTaskEngine {
     return (missedCount: saved ? missed : task.missedCount, saved: saved);
   }
 
-  /// 错过回算的区间：`(_consumedThrough, nowMs]`（见文件头）。
-  ScheduledRunWindow _missedWindow(ScheduledTaskRecord task, int nowMs) =>
-      scheduledRunsBetween(
-        trigger: task.trigger,
-        anchorMs: task.createdAt,
-        afterMs: _consumedThrough(task),
-        untilMs: nowMs,
-        zone: ReminderZoneTaskZone(deps.zone),
-      );
-
-  /// **已消费到的最晚时刻**（= 到期判断水位 = 暂停回算区间起点）。
-  ///
-  /// 读记录自己的水位字段（`ScheduledTaskRecord.consumedThroughMs`；本字段
-  /// 加入之前写入的存量记录按 `max(lastRunAt ?? createdAt, updatedAt)` 回退）。
-  /// `updatedAt` 只是 revision，不再兼任水位（评审 C4）。
-  int _consumedThrough(ScheduledTaskRecord task) => task.consumedThroughMs;
-
-  /// 把 [task] 的水位抬到 [throughMs]（只抬不降）。
-  int _raiseWatermark(ScheduledTaskRecord task, int throughMs) {
-    final current = task.consumedThroughMs;
-    return throughMs > current ? throughMs : current;
-  }
-
-  /// 一次性任务自己的那一个执行点（不是一次性任务 / 算不出 → null）。
-  int? _oncePointOf(ScheduledTaskRecord task) => scheduledTaskOncePointMs(
-    trigger: task.trigger,
-    createdAtMs: task.createdAt,
-    zone: ReminderZoneTaskZone(deps.zone),
-  );
-
   /// 把「超出补发窗口、那一次没执行」写进任务行（评审 C6）。
   ///
   /// 写 `lastResult = failed` + 原因原文，并把水位抬到该执行点（同一个点不
@@ -1687,31 +1568,11 @@ class ScheduledTaskEngine {
           executionDateKey: executionDateKey,
           time: time,
         ),
-        consumedThrough: _raiseWatermark(current, point),
+        consumedThrough: _timing.raiseWatermark(current, point),
       );
       return next;
     });
     return save['ok'] == true;
-  }
-
-  /// [pointMs] 是不是这条任务触发规则产生的一个真实执行点。
-  ///
-  /// 一次性任务按它自己的那一个执行点复核（`scheduledTaskOncePointMs`）；
-  /// 重复档用「执行点前 1 分钟的下一个执行点」复核（执行点都在 `HH:mm` 上，
-  /// 前一个点至少早一天）。
-  bool _isExecutionPoint(ScheduledTaskRecord task, int pointMs) {
-    final time = scheduledTaskNormalizeTime(task.trigger.time);
-    if (time == null) return false;
-    final zone = ReminderZoneTaskZone(deps.zone);
-    if (task.trigger.repeat == scheduledTaskRepeatNone) {
-      return _oncePointOf(task) == pointMs;
-    }
-    final probe = nextScheduledRun(
-      trigger: task.trigger,
-      nowMs: pointMs - 60000,
-      zone: zone,
-    );
-    return probe.isComputable && probe.nextRunAt == pointMs;
   }
 
   /// 解析恢复补跑确认单 id（格式 / 前缀 / 任务 id 由调用方另行核对）。
@@ -1814,8 +1675,8 @@ class ScheduledTaskEngine {
     if (task.trigger.repeat == scheduledTaskRepeatNone) {
       // 一次性任务按它自己的那一个执行点收口（评审 C2 / C3）：水位不早于执行点 =
       // 执行过；到点前手动执行过（lastRunAt 非空但水位仍早于执行点）的照常到点。
-      final oncePoint = _oncePointOf(task);
-      if (oncePoint != null && _consumedThrough(task) >= oncePoint) {
+      final oncePoint = _timing.oncePointOf(task);
+      if (oncePoint != null && _timing.consumedThrough(task) >= oncePoint) {
         return skip(scheduledTaskSkipAlreadyRun);
       }
     }
@@ -1823,7 +1684,7 @@ class ScheduledTaskEngine {
     // ── ② 最近一个已到点的执行点（步骤 2 的纯函数；水位 = 已消费到的最晚时刻）
     final due = latestScheduledRunAt(
       trigger: task.trigger,
-      watermarkMs: _consumedThrough(task),
+      watermarkMs: _timing.consumedThrough(task),
       nowMs: nowMs,
       zone: ReminderZoneTaskZone(deps.zone),
     );
@@ -1991,7 +1852,7 @@ class ScheduledTaskEngine {
         stillActive = false;
         return null;
       }
-      if (unconsumedOnly && _consumedThrough(current) >= point) {
+      if (unconsumedOnly && _timing.consumedThrough(current) >= point) {
         alreadyClaimed = true;
         return null;
       }
@@ -2001,7 +1862,7 @@ class ScheduledTaskEngine {
         lastResult: scheduledTaskResultFailed,
         lastError: kScheduledTaskErrorClaimPending,
         updatedAt: nowMs,
-        consumedThrough: _raiseWatermark(current, point),
+        consumedThrough: _timing.raiseWatermark(current, point),
       );
       return next;
     });
@@ -2040,7 +1901,7 @@ class ScheduledTaskEngine {
           : scanDateKey,
     );
     if (action.error != null) {
-      final written = await _finalize(
+      final written = await _results.finish(
         taskId: task.id,
         point: point,
         result: scheduledTaskResultFailed,
@@ -2064,7 +1925,7 @@ class ScheduledTaskEngine {
           body: action.body,
         );
     if (!published) {
-      final written = await _finalize(
+      final written = await _results.finish(
         taskId: task.id,
         point: point,
         result: scheduledTaskResultFailed,
@@ -2081,7 +1942,7 @@ class ScheduledTaskEngine {
         executionDateKey: executionDateKey,
       );
     }
-    final written = await _finalize(
+    final written = await _results.finish(
       taskId: task.id,
       point: point,
       result: scheduledTaskResultSuccess,
@@ -2382,32 +2243,6 @@ class ScheduledTaskEngine {
     } on Object {
       return false;
     }
-  }
-
-  /// 写回执行结果（**只改本次认领的那一条**：`lastRunAt` 必须仍是本执行点）。
-  ///
-  /// 返回 false = 结果没写进去（此时盘上仍是认领时的占位失败态，如实不谎报）。
-  Future<bool> _finalize({
-    required String taskId,
-    required int point,
-    required String result,
-    required String? error,
-    required int nowMs,
-  }) async {
-    final written = await deps.store.mutate((List<ScheduledTaskRecord> tasks) {
-      final idx = tasks.indexWhere((ScheduledTaskRecord t) => t.id == taskId);
-      if (idx < 0) return null;
-      final current = tasks[idx];
-      if (current.lastRunAt != point) return null;
-      final next = List<ScheduledTaskRecord>.of(tasks);
-      next[idx] = current.copyWith(
-        lastResult: result,
-        lastError: error,
-        updatedAt: nowMs,
-      );
-      return next;
-    });
-    return written['ok'] == true;
   }
 
   /// 通知权限是否允许（读不出来 → false = 受阻；**受阻不认领**）。

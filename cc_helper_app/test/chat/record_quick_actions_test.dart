@@ -851,11 +851,11 @@ void main() {
         reason: '后果说清：退出统计和提醒、物品仍在台账',
       );
       expect(
-        find.text('之后可以在物品页的「已处理」下看到它。'),
+        find.text('可从物品页的「已处理」列表打开详情，点「恢复管理」。'),
         findsOneWidget,
         reason: '说清之后在哪里还能看到',
       );
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('此操作不可撤销。'), findsNothing);
       await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
       await tester.pumpAndSettle();
       expect((await repo.find(id))!.handledAt, isNull, reason: '取消零变更');

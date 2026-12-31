@@ -9,7 +9,7 @@
 // · 分组纯函数：日常 19 项 / 开发文本 15 项（基础 12 + 扩展 3），
 // 总数仍为 34 项、id 唯一、一个工具不少（不删工具）；
 // · 浏览态：日常默认展开、开发默认折叠（点分组头展开 / 收起）；
-// · 设置隐藏后：浏览态不再出现开发文本分组，但搜索仍可找到并打开；
+// · 设置隐藏后：开发文本工具从分组和搜索中隐藏；
 // · 设置开关：控制器默认显示、写入落轻偏好、设置页有对应行且可切换。
 // ============================================================================
 
@@ -96,6 +96,20 @@ class _FailingWritePrefs extends MemorySettingsPrefs {
   @override
   Future<void> setString(String key, String value) async {
     throw StateError('模拟收藏落盘失败（T8）');
+  }
+}
+
+class _RejectedWritePrefs extends MemorySettingsPrefs {
+  _RejectedWritePrefs()
+    : super({SettingsPrefKeys.toolFavorites: '["convert"]'});
+
+  bool reject = true;
+
+  @override
+  Future<bool> trySetString(String key, String value) async {
+    // 模拟平台先更新进程缓存，落盘与重新加载均失败。
+    await setString(key, value);
+    return !reject;
   }
 }
 
@@ -542,6 +556,62 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('CC-0057 收藏返回 false 保留原收藏，行内提示且重试后清除', (tester) async {
+      final prefs = _RejectedWritePrefs();
+      await _pumpTools(tester, prefs: prefs);
+      final remove = _starButtonInRow('单位换算', favorited: true).first;
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('收藏'), findsOneWidget);
+      expect(remove, findsOneWidget);
+      expect(find.textContaining('收藏保存失败'), findsWidgets);
+      prefs.reject = false;
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('收藏保存失败'), findsNothing);
+      expect(find.text('收藏'), findsNothing);
+      expect(prefs.getString(SettingsPrefKeys.toolFavorites), '[]');
+    });
+
+    testWidgets('CC-0057 收藏写入和缓存重载均失败，重新进入仍保留原收藏', (tester) async {
+      final prefs = _RejectedWritePrefs();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [settingsPrefsProvider.overrideWith((_) async => prefs)],
+          child: MaterialApp(
+            theme: buildTheme(AppTokens.light),
+            home: const Scaffold(body: Text('首页')),
+          ),
+        ),
+      );
+      final navigator = Navigator.of(tester.element(find.text('首页')));
+      Future<void> openTools() async {
+        unawaited(
+          navigator.push<void>(
+            MaterialPageRoute(builder: (_) => const LocalToolsPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await openTools();
+      final remove = _starButtonInRow('单位换算', favorited: true).first;
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('收藏保存失败'), findsWidgets);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await openTools();
+      expect(remove, findsOneWidget);
+      expect(find.textContaining('收藏保存失败'), findsWidgets);
+      prefs.reject = false;
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('收藏'), findsNothing);
+      expect(find.textContaining('收藏保存失败'), findsNothing);
+      expect(prefs.getString(SettingsPrefKeys.toolFavorites), '[]');
+    });
+
     testWidgets('T8 写失败不假报：星标保持空心态、区不出现、键未落盘', (tester) async {
       final prefs = _FailingWritePrefs();
       await _pumpTools(tester, prefs: prefs);
@@ -554,6 +624,7 @@ void main() {
       expect(_starIconInRow('单位换算', 'star'), findsNothing);
       expect(find.text('收藏'), findsNothing);
       expect(prefs.getString(SettingsPrefKeys.toolFavorites), isNull);
+      expect(find.textContaining('收藏保存失败'), findsOneWidget);
       // on Object 已捕获写失败 → 无未捕获异常（不假报也不炸测试）。
       expect(tester.takeException(), isNull);
     });

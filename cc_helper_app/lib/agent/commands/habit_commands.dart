@@ -7,7 +7,7 @@
 // 【校验与唯一性（§2.1 / §15.2 候选口径，验收分层 HABIT-AC-13/14）】
 //   · 名称：trim 后 1~30 Unicode 码点、**单行**（含换行拒绝）；超限不截断偷存；
 //   · 同名可存在（不同 id）；操作歧义由入口先选对象；
-//   · checkIn / uncheckToday 保持提交时设备本地日语义，日历可编辑创建日到今天的打卡；
+//   · checkIn / uncheckToday 校验发起日与实际提交日一致，日历可编辑创建日到今天的打卡；
 //   · `(habitId, dateKey)` 唯一：**队列内重读 + 存在性检查**（§2.1）；2026-12-06
 //     方向 C 复审修复起，整段读改写另包跨引擎 `rawStore.transaction`（小组件
 //     headless 每次广播起新引擎，防两个引擎并发读改写互相覆盖丢打卡）；
@@ -23,6 +23,12 @@ import 'command_outcome.dart';
 /// 习惯名的码点上限（trim 后；HABIT-AC-14 候选）。
 const int kHabitNameMaxCodePoints = 30;
 
+/// 排队期间跨日，需用户重新确认。
+const errHabitDayChanged = 'habit_day_changed';
+
+/// 带量打卡只能在用户核对累计值后清除。
+const errHabitAmountChanged = 'habit_amount_changed';
+
 /// 习惯域命令层（唯一落库入口；经 [HabitsStore] 的串行写队列）。
 class HabitsCommands {
   /// 构造习惯命令层。
@@ -35,16 +41,31 @@ class HabitsCommands {
   ///
   /// [kind] 仅供 P1-4 内置健康习惯（`water` / `exercise`）；用户自建习惯
   /// 不传（null）。同 kind 可存在多条时以第一条为准（不自动合并）。
-  Future<CommandOutcome> create({required String name, String? kind}) async {
+  Future<CommandOutcome> create({
+    required String name,
+    String? kind,
+    String? expectedDay,
+  }) async {
     final failure = validateHabitName(name);
     if (failure != null) return CommandOutcome.failOf(failure);
     final normKind = kind == 'water' || kind == 'exercise' ? kind : null;
-    final now = coreNow().millisecondsSinceEpoch;
-    final today = habitTodayKey();
+    Habit? existing;
+    var dayChanged = false;
     final result = await store.mutate((
       List<Habit> habits,
       List<CheckIn> checkins,
     ) {
+      final today = habitTodayKey();
+      if (expectedDay != null && expectedDay != today) {
+        dayChanged = true;
+        return null;
+      }
+      if (normKind != null) {
+        // 复用首条，保留历史重复项及关联打卡，避免未经确认合并不同记录。
+        existing = habits.where((h) => h.kind == normKind).firstOrNull;
+        if (existing != null) return null;
+      }
+      final now = coreNow().millisecondsSinceEpoch;
       final habit = Habit(
         id: 'h$now-n${_habitSeq++}',
         name: name.trim(),
@@ -53,6 +74,10 @@ class HabitsCommands {
       );
       return (habits: <Habit>[...habits, habit], checkins: checkins);
     });
+    if (dayChanged) return CommandOutcome.failOf(errHabitDayChanged);
+    if (existing != null) {
+      return CommandOutcome.okOf({'habit': existing!.toMap()});
+    }
     if (result['ok'] != true) {
       return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
     }
@@ -67,28 +92,41 @@ class HabitsCommands {
   Future<(Habit?, String?)> ensureHealthHabit({
     required String kind,
     required String name,
+    String? expectedDay,
   }) async {
-    final state = await store.loadState();
-    if (HabitsStore.isReadError(state.state)) {
-      return (null, CommandOutcome.reasonReadFailed);
-    }
-    for (final habit in state.habits) {
-      if (habit.kind == kind) return (habit, null);
-    }
-    final outcome = await create(name: name, kind: kind);
+    final outcome = await create(
+      name: name,
+      kind: kind,
+      expectedDay: expectedDay,
+    );
     if (!outcome.ok) return (null, outcome.reason);
     final map =
         (outcome.data! as Map<String, dynamic>)['habit']!
             as Map<String, dynamic>;
-    return (
-      Habit(
-        id: map['id']! as String,
-        name: map['name']! as String,
-        createdAtLocalDay: map['createdAtLocalDay']! as String,
-        kind: kind,
-      ),
-      null,
-    );
+    return (Habit.fromMap(map), null);
+  }
+
+  /// 在等待写队列之前冻结请求日期，拿到事务锁后重新核对。
+  Future<Map<String, dynamic>> _mutateToday(
+    String? expectedDay,
+    ({List<Habit>? habits, List<CheckIn>? checkins})? Function(
+      List<Habit> habits,
+      List<CheckIn> checkins,
+      String today,
+    )
+    change,
+  ) async {
+    final requested = expectedDay ?? habitTodayKey();
+    var changed = false;
+    final result = await store.mutate((habits, checkins) {
+      final today = habitTodayKey();
+      if (today != requested) {
+        changed = true;
+        return null;
+      }
+      return change(habits, checkins, today);
+    });
+    return changed ? {'ok': false, 'reason': errHabitDayChanged} : result;
   }
 
   /// 改名（id / 创建日不变；校验同新建）。
@@ -176,14 +214,7 @@ class HabitsCommands {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     var alreadyChecked = false;
-    final result = await store.mutate((
-      List<Habit> habits,
-      List<CheckIn> checkins,
-    ) {
-      final today = habitTodayKey();
-      if (expectedDay != null && expectedDay != today) {
-        return null;
-      }
+    final result = await _mutateToday(expectedDay, (habits, checkins, today) {
       if (!habits.any(
         (h) =>
             h.id == habitId &&
@@ -220,11 +251,18 @@ class HabitsCommands {
 
   /// 在历史日历中切换指定日期的打卡。日期必须位于创建日到今天之间。
   /// 该入口只供详情页日历使用，聊天工具仍然只操作今天。
-  Future<CommandOutcome> toggleDate(String habitId, String dateKey) async {
+  Future<CommandOutcome> toggleDate(
+    String habitId,
+    String dateKey, {
+    CheckIn? confirmed,
+    String? expectedDay,
+  }) async {
     if (habitId.isEmpty || !_isDateKey(dateKey)) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     var checked = false;
+    var amountChanged = false;
+    var dayChanged = false;
     final result = await store.mutate((
       List<Habit> habits,
       List<CheckIn> checkins,
@@ -238,15 +276,33 @@ class HabitsCommands {
       }
       if (habit == null) return null;
       final today = habitTodayKey();
+      if (expectedDay != null && today != expectedDay) {
+        dayChanged = true;
+        return null;
+      }
       if (dateKey.compareTo(habit.createdAtLocalDay) < 0 ||
           dateKey.compareTo(today) > 0) {
         return null;
       }
-      final exists = checkins.any(
-        (CheckIn item) => item.habitId == habitId && item.dateKey == dateKey,
-      );
-      checked = !exists;
-      if (exists) {
+      final previous = checkins
+          .where((c) => c.habitId == habitId && c.dateKey == dateKey)
+          .firstOrNull;
+      if (confirmed != null ||
+          previous?.amount != null ||
+          previous?.count != null) {
+        if (confirmed == null ||
+            previous == null ||
+            confirmed.habitId != habitId ||
+            confirmed.dateKey != dateKey ||
+            confirmed.updatedAt != previous.updatedAt ||
+            confirmed.count != previous.count ||
+            confirmed.amount != previous.amount) {
+          amountChanged = true;
+          return null;
+        }
+      }
+      checked = previous == null;
+      if (previous != null) {
         return (
           habits: habits,
           checkins: checkins
@@ -269,6 +325,8 @@ class HabitsCommands {
         ],
       );
     });
+    if (dayChanged) return CommandOutcome.failOf(errHabitDayChanged);
+    if (amountChanged) return CommandOutcome.failOf(errHabitAmountChanged);
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -283,6 +341,25 @@ class HabitsCommands {
     });
   }
 
+  /// 恢复刚清除的整条打卡。若用户已重新记录或换库，不覆盖新数据。
+  Future<bool> restoreCheckIn(
+    CheckIn original, {
+    required bool Function() canRestore,
+  }) async {
+    final result = await store.mutate((habits, checkins) {
+      if (!canRestore() ||
+          !habits.any((h) => h.id == original.habitId) ||
+          checkins.any(
+            (c) =>
+                c.habitId == original.habitId && c.dateKey == original.dateKey,
+          )) {
+        return null;
+      }
+      return (habits: habits, checkins: [...checkins, original]);
+    });
+    return result['ok'] == true;
+  }
+
   /// 今日**带量**打卡（P1-4；喝水 / 运动专用）。
   ///
   /// 与 [checkIn] 同一机制（只打今天、`(habitId, dateKey)` 唯一、连续天数
@@ -291,6 +368,7 @@ class HabitsCommands {
   /// [amount] / [count] 均为增量（≥ 0；null = 该维不记）；返回当天累计值。
   Future<CommandOutcome> checkInWithAmount(
     String habitId, {
+    String? expectedDay,
     int? amount,
     int? count,
   }) async {
@@ -303,12 +381,8 @@ class HabitsCommands {
     var alreadyChecked = false;
     var totalAmount = 0;
     var totalCount = 0;
-    final result = await store.mutate((
-      List<Habit> habits,
-      List<CheckIn> checkins,
-    ) {
+    final result = await _mutateToday(expectedDay, (habits, checkins, today) {
       if (!habits.any((Habit h) => h.id == habitId)) return null;
-      final today = habitTodayKey();
       final idx = checkins.indexWhere(
         (CheckIn c) => c.habitId == habitId && c.dateKey == today,
       );
@@ -365,16 +439,16 @@ class HabitsCommands {
   }
 
   /// 撤销**今天**的打卡（重复撤销幂等；未打如实说明；过去 / 未来不能撤，§15.2）。
-  Future<CommandOutcome> uncheckToday(String habitId) async {
+  Future<CommandOutcome> uncheckToday(
+    String habitId, {
+    String? expectedDay,
+  }) async {
     if (habitId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     var wasChecked = false;
-    final result = await store.mutate((
-      List<Habit> habits,
-      List<CheckIn> checkins,
-    ) {
-      final today = habitTodayKey();
+    var hasAmount = false;
+    final result = await _mutateToday(expectedDay, (habits, checkins, today) {
       if (!habits.any((h) => h.id == habitId)) return null;
       final exists = checkins.any(
         (CheckIn c) => c.habitId == habitId && c.dateKey == today,
@@ -382,6 +456,13 @@ class HabitsCommands {
       if (!exists) {
         return (habits: habits, checkins: checkins);
       }
+      hasAmount = checkins.any(
+        (c) =>
+            c.habitId == habitId &&
+            c.dateKey == today &&
+            (c.amount != null || c.count != null),
+      );
+      if (hasAmount) return null;
       wasChecked = true;
       return (
         habits: habits,
@@ -390,6 +471,7 @@ class HabitsCommands {
             .toList(),
       );
     });
+    if (hasAmount) return CommandOutcome.failOf(errHabitAmountChanged);
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -482,6 +564,8 @@ const String errHabitNameTooLong = 'habit_name_too_long';
 /// 存储层 reason → 命令层原因码（稳定码表）。
 String _saveReasonOf(String? reason) {
   switch (reason) {
+    case errHabitDayChanged:
+      return errHabitDayChanged;
     case 'readFailed':
       return CommandOutcome.reasonReadFailed;
     case 'saveFailed':

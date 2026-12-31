@@ -207,32 +207,36 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
                     scrollDirection: Axis.horizontal,
                     child: SizedBox(
                       width: gridWidth,
-                      child: Row(
-                        children: <Widget>[
-                          for (final String name in dayNames)
-                            Expanded(
-                              child: Text(
-                                name,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: AppFontScale.micro.size,
-                                  color: tokens.color('sub'),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: <Widget>[
+                              for (final String name in dayNames)
+                                Expanded(
+                                  child: Text(
+                                    name,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: AppFontScale.micro.size,
+                                      color: tokens.color('sub'),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          _buildGrid(
+                            tokens,
+                            month,
+                            checkedSet,
+                            month == todayMonth,
+                            firstWeekday,
+                          ),
                         ],
                       ),
                     ),
                   );
                 },
-              ),
-              const SizedBox(height: 2),
-              _buildGrid(
-                tokens,
-                month,
-                checkedSet,
-                month == todayMonth,
-                firstWeekday,
               ),
             ],
           ),
@@ -291,32 +295,35 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
         margin: const EdgeInsets.symmetric(horizontal: 1),
         alignment: Alignment.center,
         decoration: decoration,
-        child: Text(
-          beforeCreation ? '·' : day.toString(),
-          style: TextStyle(
-            fontSize: AppFontScale.bodySmall.size,
-            fontWeight: checked || isToday ? FontWeight.w700 : null,
-            color: foreground,
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+        child: ExcludeSemantics(
+          child: Text(
+            beforeCreation ? '·' : day.toString(),
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              fontWeight: checked || isToday ? FontWeight.w700 : null,
+              color: foreground,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
         ),
       );
       final interactive =
           !beforeCreation && !inFuture && widget.onToggleDate != null;
+      final target = SizedBox(height: 44, child: Center(child: cell));
       final interactiveCell = interactive
           ? InkWell(
               onTap: () => widget.onToggleDate!(dateKey),
               borderRadius: BorderRadius.all(tokens.radius('r-xs')),
-              child: cell,
+              child: target,
             )
-          : cell;
+          : target;
       final child = Semantics(
         key: ValueKey<String>('habit-calendar-semantics-$dateKey'),
         label: beforeCreation
             ? '$dateKey，创建前，不适用'
             : inFuture
             ? '$dateKey，尚未到'
-            : '$dateKey，${checked ? '已打卡' : '未打卡'}',
+            : '${isToday ? '今天，' : ''}$dateKey，${checked ? '已打卡' : '未打卡'}',
         button: interactive,
         child: interactiveCell,
       );
@@ -332,19 +339,6 @@ class _HabitHistoryCalendarState extends ConsumerState<HabitHistoryCalendar> {
       }
       rows.add(Row(children: cells));
     }
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final gridWidth = constraints.maxWidth < 7 * 44.0
-            ? 7 * 44.0
-            : constraints.maxWidth;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: gridWidth,
-            child: Column(children: rows),
-          ),
-        );
-      },
-    );
+    return Column(children: rows);
   }
 }

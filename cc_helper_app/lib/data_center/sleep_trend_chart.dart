@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../agent/sleep_summary.dart';
 import '../core_logic/sleep/sleep.dart' as sleep;
 import 'data_center_controller.dart';
 import 'health_trend_chart.dart';
@@ -17,7 +18,7 @@ class SleepTrendCard extends StatelessWidget {
 
   List<Map<String, dynamic>> get _records {
     final records = <Map<String, dynamic>>[
-      for (final entry in data.entries)
+      for (final entry in sleepSummaryEntries(data.entries))
         <String, dynamic>{
           'id': entry.id,
           'date': entry.dateKey,

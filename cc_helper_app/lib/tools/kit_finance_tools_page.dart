@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../agent/domain_models.dart';
 import '../agent/l1_kit_service.dart';
-import '../core_logic/kit/kit.dart' show kitInvestMonths, kitInvestPlan, kitInvestTarget;
+import '../core_logic/kit/kit.dart' show kitInvestAmountError, kitInvestMonths, kitInvestPlan, kitInvestTarget;
 import 'tool_form.dart';
 import '../tokens/app_tokens.dart';
 
@@ -88,7 +88,7 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
       }
       final plan = kitInvestTarget(<String, dynamic>{'target': target, 'years': years, 'annualRate': rate});
       if (plan == null) {
-        setState(() => _result = const KitOutcome(ok: false, value: '', error: '目标倒推失败，请检查金额、年限与收益率范围。'));
+        setState(() => _result = const KitOutcome(ok: false, value: '', error: kitInvestAmountError));
         return;
       }
       final monthlyNeed = (plan['monthly']! as num).toDouble();
@@ -97,12 +97,12 @@ class _KitFinanceToolPageState extends State<KitFinanceToolPage> {
     }
     final monthly = _number(_monthly);
     if (monthly == null || monthly < 0) {
-      setState(() => _result = const KitOutcome(ok: false, value: '', error: '每月定投请输入不小于 0 的有效金额。'));
+      setState(() => _result = const KitOutcome(ok: false, value: '', error: kitInvestAmountError));
       return;
     }
     final plan = kitInvestPlan(<String, dynamic>{'monthly': monthly, 'years': years, 'annualRate': rate});
     if (plan == null) {
-      setState(() => _result = const KitOutcome(ok: false, value: '', error: '定投方案无法计算，请检查输入范围。'));
+      setState(() => _result = const KitOutcome(ok: false, value: '', error: kitInvestAmountError));
       return;
     }
     final yearly = (plan['yearly']! as List).cast<Map<String, dynamic>>();

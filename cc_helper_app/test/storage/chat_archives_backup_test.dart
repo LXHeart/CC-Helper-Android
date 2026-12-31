@@ -1091,7 +1091,14 @@ void main() {
       'archives': <dynamic>[],
       'index': _index([]),
     });
-    expect(payload['chat'], current.envelope);
+    expect(payload['chat'], {
+      ...current.envelope!,
+      'backupCoverage': {'text': false, 'list': true, 'archives': 'all'},
+    });
+    expect(
+      _bytes(payload['chat'] as _Json),
+      lessThanOrEqualTo(kChatBackupMaxBytes),
+    );
     expect(payload['threshold'], 15);
     expect(payload['crossDomainLinks'], isEmpty);
     expect(result.chatTruncated, isTrue);

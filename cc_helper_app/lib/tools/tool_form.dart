@@ -6,13 +6,25 @@ import '../tokens/app_tokens.dart';
 /// 所有本地工具共用的输入区与滚动视口。
 class ToolForm extends StatelessWidget {
   /// [children] 由各工具提供，保留各自的计算、操作与结果。
-  const ToolForm({super.key, required this.title, required this.children});
+  const ToolForm({
+    super.key,
+    required this.title,
+    required this.children,
+    this.resultCount = 0,
+    this.resultBuilder,
+  }) : assert(resultCount == 0 || resultBuilder != null);
 
   /// 工具名称。
   final String title;
 
   /// 工具表单内容。
   final List<Widget> children;
+
+  /// 长结果与输入区共用滚动视口，只构建可见的结果行。
+  final int resultCount;
+
+  /// 对应 [resultCount] 的行构建器。
+  final IndexedWidgetBuilder? resultBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -26,10 +38,12 @@ class ToolForm extends StatelessWidget {
       appBar: SettingsTopBar(title: title),
       backgroundColor: tokens.color('bg'),
       body: SafeArea(
-        child: ListView(
+        child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
-          children: [
-            SettingsGroup(
+          itemCount: resultCount + 1,
+          itemBuilder: (context, index) {
+            if (index > 0) return resultBuilder!(context, index - 1);
+            return SettingsGroup(
               title: '输入与设置',
               children: [
                 Padding(
@@ -55,8 +69,8 @@ class ToolForm extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

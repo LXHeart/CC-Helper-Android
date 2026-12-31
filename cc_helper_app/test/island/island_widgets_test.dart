@@ -1,12 +1,25 @@
+import "dart:ui" show Tristate;
+
 import 'package:cc_helper_app/brand/brand_card.dart';
 import 'package:cc_helper_app/island/island_capsule.dart';
+import 'package:cc_helper_app/island/island_hints.dart';
 import 'package:cc_helper_app/island/island_menu.dart';
 import 'package:cc_helper_app/island/island_preferences.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _longTitle = '一条需要完整朗读的合成待办标题，屏幕较窄时会超过胶囊可用宽度';
+
+class _LongHint extends IslandHintController {
+  @override
+  List<IslandHint> build() => const [
+    (kind: IslandHintKind.todo, title: _longTitle, at: 0, minutes: 30),
+  ];
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +64,62 @@ void main() {
     await tester.pump();
     expect(expanded, isTrue);
     expect(find.bySemanticsLabel('收起功能菜单'), findsOneWidget);
+  });
+
+  testWidgets('CC-0031/0080 语义点击开关，减少动画时完整朗读静止标题', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final reduceMotion = ValueNotifier(false);
+    addTearDown(reduceMotion.dispose);
+    var expanded = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [islandHintProvider.overrideWith(_LongHint.new)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: reduceMotion,
+              builder: (context, reduced, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(disableAnimations: reduced),
+                child: StatefulBuilder(
+                  builder: (context, update) => IslandCapsule(
+                    expanded: expanded,
+                    onTap: () => update(() => expanded = !expanded),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final scrolling = find.byKey(const Key('island-marquee'));
+    expect(scrolling, findsOneWidget);
+    reduceMotion.value = true;
+    await tester.pumpAndSettle();
+    expect(scrolling, findsNothing);
+    expect(
+      tester.widget<Text>(find.text(_longTitle)).overflow,
+      TextOverflow.ellipsis,
+    );
+    for (final label in ['打开功能菜单', '收起功能菜单']) {
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      final data = node.getSemanticsData();
+      expect(data.value, contains(_longTitle));
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      expect(
+        data.flagsCollection.isExpanded,
+        expanded ? Tristate.isTrue : Tristate.isFalse,
+      );
+      tester.binding.pipelineOwner.semanticsOwner!.performAction(
+        node.id,
+        SemanticsAction.tap,
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(expanded, isFalse);
+    semantics.dispose();
   });
 
   testWidgets('menu uses three columns and reports every destination', (

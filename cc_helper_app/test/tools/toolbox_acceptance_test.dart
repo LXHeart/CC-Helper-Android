@@ -29,6 +29,7 @@ Future<void> _pump(
   Size size = const Size(420, 900),
   bool dark = false,
   double textScale = 1,
+  bool disableAnimations = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -45,6 +46,7 @@ Future<void> _pump(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
+            disableAnimations: disableAnimations,
           ),
           child: child!,
         ),
@@ -155,6 +157,69 @@ List<String> _mockPlatformCalls(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('CC-0198 弹幕滚动只重绘，连续 60 帧复用同一画笔和排版', (tester) async {
+    await _pump(tester, const ExtraBarragePage());
+    await _enter(tester, 'barrage', '相同文案' * 100);
+    await _press(tester, 'fullscreen');
+    await tester.pump(const Duration(milliseconds: 400));
+    final paint = find.byKey(const ValueKey('barrage-scrolling'));
+    final first = tester.widget<CustomPaint>(paint).painter!;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.widget<CustomPaint>(paint).painter, same(first));
+    }
+    await tester.tap(find.byKey(const ValueKey('leave-fullscreen')));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('CC-0199 关闭动画时弹幕可以手动滚至末尾和返回', (tester) async {
+    await _pump(tester, const ExtraBarragePage(),
+        size: const Size(900, 420), disableAnimations: true);
+    final text = '开头${'长句' * 100}末尾';
+    await _enter(tester, 'barrage', text);
+    await _press(tester, 'fullscreen');
+    await tester.pumpAndSettle();
+    final scroll = find.byKey(const ValueKey('barrage-static'));
+    final content = find.descendant(of: scroll, matching: find.text(text));
+    final bounds = tester.getRect(scroll);
+    final start = tester.getRect(content);
+    expect(start.left, greaterThanOrEqualTo(bounds.left));
+    expect(start.right, greaterThan(bounds.right));
+    await tester.pump(const Duration(seconds: 5));
+    expect(tester.getRect(content), start);
+    await tester.drag(scroll, Offset(-start.width, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(content).right, lessThanOrEqualTo(bounds.right));
+    await tester.tap(find.byKey(const ValueKey('leave-fullscreen')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExtraBarragePage), findsOneWidget);
+  });
+
+  testWidgets('CC-0200 1200 行按需构建，报告完整，末行可见', (tester) async {
+    final copied = _mockClipboard(tester);
+    await _pump(tester, const ExtraTextDiffPage());
+    final a = List.generate(600, (i) => '旧$i').join('\n');
+    final b = List.generate(600, (i) => '新$i').join('\n');
+    await _enter(tester, 'original', a);
+    await _enter(tester, 'updated', b);
+    await _press(tester, 'compare');
+    final rendered = find.byWidgetPredicate(
+      (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('diff-line-'),
+    );
+    expect(rendered.evaluate().length, inInclusiveRange(1, 40));
+    await _press(tester, 'copy-diff');
+    expect(copied.single, compareTextLines(a, b).report);
+    expect(copied.single.split('\n'), hasLength(1201));
+    final viewport = find.byType(Scrollable).first;
+    final position = tester.state<ScrollableState>(viewport).position;
+    for (var i = 0; i < 3; i++) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const ValueKey('diff-line-1199')), findsOneWidget);
+    expect(tester.getBottomLeft(find.text('新599')).dy, lessThanOrEqualTo(900));
+  });
+
   testWidgets('tools：34 项全部从目录逐类打开，入口与分类一致', (tester) async {
     final entries = registerLocalTools();
     expect(entries, hasLength(34));

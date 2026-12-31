@@ -176,7 +176,7 @@ class LocalConversation {
         box['calendar'] != true && box['todos'] != true) {
       return null;
     }
-    final view = await PlanView.read(db, now(), withMemory: true);
+    final view = await PlanView.read(db, now(), forNotices: true);
     final item = (await notices.candidates(view))
         .where(
           (s) =>

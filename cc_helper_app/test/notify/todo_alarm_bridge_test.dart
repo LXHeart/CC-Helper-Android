@@ -260,17 +260,70 @@ void main() {
       expect(bridge.scheduled, isNotEmpty, reason: 'boot 后桥重排');
     });
 
-    test('自举路径（deps=null）→ 临时目录兜底完成分发，报告诚实（boot 纪律）', () async {
-      // 测试环境无文档目录 → bootstrapStorage 按既有纪律兜底临时目录
-      // （不静默回内存）→ 对空库对账 → 报告 ok 且无条目。
+    test('CC-0206 后台分发保留重排决策、原生失败与目标版本', () async {
+      await seedSlotTask(todoStore, 'd-3');
+      bridge.scheduleSucceeds = false;
+      final deps = depsAt(2030, 6, 19, 12, 0);
+      Future<Map<String, Object?>> boot() => runTodoAlarmDispatch(
+        const TodoAlarmPayload(source: 'boot'),
+        deps: deps,
+      );
+      final report = await boot();
+      expect(report['actions'], ['rearm']);
+      expect(report['ok'], isFalse);
+      expect(report['reason'], 'bridgeScheduleFailed');
+      expect(report['failures'], [
+        {
+          'index': 0,
+          'bridgeOk': false,
+          'reason': 'bridgeScheduleFailed',
+          'deadlineRevision': 1,
+          'generation': 2,
+          'plannedAtEpoch': bridge.scheduled.first.atMs,
+        },
+      ]);
+      bridge.scheduleSucceeds = true;
+      final recovered = await boot();
+      expect(recovered['ok'], isTrue);
+      expect(recovered.containsKey('failures'), isFalse);
+    });
+
+    test('CC-0207 同批重排成功、撤销失败，后台准确标明哪一条未确认', () async {
+      await seedSlotTask(todoStore, 'd-4');
+      await seedSlotTask(todoStore, 'd-5');
+      await todoStore.mutate(
+        (tasks) => [
+          tasks.first,
+          {...tasks.last, 'done': true},
+        ],
+      );
+      bridge.cancelSucceeds = false;
+      final report = await runTodoAlarmDispatch(
+        const TodoAlarmPayload(source: 'boot'),
+        deps: depsAt(2030, 6, 19, 12, 0),
+      );
+      expect(report['actions'], ['rearm', 'noop']);
+      expect(report['ok'], isFalse);
+      expect(report['reason'], 'bridgeCancelFailed');
+      expect(report['failures'], [
+        {
+          'index': 1,
+          'bridgeOk': false,
+          'reason': 'bridgeCancelFailed',
+          'deadlineRevision': 1,
+          'generation': 1,
+        },
+      ]);
+    });
+
+    test('无法取得文档目录时不在临时空库执行后台对账', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final report = await runTodoAlarmDispatch(
         const TodoAlarmPayload(source: 'boot'),
         deps: null,
       );
-      expect(report['ok'], isTrue);
-      expect(report['source'], 'boot');
-      expect(report['actions'], isEmpty, reason: '空库 → 无对账条目');
+      expect(report['ok'], isFalse);
+      expect(report['reason'], 'deps_unavailable');
     });
   });
 }

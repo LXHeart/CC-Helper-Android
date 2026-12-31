@@ -27,6 +27,7 @@ import '../island/island_page.dart';
 import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
+import '../agent/habit_progress.dart' show habitAmountLabel;
 import '../agent/schedule_rules.dart'
     show scheduleDisplayDates, scheduleDisplayTime, scheduleRepeatLabel;
 
@@ -45,6 +46,7 @@ import '../records/record_images.dart';
 import '../notify/todo_complete_action.dart'
     show TodoCompleteJournal, defaultTodoCompleteJournal;
 import '../settings/settings_widgets.dart' show showStrongConfirm;
+import '../storage/storage_session.dart' show storageSessionProvider;
 import '../storage/envelope.dart'
     show CheckIn, Habit, Note, NoteHistoryEntry, ScheduleEvent;
 import '../tokens/app_tokens.dart';
@@ -183,6 +185,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     if (widget.module == DataCenterModule.habits) {
       WidgetsBinding.instance.addObserver(this);
       _scheduleMidnight();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) refreshHabitDateIfStale(ref);
+      });
     }
   }
 
@@ -253,7 +258,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
   Future<void> _probePendingComplete() async {
     try {
       final journal =
-          await (widget.journalFactory ?? defaultTodoCompleteJournal)();
+          await (widget.journalFactory?.call() ??
+              defaultTodoCompleteJournal(
+                store: ref.read(todoCommandsProvider).store,
+              ));
       final pending = await journal.hasPendingIntent(widget.id);
       if (!mounted) return;
       setState(() => _todoPendingComplete = pending);
@@ -857,9 +865,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           key: const Key('habit-daily-toggle'),
           onPressed: _busy
               ? null
-              : checked
-              ? _uncheckToday
-              : _checkInToday,
+              : () => _toggleHabitDate(habit, data, data.todayKey),
           icon: Icon(
             checked ? Icons.check_circle : Icons.radio_button_unchecked,
             color: tokens.color(checked ? 'danger' : 'sub'),
@@ -890,7 +896,7 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           createdAtLocalDay: habit.createdAtLocalDay,
           checkins: checkins,
           todayKey: data.todayKey,
-          onToggleDate: _toggleHabitDate,
+          onToggleDate: (day) => _toggleHabitDate(habit, data, day),
         ),
       ],
     );
@@ -1124,11 +1130,10 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       return;
     }
     if (record.handledAt == null) {
-      // ⚠️ 终局归档是单向动作 → 强确认 + 后果说明（对话 expiry.handle 口径）。
       final confirmed = await showStrongConfirm(
         context,
         title: '要把「${record.name}」标记为已处理吗？',
-        scopeLines: <String>['标记后它会退出统计卡和提醒（物品本身仍留在台账里）。', '此操作不可撤销。'],
+        scopeLines: <String>['标记后它会退出统计卡和提醒（物品本身仍留在台账里）。', '可从物品页的「已处理」列表打开详情，点「恢复管理」。'],
         confirmLabel: '标记为已处理',
       );
       if (!mounted || !confirmed) return; // 取消零变更（AUX-AC-34）
@@ -1151,7 +1156,9 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         await ref
             .read(expiryRepositoryProvider)
             .update(record.copyWith(clearHandledAt: true));
-        notice = '已恢复管理；重新回到统计和提醒。';
+        notice = record.ackAt == null
+            ? '已恢复管理，已重新纳入统计和提醒。'
+            : '已恢复管理，已重新纳入统计。提醒仍暂停，可点「恢复提醒」。';
       }
     } on ToolWriteException catch (error) {
       failure = error.reason;
@@ -1238,67 +1245,84 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
     await _loadPreviewData();
   }
 
-  /// 今日打卡（命令层只许今天；重复幂等如实说明）。
-  Future<void> _checkInToday() async {
+  /// 从页面正在显示的日期和累计量发起操作，命令层会在事务内再次核对。
+  Future<void> _toggleHabitDate(
+    Habit habit,
+    HabitsListData data,
+    String dateKey,
+  ) async {
     if (_busy || !mounted) return;
+    final commands = ref.read(habitsCommandsProvider);
+    final service = ref.read(storageSessionProvider).service;
+    final generation = service.replacementGeneration;
+    final previous = data.checkins
+        .where((c) => c.habitId == habit.id && c.dateKey == dateKey)
+        .firstOrNull;
+    final withAmount = previous != null &&
+        (previous.amount != null || previous.count != null);
     setState(() {
       _busy = true;
       _clearFeedbackState();
     });
-    final outcome = await ref.read(habitsCommandsProvider).checkIn(widget.id);
-    if (!mounted) return;
-    if (!outcome.ok) {
-      setState(() {
-        _busy = false;
+    try {
+      if (withAmount) {
+        final confirmed = await showStrongConfirm(
+          context,
+          title: '清除「${habit.name}」当天的打卡和累计量？',
+          scopeLines: [
+            '$dateKey${habitAmountLabel(habit, previous)}',
+            '清除后，当天的打卡和累计量都会移除。',
+          ],
+          confirmLabel: '清除打卡和累计量',
+        );
+        if (!mounted || !confirmed) return;
+        if (generation != service.replacementGeneration) {
+          ref.invalidate(habitsListProvider);
+          _errorText = '数据已更新，请核对后重试。';
+          return;
+        }
+      }
+      final outcome = withAmount || dateKey != data.todayKey
+          ? await commands.toggleDate(
+              habit.id,
+              dateKey,
+              confirmed: withAmount ? previous : null,
+              expectedDay: data.todayKey,
+            )
+          : previous == null
+          ? await commands.checkIn(habit.id, expectedDay: data.todayKey)
+          : await commands.uncheckToday(habit.id, expectedDay: data.todayKey);
+      if (!mounted) return;
+      if (!outcome.ok) {
+        ref.invalidate(habitsListProvider);
         _errorText = habitsReasonText(outcome.reason);
-      });
-      return;
+        return;
+      }
+      if (!withAmount) return;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('已清除 $dateKey 的打卡和累计量'),
+          action: SnackBarAction(
+            label: '撤销',
+            onPressed: () async {
+              final restored = await commands.restoreCheckIn(
+                previous,
+                canRestore: () => generation == service.replacementGeneration,
+              );
+              if (!restored && messenger.mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('未能恢复打卡，请检查当前记录。')),
+                );
+              }
+            },
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    setState(() {
-      _busy = false;
-    });
-    // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
-  }
-
-  /// 撤销今天打卡（只撤今天；未打如实说明）。
-  Future<void> _uncheckToday() async {
-    if (_busy || !mounted) return;
-    setState(() {
-      _busy = true;
-      _clearFeedbackState();
-    });
-    final outcome = await ref
-        .read(habitsCommandsProvider)
-        .uncheckToday(widget.id);
-    if (!mounted) return;
-    if (!outcome.ok) {
-      setState(() {
-        _busy = false;
-        _errorText = habitsReasonText(outcome.reason);
-      });
-      return;
-    }
-    setState(() {
-      _busy = false;
-    });
-    // HabitsStore 成功写入时发出的 habits change signal 会自动刷新列表与详情。
-  }
-
-  /// 日历中的历史日期切换。成功后只清掉旧反馈，不弹出额外提示。
-  Future<void> _toggleHabitDate(String dateKey) async {
-    if (_busy || !mounted) return;
-    setState(() {
-      _busy = true;
-      _clearFeedbackState();
-    });
-    final outcome = await ref
-        .read(habitsCommandsProvider)
-        .toggleDate(widget.id, dateKey);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (!outcome.ok) _errorText = habitsReasonText(outcome.reason);
-    });
   }
 
   void _clearFeedbackState() {
@@ -1406,6 +1430,12 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
 
   DataCenterDetail _todoDetail(TodoRecord record) {
     final done = record.completedAt != null;
+    final schedules = ref.watch(scheduleListProvider);
+    final plans = [
+      for (final event in schedules.value?.value ?? const <ScheduleEvent>[])
+        if (event.linkedTodoId == record.id && event.source == 'plan')
+          '${scheduleDisplayDates(event, event.startDate)} ${scheduleDisplayTime(event)}',
+    ];
     return DataCenterDetail(
       module: DataCenterModule.todo,
       title: record.title,
@@ -1416,6 +1446,16 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
         DataCenterField(label: '到期日', value: record.dueDate ?? '未定日期'),
         // ⚠️ 批 9 v2：null = 仅日期任务（≠ 当日 00:00 截止，§2.2）。
         DataCenterField(label: '截止时刻', value: record.dueTime ?? '仅日期，未定时刻'),
+        DataCenterField(
+          label: '处理计划',
+          value: schedules.hasError || schedules.value?.failed == true
+              ? '日程读取失败'
+              : schedules.isLoading
+              ? '读取中'
+              : plans.isEmpty
+              ? '尚未安排'
+              : plans.join('\n'),
+        ),
         DataCenterField(label: '提醒', value: reminderLabel(record.reminder)),
         // ⚠️ **批 10 · S10-8 / S03-2**：详情「提醒」字段下展开**同源**预览
         //   （基础提醒点 / 免打扰后目标 / 当前状态；与表单同一纯函数）。
@@ -1484,6 +1524,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
       nowMs: coreNow().millisecondsSinceEpoch,
       ledgerState: ledger?['state'] as String?,
       publishState: ledger?['publishState'] as String?,
+      retryAttempted: ledger?['retryAttempted'] == true,
+      publishInFlight: ledger?['publishInFlight'] == true,
       reminderSwitchOn: inputs.reminderSwitchOn,
       taskDone: done,
     );
@@ -1572,6 +1614,8 @@ class _ModuleDetailPageState extends ConsumerState<ModuleDetailPage>
           label: '时间',
           value: '${record.bedtime}–${record.wakeTime}',
         ),
+        if (record.deviceTiming?.offsetChanged == true)
+          const DataCenterField(label: '时区变化', value: '按设备记录的实际经过时间计算时长'),
         DataCenterField(label: '日期', value: record.dateKey),
         DataCenterField(
           label: '备注',

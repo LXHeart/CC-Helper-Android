@@ -8,6 +8,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('CC-0194 全范围日期差与整周、余日、反向计算', () {
+    final diff = kitDateDiff('0001-01-01', '9999-12-31')!;
+    expect(diff['days'], 3652058);
+    expect(diff['workdays'], 2608614);
+    expect(const L1KitService().dateDiff(from: '0001-01-01', to: '9999-12-31').value,
+        contains('3652058 天'));
+    for (var weekday = 1; weekday <= 7; weekday++) {
+      final start = DateTime.utc(2000, 1, weekday);
+      var count = 0;
+      for (var i = 1; i <= 31; i++) {
+        final end = start.add(Duration(days: i));
+        if (end.weekday <= 5) count++;
+        expect(kitDateDiff(kitYmd(start), kitYmd(end))!['workdays'], count);
+        expect(kitDateDiff(kitYmd(end), kitYmd(start))!['workdays'], 0);
+      }
+    }
+  });
+
   test('CC-0192 春秋换时的自然日间隔、距今天数和生日倒数', () {
     for (final (start, end) in [
       ('2026-03-28', '2026-03-30'),
@@ -41,6 +59,65 @@ void main() {
     }
     expect(board.canUndo, isFalse);
     expect(board.undo(), same(board));
+  });
+
+  test('CC-0197 定投月金额含上限，超限或非有限值不返回方案', () {
+    for (final monthly in [
+      kitInvestMaxMonthly,
+      kitInvestMaxMonthly + .01,
+      1e308,
+      double.infinity,
+    ]) {
+      final plan = kitInvestPlan({
+        'monthly': monthly,
+        'years': 60,
+        'annualRate': 50,
+      });
+      final reply = const L1KitService().finance({
+        'type': 'compound',
+        'monthly': monthly,
+        'years': 1,
+        'rate': 5,
+      });
+      if (monthly == kitInvestMaxMonthly) {
+        expect(reply.ok, isTrue);
+        for (final key in ['principal', 'future', 'interest']) {
+          expect((plan![key] as num).isFinite, isTrue);
+        }
+      } else {
+        expect(plan, isNull);
+        expect(reply.ok, isFalse);
+        if (monthly.isFinite) expect(reply.error, kitInvestAmountError);
+      }
+    }
+    expect(
+      kitInvestTarget({'target': 1e308, 'years': 1, 'annualRate': 5}),
+      isNull,
+    );
+  });
+
+  testWidgets('CC-0197 定投表单拒绝 1e308，清除上次结果', (tester) async {
+    tester.view.physicalSize = const Size(540, 1150);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: const KitFinanceToolPage(kind: 'invest'),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).at(1), '1');
+    await tester.enterText(find.byType(TextField).last, '5');
+    for (final amount in ['$kitInvestMaxMonthly', '1e308']) {
+      await tester.enterText(find.byType(TextField).first, amount);
+      await tester.tap(find.text('计算'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('期末资产约'),
+        amount == '1e308' ? findsNothing : findsOneWidget,
+      );
+    }
+    expect(find.textContaining(kitInvestAmountError), findsOneWidget);
   });
 
   test('CC-0195 正算及倒推采用相同的非零月数', () {

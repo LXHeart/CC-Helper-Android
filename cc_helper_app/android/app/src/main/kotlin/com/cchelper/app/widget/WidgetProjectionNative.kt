@@ -94,6 +94,7 @@ object WidgetProjectionNative {
 
     private fun handleMainCall(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "hasInstances" -> result.success(hasInstances(context))
             "commit" -> {
                 val json = call.argument<String>("json")
                 if (json.isNullOrBlank()) {
@@ -349,17 +350,40 @@ object WidgetProjectionNative {
     // ------------------------------------------------------------------
 
     /** 更新全部已添加的六类 widget（无实例 → 各 provider 的 ids 为空，自然 no-op）。 */
+    fun hasInstances(context: Context): Boolean = runCatching {
+        val manager = AppWidgetManager.getInstance(context) ?: return true
+        CcWidgetProviders.all.any { provider ->
+            manager.getAppWidgetIds(ComponentName(context, provider.javaClass)).isNotEmpty()
+        }
+    }.getOrDefault(true)
+
     fun updateAllWidgets(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
-        for (provider in CcWidgetProviders.all) {
-            val componentName = ComponentName(context, provider.javaClass)
-            val ids = manager.getAppWidgetIds(componentName)
-            if (ids.isEmpty()) continue
-            provider.renderAll(context, manager, ids)
+        redrawProviders(
+            CcWidgetProviders.all,
+            idsFor = { manager.getAppWidgetIds(ComponentName(context, it.javaClass)) },
+            read = { readProjection(context) },
+        ) { provider, ids, projection ->
+            provider.renderAll(context, manager, ids, projection)
         }
     }
 
     private fun runOnMain(block: () -> Unit) {
         Handler(Looper.getMainLooper()).post(block)
+    }
+}
+
+
+// 每轮只读取一次，包括文件缺失的情况。没有实例时完全跳过磁盘访问。
+internal fun <P, T> redrawProviders(
+    providers: List<P>,
+    idsFor: (P) -> IntArray,
+    read: () -> T,
+    draw: (P, IntArray, T) -> Unit,
+) {
+    val snapshot by lazy(LazyThreadSafetyMode.NONE, read)
+    for (provider in providers) {
+        val ids = idsFor(provider)
+        if (ids.isNotEmpty()) draw(provider, ids, snapshot)
     }
 }

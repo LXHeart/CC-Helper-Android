@@ -67,9 +67,6 @@
 
 
 *{box-sizing:border-box}
-/* hidden 全局守卫（W-03/D-01/D-04）：作者 display:flex 等会覆盖 UA 的 [hidden]{display:none}，
-   此处 !important 压制一切作者 display，保证 el.hidden=true 即退出渲染、不占位。 */
-[hidden]{display:none !important}
 html,body{margin:0;padding:0}
 body{
   background:var(--bg);
@@ -887,3 +884,7 @@ body{font-size:16px;line-height:1.6}
 .notification-child{border-radius:var(--r-md)}
 .notify-card{box-shadow:var(--shadow-float)}
 @media(prefers-reduced-motion:reduce){.processing .ptxt{display:inline}.processing .dot{display:none}}
+
+/* hidden 全局守卫（W-03/D-01/D-04）：作者 display:flex 等会覆盖 UA 的 [hidden]{display:none}，
+   此处 !important 压制一切作者 display，保证 el.hidden=true 即退出渲染、不占位。 */
+[hidden]{display:none !important}

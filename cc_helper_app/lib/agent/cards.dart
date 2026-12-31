@@ -154,6 +154,7 @@ class CardField {
   const CardField({
     required this.label,
     required this.value,
+    this.pinned = false,
     this.numeric = false,
     this.route,
   });
@@ -166,6 +167,9 @@ class CardField {
 
   /// 是否为数字（数字用 tabular 排版、不加粗）。
   final bool numeric;
+
+  /// 简报中显示在模块之前的提醒。
+  final bool pinned;
 
   /// 简报附加信息的只读入口标识。历史快照只认固定入口。
   final String? route;
@@ -452,6 +456,7 @@ class CardPayload {
             'label': field.label,
             'value': field.value,
             'numeric': field.numeric,
+            if (module == CardModule.briefing && field.pinned) 'pinned': true,
             if (module == CardModule.briefing && field.route == 'ledger')
               'route': field.route,
           },
@@ -522,6 +527,7 @@ class CardPayload {
           label: item['label'] as String,
           value: item['value'] as String,
           numeric: item['numeric'] == true,
+          pinned: module == CardModule.briefing && item['pinned'] == true,
           route: module == CardModule.briefing && item['route'] == 'ledger'
               ? 'ledger'
               : null,
@@ -622,6 +628,7 @@ const String preferenceCandidateIdPayloadKey = 'preferenceId';
 ///   旧快照误改他条）。
 CardPayload preferenceCandidateCard({
   required String preferenceId,
+  int? expiresAt,
   required String categoryLabel,
   required String title,
   required String content,
@@ -656,6 +663,11 @@ CardPayload preferenceCandidateCard({
     ],
     disclosures: <CardDisclosure>[
       CardDisclosure(text: '来源：$sourceDetail'),
+      if (expiresAt != null)
+        CardDisclosure(
+          text:
+              '候选有效至 ${DateTime.fromMillisecondsSinceEpoch(expiresAt).toString().substring(0, 16)}',
+        ),
       const CardDisclosure(text: '确认前不会生效，也不会用在对话里。'),
     ],
   );

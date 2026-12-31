@@ -139,7 +139,15 @@ class ReminderEngineHandle {
     // 旧快照随后的撤桥会因任务已改而退出。
     if (_backupBatches.isNotEmpty) _todoSyncPending = true;
     if (!_backupBatches.containsKey(Zone.current[_backupZoneKey])) {
-      unawaited(_guard(() => commander.syncAll(skipTask: _reservedForBackup)));
+      final affected = deps.session.service.todoStore.changedTaskIds;
+      unawaited(
+        _guard(
+          () => commander.syncAll(
+            skipTask: _reservedForBackup,
+            onlyIds: affected,
+          ),
+        ),
+      );
     }
     unawaited(_guard(_reconcileVisibleNow));
   }

@@ -7,7 +7,7 @@ import '../memory/user_preference.dart';
 
 /// Fixed local notice; never includes the memory that was revoked.
 const String personalMemoryChangedNotice =
-    '个人记忆已修改或停用，这次后续处理已停止。已完成的记录仍保留，请查看结果后再发送。';
+    '个人记忆已变更，后续处理已停止。已发出的请求无法撤回，已完成的记录仍保留。';
 
 /// Local history stays readable without replaying obsolete facts.
 const String personalMemoryHistoryPlaceholder =

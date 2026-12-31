@@ -1,12 +1,16 @@
+import 'dart:convert';
+
 import 'package:cc_helper_app/agent/briefing.dart';
 import 'package:cc_helper_app/agent/chat_history.dart';
-import 'package:cc_helper_app/agent/cards.dart' show CardRow;
+import 'package:cc_helper_app/agent/cards.dart'
+    show CardRow, CardKind, CardModule, CardField, CardPayload;
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/briefing_change.dart';
 import 'package:cc_helper_app/chat/chat_archive_view_page.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/daily_briefings.dart';
 import 'package:cc_helper_app/chat/widgets/briefing_card.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
@@ -21,6 +25,7 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notify/notify_fakes.dart';
 import '../support/fake_raw_store.dart';
@@ -100,8 +105,207 @@ ChatHistoryEntry _legacyReport() => ChatHistoryEntry(
 );
 
 void main() {
+  test('CC-0044 独立投递器并发检查两次仅追加一条早报', () async {
+    final app = await _app(
+      prefs: _Prefs(),
+      clock: () => DateTime(2026, 12, 23, 8),
+    );
+    final entries = <ChatEntry>[];
+    final delivery = app.read(
+      Provider(
+        (ref) => ChatDeliveryCoordinator(
+          ref: ref,
+          generation: () => 1,
+          isCurrent: (n) => n == 1,
+          foreground: () => true,
+          hasPendingSends: () => false,
+          readState: () => ChatState.empty,
+          find: (id) => entries.where((e) => e.id == id).firstOrNull,
+          append: entries.add,
+          replace: (_) => fail('不应替换'),
+          suggest: (_) {},
+          observeOpen: (_) async => true,
+        ),
+      ),
+    );
+    await Future.wait([
+      delivery.deliverBriefingIfNeeded(),
+      delivery.deliverBriefingIfNeeded(),
+    ]);
+    expect(entries.single.id, 'briefing-2026-12-23-morning');
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   const morning = BriefingPeriod.morning, evening = BriefingPeriod.evening;
+  testWidgets('CC-0164 历史重开后逾期在六块之前，普通附加项在末尾', (tester) async {
+    final card = CardPayload(
+      kind: CardKind.query,
+      module: CardModule.briefing,
+      summary: '早报',
+      statusLabel: '周三',
+      fields: const [
+        CardField(label: '一般', value: '月底'),
+        CardField(label: '逾期', value: '一项', pinned: true),
+      ],
+      rows: [
+        for (var i = 0; i < 6; i++)
+          CardRow(title: '模块$i', tag: 'todo', value: '1 项'),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: BriefingCard(card: card.historySnapshot()),
+          ),
+        ),
+      ),
+    );
+    double y(String label) => tester.getTopLeft(find.text(label)).dy;
+    expect(y('逾期 · 一项'), lessThan(y('模块0')));
+    expect(y('模块5'), lessThan(y('一般 · 月底')));
+  });
+
+  testWidgets('CC-0170 只选无记录的笔记时到点显示空提示，重开不重发', (tester) async {
+    final raw = FakeRawStore();
+    final prefs = _Prefs();
+    for (var run = 0; run < 2; run++) {
+      final app = await _app(
+        prefs: prefs,
+        store: raw,
+        clock: () => DateTime(2026, 12, 23, 8),
+      );
+      if (run == 0) {
+        await app
+            .read(briefingPreferencesProvider.notifier)
+            .save(_config(app, morning).copyWith(enabled: ['notes']));
+      }
+      final controller = app.read(chatControllerProvider.notifier);
+      await controller.initHistory();
+      await controller.deliverBriefingIfNeeded();
+      final entries = (await app.read(chatHistoryProvider).loadOlder()).entries;
+      final card = entries.singleWhere((e) => e.card?.summary == '早报').card!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: BriefingCard(card: card)),
+        ),
+      );
+      expect(find.text('所选模块暂无内容'), findsOneWidget);
+    }
+  });
+
+  testWidgets('CC-0173 另一份修改不影响撤销，同份修改使旧回执失效', (tester) async {
+    final app = await _app(
+      prefs: _Prefs(active: false),
+      clock: () => DateTime(2026, 12, 23, 6),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: app, child: const CcHelperApp()),
+    );
+    await tester.pumpAndSettle();
+    app.read(chatControllerProvider.notifier).send('晚报改为 21:00，记账显示本月');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认修改'));
+    await tester.pumpAndSettle();
+    final writer = app.read(briefingPreferencesProvider.notifier);
+    expect(
+      await writer.save(_config(app, morning).copyWith(time: '08:15')),
+      isNull,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('撤销修改'), findsOneWidget);
+    expect(
+      await writer.save(_config(app, evening).copyWith(time: '21:15')),
+      isNull,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('撤销修改'), findsNothing);
+    expect(find.text('撤销已失效'), findsOneWidget);
+  });
+  test('CC-0167 偏好键类型损坏可单独恢复，旧版开关损坏不阻挡新版读取', () async {
+    const key = 'cc.briefings.v1';
+    SharedPreferences.setMockInitialValues({
+      key: 42,
+      SettingsPrefKeys.briefingEnabled: 'bad',
+    });
+    final prefs = SharedSettingsPrefs(await SharedPreferences.getInstance());
+    final app = await _app(prefs: prefs, clock: DateTime.now);
+    final initial = app.read(briefingPreferencesProvider).requireValue;
+    expect(initial.needsReset(morning), isTrue);
+    expect(initial.needsReset(evening), isTrue);
+    final controller = app.read(briefingPreferencesProvider.notifier);
+    expect(await controller.resetPeriod(evening), isNull);
+    expect(
+      await controller.save(_config(app, evening).copyWith(active: true)),
+      isNull,
+    );
+    final reopened = await _app(prefs: prefs, clock: DateTime.now);
+    final restored = reopened.read(briefingPreferencesProvider).requireValue;
+    expect(restored.needsReset(morning), isTrue);
+    expect(restored.needsReset(evening), isFalse);
+    expect(restored.configs[evening]!.active, isTrue);
+  });
+
+  for (final damageUndo in [false, true]) {
+    testWidgets('损坏${damageUndo ? '撤销快照' : '早报'}仅暂停受损项，晚报正常播报，支持单独修复', (
+      tester,
+    ) async {
+      const key = 'cc.briefings.v1';
+      final now = DateTime(2026, 12, 23, 22);
+      final prefs = _Prefs();
+      final first = await _app(prefs: prefs, clock: () => now);
+      await first
+          .read(briefingPreferencesProvider.notifier)
+          .save(
+            _config(first, evening).copyWith(time: '21:12'),
+            receipt: 'last',
+          );
+      final data = jsonDecode(prefs.getString(key)!) as Map;
+      if (damageUndo) {
+        data['undo']['before']['enabled'] = 0;
+      } else {
+        data['morning']['time'] = '29:89';
+      }
+      await prefs.setString(key, jsonEncode(data));
+      final app = await _app(prefs: prefs, clock: () => now);
+      final config = app.read(briefingPreferencesProvider).requireValue;
+      expect(config.invalidUndo, damageUndo);
+      expect(config.needsReset(morning), !damageUndo);
+      expect(config.due(now).map((c) => c.period), [
+        if (damageUndo) morning,
+        evening,
+      ]);
+      final chat = app.read(chatControllerProvider.notifier);
+      await chat.initHistory();
+      await chat.deliverBriefingIfNeeded();
+      final history = await app.read(chatHistoryProvider).loadOlder();
+      expect(history.entries.map((e) => e.card?.summary), contains('晚报'));
+      await app
+          .read(briefingPreferencesProvider.notifier)
+          .save(_config(app, evening).copyWith(time: '21:15'));
+      final damaged = damageUndo ? 'undo' : 'morning';
+      expect(jsonDecode(prefs.getString(key)!)[damaged], data[damaged]);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: app,
+          child: const MaterialApp(home: BriefingSettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final repair = find.text(damageUndo ? '放弃损坏的撤销记录' : '重置早报');
+      await tester.tap(repair);
+      await tester.pumpAndSettle();
+      expect(repair, findsNothing);
+      final restored = await _app(prefs: prefs, clock: () => now);
+      final result = restored.read(briefingPreferencesProvider).requireValue;
+      expect(result.needsReset(morning), isFalse);
+      expect(result.invalidUndo, isFalse);
+      expect(result.configs[evening]!.time, '21:15');
+      expect(result.configs[morning]!.active, damageUndo);
+      expect(result.undo?.id, damageUndo ? null : 'last');
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('覆盖安装后，当天已播的旧卡原位补齐早报，重启不重算，晚报独立出现', (tester) async {
     tester.view.physicalSize = const Size(390, 1180);
     tester.view.devicePixelRatio = 1;

@@ -57,8 +57,10 @@ class IslandCapsule extends ConsumerWidget {
         .color('chart-text')
         .withValues(alpha: expanded ? 0.24 : 0.14);
     return Semantics(
+      container: true,
       button: true,
       expanded: expanded,
+      onTap: onTap,
       label: expanded ? '收起功能菜单' : '打开功能菜单',
       value: caption == null ? title : '$caption，$title',
       excludeSemantics: true,
@@ -103,7 +105,8 @@ class IslandCapsule extends ConsumerWidget {
                           ),
                         ),
                       ),
-                    _Marquee(
+                    _islandTitle(
+                      context,
                       text: title,
                       style: TextStyle(
                         fontSize: 12,
@@ -121,6 +124,23 @@ class IslandCapsule extends ConsumerWidget {
       ),
     );
   }
+}
+
+Widget _islandTitle(
+  BuildContext context, {
+  required String text,
+  required TextStyle style,
+}) {
+  if (MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.accessibleNavigationOf(context)) {
+    return Text(
+      text,
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+  return _Marquee(text: text, style: style);
 }
 
 class _Marquee extends StatefulWidget {

@@ -204,8 +204,11 @@ class HealthConnectNative(private val activity: Activity) {
                 val sleep = sleepRecords.map { record ->
                     mapOf(
                         "id" to record.metadata.id,
+                        "modifiedMs" to record.metadata.lastModifiedTime.toEpochMilli(),
                         "startMs" to record.startTime.toEpochMilli(),
                         "endMs" to record.endTime.toEpochMilli(),
+                        "startOffset" to record.startZoneOffset?.totalSeconds,
+                        "endOffset" to record.endZoneOffset?.totalSeconds,
                         "startIso" to record.startTime.toString(),
                         "endIso" to record.endTime.toString(),
                         "source" to record.metadata.dataOrigin.packageName,

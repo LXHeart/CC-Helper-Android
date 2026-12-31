@@ -19,6 +19,11 @@
 // ============================================================================
 
 import 'dart:convert';
+import 'dart:io' show ProcessInfo;
+
+import 'package:cc_helper_app/agent/weekly_summary_collector.dart';
+import 'package:cc_helper_app/storage/change_signal.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart' show getDB;
 
 import 'package:cc_helper_app/agent/domain_models.dart'
     show
@@ -41,6 +46,7 @@ import 'package:cc_helper_app/widgets/widget_projection.dart';
 import 'package:cc_helper_app/widgets/widget_projection_compute.dart';
 import 'package:cc_helper_app/widgets/widget_projection_engine.dart';
 import 'package:cc_helper_app/widgets/widget_projection_reader.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
@@ -323,7 +329,110 @@ Future<String> _waitForCommit(
   fail('引擎没有在超时前完成提交（needle=$needle, commits=${gateway.commits.length}）');
 }
 
+class _Instances extends _FakeGateway implements WidgetInstanceGateway {
+  bool present = false;
+  Future<void> Function()? added;
+  @override
+  Future<bool> hasInstances() async => present;
+  @override
+  void setRefreshHandler(Future<void> Function()? handler) => added = handler;
+}
+
 void main() {
+  test('CC-0155/0156 无实例不读不提交，首次添加及恢复正常刷新', () async {
+    final raw = FakeRawStore();
+    final session = await _newLoadedSession(raw);
+    final bridge = _Instances();
+    raw.readLog.clear();
+    final engine = await installWidgetProjectionEngine(
+      session: session,
+      gateway: bridge,
+      configureHeadless: false,
+      installLifecycleObserver: false,
+    );
+    addTearDown(engine.dispose);
+    await engine.refreshNow();
+    expect(raw.readLog, isEmpty);
+    expect(bridge.commits, isEmpty);
+    bridge.present = true;
+    await bridge.added!();
+    expect(bridge.commits, hasLength(1));
+    final changes = session.service.changeSignal;
+    changes.emit(StorageChangeScope.personalMemory);
+    changes.emit(StorageChangeScope.scheduledTasks);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(bridge.commits, hasLength(1));
+    changes.emit(StorageChangeScope.ledger);
+    await _waitForCommit(bridge, atLeast: 2);
+    changes.emitRestore([StorageKeys.todo]);
+    await _waitForCommit(bridge, atLeast: 3);
+    expect(bridge.commits, hasLength(3));
+  });
+
+  test('CC-0026 5000 条待办按投影日一次读取', () async {
+    final raw = FakeRawStore();
+    raw.seed(
+      StorageKeys.todo,
+      jsonEncode(
+        _todoEnvelope([
+          for (var i = 0; i < 5000; i++)
+            _task(
+              't$i',
+              '任务$i',
+              dueISO: i.isEven ? '2027-01-01' : '2026-12-31',
+            ),
+        ]),
+      ),
+    );
+    final session = await _newLoadedSession(raw);
+    raw.readLog.clear();
+    final timer = Stopwatch()..start();
+    final p = await WidgetProjectionReader(session: session)
+        .readObject(now: DateTime(2027));
+    debugPrint('CC-0026 5000 rows ${timer.elapsedMilliseconds}ms');
+    expect(raw.readLog.where((k) => k == StorageKeys.todo), hasLength(1));
+    expect(p.todo.openTotal, 5000);
+    expect(p.todo.today, 2500);
+    expect(p.todo.overdue, 2500);
+    expect(p.todo.rows.first.dueDate, '2026-12-31');
+  });
+
+  test('CC-0073/0078/0213 单月排序、账本空态、跨月周统计', () async {
+    final session = await _newLoadedSession(FakeRawStore());
+    final services = buildPersistedToolServices(session: session);
+    final reader = WidgetProjectionReader(session: session);
+    Future<WidgetProjection> read() => reader.readObject(now: DateTime(2027));
+    final db = getDB()!;
+    db['ledgerEntries'] = [];
+    expect((await read()).ledger.status, 'empty');
+    final rows = [
+      for (var i = 0; i < 49997; i++)
+        _ledgerEntry('h$i', 'expense', 7, '2026-12-30'),
+    ];
+    db['ledgerEntries'] = rows;
+    expect((await read()).ledger.status, 'ok');
+    rows.addAll([
+      _ledgerEntry('a', 'expense', 11, '2027-01-01'),
+      _ledgerEntry('z', 'income', 12, '2027-01-01'),
+      _ledgerEntry('d', 'expense', 13, '2027-01-02'),
+    ]);
+    final rss = ProcessInfo.currentRss;
+    final timer = Stopwatch()..start();
+    final selected = await services.ledger.list(monthKey: '2027-01');
+    debugPrint(
+      'CC-0073 50000 rows ${timer.elapsedMicroseconds}us rssDelta=${ProcessInfo.currentRss - rss}',
+    );
+    expect(selected.map((e) => e.id), ['d', 'a', 'z']);
+    expect((await read()).ledger.expenseFen, 24);
+    rows.removeRange(0, 40000);
+    final stats = await WeeklySummaryCollector().collect(
+      services: services,
+      weekStart: '2026-12-28',
+    );
+    expect(stats.ledgerCount, 10000);
+    expect(stats.incomeFen, 12);
+    expect(stats.expenseFen, 9997 * 7 + 24);
+  });
   setUp(() {
     setDB(null);
   });

@@ -49,7 +49,7 @@ import '../agent/expiry_rules.dart'
         effectiveExpiryDate,
         remainingDaysLabel,
         remainingDaysOf,
-        statusOf;
+        expiryDateStatus;
 import 'reminder_scheduler.dart' show AlertBucket, AlertPayload;
 
 // ---------------------------------------------------------------------------
@@ -128,25 +128,20 @@ List<ExpiryRecord> expiryCheckCandidates({
   required DateTime today,
   required int aheadDays,
 }) {
-  final picked = <ExpiryRecord>[];
+  final picked = <({String date, int order, ExpiryRecord record})>[];
   for (final record in records) {
     if (record.handledAt != null || record.ackAt != null) continue;
-    if (statusOf(record, today, aheadDays) != ExpiryStatus.expiring) continue;
-    picked.add(record);
+    final date = effectiveExpiryDate(record);
+    if (date != null &&
+        expiryDateStatus(date, today, aheadDays) == ExpiryStatus.expiring) {
+      picked.add((date: date, order: picked.length, record: record));
+    }
   }
-  // 按有效到期日升序；到期日相同按输入顺序（Dart 的 sort 不稳定 → 用原
-  // 下标兜底，保证同一输入每次得到同一顺序）。
-  final indexed = <(int, ExpiryRecord)>[
-    for (var i = 0; i < picked.length; i++) (i, picked[i]),
-  ];
-  indexed.sort(((int, ExpiryRecord) a, (int, ExpiryRecord) b) {
-    final aDate = effectiveExpiryDate(a.$2) ?? '';
-    final bDate = effectiveExpiryDate(b.$2) ?? '';
-    final byDate = aDate.compareTo(bDate);
-    if (byDate != 0) return byDate;
-    return a.$1.compareTo(b.$1);
+  picked.sort((a, b) {
+    final byDate = a.date.compareTo(b.date);
+    return byDate == 0 ? a.order.compareTo(b.order) : byDate;
   });
-  return <ExpiryRecord>[for (final item in indexed) item.$2];
+  return [for (final item in picked) item.record];
 }
 
 // ---------------------------------------------------------------------------

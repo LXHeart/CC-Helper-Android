@@ -471,6 +471,20 @@ void main() {
   });
 
   group('命令层标签管理 renameTag / removeTag', () {
+    test('CC-0232 两个标签同时改成同名，拒绝后提交的更改', () async {
+      final commands = services.notesCommands!;
+      await commands.add(body: '笔记一', tags: ['甲']);
+      await commands.add(body: '笔记二', tags: ['乙']);
+      final results = await Future.wait([
+        commands.renameTag('甲', '归档'),
+        commands.renameTag('乙', '归档'),
+      ]);
+      expect((results.singleWhere((r) => r.ok).data as Map)['count'], 1);
+      expect(results.singleWhere((r) => !r.ok).reason, 'note_tag_duplicate');
+      final notes = (await commands.store.loadState()).notes;
+      expect(notes.map((n) => n.tags.single), ['归档', '乙']);
+    });
+
     test('renameTag 改名作用于全部带该标签的笔记；重名拒绝', () async {
       final commands = services.notesCommands!;
       await commands.add(body: '笔记一', tags: <String>['旧名']);
@@ -481,7 +495,7 @@ void main() {
       expect((renamed.data! as Map<String, dynamic>)['count'], 2);
       final dup = await commands.renameTag('新名', '已有');
       expect(dup.ok, isFalse);
-      expect(dup.reason, 'note_tag_invalid');
+      expect(dup.reason, 'note_tag_duplicate');
       final missing = await commands.renameTag('不存在', '新名');
       expect(missing.ok, isFalse);
       expect(missing.reason, CommandOutcome.reasonNotFound);

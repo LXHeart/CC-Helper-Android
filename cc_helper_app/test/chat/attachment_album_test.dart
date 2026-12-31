@@ -9,6 +9,7 @@
 // ============================================================================
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cc_helper_app/chat/attachment.dart';
 import 'package:cc_helper_app/chat/attachment_album.dart';
@@ -17,6 +18,7 @@ import 'package:cc_helper_app/chat/attachment_channel.dart';
 import 'package:cc_helper_app/chat/prompts.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +40,26 @@ DevicePhoto _photo(int id, {DateTime? date, String? name}) {
   );
 }
 
+class _MissingThumbnail extends Fake implements File {
+  _MissingThumbnail(this.path, this.onSync, this.onAsync);
+  @override
+  final String path;
+  final VoidCallback onSync;
+  final VoidCallback onAsync;
+  @override
+  File get absolute => this;
+  @override
+  bool existsSync() {
+    onSync();
+    return false;
+  }
+  @override
+  Future<int> length() async {
+    onAsync();
+    throw FileSystemException('missing', path);
+  }
+}
+
 class _FakeAlbumChannel implements AttachmentAlbumChannel {
   _FakeAlbumChannel({
     this.status = PhotoAccessStatus.granted,
@@ -47,6 +69,7 @@ class _FakeAlbumChannel implements AttachmentAlbumChannel {
   PhotoAccessStatus status;
   PhotoAccessStatus requestedStatus;
   final List<DevicePhotoPage> pages = <DevicePhotoPage>[];
+  Completer<DevicePhotoPage>? suspended;
   Object? queryError;
   int requestCalls = 0;
   int queryCalls = 0;
@@ -69,6 +92,9 @@ class _FakeAlbumChannel implements AttachmentAlbumChannel {
     AlbumCursor? before,
   }) async {
     queries.add((offset, limit));
+    final request = suspended;
+    suspended = null;
+    if (request != null) return request.future;
     final error = queryError;
     if (error != null) throw error;
     if (pages.isEmpty) return const DevicePhotoPage.empty();
@@ -350,6 +376,29 @@ void main() {
   });
 
   group('相册页', () {
+    testWidgets('CC-0045 冷缓存滚动时缺失缩略图异步回退，无同步探测', (tester) async {
+      final album = _FakeAlbumChannel()..pages.add(DevicePhotoPage(
+        photos: List.generate(40, (i) => DevicePhoto(
+          id: i + 1, name: '$i.jpg', width: 900, height: 900,
+          dateTaken: _kAlbumReference, thumbPath: '/missing/thumb-$i.jpg',
+        )), hasMore: false, nextOffset: 40,
+      ));
+      var sync = 0;
+      var asyncReads = 0;
+      await IOOverrides.runZoned(() async {
+        await _openAlbum(tester, album, referenceNow: _kAlbumReference);
+        await tester.drag(
+          find.byKey(const Key('attachment-album-photo-10')),
+          const Offset(0, -320),
+        );
+        await tester.pumpAndSettle();
+        expect(sync, 0);
+        expect(asyncReads, greaterThanOrEqualTo(40));
+        expect(find.byWidgetPredicate((w) => w is LineIcon && w.name == 'image'),
+            findsAtLeastNWidgets(4));
+      }, createFile: (path) => _MissingThumbnail(path, () => sync++, () => asyncReads++));
+    });
+
     testWidgets('首次进入 prompt → 自动申请权限；按日期分组；勾选顺序即返回顺序', (tester) async {
       final album = _FakeAlbumChannel(status: PhotoAccessStatus.prompt)
         ..pages.add(
@@ -552,6 +601,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(rig.finished, isTrue);
       expect(rig.result!.photoIds, <int>[3, 2]);
+    });
+
+    testWidgets('CC-0071 第 2 页挂起时恢复前台，旧页不污染新游标和选择', (tester) async {
+      final album = _FakeAlbumChannel()
+        ..pages.addAll([
+          DevicePhotoPage(photos: [_photo(1)], hasMore: true, nextOffset: 1),
+          DevicePhotoPage(photos: [_photo(2), _photo(1)], hasMore: true, nextOffset: 2),
+          DevicePhotoPage(photos: [_photo(1), _photo(3)], hasMore: false, nextOffset: 4),
+        ]);
+      final rig = await _openAlbum(tester, album);
+      await tester.tap(find.byKey(const Key('attachment-album-photo-1')));
+      await tester.pump();
+      final oldPage = album.suspended = Completer<DevicePhotoPage>();
+      final more = find.byKey(const Key('attachment-album-load-more'));
+      await tester.tap(more);
+      await tester.pump();
+      expect(album.queries.last, (1, 60));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('attachment-album-order-1')), findsOneWidget);
+      oldPage.complete(DevicePhotoPage(photos: [_photo(9)], hasMore: false, nextOffset: 99));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('attachment-album-photo-9')), findsNothing);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(album.queries, [(0, 60), (1, 60), (0, 60), (2, 60)]);
+      for (final id in [1, 2, 3]) {
+        expect(find.byKey(Key('attachment-album-photo-$id')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('attachment-album-done')));
+      await tester.pumpAndSettle();
+      expect(rig.result!.photoIds, [1]);
     });
 
     testWidgets('CC-0072 分页期间插入和删除同秒照片，续查不重不漏，刷新可见新图', (tester) async {

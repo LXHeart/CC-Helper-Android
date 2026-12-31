@@ -5,8 +5,8 @@
 // 「联动记录可查」+ 任务派发（记录落持久处、不进内存态 ExecutionLedger）。
 //
 //
-// · 主信封 `crossDomainLinks` 键的全部记录（新在前；最多 200 条，超限时
-// 只丢最旧的已决记录，待确认的永不被挤掉）；
+// · 按时间倒序展示主信封 `crossDomainLinks` 键的全部保留记录。
+//   200 条仅限制已决记录。超过时移除最旧的已决记录，待确认记录全部保留。
 // · 每条含规则 / 来源 / 事实描述 / 状态 / 归属日；
 // · 「已确认」的物品 → 待办联动可在此**一键撤销**（删除确认时生成的待办，
 // 走命令层；待办已被用户删掉时同样记撤销，不算失败）。
@@ -20,7 +20,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/cross_domain.dart';
+import '../agent/domain_models.dart' show TodoRecord;
 import '../chat/chat_controller.dart';
+import '../data_center/data_center_models.dart' show DataCenterModule;
+import '../data_center/module_detail_page.dart' show ModuleDetailPage;
+import '../island/island_page.dart';
+import 'settings_widgets.dart' show confirmChangedTodoUndo;
 
 /// 一条联动记录 + 它指向的待办此刻的真实状态。
 class _LinkRow {
@@ -70,6 +75,17 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
     final repo = ref.read(crossDomainLinkStoreProvider);
     final todos = ref.read(toolServicesProvider).todo;
     final links = await repo.list();
+    final targets = <String, TodoRecord>{};
+    var failed = false;
+    if (links.any((link) => link.targetTodoId?.isNotEmpty == true)) {
+      try {
+        for (final todo in await todos.list()) {
+          targets.putIfAbsent(todo.id, () => todo);
+        }
+      } on Object {
+        failed = true;
+      }
+    }
     final rows = <_LinkRow>[];
     for (final link in links) {
       final targetId = link.targetTodoId;
@@ -77,8 +93,10 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
         rows.add(_LinkRow(link: link));
         continue;
       }
-      try {
-        final todo = await todos.find(targetId);
+      if (failed) {
+        rows.add(_LinkRow(link: link, targetUnreadable: true));
+      } else {
+        final todo = targets[targetId];
         rows.add(
           todo == null
               ? _LinkRow(link: link, targetMissing: true)
@@ -88,8 +106,6 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
                   targetDone: todo.completedAt != null,
                 ),
         );
-      } on Object {
-        rows.add(_LinkRow(link: link, targetUnreadable: true));
       }
     }
     return rows;
@@ -108,6 +124,7 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
           action,
           link.id,
           expectedName: link.sourceName,
+          confirmChanged: (changes) => confirmChangedTodoUndo(context, changes),
           fromSettings: true,
         );
     if (!mounted) return;
@@ -127,10 +144,13 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('联动记录读不出来，请重试。'),
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('联动记录读不出来，请重试。'),
+                  TextButton(onPressed: _reload, child: const Text('重试')),
+                ],
               ),
             );
           }
@@ -143,12 +163,23 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
               ),
             );
           }
+          final pending = rows
+              .where(
+                (row) => row.link.status == CrossDomainLinkStatus.suggested,
+              )
+              .length;
+          final showNotice = rows.length > kCrossDomainLinkMaxRecords;
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: rows.length,
+            itemCount: rows.length + (showNotice ? 1 : 0),
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final row = rows[index];
+              if (showNotice && index == 0) {
+                return Text(
+                  '有 $pending 条建议待确认，已全部纳入备份范围。可以逐条确认或忽略，已处理记录保留最近 $kCrossDomainLinkMaxRecords 条。',
+                );
+              }
+              final row = rows[showNotice ? index - 1 : index];
               final link = row.link;
               final canUndo =
                   link.rule == CrossDomainRule.expiryTodo &&
@@ -174,6 +205,23 @@ class _CrossDomainLinksPageState extends ConsumerState<CrossDomainLinksPage> {
                         Text('$decisionLabel：${_dateTimeText(decidedAt)}'),
                       if (_targetLineOf(row) case final String targetLine)
                         Text(targetLine),
+                      if (row.targetUnreadable)
+                        TextButton(onPressed: _reload, child: const Text('重试'))
+                      else if (row.targetTitle != null)
+                        TextButton(
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              IslandRoute<void>(
+                                builder: (_) => ModuleDetailPage(
+                                  module: DataCenterModule.todo,
+                                  id: link.targetTodoId!,
+                                ),
+                              ),
+                            );
+                            if (mounted) _reload();
+                          },
+                          child: const Text('查看待办'),
+                        ),
                       if (link.rule == CrossDomainRule.expiryTodo &&
                           link.status == CrossDomainLinkStatus.suggested)
                         Wrap(

@@ -440,6 +440,7 @@ Future<TodoAlarmDeps> buildSessionTodoAlarmDeps({
 Future<TodoAlarmDeps?> buildDefaultTodoAlarmDeps() async {
   try {
     final boot = await bootstrapStorage();
+    if (boot.waitingForStorage) return null;
     final zone = await buildDeviceReminderZone();
     return await buildSessionTodoAlarmDeps(session: boot.session, zone: zone);
   } on Object {
@@ -493,7 +494,7 @@ void todoAlarmHeadlessEntry() {
 
 /// **触发分发**（alarm → 发布门；其余 → 恢复对账；§3.2 / §3.4）。
 ///
-/// 返回报告 Map（`ok` / `actions` / `reason`）——原生侧只用于日志，
+/// 返回报告 Map（`ok` / `actions` / `reason` / `failures`），
 /// 业务结果以库内账为准。
 ///
 /// [ritualDeps] = 每日规划仪式到点处理的依赖束（PA-2A 步骤 6；不传 = 生产
@@ -578,10 +579,35 @@ Future<Map<String, Object?>> runTodoAlarmDispatch(
     } on Object {
       // 习惯重排失败不影响其他对账结果，下次启动或扫描会重试。
     }
+    // 按 actions 下标关联失败项，不把待办编号或内容带入后台报告。
+    final failures = [
+      for (final (index, entry) in report.entries.indexed)
+        if (entry.bridgeOk == false ||
+            entry.bridgeReason == 'bridgeReceiptSaveFailed' ||
+            const {
+              'readFailed',
+              'saveFailed',
+              'ledgerReadFailed',
+              'ledgerSaveFailed',
+              'busy',
+            }.contains(entry.reason))
+          <String, Object?>{
+            'index': index,
+            'reason': entry.bridgeReason ?? entry.reason,
+            'bridgeOk': ?entry.bridgeOk,
+            'deadlineRevision': ?entry.deadlineRevision,
+            'generation': ?entry.generation,
+            'plannedAtEpoch': ?entry.plannedAtEpoch,
+          },
+    ];
     return <String, Object?>{
-      'ok': true,
+      'ok': failures.isEmpty,
       'source': source,
-      'actions': report.entries.map((ReconcileEntry e) => e.action).toList(),
+      'actions': report.entries.map((e) => e.action).toList(),
+      if (failures.isNotEmpty) ...{
+        'reason': failures.first['reason'],
+        'failures': failures,
+      },
     };
   } on Object catch (error) {
     // 后台任何异常 → 如实回 false（不假报已处理；扫描兜底会再对账）。

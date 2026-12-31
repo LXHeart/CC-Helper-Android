@@ -46,6 +46,7 @@ import '../data_center/data_center_record_deletion.dart';
 import '../data_center/data_center_controller.dart' show habitsCommandsProvider;
 import '../data_center/dc_writes.dart' show todoUndoExpiredCopy;
 import '../data_center/module_detail_page.dart';
+import '../data_center/module_list_page.dart';
 import '../data_center/module_form_page.dart';
 import '../ai/llm_client.dart';
 import '../notify/notification_service.dart';
@@ -58,6 +59,7 @@ import '../notify/habit_reminder.dart'
         kHabitReminderActionId,
         parseHabitReminderNotification;
 import '../settings/model_pool_page.dart';
+import '../settings/settings_widgets.dart' show confirmChangedTodoUndo;
 import '../today/daily_plan_page.dart' show DailyPlanPage;
 import '../tokens/app_tokens.dart';
 import 'attachment.dart';
@@ -312,7 +314,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _scrollController.addListener(_onScroll);
     // 通知点击落点（**运行中**路径；冷启动路径由 `NotificationService.init` 缓冲）。
-    _notifySub = NotificationInbox.instance.responses.listen(
+    _notifySub = NotificationInbox.instance.responsesFor(NotificationTarget.chat).listen(
       _onNotificationResponse,
     );
     // 进入对话页读第一页历史（上滚分页的第一页）。
@@ -1266,6 +1268,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
   /// 导航前清除输入框焦点，避免返回时系统恢复输入法。
   void _onCardAction(ChatEntry entry, CardAction action) {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (action.id == 'link_undo') {
+      unawaited(ref.read(chatControllerProvider.notifier).handleLinkAction(
+        action.id,
+        action.payload['linkId']?.toString() ?? '',
+        confirmChanged: (changes) => confirmChangedTodoUndo(context, changes),
+      ));
+      return;
+    }
     if (action.id == 'confirm_accept') {
       final key = action.payload['confirmationId']?.toString() ?? '';
       final pending = ref.read(confirmationRegistryProvider).byId(key);
@@ -1281,6 +1291,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
           return;
         }
       }
+    }
+    if (action.id == 'view_habits') {
+      Navigator.of(context).push(
+        IslandRoute<void>(
+          builder: (_) => const ModuleListPage(module: DataCenterModule.habits),
+        ),
+      );
+      return;
     }
     if (action.id == 'open_today') {
       _open(context, '/today');
@@ -1607,11 +1625,12 @@ class _BriefingReceipt extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(chatControllerProvider.notifier);
     final pending = controller.briefingProposalId == id;
-    final canUndo =
-        ref.watch(
-          briefingPreferencesProvider.select((value) => value.value?.undo?.id),
-        ) ==
-        id;
+    final prefs = ref.watch(briefingPreferencesProvider).value;
+    final undo = prefs?.undo;
+    final canUndo = undo != null &&
+        undo.id == id && !prefs!.needsReset(undo.before.period) &&
+        prefs.configs[undo.before.period]?.version == undo.version;
+    final expired = prefs != null && card.statusLabel == '已更新' && !canUndo;
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1635,7 +1654,7 @@ class _BriefingReceipt extends ConsumerWidget {
                 ),
               ),
               Text(
-                canUndo ? '已更新' : card.statusLabel,
+                expired ? '撤销已失效' : canUndo ? '已更新' : card.statusLabel,
                 style: TextStyle(fontSize: 12, color: tokens.color('green')),
               ),
             ],
@@ -1655,6 +1674,8 @@ class _BriefingReceipt extends ConsumerWidget {
                 ],
               ),
             ),
+          if (expired)
+            const Text('简报设置已变更或撤销记录不可用。'),
           if (pending || canUndo)
             Padding(
               padding: const EdgeInsets.only(top: 10),

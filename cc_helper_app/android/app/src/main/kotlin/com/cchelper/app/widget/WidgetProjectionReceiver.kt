@@ -28,6 +28,7 @@ class WidgetProjectionReceiver : BroadcastReceiver() {
             -> Unit // 三类事件同一处置：重算投影（见下）。
             else -> return
         }
+        if (!WidgetProjectionNative.hasInstances(context)) return
         val pending = goAsync()
         WidgetProjectionNative.startHeadless(
             context.applicationContext,

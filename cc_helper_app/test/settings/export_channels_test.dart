@@ -99,42 +99,50 @@ void main() {
   });
 
   group('E1 剪贴板通道', () {
-    test('复制进去的**逐字**就是 24 键 JSON（原 22 键 + crossDomainLinks + chat.archives）', () async {
-      String? copied;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (
-            MethodCall call,
-          ) async {
-            if (call.method == 'Clipboard.setData') {
-              final args = call.arguments as Map<Object?, Object?>;
-              copied = args['text'] as String?;
-            }
-            return null;
-          });
+    test(
+      '复制进去的**逐字**就是 24 键 JSON（原 22 键 + crossDomainLinks + chat.archives）',
+      () async {
+        String? copied;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (
+              MethodCall call,
+            ) async {
+              if (call.method == 'Clipboard.setData') {
+                final args = call.arguments as Map<Object?, Object?>;
+                copied = args['text'] as String?;
+              }
+              return null;
+            });
 
         final store = _seededStore();
         final service = await _newService(store);
         final exporter = StorageBackupExporter(service: service);
 
-      final backup = await exporter.exportJson();
-      expect(backup.ok, isTrue);
-      final result = await exporter.toClipboard(backup.json!);
-      expect(result.ok, isTrue);
-      expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
-      final payload = jsonDecode(copied!) as Map<String, dynamic>;
-      expect(payload.keys.length, 24, reason: '24 键（原 22 键 + crossDomainLinks + chat.archives，PA-3A）');
-      expect(payload['personalMemory'], <String, Object>{
-        'version': 1,
-        'items': <Object>[],
-        'updatedAt': 0,
-      });
-      // ⚠️ **P0-5**：盘上无对话键 → 合法空信封（不是缺键）。
-      expect(payload['chat'], <String, Object>{
-        'version': 1,
-        'entries': <Object>[],
-        'updatedAt': isA<int>(),
-      });
-    });
+        final backup = await exporter.exportJson();
+        expect(backup.ok, isTrue);
+        final result = await exporter.toClipboard(backup.json!);
+        expect(result.ok, isTrue);
+        expect(copied, backup.json, reason: '剪贴板内容 = 导出 JSON（逐字一致）');
+        final payload = jsonDecode(copied!) as Map<String, dynamic>;
+        expect(
+          payload.keys.length,
+          24,
+          reason: '24 键（原 22 键 + crossDomainLinks + chat.archives，PA-3A）',
+        );
+        expect(payload['personalMemory'], <String, Object>{
+          'version': 1,
+          'items': <Object>[],
+          'updatedAt': 0,
+        });
+        // ⚠️ **P0-5**：盘上无对话键 → 合法空信封（不是缺键）。
+        expect(payload['chat'], <String, Object>{
+          'backupCoverage': {'text':false, 'list':false, 'archives':'none'},
+          'version': 1,
+          'entries': <Object>[],
+          'updatedAt': isA<int>(),
+        });
+      },
+    );
   });
 
   group('E2 系统分享通道', () {
@@ -173,7 +181,11 @@ void main() {
       final backup = await exporter.exportJson();
       final result = await exporter.toFile(backup.json!);
       expect(result.ok, isTrue);
-      expect(args!['content'], backup.json, reason: '写入内容 = 24 键 JSON（原 22 键 + crossDomainLinks + chat.archives）');
+      expect(
+        args!['content'],
+        backup.json,
+        reason: '写入内容 = 24 键 JSON（原 22 键 + crossDomainLinks + chat.archives）',
+      );
       final name = args!['fileName'] as String;
       expect(name, endsWith('.json'), reason: '默认名带 .json 后缀');
       expect(name, startsWith('cc_helper_backup_'));
@@ -215,7 +227,7 @@ void main() {
       expect(result.reason, 'shareFailed');
     });
 
-    test('SAF 失败（用户取消 / 系统 UI 不可用）→ ok=false + 原因码', () async {
+    test('旧版 SAF 只返回 false 时仍按保存失败处理', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_safChannel, (MethodCall call) async {
             return false;
@@ -270,7 +282,7 @@ void main() {
       final exporter = StorageBackupExporter(service: service);
       final result = await exporter.toFile('{"a":1}');
       expect(result.ok, isFalse);
-      expect(result.reason, 'fileSaveFailed');
+      expect(result.reason, 'pickerUnavailable');
     });
 
     test('空载荷 → 各通道都拒（不写空文件 / 不分享空串）', () async {

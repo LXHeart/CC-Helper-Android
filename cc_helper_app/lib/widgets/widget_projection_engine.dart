@@ -304,6 +304,15 @@ class NoopProjectionGateway implements WidgetProjectionGateway {
   void setLaunchHandler(void Function(WidgetLaunchTarget target)? handler) {}
 }
 
+/// 原生端可报告实例数量，并在首次添加时主动请求刷新。
+abstract interface class WidgetInstanceGateway {
+  /// 仅当系统确认没有组件时返回 false。
+  Future<bool> hasInstances();
+
+  /// 添加首个实例时，立即从已有前台会话获取数据。
+  void setRefreshHandler(Future<void> Function()? handler);
+}
+
 class _Engine {
   _Engine({
     required this.session,
@@ -338,6 +347,7 @@ class _Engine {
   bool _disposed = false;
   bool _refreshing = false;
   bool _rerunAfterCurrent = false;
+  bool _pendingAddition = false;
   int _revision = 0;
   WidgetLaunchTarget? _pendingLaunch;
   bool _launchFlushScheduled = false;
@@ -359,6 +369,12 @@ class _Engine {
     session.service.changeSignal.addListener(_onStorageChanged);
     widgetPreferencesRevision.addListener(_onPreferencesChanged);
     gateway.setLaunchHandler(_onNativeLaunch);
+    final instances = gateway;
+    if (instances is WidgetInstanceGateway) {
+      (instances as WidgetInstanceGateway).setRefreshHandler(
+        () => refreshNow(reason: 'added'),
+      );
+    }
     if (installLifecycleObserver) {
       _observer = _LifecycleObserver(onResumed: _onResumed);
       WidgetsBinding.instance.addObserver(_observer!);
@@ -396,6 +412,10 @@ class _Engine {
     session.service.changeSignal.removeListener(_onStorageChanged);
     widgetPreferencesRevision.removeListener(_onPreferencesChanged);
     gateway.setLaunchHandler(null);
+    final instances = gateway;
+    if (instances is WidgetInstanceGateway) {
+      (instances as WidgetInstanceGateway).setRefreshHandler(null);
+    }
     if (_observer != null) {
       WidgetsBinding.instance.removeObserver(_observer!);
       _observer = null;
@@ -404,8 +424,18 @@ class _Engine {
 
   /// 变更信号消费口（**全部域**都触发整份投影重算——投影是单文件整体提交，
   ///   分域重算无意义；§5.3「单文件单次提交」）。
+  static const Set<StorageChangeScope> _sources = {
+    StorageChangeScope.all,
+    StorageChangeScope.expiry,
+    StorageChangeScope.ledger,
+    StorageChangeScope.todo,
+    StorageChangeScope.weight,
+    StorageChangeScope.notes,
+    StorageChangeScope.habits,
+  };
+
   void _onStorageChanged(StorageChangeScope scope) {
-    if (_disposed) return;
+    if (_disposed || !_sources.contains(scope)) return;
     unawaited(_guard(() => refreshNow(reason: 'change:${scope.name}')));
   }
 
@@ -515,12 +545,22 @@ class _Engine {
   ///   （不丢最新触发，也不并发重算）。
   Future<void> refreshNow({String reason = 'manual'}) async {
     if (_disposed) return;
+    if (reason == 'added') _pendingAddition = true;
     if (_refreshing) {
       _rerunAfterCurrent = true;
       return;
     }
     _refreshing = true;
     try {
+      final instances = gateway;
+      final added = _pendingAddition;
+      _pendingAddition = false;
+      if (!added &&
+          instances is WidgetInstanceGateway &&
+          !await (instances as WidgetInstanceGateway).hasInstances()) {
+        return;
+      }
+      if (_disposed) return;
       final json = await _reader.readJson(now: clock(), revision: ++_revision);
       final accepted = await gateway.commit(json);
       _lastCommitAccepted = accepted;

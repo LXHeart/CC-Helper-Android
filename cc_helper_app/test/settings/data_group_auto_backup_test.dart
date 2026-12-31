@@ -168,7 +168,11 @@ class _Fixture {
       ),
     );
     store = AutoBackupStore(
-      queue: queue,
+      canRestore: (data) => DataOps(
+        session: session,
+        keyStore: container.read(fileKeyStoreProvider),
+        chatHistory: PersistedChatHistorySource(rawStore: raw),
+      ).canRestore(data),
       openFiles: documents != null
           ? null
           : () async {
@@ -343,6 +347,46 @@ void main() {
   });
   tearDown(() => setDB(null));
 
+  test('CC-0291 较新的损坏包不推迟到期日，也不替换有效包', () async {
+    final f = await _fixture();
+    f.now = DateTime(2026, 1, 1, 12, 30);
+    await f.check(force: true);
+    final original = await f.package(1).readAsString();
+    await f.package(8).writeAsString('{');
+    await f.package(7).writeAsString('{"schemaVersion":5,"items":"bad"}');
+    final listed = await f.store.list();
+    expect(listed.lastBackupAt, f.now);
+    expect(listed.invalidCount, 2);
+    f.now = DateTime(2026, 1, 9, 12, 30);
+    await f.check();
+    expect(f.status!.lastBackupAt, f.now);
+    expect(f.status!.invalidCount, 2);
+    expect(f.status!.count, 2);
+    expect(await f.package(8).readAsString(), '{');
+    expect(await f.package(1).readAsString(), original);
+  });
+
+  for (final omitAll in [false, true]) {
+    testWidgets('CC-0298 重建控制器后从文件恢复对话与归档提示 omitAll=$omitAll', (tester) async {
+      final f = await _widgetFixture();
+      f.seedLongChat();
+      f.seedLargeArchives(omitAll: omitAll);
+      await f.check(force: true);
+      expect(f.status?.failure, isNull);
+      f.container.invalidate(autoBackupControllerProvider);
+      f.memory.seed(10, '{');
+      await _mount(tester, f);
+      final description = _description(tester);
+      expect(description, contains('对话历史已截断'));
+      expect(
+        description,
+        contains(omitAll ? '上次备份：归档话题因体积' : '上次备份：部分归档话题因体积'),
+      );
+      expect(description, contains('1 份备份损坏'));
+      expect(f.status?.lastBackupAt, f.now);
+    });
+  }
+
   test('从未自动备份即到期，每天、每周、每月均在到点时触发，月底和跨年正确', () {
     for (final cycle in AutoBackupCycle.values) {
       expect(
@@ -387,7 +431,7 @@ void main() {
     for (final day in [7, 8]) {
       expect(
         (await f.store.write(
-          '{"day":$day}',
+          '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-0$day"}',
           now: DateTime(2026, 1, day, 12, 30),
         )).ok,
         isTrue,
@@ -407,7 +451,10 @@ void main() {
     expect(f.status?.lastBackupAt, f.now);
     expect(f.status?.count, 2);
     expect(await f.package(7).exists(), isFalse);
-    expect(await f.package(8).readAsString(), '{"day":8}');
+    expect(
+      await f.package(8).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-08"}',
+    );
     expect(await f.package(9).exists(), isTrue);
   });
 
@@ -579,7 +626,13 @@ void main() {
   test('主信封联动记录损坏时自动备份显示中文原因，保留上一份可用包', () async {
     final f = await _fixture();
     final before = f.now.subtract(const Duration(days: 7));
-    expect((await f.store.write('{"old":true}', now: before)).ok, isTrue);
+    expect(
+      (await f.store.write(
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+        now: before,
+      )).ok,
+      isTrue,
+    );
     f.raw.seed(
       StorageKeys.main,
       jsonEncode(<String, dynamic>{
@@ -589,10 +642,13 @@ void main() {
       }),
     );
     await f.check();
-    expect(f.status?.failure, '联动记录读取失败或超过 200 条，导出没完成。');
+    expect(f.status?.failure, '联动记录读取失败或已决记录超过 200 条，导出没完成。');
     expect(f.status?.lastBackupAt, before);
     expect(f.status?.due, isTrue);
-    expect(await f.package(2).readAsString(), '{"old":true}');
+    expect(
+      await f.package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
     expect(await f.package(9).exists(), isFalse);
     expect(await f.backups.list().length, 1);
   });
@@ -600,13 +656,22 @@ void main() {
   test('归档索引损坏时自动备份显示中文原因，保留上一份可用包', () async {
     final f = await _fixture();
     final before = f.now.subtract(const Duration(days: 7));
-    expect((await f.store.write('{"old":true}', now: before)).ok, isTrue);
+    expect(
+      (await f.store.write(
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+        now: before,
+      )).ok,
+      isTrue,
+    );
     f.raw.seed(StorageKeys.chatArchiveIndex, '{');
     await f.check();
     expect(f.status?.failure, '归档话题读不出来，导出没完成。');
     expect(f.status?.lastBackupAt, before);
     expect(f.status?.due, isTrue);
-    expect(await f.package(2).readAsString(), '{"old":true}');
+    expect(
+      await f.package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
     expect(await f.package(9).exists(), isFalse);
     expect(await f.backups.list().length, 1);
   });
@@ -614,25 +679,40 @@ void main() {
   test('坏对话导致整体导出失败，写盘失败也不删旧包，均可重试', () async {
     final f = await _fixture();
     final before = f.now.subtract(const Duration(days: 7));
-    expect((await f.store.write('{"old":true}', now: before)).ok, isTrue);
+    expect(
+      (await f.store.write(
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+        now: before,
+      )).ok,
+      isTrue,
+    );
     f.raw.seed(StorageKeys.chat, '{');
     await f.check();
     expect(f.status?.failure, contains('对话历史读不出来'));
     expect(f.status?.lastBackupAt, before);
     expect(f.status?.due, isTrue);
-    expect(await f.package(2).readAsString(), '{"old":true}');
+    expect(
+      await f.package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
     expect(await f.backups.list().length, 1);
     expect(await f.raw.remove(StorageKeys.chat), isTrue);
     final blocker = await Directory(f.package(9).path).create();
     await f.check();
     expect(f.status?.failure, contains('写入失败'));
-    expect(await f.package(2).readAsString(), '{"old":true}');
+    expect(
+      await f.package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
     expect(f.status?.lastBackupAt, before);
     await blocker.delete();
     await f.check();
     expect(f.status?.failure, isNull);
     expect(f.status?.lastBackupAt, f.now);
-    expect(await f.package(2).readAsString(), '{"old":true}');
+    expect(
+      await f.package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
   });
 
   testWidgets('设置页单路由：离屏回前台不误弹，滚入数据组点立即备份后只生成一份备份', (tester) async {
@@ -740,17 +820,96 @@ void main() {
     });
   }
 
+  testWidgets('CC-0297 未到期检查和重开仍提示，单独清理不生成新包', (tester) async {
+    final f = await _widgetFixture();
+    expect(await writeAutoBackupRetentionCount(f.prefs, 2), isTrue);
+    f.memory.seed(
+      1,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-02"}',
+    );
+    f.memory.seed(
+      2,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+    );
+    f.memory.failPrune = true;
+    await _mount(tester, f);
+    final newest = f.memory.package(9);
+    expect(newest, isNotNull);
+    final writes = f.memory.writes;
+    await f.check();
+    expect(f.status?.cleanupPending, isTrue);
+    f.container.invalidate(autoBackupControllerProvider);
+    await tester.pump();
+    await f.check();
+    await tester.pumpAndSettle();
+    expect(_description(tester), contains('1 份旧备份待清理'));
+    expect(_row(tester, '自动备份').danger, isTrue);
+    await tester.tap(find.text('清理多余备份'));
+    await tester.pumpAndSettle();
+    expect(f.status?.cleanupPending, isTrue);
+    f.memory.failPrune = false;
+    await tester.tap(find.text('清理多余备份'));
+    await tester.pumpAndSettle();
+    expect(f.memory.writes, writes);
+    expect(f.memory.package(9), newest);
+    expect(
+      f.memory.package(2),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+    );
+    expect(f.memory.package(1), isNull);
+    expect(f.status?.cleanupPending, isFalse);
+    expect(f.status?.failure, isNull);
+    expect(find.text('清理多余备份'), findsNothing);
+  });
+
+  testWidgets('CC-0297 清理重试失败后调高保留份数，不残留失效的错误提示', (tester) async {
+    final f = await _widgetFixture();
+    expect(await writeAutoBackupRetentionCount(f.prefs, 2), isTrue);
+    f.memory.seed(
+      1,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-02"}',
+    );
+    f.memory.seed(
+      2,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+    );
+    f.memory.failPrune = true;
+    await _mount(tester, f);
+    await tester.tap(find.text('清理多余备份'));
+    await tester.pumpAndSettle();
+    expect(f.status?.cleanupPending, isTrue);
+    expect(_description(tester), contains('清理未完成'));
+    await _choose(tester, '保留份数', '4 份');
+    expect(f.status?.count, 3);
+    expect(f.status?.cleanupPending, isFalse);
+    expect(f.status?.failure, isNull);
+    expect(_row(tester, '自动备份').danger, isFalse);
+    expect(find.text('清理多余备份'), findsNothing);
+  });
+
   testWidgets('写入成功但旧包删除失败，显示新时间、真实份数和清理提示，下次收敛', (tester) async {
     final f = await _widgetFixture();
     expect(await writeAutoBackupRetentionCount(f.prefs, 2), isTrue);
-    f.memory.seed(1, '{"oldest":true}');
-    f.memory.seed(2, '{"previous":true}');
+    f.memory.seed(
+      1,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-02"}',
+    );
+    f.memory.seed(
+      2,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+    );
     f.memory.failPrune = true;
     await _mount(tester, f);
     expect(find.text('现在备份'), findsNothing);
     await tester.pumpAndSettle();
-    expect(f.memory.package(1), '{"oldest":true}');
-    expect(f.memory.package(2), '{"previous":true}');
+    expect(
+      f.memory.package(1),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-02"}',
+    );
+    expect(
+      f.memory.package(2),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+    );
     final newest = f.memory.package(9)!;
     expect(jsonDecode(newest), hasLength(24));
     expect(f.status?.count, f.memory.files.length);
@@ -829,7 +988,7 @@ void main() {
   testWidgets('数据组可见期间回前台重新判断，刚好满一周自动生成', (tester) async {
     final f = await _widgetFixture();
     final due = f.now;
-    f.memory.seed(2, '{}');
+    f.memory.seed(2, '{"schemaVersion":5,"items":[]}');
     f.now = due.subtract(const Duration(seconds: 1));
     await _mount(tester, f);
     await _pumpUntil(tester, () => f.status != null);
@@ -857,7 +1016,7 @@ void main() {
   testWidgets('到期静默备份，生成后在自动备份行披露截断', (tester) async {
     final f = await _widgetFixture();
     f.now = DateTime(2026, 1, 10, 7, 5, 42);
-    f.memory.seed(1, '{}');
+    f.memory.seed(1, '{"schemaVersion":5,"items":[]}');
     f.seedLongChat();
     await _mount(tester, f);
     expect(find.text('现在备份'), findsNothing);
@@ -916,7 +1075,10 @@ void main() {
     final shared = await SharedPreferences.getInstance();
     final f = await _widgetFixture(prefs: SharedSettingsPrefs(shared));
     for (final day in [6, 7, 8]) {
-      f.memory.seed(day, '{"day":$day}');
+      f.memory.seed(
+        day,
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-0$day"}',
+      );
     }
     await _mount(tester, f);
     await _pumpUntil(tester, () => f.status != null);
@@ -930,7 +1092,10 @@ void main() {
     expect(f.memory.files.values, hasLength(3));
     await _choose(tester, '自动备份周期', '每天');
     expect(_row(tester, '自动备份周期').valueText, '每天');
-    expect(_description(tester), '已 1 天未自动备份');
+    expect(
+      _description(tester),
+      '还有 1 份旧备份待清理，可点下方清理多余备份。\n已 1 天未自动备份\n上次备份未记录裁剪情况，对话和归档的保留范围未知。',
+    );
     expect(f.memory.package(9) != null, isFalse);
     await shared.reload();
     final reopened = SharedSettingsPrefs(await SharedPreferences.getInstance());
@@ -942,13 +1107,16 @@ void main() {
     await _pumpUntil(tester, () => f.status?.lastBackupAt == f.now);
     expect(_description(tester), contains('本地保留 2 份'));
     expect(f.memory.files.values, hasLength(2));
-    expect(f.memory.package(8), '{"day":8}');
+    expect(
+      f.memory.package(8),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-08"}',
+    );
     expect(f.memory.package(9) != null, isTrue);
   });
 
   testWidgets('写入被拒或抛错时保留原档位，就地显示失败，取消选择不触发写入', (tester) async {
     final f = await _widgetFixture(prefs: _RejectBackupWrites());
-    f.memory.seed(8, '{}');
+    f.memory.seed(8, '{"schemaVersion":5,"items":[]}');
     await _mount(tester, f);
     await _pumpUntil(tester, () => f.status != null);
     final previous = _description(tester);
@@ -971,15 +1139,24 @@ void main() {
 
   testWidgets('到期时对话历史损坏，数据组显示具体失败原因并保留旧包', (tester) async {
     final f = await _widgetFixture();
-    f.memory.seed(2, '{"old":true}');
+    f.memory.seed(
+      2,
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
     f.raw.seed(StorageKeys.chat, '{');
     await _mount(tester, f);
     await tester.pumpAndSettle();
     expect(find.textContaining('对话历史读不出来'), findsOneWidget);
     expect(find.textContaining('chatReadFailed'), findsNothing);
     expect(_row(tester, '自动备份').danger, isTrue);
-    expect(_description(tester), '对话历史读不出来，导出没完成。\n已 7 天未自动备份');
-    expect(f.memory.package(2), '{"old":true}');
+    expect(
+      _description(tester),
+      '对话历史读不出来，导出没完成。\n已 7 天未自动备份\n上次备份未记录裁剪情况，对话和归档的保留范围未知。',
+    );
+    expect(
+      f.memory.package(2),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
     expect(f.memory.package(9) != null, isFalse);
     expect(f.status?.due, isTrue);
   });

@@ -236,13 +236,17 @@ class PersonalMemoryStore {
         while (id == null && items.any((item) => item.id == newId)) {
           newId = 'memory_${timestamp}_${++suffix}';
         }
+        // 未提供来源类型的经历仍有聊天索引，不能写成独立手写记忆。
+        final origin = source ?? existing?.source ?? 'manual';
         final next = PersonalMemory(
           id: newId,
           retainedFromChat: existing?.retainedFromChat ?? false,
           title: name,
           content: value,
           enabled: enabled,
-          source: source ?? existing?.source ?? 'manual',
+          source: experienceSource != null && origin == 'manual'
+              ? 'conversation'
+              : origin,
           sourceRef: sourceRef ?? existing?.sourceRef,
           privacy: privacy ?? existing?.privacy ?? MemoryPrivacy.ordinary,
           allowedUses: List.unmodifiable(
@@ -380,8 +384,22 @@ class PersonalMemoryStore {
         }
       }
 
-      if (addition == null && removed.isEmpty) return saveMemory();
+      // 无来源的手写记忆没有经历索引。只以事务中重读的记录判断，
+      // 关联经历（含用户选择保留的摘要）必须连同来源一起提交。
+      if (addition == null &&
+          !current.items.any(
+            (row) =>
+                removed.contains(row.id) &&
+                (row.source != 'manual' ||
+                    row.sourceRef != null ||
+                    row.retainedFromChat),
+          )) {
+        return saveMemory();
+      }
       final data = await rawStore.read(OutreachState.key);
+      if (data.state == RawReadState.ioError) {
+        throw const PersonalMemoryException('readFailed');
+      }
       final box = data.state == RawReadState.absent
           ? <String, dynamic>{'version': 1}
           : jsonDecode(data.value as String) as Map<String, dynamic>;

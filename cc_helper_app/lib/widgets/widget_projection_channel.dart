@@ -21,10 +21,11 @@ import 'package:flutter/services.dart'
     show MethodChannel, MissingPluginException;
 
 import 'widget_projection_engine.dart'
-    show WidgetLaunchTarget, WidgetProjectionGateway;
+    show WidgetInstanceGateway, WidgetLaunchTarget, WidgetProjectionGateway;
 
 /// 前台投影网关（MethodChannel 实现）。
-class MethodChannelProjectionGateway implements WidgetProjectionGateway {
+class MethodChannelProjectionGateway
+    implements WidgetProjectionGateway, WidgetInstanceGateway {
   /// 构造网关（通道名与原生 `WidgetProjectionNative.CHANNEL_MAIN` 一致）。
   MethodChannelProjectionGateway([this._channel = _defaultChannel]);
 
@@ -33,6 +34,21 @@ class MethodChannelProjectionGateway implements WidgetProjectionGateway {
   static const MethodChannel _defaultChannel = MethodChannel(
     'cc_helper/widget',
   );
+
+  Future<void> Function()? _refresh;
+
+  @override
+  void setRefreshHandler(Future<void> Function()? handler) =>
+      _refresh = handler;
+
+  @override
+  Future<bool> hasInstances() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasInstances') ?? true;
+    } on Object {
+      return true; // 旧版通道或系统查询失败时保留刷新。
+    }
+  }
 
   @override
   Future<bool> commit(String projectionJson) async {
@@ -72,6 +88,12 @@ class MethodChannelProjectionGateway implements WidgetProjectionGateway {
   @override
   void setLaunchHandler(void Function(WidgetLaunchTarget target)? handler) {
     _channel.setMethodCallHandler((call) async {
+      if (call.method == 'widgetAdded') {
+        final refresh = _refresh;
+        if (refresh == null) return false;
+        await refresh();
+        return true;
+      }
       if (call.method == 'openModule') {
         final args = call.arguments;
         final raw = args is Map ? args['target'] : null;

@@ -33,6 +33,7 @@ import 'dart:math' as math;
 import 'data_repositories.dart';
 import 'date_utils.dart';
 import 'domain_models.dart';
+import 'l1_kit_service.dart' show L1KitService;
 
 /// 单位维度。
 enum _Dimension {
@@ -285,7 +286,7 @@ class TransitionalKitService implements KitService {
   KitOutcome finance(Map<String, Object> args) {
     final type = _stringArg(args, 'type') ?? 'mortgage';
     if (type == 'compound') {
-      return _compound(args);
+      return const L1KitService().finance(args);
     }
     return _mortgage(args);
   }
@@ -413,38 +414,6 @@ class TransitionalKitService implements KitService {
       note:
           '总还款约 ${_money(total)}，其中利息约 ${_money(total - principal)}；'
           '按 ${_trimNumber(rate)}% 年利率、${_trimNumber(years)} 年测算（未计提前还款与浮动利率）。',
-    );
-  }
-
-  /// 复利定投计算。
-  KitOutcome _compound(Map<String, Object> args) {
-    final monthly = _doubleArg(args, 'monthly');
-    final years = _doubleArg(args, 'years');
-    final rate = _doubleArg(args, 'rate');
-    if (monthly == null || years == null || rate == null) {
-      return const KitOutcome(
-        ok: false,
-        value: '',
-        error: '定投要三个数：每月投入（元）、年限（年）、年化收益率（%）。',
-      );
-    }
-    final months = (years * 12).round();
-    final monthlyRate = rate / 100 / 12;
-    var balance = 0.0;
-    var invested = 0.0;
-    for (var i = 0; i < months; i++) {
-      balance = balance * (1 + monthlyRate) + monthly;
-      invested += monthly;
-    }
-    final gain = balance - invested;
-    return KitOutcome(
-      ok: true,
-      value:
-          '按每月 ${_money(monthly)}、${_trimNumber(rate)}% 年化、'
-          '${_trimNumber(years)} 年测算：期末约 ${_money(balance)}',
-      note:
-          '本金合计 ${_money(invested)}，收益约 ${_money(gain)}；按每月复利一次测算，'
-          '未计手续费与税费。',
     );
   }
 

@@ -16,7 +16,8 @@ import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
 import 'package:cc_helper_app/core_logic/todo/todo.dart';
 import 'package:cc_helper_app/notify/reminder_zone_tz.dart';
 import 'package:cc_helper_app/notify/recovery_reconciler.dart';
-import 'package:cc_helper_app/notify/reminder_commander.dart' show ledgerOf;
+import 'package:cc_helper_app/notify/reminder_commander.dart';
+import 'package:cc_helper_app/notify/publish_gate.dart';
 import 'package:cc_helper_app/notify/reminder_planner.dart';
 import 'package:cc_helper_app/notify/todo_alarm_bridge.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
@@ -433,6 +434,76 @@ void main() {
       });
       if (result['ok'] != true) throw StateError('seed failed');
     }
+
+    test('重启建账与同目标恢复失败均保留原生结果、截止版本、技术代和目标时刻', () async {
+      nowMs = local(2030, 6, 19, 12, 0);
+      await seedTask(
+        todoStore,
+        id: 'fresh',
+        deadlineRevision: 5,
+        dueTime: '16:00',
+        reminder: {'mode': 'atDeadline'},
+      );
+      final reconciler = RecoveryReconciler(deps: deps);
+      bridge.scheduleSucceeds = false;
+      for (final reason in ['freshPlan', 'plannedStillFuture']) {
+        final result = (await reconciler.reconcile(source: 'boot'))
+            .entries
+            .single;
+        expect(result.action, 'rearm');
+        expect(result.reason, reason);
+        expect(result.bridgeOk, isFalse);
+        expect(result.bridgeReason, 'bridgeScheduleFailed');
+        expect(result.deadlineRevision, 5);
+        expect(result.generation, 1);
+        expect(result.plannedAtEpoch, local(2030, 6, 20, 16, 0));
+      }
+      bridge.scheduleSucceeds = true;
+      final success = (await reconciler.reconcile(source: 'permission'))
+          .entries
+          .single;
+      expect(success.bridgeOk, isTrue);
+      expect(success.generation, 1);
+    });
+
+    test('完成后撤销失败仍落取消账，残留回调无效，普通同步重试清理并保留记录', () async {
+      nowMs = local(2030, 6, 19, 12, 0);
+      await seedScheduled(id: 'done');
+      final commander = ReminderCommander(deps);
+      await commander.syncAll();
+      final old = bridge.lastPayload!;
+      await todoStore.mutate(
+        (tasks) => [
+          {...tasks.single, 'done': true},
+        ],
+      );
+      bridge.cancelSucceeds = false;
+      final result = (await RecoveryReconciler(
+        deps: deps,
+      ).reconcile(source: 'boot')).entries.single;
+      expect(result.bridgeOk, isFalse);
+      expect(result.bridgeReason, 'bridgeCancelFailed');
+      final canceled = (await todoStore.loadState()).tasks.single;
+      expect(canceled['done'], isTrue);
+      expect(ledgerOf(canceled)?['state'], 'canceled');
+      nowMs = local(2030, 6, 20, 15, 0, 20);
+      await TodoPublishGate(
+        deps,
+        switchReader: () async => true,
+      ).handleCallback(old);
+      expect(publisher.published, isEmpty);
+      final retry = (await commander.syncAll()).single;
+      expect(retry.bridgeOk, isFalse);
+      expect(retry.reason, 'bridgeCancelFailed');
+      bridge.cancelSucceeds = true;
+      expect((await commander.syncAll()).single.bridgeOk, isTrue);
+      await commander.syncAll();
+      expect(bridge.cancelled, hasLength(3));
+      final receipts = (await TodoStore(rawStore: raw).loadState()).alarms;
+      expect(receipts['done']!.cancel, isTrue);
+      expect(receipts['done']!.confirmed, isTrue);
+      expect(receipts['done']!.failures, 2);
+    });
 
     test('boot：计划点仍未来 → 重排（generation+1）并重排桥（§3.4）', () async {
       await seedScheduled(id: 't-boot', generation: 1);

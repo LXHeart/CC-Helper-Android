@@ -70,6 +70,8 @@ class AutoBackupStatus {
     this.firstCheckAt,
     this.count,
     this.failure,
+    this.invalidCount = 0,
+    this.coverageKnown = false,
     this.chatTruncated = false,
     this.chatTextTruncated = false,
     this.chatListTruncated = false,
@@ -103,7 +105,13 @@ class AutoBackupStatus {
   /// 可直接展示的失败原因，不暴露平台报文或文件内容。
   final String? failure;
 
-  /// 最近一份在本次会话中生成时，对话历史是否被截断。
+  /// 不可用的文件单独计数，不参与到期判断。
+  final int invalidCount;
+
+  /// 旧版文件缺少裁剪记录时不能承诺完整。
+  final bool coverageKnown;
+
+  /// 最近一份的对话历史是否被截断。
   final bool chatTruncated;
 
   /// 单条正文超过上限，实际发生了文字截断。
@@ -112,8 +120,11 @@ class AutoBackupStatus {
   /// 因条数或体积限制丢弃整条消息。
   final bool chatListTruncated;
 
-  /// 本次会话最近一份备份中因体积遗漏部分或全部归档的说明。
+  /// 最近一份备份中因体积遗漏部分或全部归档的说明。
   final String? archiveNotice;
+
+  /// 以实际份数重建状态，应用重启或周期尚未到期也不会丢失。
+  bool get cleanupPending => count != null && count! > keep;
 
   /// 目录不可读时不能把未知状态当作从未备份。
   bool get due =>
@@ -121,10 +132,11 @@ class AutoBackupStatus {
       cycle.isDue(lastBackupAt: lastBackupAt ?? firstCheckAt, now: checkedAt);
 }
 
-/// 与手动导出共用会话的写队列，测试可注入隔离目录。
+/// 仅业务快照与手动导出共用会话队列，写包走独立目录。
 final autoBackupStoreProvider = Provider<AutoBackupStore>((ref) {
-  final session = ref.watch(storageSessionProvider);
-  return AutoBackupStore(queue: session.service.queue);
+  return AutoBackupStore(
+    canRestore: ref.watch(restoreDataOpsProvider).canRestore,
+  );
 });
 
 /// 在同一应用会话内共享备份状态，页面重建不重复调度。
@@ -171,7 +183,13 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
         lastBackupAt: current.lastBackupAt,
         firstCheckAt: current.firstCheckAt,
         count: current.count,
-        failure: current.failure,
+        invalidCount: current.invalidCount,
+        coverageKnown: current.coverageKnown,
+        // 修改设置后按实际份数重算清理提示，保留无关的生成错误。
+        failure: switch (current.failure) {
+          _pruneError || _cleanupError => null,
+          final other => other,
+        },
         chatTruncated: current.chatTruncated,
         chatTextTruncated: current.chatTextTruncated,
         chatListTruncated: current.chatListTruncated,
@@ -189,6 +207,16 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
   Future<void> checkDue({
     required bool Function() isForeground,
     bool force = false,
+  }) => _check(isForeground: isForeground, force: force);
+
+  /// 单独重试轮转，即使已经到期也不生成新包。
+  Future<void> retryCleanup({required bool Function() isForeground}) =>
+      _check(isForeground: isForeground, cleanupOnly: true);
+
+  Future<void> _check({
+    required bool Function() isForeground,
+    bool force = false,
+    bool cleanupOnly = false,
   }) async {
     if (_busy || !ref.mounted || !isForeground()) return;
     _busy = true;
@@ -198,12 +226,9 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
     var error = '自动备份设置读不出来，请稍后重试。';
     AutoBackupResult? files;
     DateTime? firstCheckAt;
-    var textTruncated = false;
-    var listTruncated = false;
-    String? archiveNotice;
-
     void publish([String? failure]) {
       if (!ref.mounted) return;
+      final coverage = files?.coverage;
       state = AutoBackupStatus._(
         checkedAt: _clock(),
         cycle: cycle,
@@ -213,10 +238,14 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
         firstCheckAt: firstCheckAt,
         count: files?.count,
         failure: failure,
-        chatTruncated: textTruncated || listTruncated,
-        chatTextTruncated: textTruncated,
-        chatListTruncated: listTruncated,
-        archiveNotice: archiveNotice,
+        invalidCount: files?.invalidCount ?? 0,
+        coverageKnown: coverage != null,
+        chatTruncated: coverage != null && (coverage.text || coverage.list),
+        chatTextTruncated: coverage?.text ?? false,
+        chatListTruncated: coverage?.list ?? false,
+        archiveNotice: coverage == null
+            ? null
+            : ExportOutcome.archiveMessage(coverage.archives),
       );
     }
 
@@ -228,20 +257,18 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
       temporarySettings = prefs is MemorySettingsPrefs;
       error = _directoryError;
       final store = ref.read(autoBackupStoreProvider);
-      final listed = await store.list();
+      final listed = cleanupOnly ? await store.prune(keep) : await store.list();
       if (!ref.mounted || !isForeground()) return;
       files = listed;
-      if (!listed.ok) {
+      if (!listed.ok && listed.reason != 'autoBackupPruneFailed') {
         publish(_directoryError);
         return;
       }
-      final previous = state;
-      if (previous != null && previous.lastBackupAt == listed.lastBackupAt) {
-        textTruncated = previous.chatTextTruncated;
-        listTruncated = previous.chatListTruncated;
-        archiveNotice = previous.archiveNotice;
+      if (cleanupOnly) {
+        publish(listed.ok ? null : _cleanupError);
+        return;
       }
-      if (listed.lastBackupAt == null && !force) {
+      if (listed.lastBackupAt == null && listed.invalidCount == 0 && !force) {
         const firstKey = 'cc_helper.backup_first_check';
         final now = _clock();
         final first = prefs.getInt(firstKey);
@@ -271,23 +298,18 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
         publish('已离开设置页或切到后台，本次自动备份未保存。');
         return;
       }
-      // 导出与写包分别自行排入同一队列，原文直传，不再拼装或重读各域。
+      // 原文直传到独立备份目录，不再拼装或重读各域。
       error = '自动备份文件写入失败，请检查存储空间后重试。';
       final saved = await store.write(json, keep: keep, now: _clock());
       if (!ref.mounted) return;
       files = saved;
-      if (saved.ok || saved.reason == 'autoBackupPruneFailed') {
-        textTruncated = exported.chatTextTruncated;
-        listTruncated = exported.chatListTruncated;
-        archiveNotice = exported.archiveNotice;
-      }
       publish(switch (saved.reason) {
         null => null,
         'autoBackupReadFailed' => _directoryError,
         'autoBackupInvalidKeep' => '自动备份保留份数无效，请重新设置。',
         'autoBackupInvalidTime' => '自动备份时间无效，请检查设备时间。',
         'autoBackupNameConflict' => '同一秒已有自动备份，未覆盖原文件。',
-        'autoBackupPruneFailed' => '新备份已写入，旧备份未能按保留份数清理。',
+        'autoBackupPruneFailed' => _pruneError,
         _ => error,
       });
     } on Object {
@@ -297,5 +319,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus?> {
     }
   }
 
+  static const String _cleanupError = '旧备份清理未完成，请重试。';
+  static const String _pruneError = '新备份已写入，旧备份未能按保留份数清理。';
   static const String _directoryError = '自动备份目录读不出来，请稍后重试。';
 }

@@ -93,9 +93,19 @@ Future<Map<String, Object?>> runWidgetProjectionHeadless({
   try {
     // The optional reader exercises this commit path against isolated storage;
     // production always bootstraps the real store and reloads saved preferences.
-    final reader =
-        projectionReader ??
-        WidgetProjectionReader(session: (await bootstrapStorage()).session);
+    var reader = projectionReader;
+    if (reader == null) {
+      final session = (await bootstrapStorage()).backgroundSession;
+      if (session == null) {
+        return {
+          'ok': false,
+          'reason': 'storageUnavailable',
+          'action': action,
+          'id': id,
+        };
+      }
+      reader = WidgetProjectionReader(session: session);
+    }
     final report = await runWidgetActionAndRecompute(
       reader: reader,
       services: reader.services,

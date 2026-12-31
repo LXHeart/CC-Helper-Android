@@ -239,11 +239,17 @@ class PreferenceStore {
     }
   }
 
+  static String _fingerprint(UserPreference item) =>
+      preferenceCandidateFingerprint(item.category.storageValue, item.content);
+
   /// Only confirmed (active) preferences may enter a conversation.
   Future<List<UserPreference>> readEnabled() => _transaction(() async {
     final current = await loadState();
     if (!current.readable) throw const PersonalMemoryException('readFailed');
-    return current.items.where((item) => item.isActive).toList(growable: false);
+    // 老版本已产生的重复行也不得重复进入请求。
+    final seen = <String>{};
+    return current.items.where((item) =>
+        item.isActive && seen.add(_fingerprint(item))).toList(growable: false);
   });
 
   /// Proposes one preference. It stays pending until the user confirms it.
@@ -253,7 +259,7 @@ class PreferenceStore {
   /// （manual → 1.0 / 不过期，correction → 0.7 / 不过期，设计 1.3.2 表）。
   ///
   /// 去重（裁决 4）：归一化 `(category, content)` 与已有 `pending` / `active`
-  /// 相同时不新增条目，改为在原条目 `sourceDetail` 后追加固定句
+  /// 相同时（过期待确认项除外）不新增条目，改为在原条目 `sourceDetail` 后追加固定句
   /// [duplicateDetailNote]（记忆页手动入口追加 [duplicateDetailNoteManual]；
   /// 必要时截断原文尾部，追加句完整、总长 ≤ 200）。
   ///
@@ -307,7 +313,14 @@ class PreferenceStore {
                     fingerprint,
           )
           .firstOrNull;
-      if (duplicate != null) {
+      // 过期候选仍保留给用户处理。只有再次提出同一内容时才原子换新，
+      // 重新走冷却与确认流程，用新 ID 隔离旧卡片上的操作。
+      final renew =
+          duplicate != null &&
+          duplicate.status == PreferenceStatus.pending &&
+          duplicate.expiresAt != null &&
+          duplicate.expiresAt! <= timestamp;
+      if (duplicate != null && !renew) {
         result = PreferenceProposeResult.merged;
         return _NextPreferences(
           _replace(
@@ -334,14 +347,17 @@ class PreferenceStore {
         return _NextPreferences(items);
       }
 
-      // 3) P1-2 既有硬约束，错误码与触发条件不变。
-      if (items.any((item) => item.status == PreferenceStatus.pending)) {
+      // 3) 校验换新后的集合，失败时保留原候选。
+      final retained = renew
+          ? items.where((item) => item != duplicate).toList()
+          : items;
+      if (retained.any((item) => item.status == PreferenceStatus.pending)) {
         throw const PersonalMemoryException('pendingExists');
       }
-      if (items.any((item) => item.title == name)) {
+      if (retained.any((item) => item.title == name)) {
         throw const PersonalMemoryException('duplicateTitle');
       }
-      if (items.length >= maxItems) {
+      if (retained.length >= maxItems) {
         throw const PersonalMemoryException('limit');
       }
       var newId = 'preference_$timestamp';
@@ -364,7 +380,7 @@ class PreferenceStore {
           confidence: confidence ?? UserPreference.defaultConfidenceFor(source),
           expiresAt: expiresAt,
         ),
-        ...items,
+        ...retained,
       ]);
     });
     return result;
@@ -601,6 +617,13 @@ class PreferenceStore {
     bool clearExpiresAt = false,
     String? sourceDetail,
   }) {
+    if (status == PreferenceStatus.active && current.status != status) {
+      final fingerprint = _fingerprint(current);
+      if (items.any((other) => other.id != current.id &&
+          other.isActive && _fingerprint(other) == fingerprint)) {
+        throw const PersonalMemoryException('duplicateContent');
+      }
+    }
     final next = UserPreference(
       id: current.id,
       category: current.category,

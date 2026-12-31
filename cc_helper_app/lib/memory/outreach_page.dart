@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../outreach/controls.dart';
 import '../settings/settings_widgets.dart';
+import '../storage/outreach_state.dart';
 
 /// 各用途的许可分开管理。
 class OutreachPage extends ConsumerWidget {
@@ -36,6 +37,22 @@ class OutreachPage extends ConsumerWidget {
           ),
           data: (value) {
             final box = value.box;
+            final attempts = box['noticeAttempts'];
+            final recent = attempts is List ? attempts.lastOrNull : null;
+            final at = switch (recent) {
+              {'at': final int ms} when ms >= 0 && ms < 8640000000000000 =>
+                DateTime.fromMillisecondsSinceEpoch(ms)
+                    .toString()
+                    .substring(0, 16),
+              _ => null,
+            };
+            final result = switch (recent) {
+              {'status': 'claimed'} => '已登记，尚未收到系统回执，不重复提交。',
+              {'status': 'submitted'} => '已提交给系统，实际显示取决于系统通知设置。',
+              {'status': 'failed'} => '本次未提交，后续检查时可重试。',
+              {'status': 'unknown'} => '无法确认系统是否收到，为避免重复提醒，不再提交本次通知。',
+              _ => null,
+            };
             final destination = ref.watch(reviewDestinationProvider).value;
             Widget grant(String key, String label) {
               final saved = (box['reviewGrants'] as Map?)?[key];
@@ -161,6 +178,11 @@ class OutreachPage extends ConsumerWidget {
                   '仅在通知权限、时机和来源均允许时发送。',
                   fallback: true,
                 ),
+                if (result != null && at != null)
+                  ListTile(
+                    title: const Text('最近一次事务通知'),
+                    subtitle: Text('$at\n$result'),
+                  ),
                 option(
                   'autoExperiences',
                   '在本机记住重要经历',
@@ -172,6 +194,11 @@ class OutreachPage extends ConsumerWidget {
                   '需开启本机记忆和对应的查阅许可。只从近两天的本人对话或标有「经历依据」的手工笔记补记普通经历。跳过私密细节，不通知。',
                 ),
                 option('history', '分析英语学习改期', '只记录开启后新建的英语规划原时段。关闭时清除原时段记录。'),
+                if (box[OutreachState.historyCleanupPending] == true)
+                  const ListTile(
+                    title: Text('已停止分析英语改期'),
+                    subtitle: Text('原时段记录尚未清理，存储恢复后会自动重试。'),
+                  ),
                 option('stopEnglish', '不再主动提英语改期', '仍可自己查看获准保留的经历。'),
                 option(
                   'care',
@@ -266,6 +293,15 @@ class OutreachPage extends ConsumerWidget {
                       if (clear == true) await run(control.clearClues);
                     },
                     child: const Text('清空临时记忆'),
+                  ),
+                if (value.tasksUnreadable)
+                  ListTile(
+                    title: const Text('待办用途 · 按事项授权'),
+                    subtitle: const Text('暂时无法读取待办清单'),
+                    trailing: TextButton(
+                      onPressed: () => ref.invalidate(outreachControlsProvider),
+                      child: const Text('重试'),
+                    ),
                   ),
                 if (value.tasks.isNotEmpty)
                   const Padding(

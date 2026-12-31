@@ -167,6 +167,8 @@ class AppPrompts {
         return '服务响应超时，可以重试一次。';
       case 'rateLimited':
         return '请求过于频繁，请稍后再试。';
+      case 'responseTooLarge':
+        return '服务返回的内容过长，已断开连接。可重试或分段提问。';
       case 'badResponse':
         return '服务返回的内容看不懂，已切到本地规则模式。';
       case 'outboundBlocked':

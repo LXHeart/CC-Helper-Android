@@ -28,7 +28,8 @@ class _TextDiffState extends _FormState<ExtraTextDiffPage> {
   @override
   Widget build(BuildContext context) {
     final t = _tokens(context);
-    return _toolPage(context, '文本差异对比', [
+    final lines = _diff?.lines ?? const <DiffLine>[];
+    final inputs = <Widget>[
       field('original', '原文', lines: 4, hint: '粘贴原始文本'),
       field('updated', '新文', lines: 4, hint: '粘贴修改后的文本'),
       _button('逐行对比', _compare, id: 'compare', primary: true),
@@ -39,8 +40,18 @@ class _TextDiffState extends _FormState<ExtraTextDiffPage> {
           Text('删除 ${_diff!.removed}', key: const ValueKey('diff-removed-count')),
           Text('未变 ${_diff!.unchanged}', key: const ValueKey('diff-unchanged-count')),
         ]),
-        for (final line in _diff!.lines)
-          Container(
+        _button('复制差异报告', () => unawaited(_copy(context, _diff!.report)), id: 'copy-diff'),
+      ],
+      const Text('按原始行顺序输出 LCS 最短编辑差异；超出 600 行或总计 200000 字符会提示拒绝计算。'),
+    ];
+    return ToolForm(
+      title: '文本差异对比',
+      resultCount: lines.length,
+      resultBuilder: (context, index) {
+        final line = lines[index];
+        return Container(
+            key: ValueKey('diff-line-$index'),
+            margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: t.color(switch (line.kind) { DiffKind.added => 'ok-bg', DiffKind.removed => 'danger-bg', DiffKind.unchanged => 'card' }),
@@ -50,11 +61,13 @@ class _TextDiffState extends _FormState<ExtraTextDiffPage> {
               SizedBox(width: 28, child: Text(line.marker, style: TextStyle(fontWeight: FontWeight.w700, color: t.color(switch (line.kind) { DiffKind.added => 'ok', DiffKind.removed => 'danger', DiffKind.unchanged => 'sub' })))),
               Expanded(child: Text(line.text.isEmpty ? '（空行）' : line.text, softWrap: true)),
             ]),
-          ),
-        _button('复制差异报告', () => unawaited(_copy(context, _diff!.report)), id: 'copy-diff'),
+        );
+      },
+      children: [
+        for (final input in inputs)
+          Padding(padding: const EdgeInsets.only(bottom: 16), child: input),
       ],
-      const Text('按原始行顺序输出 LCS 最短编辑差异；超出 600 行或总计 200000 字符会提示拒绝计算。'),
-    ]);
+    );
   }
 }
 

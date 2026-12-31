@@ -241,11 +241,23 @@ class AttachmentPayloadLoader {
         ),
       );
     }
-    final bytes = await _read(file);
-    if (bytes == null) return _missingText();
-    final clip = clipAttachmentText(
-      utf8.decode(bytes, allowMalformed: true),
-      limit: textLimit,
+    // 只保留前缀和一个额外码元用于判断截断；继续计数以显示准确的原文长度。
+    final prefix = StringBuffer();
+    var total = 0;
+    try {
+      await for (final chunk in file.openRead().transform(const Utf8Decoder(allowMalformed: true))) {
+        total += chunk.length;
+        final remaining = textLimit + 1 - prefix.length;
+        if (remaining > 0) {
+          prefix.write(chunk.length > remaining ? chunk.substring(0, remaining) : chunk);
+        }
+      }
+    } on FileSystemException {
+      return _missingText();
+    }
+    final clip = AttachmentTextClip(
+      text: clipAttachmentText(prefix.toString(), limit: textLimit).text,
+      originalLength: total,
     );
     if (clip.text.trim().isEmpty) {
       return const _TextRead.failure(

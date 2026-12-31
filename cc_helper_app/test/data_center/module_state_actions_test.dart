@@ -205,7 +205,8 @@ void main() {
       await _settle(tester);
       expect(find.text('要把「牛奶」标记为已处理吗？'), findsOneWidget);
       expect(find.text('标记后它会退出统计卡和提醒（物品本身仍留在台账里）。'), findsOneWidget);
-      expect(find.text('此操作不可撤销。'), findsOneWidget);
+      expect(find.text('可从物品页的「已处理」列表打开详情，点「恢复管理」。'), findsOneWidget);
+      expect(find.text('此操作不可撤销。'), findsNothing);
 
       // 取消 → 零变更（AUX-AC-34）。
       await tester.tap(find.text('取消'));
@@ -216,6 +217,10 @@ void main() {
         isNull,
       );
 
+      // CC-0253 已暂停的物品在标记处理、恢复管理后保留暂停标记。
+      await revealAction(tester, '先别提醒');
+      await tester.tap(find.text('先别提醒'));
+      await _settle(tester);
       // 确认 → handledAt 落库 + 退出统计和提醒的后果已说明。
       await revealAction(tester, '标记已处理');
       await tester.tap(find.text('标记已处理'));
@@ -238,6 +243,17 @@ void main() {
       expect(find.text('牛奶'), findsOneWidget, reason: '「已处理」chip 可见');
       // chip + 行值 + 行胶囊都写「已处理」（dc-list-items 镜头同款）。
       expect(find.text('已处理'), findsNWidgets(2));
+      await tester.tap(find.text('牛奶'));
+      await _settle(tester);
+      await revealAction(tester, '恢复管理');
+      await tester.tap(find.text('恢复管理'));
+      await _settle(tester);
+      expect(find.textContaining('提醒仍暂停'), findsOneWidget);
+      final restored = await container.read(expiryRepositoryProvider).find('it_1');
+      expect(restored!.handledAt, isNull);
+      expect(restored.ackAt, isNotNull);
+      await revealAction(tester, '恢复提醒');
+      expect(find.text('恢复提醒'), findsOneWidget);
     });
 
     testWidgets('已处理物品详情出「恢复管理」，恢复后回到统计与提醒', (tester) async {
@@ -268,7 +284,7 @@ void main() {
       expect(find.text('恢复管理'), findsOneWidget);
       await tester.tap(find.text('恢复管理'));
       await _settle(tester);
-      expect(find.text('已恢复管理；重新回到统计和提醒。'), findsOneWidget);
+      expect(find.text('已恢复管理，已重新纳入统计和提醒。'), findsOneWidget);
       expect(
         (await container.read(expiryRepositoryProvider).find('it_2'))!
             .handledAt,

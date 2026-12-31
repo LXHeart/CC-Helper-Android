@@ -105,17 +105,31 @@ void showRecordImage(BuildContext context, String name) {
     context: context,
     builder: (dialog) => Dialog(
       insetPadding: const EdgeInsets.all(12),
-      child: GestureDetector(
-        key: const Key('record-image-preview'),
-        onTap: () => Navigator.pop(dialog),
-        child: InteractiveViewer(
-          child: _RecordImageView(
-            name: name,
-            decodeSize: MediaQuery.sizeOf(dialog).width,
-            showMissingText: true,
-            full: true,
+      child: Stack(
+        alignment: Alignment.topRight,
+        children: [
+          GestureDetector(
+            key: const Key('record-image-preview'),
+            excludeFromSemantics: true,
+            onTap: () => Navigator.pop(dialog),
+            child: InteractiveViewer(
+              child: _RecordImageView(
+                name: name,
+                decodeSize: MediaQuery.sizeOf(dialog).width,
+                showMissingText: true,
+                full: true,
+              ),
+            ),
           ),
-        ),
+          IconButton(
+            onPressed: () => Navigator.pop(dialog),
+            tooltip: '关闭图片预览',
+            icon: const Icon(Icons.close),
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(dialog).colorScheme.surface,
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -161,43 +175,54 @@ class RecordImageThumb extends ConsumerWidget {
       child: Stack(
         children: <Widget>[
           Positioned.fill(
-            child: GestureDetector(
-              onTap: onPreview,
-              child: ClipRRect(
-                borderRadius: BorderRadius.all(tokens.radius('r-md')),
-                child: _RecordImageView(
-                  name: name,
-                  decodeSize: size,
-                  showMissingText: showMissingText,
-                ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.all(tokens.radius('r-md')),
+              child: _RecordImageView(
+                name: name,
+                decodeSize: size,
+                showMissingText: showMissingText,
+                label: '第 ${index + 1} 张图片',
+                onPreview: onPreview,
               ),
             ),
           ),
           if (onRemove != null)
             Positioned(
-              top: 2,
-              right: 2,
+              top: 0,
+              right: 0,
+              height: 44,
+              width: 44,
               child: Semantics(
+                container: true,
                 label: '移除第 ${index + 1} 张图片',
                 button: true,
-                child: InkWell(
-                  key: ValueKey<String>('record-image-remove-$index'),
-                  onTap: onRemove,
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: tokens.mask('mask'),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '×',
-                        style: TextStyle(
-                          color: tokens.color('on-green'),
-                          fontSize: 16,
-                          height: 1,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: ValueKey<String>('record-image-remove-$index'),
+                    onTap: onRemove,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2, right: 2),
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: tokens.mask('mask'),
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '×',
+                              style: TextStyle(
+                                color: tokens.color('on-green'),
+                                fontSize: 16,
+                                height: 1,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -217,11 +242,15 @@ class _RecordImageView extends ConsumerStatefulWidget {
     required this.decodeSize,
     required this.showMissingText,
     this.full = false,
+    this.label = '图片',
+    this.onPreview,
   });
 
   final String name;
   final double decodeSize;
   final bool full;
+  final String label;
+  final VoidCallback? onPreview;
   final bool showMissingText;
 
   @override
@@ -255,34 +284,44 @@ class _RecordImageViewState extends ConsumerState<_RecordImageView> {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final missing = Container(
-      key: const Key('record-image-missing'),
-      color: tokens.color('block'),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(
-            Icons.broken_image_outlined,
-            size: 22,
-            color: tokens.color('sub'),
-          ),
-          if (widget.showMissingText)
-            Text(
-              '图片不可用',
-              style: TextStyle(
-                fontSize: AppFontScale.micro.size,
-                color: tokens.color('sub'),
-              ),
+    final missing = Semantics(
+      label: '${widget.label}不可用',
+      image: true,
+      excludeSemantics: true,
+      child: Container(
+        key: const Key('record-image-missing'),
+        color: tokens.color('block'),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              Icons.broken_image_outlined,
+              size: 22,
+              color: tokens.color('sub'),
             ),
-        ],
+            if (widget.showMissingText)
+              Text(
+                '图片不可用',
+                style: TextStyle(
+                  fontSize: AppFontScale.micro.size,
+                  color: tokens.color('sub'),
+                ),
+              ),
+          ],
+        ),
       ),
+    );
+    final loading = Semantics(
+      label: '正在加载${widget.label}',
+      image: true,
+      child: ColoredBox(color: tokens.color('block')),
     );
     return FutureBuilder<String>(
       future: _path,
       builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return ColoredBox(color: tokens.color('block'));
+          return loading;
         }
         final path = snapshot.data ?? '';
         if (path.isEmpty) return missing;
@@ -294,6 +333,22 @@ class _RecordImageViewState extends ConsumerState<_RecordImageView> {
           cacheWidth: pixels,
           cacheHeight: widget.full ? null : pixels,
           excludeFromSemantics: true,
+          frameBuilder: (_, child, frame, sync) {
+            if (frame == null) return loading;
+            final preview = widget.onPreview;
+            return Semantics(
+              container: true,
+              label: preview == null ? widget.label : '预览${widget.label}',
+              image: true,
+              button: preview != null,
+              child: preview == null
+                  ? child
+                  : Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(onTap: preview, child: child),
+                    ),
+            );
+          },
           errorBuilder:
               (BuildContext context, Object error, StackTrace? stack) {
                 return missing;

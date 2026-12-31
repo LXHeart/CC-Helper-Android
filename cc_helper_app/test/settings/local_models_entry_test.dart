@@ -136,6 +136,158 @@ void main() {
     expect(find.text('本地模型'), findsOneWidget);
   });
 
+  testWidgets('CC-0126 待校验模型损坏时只修复该模型，通过后可启用', (tester) async {
+    final verify = Completer<Object?>();
+    final writes = <String>[];
+    final models = {'bge': false, 'pending_bge': true, 'vl': true, 'asr': true};
+    await open(tester, const SettingsPage.overview(), (call) async {
+      if (call.method == 'status') return Map.of(models);
+      if (call.method == 'verify') return verify.future;
+      if (call.method == 'install' || call.method == 'delete') {
+        final key = (call.arguments as Map)['key'] as String;
+        writes.add('${call.method}-$key');
+        models.remove('invalid_$key');
+        models[key] = call.method == 'install';
+      }
+      return null;
+    });
+    expect(find.text('待校验'), findsOneWidget);
+    expect(find.text('安装'), findsNothing);
+    models.remove('pending_bge');
+    models['invalid_bge'] = true;
+    verify.complete(Map.of(models));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('文件损坏，待修复'), findsOneWidget);
+    expect(find.textContaining('安装推荐组合'), findsNothing);
+    await tester.tap(find.text('修复'));
+    await tester.pumpAndSettle();
+    expect(writes, ['install-bge']);
+    expect(find.textContaining('已安装'), findsNWidgets(3));
+    expect(find.byType(Switch), findsNWidgets(3));
+  });
+
+  testWidgets('CC-0126 手动重新校验绕过缓存，损坏时仍可删除', (tester) async {
+    var force = false;
+    final models = {'bge': true, 'vl': true, 'asr': true};
+    await open(tester, const SettingsPage.overview(), (call) async {
+      if (call.method == 'status') return Map.of(models);
+      if (call.method == 'verify') {
+        force = (call.arguments as Map)['force'] == true;
+        models['bge'] = false;
+        models['invalid_bge'] = true;
+        return Map.of(models);
+      }
+      if (call.method == 'delete') {
+        expect((call.arguments as Map)['key'], 'bge');
+        models.remove('invalid_bge');
+      }
+      return null;
+    });
+    final recheck = find.text('重新校验模型文件');
+    await tester.ensureVisible(recheck);
+    await tester.pumpAndSettle();
+    await tester.tap(recheck);
+    await tester.pumpAndSettle();
+    expect(force, isTrue);
+    final remove = find.text('删除损坏的模型');
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(models, {'bge': false, 'vl': true, 'asr': true});
+    expect(find.textContaining('未安装'), findsOneWidget);
+  });
+
+  for (final action in ['暂停 0%', '停止']) {
+    testWidgets('CC-0139 $action 后回读下载状态，忽略旧请求的迟到错误', (tester) async {
+      final pending = Completer<Object?>();
+      final calls = <String>[];
+      await open(tester, const SettingsPage.overview(), (call) async {
+        calls.add(call.method);
+        if (call.method == 'status') {
+          return {'bge': false, 'vl': true, 'asr': true};
+        }
+        if (call.method == 'install') return pending.future;
+        return null;
+      });
+      await tester.tap(find.text('安装'));
+      await tester.pump();
+      await tester.ensureVisible(find.text(action));
+      await tester.pump();
+      await tester.tap(find.text(action));
+      await tester.pump();
+      pending.completeError(PlatformException(code: 'cancelled'));
+      await tester.pumpAndSettle();
+      expect(calls, ['status', 'install', 'cancel', 'status']);
+      expect(find.textContaining('下载已暂停'), findsOneWidget);
+      expect(find.textContaining('本次操作已停止'), findsNothing);
+      expect(find.text('安装'), findsOneWidget);
+    });
+  }
+
+  testWidgets('CC-0140 下载后依次校验和加载，只有下载能暂停', (tester) async {
+    final pending = Completer<Object?>();
+    var installed = false;
+    int? ticket;
+    await open(tester, const SettingsPage.overview(), (call) async {
+      if (call.method == 'status') {
+        return {'bge': installed, 'vl': true, 'asr': true};
+      }
+      if (call.method == 'install') {
+        ticket = (call.arguments as Map)['ticket'] as int;
+        return pending.future;
+      }
+      return null;
+    });
+    await tester.tap(find.text('安装'));
+    await tester.pump();
+    Future<void> phase(String stage, int value) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall('phase', [ticket!, stage, value])),
+        (_) {},
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await phase('download', 78);
+    expect(find.text('暂停 78%'), findsOneWidget);
+    await phase('digest', 0);
+    expect(find.text('正在校验文件摘要…'), findsOneWidget);
+    expect(find.textContaining('暂停 '), findsNothing);
+    expect(find.text('停止'), findsNothing);
+    await phase('load', 100);
+    expect(find.text('正在加载模型并自检…'), findsOneWidget);
+    expect(find.text('停止'), findsNothing);
+    expect(find.textContaining('暂停 '), findsNothing);
+    installed = true;
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('模型文件校验通过。'), findsOneWidget);
+    expect(find.text('删除'), findsNWidgets(3));
+  });
+
+  testWidgets('CC-0139 暂停恰逢安装完成时以回读的模型状态为准', (tester) async {
+    final pending = Completer<Object?>();
+    var installed = false;
+    await open(tester, const SettingsPage.overview(), (call) async {
+      if (call.method == 'status') {
+        return {'bge': installed, 'vl': true, 'asr': true};
+      }
+      if (call.method == 'install') return pending.future;
+      return null;
+    });
+    await tester.tap(find.text('安装'));
+    await tester.pump();
+    installed = true;
+    await tester.tap(find.text('暂停 0%'));
+    await tester.pump();
+    pending.completeError(PlatformException(code: 'cancelled'));
+    await tester.pumpAndSettle();
+    expect(find.text('模型文件校验通过。'), findsOneWidget);
+    expect(find.textContaining('下载已暂停'), findsNothing);
+    expect(find.text('删除'), findsNWidgets(3));
+  });
+
   testWidgets('组合安装复用现有模型，删除旧权重后其他模型保持可用', (tester) async {
     final writes = <String>[];
     final models = {'bge': true, 'vl': false, 'asr': false, 'legacy': true};

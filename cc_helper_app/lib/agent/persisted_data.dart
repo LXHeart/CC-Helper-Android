@@ -110,14 +110,21 @@ abstract class PersistedRepositoryBase {
   /// ⚠️ 兑现值为假（写盘失败 / 库未装载）→ **抛 `ToolWriteException`**
   ///   → 工具层出失败卡片（**不谎报成功**）。
   Future<void> commit(void Function(Map<String, dynamic> db) apply) async {
+    ToolWriteException? rejected;
     final ok = await storage.commit(() async {
       final db = getDB();
       if (db == null) return false;
-      apply(db);
+      // 交给存储层回滚，同时保留业务拒绝原因，避免被替换为通用保存失败。
+      try {
+        apply(db);
+      } on ToolWriteException catch (error) {
+        rejected = error;
+        return false;
+      }
       return storage.save(db, quiet: true);
     });
     if (!ok) {
-      throw const ToolWriteException('保存失败，这条没能记上。');
+      throw rejected ?? const ToolWriteException('保存失败，这条没能记上。');
     }
   }
 
@@ -222,7 +229,7 @@ String? _dayOf(Object? millis) {
 
 /// 真实账目仓储（落主信封的 `ledgerEntries`）。
 class PersistedLedgerRepository extends PersistedRepositoryBase
-    implements LedgerRepository {
+    implements LedgerRepository, LedgerSliceReader {
   /// 构造仓储。
   PersistedLedgerRepository({required super.session});
 
@@ -237,14 +244,52 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
     String? keyword,
   }) async {
     await ensureReady();
-    // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装空账目）。
+    return _select(
+      monthKey: monthKey,
+      dates: dateKey == null ? null : {dateKey},
+      direction: direction,
+      keyword: keyword,
+    ).entries;
+  }
+
+  @override
+  Future<LedgerSlice> readSlice({String? monthKey, Set<String>? dates}) async {
+    await ensureReady();
+    return _select(monthKey: monthKey, dates: dates);
+  }
+
+  LedgerSlice _select({
+    String? monthKey,
+    Set<String>? dates,
+    LedgerDirection? direction,
+    String? keyword,
+  }) {
     ensureReadable(_moduleKey);
+    final raw = getDB()?[_moduleKey];
+    final matches = <Map<String, dynamic>>[];
+    var hasAny = false;
+    if (raw is List) {
+      for (final entry in raw) {
+        if (entry is! Map) continue;
+        hasAny = true;
+        final date = _strOf(entry['date']);
+        if (monthKey != null && !date.startsWith(monthKey)) continue;
+        if (dates != null && !dates.contains(date)) continue;
+        if (direction != null &&
+            (_strOf(entry['type']) == ledgerTypeIncome) !=
+                (direction == LedgerDirection.income)) {
+          continue;
+        }
+        matches.add(
+          entry is Map<String, dynamic>
+              ? entry
+              : Map<String, dynamic>.from(entry),
+        );
+      }
+    }
     final out = <LedgerRecord>[];
-    for (final entry in ledgerEntryListOrder(listOf('ledgerEntries'))) {
+    for (final entry in ledgerEntryListOrder(matches)) {
       final record = _toRecord(entry);
-      if (monthKey != null && !record.dateKey.startsWith(monthKey)) continue;
-      if (dateKey != null && record.dateKey != dateKey) continue;
-      if (direction != null && record.direction != direction) continue;
       if (keyword != null && keyword.isNotEmpty) {
         final hit =
             record.categoryName.contains(keyword) ||
@@ -254,12 +299,17 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
       }
       out.add(record);
     }
-    return out;
+    return (hasAny: hasAny, entries: out);
   }
 
   @override
   Future<LedgerRecord?> find(String id) async {
     await ensureReady();
+    return findLoaded(id);
+  }
+
+  /// 账单核对已在共享队列内，不能等待排在后面的重载。
+  LedgerRecord? findLoaded(String id) {
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛。
     ensureReadable(_moduleKey);
     for (final entry in listOf('ledgerEntries')) {
@@ -271,6 +321,12 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
   @override
   Future<LedgerRecord> add(LedgerRecord record) async {
     await ensureReady();
+    return addLoaded(record);
+  }
+
+  /// 已装载的账单核对与普通入账共用相同的写入校验。
+  Future<LedgerRecord> addLoaded(LedgerRecord record) async {
+    ensureReadable(_moduleKey);
     if (!recordImagesWritable(record.images)) {
       throw const ToolWriteException('记录图片最多三张，请重新选择。');
     }
@@ -403,7 +459,7 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
 /// 真实保质期仓储（物品落主信封的 `items`；分类落 `categories`）。
 ///
 /// ⚠️ **AD-041③ 单一提交边界**：分类删除实现 [AtomicExpiryRepository]，
-///   物品归属置空与分类删除在**同一次 `commit`（同一次 save）**内完成——
+///   物品迁移与分类删除在**同一次 `commit`（同一次 save）**内完成——
 ///   要么全提交、要么全不提交，失败如实抛，不留部分改动。
 class PersistedExpiryRepository extends PersistedRepositoryBase
     implements BulkExpiryReminderRepository, AtomicExpiryRepository {
@@ -558,8 +614,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       item['handledAt'] = _dayMillis(record.handledAt!);
     }
     await commit((db) {
-      // ⚠️ 分类必须真实存在（否则物品成孤儿）→ 缺则**补登记**。
-      _ensureCategory(db, record.categoryId, record.categoryName);
+      _requireCategory(record.categoryId);
       mutableListOf(db, 'items').add(item);
     });
     return _toRecord(item);
@@ -571,14 +626,35 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (!recordImagesWritable(record.images)) {
       throw const ToolWriteException('记录图片最多三张，请重新选择。');
     }
-    final current = await find(record.id);
-    if (current == null) {
-      throw const ToolWriteException('这件物品已经不在了，修改没落上。');
-    }
-    // ⚠️ **批 10 收尾 · B01-1（仓储撤位）**：旧「有效到期日」必须在**覆盖字段
-    //   之前**、用**读到的旧记录**算（在覆盖后的 item 上算就等于拿新值比新值）。
-    final dateBefore = effectiveExpiryDate(current);
-    final item = _toItem(current)
+    ensureReadable(_moduleKey);
+    late Map<String, dynamic> item;
+    await commit((db) {
+      final list = mutableListOf(db, 'items');
+      final index = list.indexWhere(
+        (row) => row is Map && _strOf(row['id']) == record.id,
+      );
+      if (index < 0) {
+        throw const ToolWriteException('这件物品已经不在了，修改没落上。');
+      }
+      final before = Map<String, dynamic>.from(list[index] as Map);
+      // 历史记录可能保留孤立编号。切换提醒等无关操作允许保留原值，
+      // 只有新增或改变归属才检查分类，不补建、不覆盖刚迁移的归属。
+      if (_strOf(before['cat']) != record.categoryId) {
+        _requireCategory(record.categoryId);
+      }
+      item = _updatedItem(before, record);
+      list[index] = item;
+    });
+    return _toRecord(item);
+  }
+
+  Map<String, dynamic> _updatedItem(
+    Map<String, dynamic> item,
+    ExpiryRecord record,
+  ) {
+    // 从出队时的原始行计算到期日，保留未知字段和提醒状态。
+    final dateBefore = effectiveExpiryDate(_toRecord(item));
+    item
       ..['name'] = record.name
       ..['cat'] = record.categoryId
       ..['prod'] = record.productionDate ?? ''
@@ -615,18 +691,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       item.remove('ackAt');
       item.remove('handledAt');
     }
-    await commit((db) {
-      _ensureCategory(db, record.categoryId, record.categoryName);
-      final list = mutableListOf(db, 'items');
-      for (var i = 0; i < list.length; i++) {
-        final raw = list[i];
-        if (raw is Map && _strOf(raw['id']) == record.id) {
-          list[i] = item;
-          return;
-        }
-      }
-    });
-    return _toRecord(item);
+    return item;
   }
 
   @override
@@ -663,15 +728,19 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (trimmed.isEmpty || trimmed.length > 10) {
       throw const ToolWriteException('分类名要是 1 到 10 个字。');
     }
-    final existing = await categories();
-    for (final item in existing) {
-      if (item.name == trimmed) {
-        throw const ToolWriteException('已经有同名的分类了。');
-      }
-    }
-    final created = ExpiryCategory(id: _newCategoryId(existing), name: trimmed);
+    late ExpiryCategory created;
     await commit((db) {
       final list = mutableListOf(db, 'categories');
+      final names = _categoryNames();
+      if (names.containsValue(trimmed)) {
+        throw const ToolWriteException('已经有同名的分类了。');
+      }
+      // 不用列表长度派号，删除后再新增也不能复用旧表单持有的编号。
+      String id;
+      do {
+        id = 'c_tool_${coreNow().microsecondsSinceEpoch}_${++_categorySeq}';
+      } while (names.containsKey(id));
+      created = ExpiryCategory(id: id, name: trimmed);
       list.add(<String, dynamic>{
         'id': created.id,
         'name': created.name,
@@ -689,22 +758,12 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (trimmed.isEmpty || trimmed.length > 10) {
       throw const ToolWriteException('分类名要是 1 到 10 个字。');
     }
-    final existing = await categories();
-    var found = false;
-    for (final item in existing) {
-      if (item.id == id) {
-        found = true;
-        continue;
-      }
-      if (item.name == trimmed) {
-        throw const ToolWriteException('已经有同名的分类了。');
-      }
-    }
-    if (!found) {
-      throw const ToolWriteException('这个分类已经不在了。');
-    }
     await commit((db) {
       final list = mutableListOf(db, 'categories');
+      final names = _categoryNames()..remove(id);
+      if (names.containsValue(trimmed)) {
+        throw const ToolWriteException('已经有同名的分类了。');
+      }
       for (var i = 0; i < list.length; i++) {
         final raw = list[i];
         if (raw is Map && _strOf(raw['id']) == id) {
@@ -715,6 +774,7 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
           return;
         }
       }
+      throw const ToolWriteException('这个分类已经不在了。');
     });
     return ExpiryCategory(id: id, name: trimmed);
   }
@@ -722,15 +782,12 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   @override
   Future<bool> removeCategory(String id) async {
     await ensureReady();
-    // ⚠️ 删除判据用 L1 的 `coreCanDeleteCategory`（默认分类不可删 + 有物品不可删）。
-    final check = coreCanDeleteCategory(id);
-    if (check['ok'] != true) {
-      throw ToolWriteException(
-        _strOf(check['reason']).isEmpty ? '这个分类删不掉。' : _strOf(check['reason']),
-      );
-    }
     var removed = false;
     await commit((db) {
+      final check = coreCanDeleteCategory(id);
+      if (check['ok'] != true) {
+        throw ToolWriteException(_strOf(check['reason']));
+      }
       final list = mutableListOf(db, 'categories');
       for (var i = list.length - 1; i >= 0; i--) {
         final raw = list[i];
@@ -743,28 +800,12 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     return removed;
   }
 
-  /// **分类删除（单一提交边界 · AD-041③）**。
-  ///
-  /// 口径：把该分类下**全部**物品（含已处理 / 先别提醒）的归类置空为
-  /// 「未分类」，并在**同一次 `commit`** 里删掉分类 → 同一次 `save` 落盘。
-  ///
-  /// · 成功：返回 `clearedCount` = 本次实际提交的置空条数；
-  /// · 默认分类 → [ToolWriteException]（挡在一切写入之前，数据零改动）；
-  /// · 目标分类不在库中 → `failOf(reasonNotFound)`，**在任何写入之前返回**
-  ///   （连物品归类都不置空：报失败就必须零改动）；
-  /// · 落盘失败 → `commit` 抛 [ToolWriteException]（快照回滚 → 内存与磁盘
-  ///   都不留部分改动），错误原样上抛由命令层收敛为失败结果。
-  ///
-  /// ⚠️ **存在性判定前移（AD-041③「失败不留部分改动」）**：判定顺序固定为
-  ///   空 id → 默认分类挡板 → **目标分类是否在库（不写盘，纯读 `getDB()`）**
-  ///   → 单次 `commit` 内「置空 + 删类」。绝不先置空物品再回头发现分类不存在。
-  ///
-  /// ⚠️ **不在写前做「分类下无物品」判据**：命令语义本就是先置空再删类；
-  ///   `removeCategory` 的 `coreCanDeleteCategory` 判据只用于**独立删类**。
+  /// 分类删除与全部物品迁移在同一次提交中完成，写入前复核用户看到的范围。
   @override
   Future<CommandOutcome> deleteCategoryAtomic(
     String categoryId, {
     String? moveToCategoryId,
+    String? expectedScope,
   }) async {
     await ensureReady();
     ensureReadable(_moduleKey);
@@ -774,30 +815,49 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     if (coreCategoryIsDefault(categoryId)) {
       throw const ToolWriteException('默认分类不可删除');
     }
-    if (moveToCategoryId != null && moveToCategoryId == categoryId) {
-      // 迁到自身 = 没迁（删完就没有这个分类了）→ 拒绝，零写入。
+    if (moveToCategoryId == categoryId || moveToCategoryId == '') {
       return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
     }
-    if (moveToCategoryId != null && !_categoryExistsInDb(moveToCategoryId)) {
-      // 迁入目标不在库中 → 如实报找不到，**一条物品都不改**（不进入 commit）。
+    final names = _categoryNames();
+    if (!names.containsKey(categoryId) ||
+        moveToCategoryId != null && !names.containsKey(moveToCategoryId)) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
-    if (!_categoryExistsInDb(categoryId)) {
-      // 目标分类不在已装载的库里（并发删除 / 信封里根本没有该分类）→
-      // 如实报找不到，且**一条物品都不置空**（不进入 commit，零写入）。
-      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+    if (moveToCategoryId == null &&
+        listOf('items').any((item) => item['cat'] == categoryId)) {
+      return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
     }
     var cleared = 0;
-    final targetId = moveToCategoryId ?? '';
     await commit((db) {
       final items = mutableListOf(db, 'items');
-      for (var i = 0; i < items.length; i++) {
-        final raw = items[i];
-        if (raw is! Map || _strOf(raw['cat']) != categoryId) continue;
+      final current = _categoryNames();
+      final affected = [
+        for (var i = 0; i < items.length; i++)
+          if (items[i] is Map && items[i]['cat'] == categoryId) i,
+      ];
+      if (affected.isNotEmpty && moveToCategoryId == null) {
+        throw const ToolWriteException('分类下已有物品，请重新选择迁入分类。');
+      }
+      if (coreCategoryIsDefault(categoryId) ||
+          current[categoryId] != names[categoryId] ||
+          current[moveToCategoryId] != names[moveToCategoryId] ||
+          expectedScope != null &&
+              expectedScope !=
+                  categoryDeletionScope(
+                    categoryId: categoryId,
+                    name: current[categoryId]!,
+                    moveToCategoryId: moveToCategoryId,
+                    moveToName: current[moveToCategoryId],
+                    itemIds: affected.map((i) => _strOf(items[i]['id'])),
+                  )) {
+        throw const ToolWriteException('分类或物品已变化，请重新确认。');
+      }
+      for (final i in affected) {
+        final raw = items[i] as Map;
         // 只改归类字段，其余（名称 / 期限 / ackAt / handledAt …）原样保留。
         items[i] = <String, dynamic>{
           ...Map<String, dynamic>.from(raw),
-          'cat': targetId,
+          'cat': moveToCategoryId!,
         };
         cleared += 1;
       }
@@ -810,14 +870,6 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       }
     });
     return CommandOutcome.okOf(<String, Object>{'clearedCount': cleared});
-  }
-
-  /// 目标分类是否在**当前已装载的库**里（纯读，不写盘）。
-  bool _categoryExistsInDb(String categoryId) {
-    for (final category in listOf('categories')) {
-      if (_strOf(category['id']) == categoryId) return true;
-    }
-    return false;
   }
 
   @override
@@ -865,31 +917,12 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
     return 'it_${coreNow().millisecondsSinceEpoch}_$_itemSeq';
   }
 
-  /// 新分类 id（`c_` + 自增序号；避开 L1 默认分类 id）。
-  static String _newCategoryId(List<ExpiryCategory> existing) {
-    var seq = existing.length + 1;
-    final used = existing.map((ExpiryCategory c) => c.id).toSet();
-    var id = 'c_tool_$seq';
-    while (used.contains(id)) {
-      seq += 1;
-      id = 'c_tool_$seq';
-    }
-    return id;
-  }
+  static int _categorySeq = 0;
 
-  /// 分类必须存在（缺则**补登记**；否则物品成孤儿）。
-  void _ensureCategory(Map<String, dynamic> db, String id, String name) {
-    if (id.isEmpty) return;
-    final list = mutableListOf(db, 'categories');
-    for (final raw in list) {
-      if (raw is Map && _strOf(raw['id']) == id) return;
+  void _requireCategory(String id) {
+    if (id.isNotEmpty && !coreCategoryExists(id)) {
+      throw const ToolWriteException('所选分类已不存在，请重新选择分类。');
     }
-    list.add(<String, dynamic>{
-      'id': id,
-      'name': name.isEmpty ? id : name,
-      'def': false,
-      'order': list.length + 1,
-    });
   }
 
   // 仅在本次遍历中复用分类，重名 id 仍取首条，下一次读取反映分类修改。
@@ -929,18 +962,6 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
       createdAt: _dayOf(item['createdAt']) ?? '',
       images: normalizeRecordImageNames(item['images']),
     );
-  }
-
-  /// 工具层模型 → L1 物品（写回用；**保留 id / createdAt / alerted**）。
-  Map<String, dynamic> _toItem(ExpiryRecord record) {
-    final raw = <String, dynamic>{};
-    for (final item in listOf('items')) {
-      if (_strOf(item['id']) == record.id) {
-        raw.addAll(item);
-        break;
-      }
-    }
-    return raw;
   }
 }
 
@@ -989,7 +1010,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
           !record.title.contains(keyword)) {
         continue;
       }
-      if (!_inScope(record, scope, today)) continue;
+      if (!todoInScope(record, scope, today)) continue;
       out.add(record);
     }
     out.sort((TodoRecord a, TodoRecord b) {
@@ -1269,25 +1290,6 @@ class PersistedTodoRepository extends PersistedRepositoryBase
     return null;
   }
 
-  /// 范围过滤（today / overdue / open / done；其余 = 全部）。
-  bool _inScope(TodoRecord record, String? scope, String today) {
-    switch (scope) {
-      case 'today':
-        return record.completedAt == null && record.dueDate == today;
-      case 'overdue':
-        final due = record.dueDate;
-        return record.completedAt == null &&
-            due != null &&
-            due.compareTo(today) < 0;
-      case 'open':
-        return record.completedAt == null;
-      case 'done':
-        return record.completedAt != null;
-      default:
-        return true;
-    }
-  }
-
   /// 设备本地今天（`YYYY-MM-DD`）。
   String _todayIso() {
     final now = coreToday();
@@ -1360,8 +1362,7 @@ class PersistedWeightRepository extends PersistedRepositoryBase
     await ensureReady();
     // ⚠️ **批 6 / client-notify-b6 · D-B6-01**：读不出来 → 如实抛（不伪装 0 条）。
     ensureReadable(_moduleKey);
-    // ⚠️ 排序用 **L1 原始字段**（工具层模型没有 `createdAt`）：
-    //   日期倒序 → 同日按创建时刻倒序。
+    // 日期、创建时刻、编号均倒序，与趋势的时间正序互为逆序。
     // 老数据回填：历史记录可能带着空 id（见 [_newWeightId] 的说明）。要在**库里的原对象**上补，
     // `listOf` 返回的是副本，改副本写不回盘；补完落一次盘，列表行的编辑 / 删除才有稳定目标。
     // 回填写不进去不挡读（本次会话内存里 id 已可用，下次启动会再补一次）。
@@ -1386,7 +1387,8 @@ class PersistedWeightRepository extends PersistedRepositoryBase
     raw.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
       final byDate = _strOf(b['date']).compareTo(_strOf(a['date']));
       if (byDate != 0) return byDate;
-      return _intOf(b['createdAt']).compareTo(_intOf(a['createdAt']));
+      final time = _intOf(b['createdAt']).compareTo(_intOf(a['createdAt']));
+      return time != 0 ? time : _strOf(b['id']).compareTo(_strOf(a['id']));
     });
     final out = <WeightEntry>[];
     for (final item in raw) {
@@ -1540,6 +1542,7 @@ class PersistedWeightRepository extends PersistedRepositoryBase
     return WeightEntry(
       id: _strOf(raw['id']),
       grams: _intOf(raw['weightG']),
+      createdAt: _intOf(raw['createdAt']),
       dateKey: _strOf(raw['date']),
       note: _strOf(raw['note']),
       unit: _strOf(raw['unit']).isEmpty ? 'kg' : _strOf(raw['unit']),
@@ -1596,6 +1599,7 @@ class PersistedSleepRepository extends PersistedRepositoryBase
     bedtime: record.bedtime,
     wakeTime: record.wakeTime,
     minutes: record.minutes,
+    deviceTiming: record.deviceTiming,
     note: record.note,
     source: record.id.startsWith('hc_')
         ? RecordSource.device
@@ -1682,27 +1686,27 @@ class PersistedSleepRepository extends PersistedRepositoryBase
   @override
   Future<SleepEntry> update(SleepEntry entry) async {
     await ensureReady();
-    final made = sleep_fn.sleepMakeRecord(<String, dynamic>{
-      'date': entry.dateKey,
-      'bedtime': entry.bedtime,
-      'wakeTime': entry.wakeTime,
-      'note': entry.note,
-      'source': _sourceName(entry.source),
-      'today': _todayIso(),
-      'createdAt': entry.createdAt,
-    });
-    if (made['ok'] != true) {
-      throw ToolWriteException(_sleepError(_strOf(made['code'])));
+    final date = sleep_fn.sleepValidateDate(entry.dateKey, _todayIso());
+    final note = sleep_fn.sleepValidateNote(entry.note);
+    for (final check in [date, note]) {
+      if (check['ok'] != true) throw ToolWriteException(_sleepError(_strOf(check['code'])));
     }
-    final recordMap = Map<String, dynamic>.from(made['record'] as Map);
-    recordMap['source'] = _sourceName(entry.source);
-    recordMap['id'] = entry.id;
-    recordMap['edited'] = true;
-    recordMap['createdAt'] = entry.createdAt;
-    final record = SleepRecord.fromMap(recordMap);
+    late SleepRecord record;
+    String? validationError;
     final result = await storage.sleepStore.mutate((List<SleepRecord> records) {
       final index = records.indexWhere((r) => r.id == entry.id);
       if (index < 0) return null;
+      final edited = sleep_fn.sleepEditRecord(records[index].toMap(), {
+        'date': entry.dateKey,
+        'bedtime': entry.bedtime,
+        'wakeTime': entry.wakeTime,
+        'note': entry.note,
+      });
+      if (edited['ok'] != true) {
+        validationError = _sleepError(_strOf(edited['code']));
+        return null;
+      }
+      record = SleepRecord.fromMap(edited['record'] as Map<String, dynamic>);
       return <SleepRecord>[
         ...records.sublist(0, index),
         record,
@@ -1710,6 +1714,7 @@ class PersistedSleepRepository extends PersistedRepositoryBase
       ];
     });
     if (result['ok'] != true) {
+      if (validationError != null) throw ToolWriteException(validationError!);
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
         throw const ToolWriteException('这条睡眠记录已经不在了，修改没落上。');

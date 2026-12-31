@@ -238,36 +238,28 @@ class NotesCommands {
     if (oldName == newName) {
       return CommandOutcome.okOf(<String, dynamic>{'count': 0});
     }
-    final state = await store.loadState();
-    if (NotesStore.isReadError(state.state)) {
-      return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
-    }
-    final count = state.notes
-        .where((Note n) => n.tags.contains(oldName))
-        .length;
-    if (count == 0) {
-      return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
-    }
-    if (state.notes.any((Note n) => n.tags.contains(newName))) {
-      return CommandOutcome.failOf(errNoteTagInvalid);
-    }
-    final result = await _mutate((List<Note> notes) {
-      final next = <Note>[];
-      for (final note in notes) {
-        if (!note.tags.contains(oldName)) {
-          next.add(note);
-          continue;
-        }
-        final tags = <String>[];
-        for (final tag in note.tags) {
-          final replaced = tag == oldName ? newName : tag;
-          if (!tags.contains(replaced)) tags.add(replaced);
-        }
-        next.add(_withNote(note, tags: tags));
-      }
-      return next;
+    var count = 0;
+    var duplicate = false;
+    final result = await _mutate((notes) {
+      count = notes.where((n) => n.tags.contains(oldName)).length;
+      if (count == 0) return null;
+      duplicate = notes.any((n) => n.tags.contains(newName));
+      if (duplicate) return null;
+      return [
+        for (final note in notes)
+          if (note.tags.contains(oldName))
+            _withNote(note, tags: [
+              for (final tag in note.tags) tag == oldName ? newName : tag,
+            ])
+          else
+            note,
+      ];
     });
     if (result['ok'] != true) {
+      if (duplicate) return CommandOutcome.failOf(errNoteTagDuplicate);
+      if (result['reason'] == 'notFound') {
+        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+      }
       return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
     }
     return CommandOutcome.okOf(<String, dynamic>{'count': count});
@@ -470,6 +462,9 @@ const String errNoteBodyTooLong = 'note_body_too_long';
 
 /// 原因码：显式标题超 50 码点（NOTE-AC-16）。
 const String errNoteTitleTooLong = 'note_title_too_long';
+
+/// 批量改名时目标名称已存在。
+const String errNoteTagDuplicate = 'note_tag_duplicate';
 
 /// 原因码：标签非法（空 / 超 10 字 / 含换行 / 重名；P1-6）。
 const String errNoteTagInvalid = 'note_tag_invalid';

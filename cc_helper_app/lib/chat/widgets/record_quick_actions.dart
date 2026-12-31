@@ -103,7 +103,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
     }
   }
 
-  Future<void> _run(bool undo) async {
+  Future<void> _run(bool undo, {String? expectedDay}) async {
     final busy = ref.read(_recordActionBusyProvider.notifier);
     final key = _busyKey;
     if (!busy.acquire(key)) return;
@@ -121,8 +121,8 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
       } else if (widget.module == CardModule.habits) {
         final commands = ref.read(habitsCommandsProvider);
         outcome = undo
-            ? await commands.uncheckToday(widget.id)
-            : await commands.checkIn(widget.id);
+            ? await commands.uncheckToday(widget.id, expectedDay: expectedDay)
+            : await commands.checkIn(widget.id, expectedDay: expectedDay);
         if (mounted) {
           ref.invalidate(habitsListProvider);
           await ref.read(habitsListProvider.future);
@@ -215,8 +215,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
         title: '要把「${record.name}」标记为已用完吗？',
         scopeLines: const <String>[
           '标记后它会退出统计卡和提醒（物品本身仍留在台账里）。',
-          '之后可以在物品页的「已处理」下看到它。',
-          '此操作不可撤销。',
+          '可从物品页的「已处理」列表打开详情，点「恢复管理」。',
         ],
         confirmLabel: '标记为已用完',
       );
@@ -311,7 +310,7 @@ class _RecordQuickActionsState extends ConsumerState<RecordQuickActions> {
             status: checked ? '今天已打卡' : '今天未打卡',
             label: checked ? '撤销打卡' : '打卡',
             enabled: !value.isLoading,
-            onRun: () => _run(checked),
+            onRun: () => _run(checked, expectedDay: today),
             checked: checked,
             notes: const <String>[],
           );

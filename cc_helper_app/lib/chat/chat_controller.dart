@@ -174,6 +174,7 @@ import 'voice_submission.dart';
 export '../storage/storage_session.dart' show storageSessionProvider;
 
 part 'device_chat.dart';
+part 'chat_delivery.dart';
 
 /// 只在当前会话中使用，绝不从模型输出或历史快照恢复操作。
 class _Draft {
@@ -660,6 +661,7 @@ class ChatController extends Notifier<ChatState> {
   List<ChatEntry> get _deviceHistory => state.entries;
   void _markProcessing(bool value) => state = state.copyWith(processing: value);
   String? _deviceTurn;
+  final _deviceVectors = MemoryVectors();
   _Draft? _draft;
 
   // 排队发送时，上一轮回复可能出现在下一条用户气泡之后，以处理顺序绑定。
@@ -754,6 +756,8 @@ class ChatController extends Notifier<ChatState> {
   final Set<String> _notesAuthorizedTurns = <String>{};
 
   final Set<String> _memoryUsedTurns = <String>{};
+  final Map<String, bool> _activeToolRounds = <String, bool>{};
+  int _memoryRevision = 0;
   final Map<String, String> _memoryFailures = <String, String>{};
   bool _memoryFailurePending = false;
 
@@ -827,6 +831,7 @@ class ChatController extends Notifier<ChatState> {
     // Riverpod may rebuild this same Notifier after invalidate. Every build
     // owns a generation: a resumed await from an older build stays invalid.
     final generation = ++_lifecycleGeneration;
+    _delivery = _createDelivery();
     _disposed = false;
     final localDb = ref.read(storageSessionProvider).service;
     _local = LocalConversation(
@@ -844,7 +849,18 @@ class ChatController extends Notifier<ChatState> {
           scope.involves(StorageChangeScope.preferences) ||
           scope.involves(StorageChangeScope.personalMemory);
       final notesChanged = scope.involves(StorageChangeScope.notes);
-      if (permissionChanged) _localEvidenceRevision++;
+      final restored = localDb.changeSignal.restoredKeys;
+      if (permissionChanged &&
+          (restored == null ||
+              restored.contains('personalMemory') ||
+              restored.contains('preferences'))) {
+        _memoryRevision++;
+        _cancelMemoryReplies();
+      }
+      if (permissionChanged) {
+        _localEvidenceRevision++;
+        _deviceVectors.clear();
+      }
       if (notesChanged) _localNotesRevision++;
       final active = state.entries
           .where((e) => e.localAnswer != null)
@@ -874,6 +890,7 @@ class ChatController extends Notifier<ChatState> {
     localDb.changeSignal.addListener(changed);
     ref.onDispose(() {
       localDb.changeSignal.removeListener(changed);
+      _deviceVectors.clear();
       _localExpiry?.cancel();
     });
     _invalidatePendingSubmissions();
@@ -890,6 +907,7 @@ class ChatController extends Notifier<ChatState> {
     _cardEntryByConfirmation.clear();
     _notesAuthorizedTurns.clear();
     _memoryUsedTurns.clear();
+    _activeToolRounds.clear();
     _memoryFailures.clear();
     _memoryFailurePending = false;
     _emptyArrangementTurns.clear();
@@ -949,7 +967,9 @@ class ChatController extends Notifier<ChatState> {
       }
     }
 
+    ref.listen(activeModelsProvider, (_, _) => _deviceVectors.clear());
     ref.listen(modelPoolProvider, (previous, next) {
+      _deviceVectors.clear();
       if (previous?.preference(AiCapability.text) !=
           next.preference(AiCapability.text)) {
         _draft = null;
@@ -991,6 +1011,24 @@ class ChatController extends Notifier<ChatState> {
 
   void _requireLifecycle(int generation) {
     if (!_isCurrentLifecycle(generation)) throw const _SupersededTurn();
+  }
+
+  void _cancelMemoryReplies() {
+    for (final id in _memoryUsedTurns.toList()) {
+      final agentId = _agentEntryByUserEntry[id];
+      final status = _find(id)?.status;
+      final unfinished =
+          status == ChatStatus.queued ||
+          status == ChatStatus.streaming ||
+          (status == ChatStatus.done &&
+              agentId != null &&
+              _find(agentId)?.status == ChatStatus.streaming);
+      if (!unfinished || !_memoryUsedTurns.remove(id)) continue;
+      if (_activeToolRounds.containsKey(id)) _activeToolRounds[id] = true;
+      abandon(id);
+      _dropAgentEntry(id);
+      _appendAgentReply(personalMemoryChangedNotice);
+    }
   }
 
   /// 设置草稿（输入区每次变更都写回；切页面回来仍在）。
@@ -1559,7 +1597,13 @@ class ChatController extends Notifier<ChatState> {
       }
       return;
     }
-    final message = ChatMessage(role: 'user', content: text);
+    // 重复派发不得覆盖原请求的完成信号，失败重试仍走 retry。
+    if (_messageOf(id) != null) return;
+    final message = ChatMessage(
+      role: 'user',
+      content: text,
+      localMessageId: id,
+    );
     if (focused != null) _focusedReplies[id] = focused;
     _entryIdByMessage[message] = id;
     final settled = _remoteTurns[id] = Completer<void>();
@@ -1765,6 +1809,7 @@ class ChatController extends Notifier<ChatState> {
     final now = DateTime.now();
     final card = preferenceCandidateCard(
       preferenceId: item.id,
+      expiresAt: item.expiresAt,
       categoryLabel: item.category.label,
       title: item.title,
       content: item.content,
@@ -2217,7 +2262,7 @@ class ChatController extends Notifier<ChatState> {
       if (!isInitial && briefingForeground) {
         final day = formatIsoDate(ref.read(briefingClockProvider)());
         if (older.any(
-          (e) => _isMorningReport(e, day) && e.card!.rows.isEmpty,
+          (e) => _delivery._isMorningReport(e, day) && e.card!.rows.isEmpty,
         )) {
           await deliverBriefingIfNeeded();
         }
@@ -2557,6 +2602,7 @@ class ChatController extends Notifier<ChatState> {
       final session = ref.read(storageSessionProvider);
       await session.ensureLoaded();
       _requireLifecycle(generation);
+      final memoryRevision = _memoryRevision;
       final memories = await session.service.personalMemoryStore.readEnabled();
       _requireLifecycle(generation);
       final preferences = await session.service.preferenceStore.readEnabled();
@@ -2566,6 +2612,11 @@ class ChatController extends Notifier<ChatState> {
       //   也不进上下文；偏好未就绪 / 脏值回退默认档（见
       //   `readPreferenceConfidenceThreshold`）。
       final threshold = await _readPreferenceConfidenceThreshold(generation);
+      if (memoryRevision != _memoryRevision)
+        throw const PersonalMemoryChanged();
+      if (id != null && _turnCancelled(id, generation: generation)) {
+        throw const _SupersededTurn();
+      }
       final entry = id == null ? null : _find(id);
       final prepared = withCurrentPersonalMemory(
         request,
@@ -2586,7 +2637,7 @@ class ChatController extends Notifier<ChatState> {
     } on Object catch (error) {
       if (_isCurrentLifecycle(generation) &&
           id != null &&
-          _find(id)?.status != ChatStatus.abandoned) {
+          !_turnCancelled(id, generation: generation)) {
         _memoryFailures[id] = error is PersonalMemoryChanged
             ? personalMemoryChangedNotice
             : '个人记忆读取失败，这次没有继续发送。请在个人记忆页检查后重试。';
@@ -2931,6 +2982,7 @@ class ChatController extends Notifier<ChatState> {
       case Failed(:final message, :final error):
         final id = _entryIdByMessage[message];
         if (id == null) return;
+        _memoryUsedTurns.remove(id);
         final kind = _errorKind(error);
         // 附件读不出来（组装失败，请求没发出）→ 原因写附件的那句，不走规则兜底。
         final attachmentFailure = _attachmentFailures.remove(id);
@@ -2993,6 +3045,7 @@ class ChatController extends Notifier<ChatState> {
       case Abandoned(:final message):
         final id = _entryIdByMessage[message];
         if (id == null) return;
+        _memoryUsedTurns.remove(id);
         _focusedReplies.remove(id);
         _activeVoiceTurns.remove(id);
         _attachmentFailures.remove(id);
@@ -3030,7 +3083,7 @@ class ChatController extends Notifier<ChatState> {
         final id = _entryIdByMessage[message];
         if (id == null) return;
         // 综合查询在结算后才展示，避免空分类随流式文本短暂出现。
-        if (_arrangementRequest.hasMatch(_find(id)?.text ?? '')) return;
+        if (_arrangementRequest.hasMatch(message.content)) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
         _update(agentId, (entry) => entry.copyWith(text: entry.text + text));
@@ -3060,7 +3113,7 @@ class ChatController extends Notifier<ChatState> {
         //   轮的 assistant 派生回复在持久化时打标记；后续请求组装按**当前轮
         //   授权**裁剪（占位替换，Q3 推荐口径）。
         final derived = _notesAuthorizedTurns.contains(id);
-        final memoryDerived = _memoryUsedTurns.contains(id);
+        final memoryDerived = _memoryUsedTurns.remove(id);
         // ⚠️ **批 11 S11-3 · AD-038③（6A）**：空串结算的占位判定——本轮
         //   **确有工具执行**（成功 / 失败 / 幂等取消已出结果卡，标记见
         //   `_onToolCalls` 的 `onResult`）且气泡仍空 → 落占位文案，消除空白
@@ -3169,6 +3222,7 @@ class ChatController extends Notifier<ChatState> {
     }
     // 本轮只有内部候选调用：提议不执行、没有工具结果可回填 → 不再出网续跑。
     if (split.remaining.isEmpty) return null;
+    _activeToolRounds[id] = false;
     try {
       return await ref
           .read(agentLoopProvider)
@@ -3208,7 +3262,20 @@ class ChatController extends Notifier<ChatState> {
                 ? LatestLedgerQuery.parse(entry.text)
                 : null,
             onResult: (result) {
-              if (_turnCancelled(id, generation: generation)) return;
+              if (!_isCurrentLifecycle(generation)) return;
+              if (_turnCancelled(id, generation: generation)) {
+                final toolId = result.toolId;
+                // A write already in progress can commit after memory consent
+                // changes. Show its receipt without resuming the model turn.
+                if (_activeToolRounds[id] == true &&
+                    result.status == ToolStatus.ok &&
+                    toolId != null &&
+                    ref.read(toolRegistryProvider).byId(toolId)?.isWrite ==
+                        true) {
+                  _onToolResult(result);
+                }
+                return;
+              }
               // ⚠️ **批 11 S11-3 · AD-038③**：登记「本轮确有工具执行」——
               //   只有真正执行到业务结果的态算数：成功（结果 / 查询 / 计算卡）、
               //   失败（执行了但没成功，失败卡会如实解释）、幂等取消（复述既有
@@ -3244,6 +3311,8 @@ class ChatController extends Notifier<ChatState> {
       if (_turnCancelled(id, generation: generation)) return null;
       _appendAgentReply('个人记忆读取失败，后续操作已停止。已完成的记录仍保留。');
       return null;
+    } finally {
+      if (_isCurrentLifecycle(generation)) _activeToolRounds.remove(id);
     }
   }
 
@@ -3903,11 +3972,9 @@ class ChatController extends Notifier<ChatState> {
 
   /// 更新一条消息。
   void _update(String id, ChatEntry Function(ChatEntry entry) transform) {
-    final index = state.entries.indexWhere((entry) => entry.id == id);
-    if (index < 0) return;
-    final updated = List<ChatEntry>.of(state.entries);
-    updated[index] = transform(updated[index]);
-    state = state.copyWith(entries: updated);
+    final entries = MessageUpdate.apply(state.entries, id, transform);
+    if (!identical(entries, state.entries))
+      state = state.copyWith(entries: entries);
   }
 
   /// 删除一条消息。
@@ -3925,10 +3992,8 @@ class ChatController extends Notifier<ChatState> {
 
   /// 找一条消息。
   ChatEntry? _find(String id) {
-    for (final entry in state.entries) {
-      if (entry.id == id) return entry;
-    }
-    return null;
+    final index = MessageUpdate.indexOfId(state.entries, id);
+    return index < 0 ? null : state.entries[index];
   }
 
   /// 规则模式（**没配密钥**）的附件消息回复之后：登记清理并当场删掉这条的缓存
@@ -4072,191 +4137,6 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  /// 同一批前台检查串行执行。设置发生变化时，用新配置再检查一次。
-  Future<void> deliverBriefingIfNeeded() {
-    final generation = _lifecycleGeneration;
-    return _briefingQueue = _briefingQueue.then((_) async {
-      if (!_isCurrentLifecycle(generation)) return;
-      try {
-        await _deliverDueBriefings(generation);
-      } on Object {
-        // 读写失败时保留未播状态，下次前台检查重试。
-      }
-    });
-  }
-
-  // 旧版单日简报与新版早报共用已播日期，旧消息和原位升级后的消息仍用原 id。
-  bool _isMorningReport(ChatEntry entry, String day) {
-    final card = entry.card;
-    return entry.role == ChatRole.agent &&
-        card != null &&
-        isDailyBriefing(card) &&
-        formatIsoDate(entry.createdAt) == day &&
-        (card.summary == BriefingCopy.summary(day) ||
-            card.summary == BriefingPeriod.morning.label);
-  }
-
-  Future<void> _deliverDueBriefings(int generation) async {
-    final settings = await ref.read(briefingPreferencesProvider.future);
-    if (!_isCurrentLifecycle(generation)) return;
-    final prefs = await ref.read(settingsPrefsProvider.future);
-    if (!_isCurrentLifecycle(generation)) return;
-    final clock = ref.read(briefingClockProvider);
-    final now = clock();
-    final day = formatIsoDate(now);
-    final due = settings.due(now);
-    if (due.isEmpty) return;
-    final services = ref.read(toolServicesProvider);
-    final builder = DailyBriefings(services, now, loadReminderPreviewInputs);
-    final history = ref.read(chatHistoryProvider);
-    final engine = CrossDomainEngine(
-      services: services,
-      links: ref.read(crossDomainLinkStoreProvider),
-      settings: CrossDomainSettings.fromPrefs(prefs),
-      clock: clock,
-    );
-    final sentKeys = {
-      BriefingPeriod.morning: SettingsPrefKeys.briefingSentDate,
-      BriefingPeriod.evening: SettingsPrefKeys.eveningSentDate,
-    };
-    final morning = state.entries
-        .where((e) => _isMorningReport(e, day))
-        .firstOrNull;
-    bool sent(BriefingPeriod p) =>
-        prefs.getString(sentKeys[p]!) == day ||
-        (p == BriefingPeriod.morning && morning != null) ||
-        _find('briefing-$day-${p.name}') != null;
-    for (final config in due) {
-      if (!_isCurrentLifecycle(generation)) return;
-      final id = 'briefing-$day-${config.period.name}';
-      final legacy =
-          config.period == BriefingPeriod.morning &&
-              morning?.card?.rows.isEmpty == true &&
-              _find(id) == null
-          ? morning
-          : null;
-      if (legacy == null && sent(config.period)) continue;
-      final firstToday = !BriefingPeriod.values.any(sent);
-      final extras = <CardField>[...?legacy?.card?.fields];
-      var links = const <BriefingItem>[];
-      if (firstToday) {
-        final weekly = await ref
-            .read(storageSessionProvider)
-            .service
-            .weeklySummaryStore
-            .latest()
-            .catchError((_) => null);
-        if (weekly != null && weekly.weekStart == mondayKeyOf(now)) {
-          extras.add(
-            CardField(
-              label: BriefingCopy.weeklyTitle,
-              value: BriefingCopy.weeklyDetail(weekly),
-            ),
-          );
-        }
-        try {
-          links = await engine.briefingExtras(day);
-          for (final item in links) {
-            extras.insert(
-              item.pinned ? 0 : extras.length,
-              CardField(label: item.title, value: item.detail),
-            );
-          }
-        } on Object {
-          extras.add(
-            const CardField(label: '联动提醒', value: BriefingCopy.readFailed),
-          );
-        }
-      }
-      if (legacy == null && config.enabled.contains('ledger')) {
-        final bills = await ledgerBudgetBriefingExtras(
-          services: services,
-          dateKey: day,
-        );
-        for (final item in bills) {
-          extras.add(
-            CardField(label: item.title, value: item.detail, route: item.route),
-          );
-        }
-      }
-      final card = await builder.build(config, extras: extras);
-      if (!_isCurrentLifecycle(generation) ||
-          formatIsoDate(clock()) != day ||
-          !briefingForeground) {
-        return;
-      }
-      final latest = ref
-          .read(briefingPreferencesProvider)
-          .value
-          ?.configs[config.period];
-      if (latest?.version != config.version ||
-          config.at(now).isAfter(clock())) {
-        return;
-      }
-      final entry = ChatHistoryEntry(
-        id: legacy?.id ?? id,
-        role: 'agent',
-        text: legacy?.text ?? BriefingCopy.guidance,
-        createdAt: legacy?.createdAt ?? now,
-        card: card,
-        notesDerived:
-            legacy?.notesDerived == true || config.enabled.contains('notes'),
-        memoryDerived:
-            legacy?.memoryDerived == true ||
-            extras.any((f) => f.label == BriefingCopy.weeklyTitle),
-      );
-      if (history is PersistedChatHistorySource) {
-        final saved = legacy == null
-            ? await history.appendBriefingOnce(entry)
-            : await history.upgradeBriefingOnce(entry);
-        if (!saved) continue;
-      } else if (legacy != null) {
-        if (history case final ChatHistoryUpdater updater) {
-          await updater.replace(entry);
-        }
-      } else if (history case final ChatHistoryWriter writer) {
-        await writer.append(entry);
-      } else {
-        return;
-      }
-      if (!_isCurrentLifecycle(generation)) return;
-      final message = ChatEntry(
-        id: entry.id,
-        role: ChatRole.agent,
-        text: entry.text,
-        status: ChatStatus.done,
-        createdAt: entry.createdAt,
-        card: card,
-        historyReadOnly: legacy != null,
-        notesDerived: entry.notesDerived,
-        memoryDerived: entry.memoryDerived,
-      );
-      if (legacy == null) {
-        _append(message);
-      } else {
-        _update(legacy.id, (_) => message);
-      }
-      // 日期偏好使当日归档或清空后也不重播。
-      try {
-        await prefs.setString(sentKeys[config.period]!, day);
-      } on Object {
-        // 历史快照仍可独立防重。
-      }
-      if (!firstToday || !_isCurrentLifecycle(generation)) continue;
-      try {
-        await engine.recordBriefingLinks(day, links);
-        if (!_isCurrentLifecycle(generation)) return;
-        final suggestions = await engine.scanExpirySuggestions(dateKey: day);
-        if (!_isCurrentLifecycle(generation)) return;
-        for (final link in suggestions) {
-          _appendLinkSuggestionCard(link);
-        }
-      } on Object {
-        // 联动失败不影响下一份简报。
-      }
-    }
-  }
-
   void _appendLinkSuggestionCard(CrossDomainLink link) {
     final id = _nextId();
     final now = DateTime.now();
@@ -4306,6 +4186,7 @@ class ChatController extends Notifier<ChatState> {
     String actionId,
     String linkId, {
     String? expectedName,
+    Future<bool> Function(List<String>)? confirmChanged,
     bool fromSettings = false,
   }) async {
     if (linkId.isEmpty || !_linksInFlight.add(linkId)) return '正在处理这条建议。';
@@ -4322,7 +4203,7 @@ class ChatController extends Notifier<ChatState> {
       final result = await switch (actionId) {
         'link_confirm' => engine.confirm(linkId, expectedName: expectedName),
         'link_dismiss' => engine.dismiss(linkId),
-        'link_undo' => engine.undo(linkId),
+        'link_undo' => engine.undo(linkId, confirmChanged: confirmChanged),
         _ => throw ArgumentError.value(actionId),
       };
       if (!_isCurrentLifecycle(generation)) return result.message;
@@ -4348,12 +4229,39 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  Future<void> _briefingQueue = Future<void>.value();
+  late ChatDeliveryCoordinator _delivery;
+
+  ChatDeliveryCoordinator _createDelivery() => ChatDeliveryCoordinator(
+    ref: ref,
+    generation: () => _lifecycleGeneration,
+    isCurrent: _isCurrentLifecycle,
+    foreground: () => briefingForeground,
+    hasPendingSends: () => _pendingSends.isNotEmpty,
+    readState: () => state,
+    find: _find,
+    append: _append,
+    replace: (message) => _update(message.id, (_) => message),
+    suggest: _appendLinkSuggestionCard,
+    observeOpen: (id) => _observeReview(id, opened: true),
+  );
+
+  /// 检查并投递当前会话到期的简报。
+  Future<void> deliverBriefingIfNeeded() => _delivery.deliverBriefingIfNeeded();
+
+  /// 通知打开与前台检查共享同一收件箱。
+  Future<void> deliverReviewIfNeeded({String? id}) =>
+      _delivery.deliverReviewIfNeeded(id: id);
   ({String id, BriefingChange change})? _briefingProposal;
   bool _briefingSaving = false;
 
   /// 应用退到后台后，停止正在计算但尚未提交的简报。
-  bool briefingForeground = true;
+  bool get briefingForeground => _foreground;
+  bool _foreground = true;
+
+  set briefingForeground(bool value) {
+    _foreground = value;
+    if (!value) _deviceVectors.clear();
+  }
 
   /// 本次会话唯一仍可确认的简报设置提议。
   String? get briefingProposalId => _briefingProposal?.id;
@@ -4694,80 +4602,6 @@ class ChatController extends Notifier<ChatState> {
         generation,
         replyId: entry.id == previousReviewId ? replyId : null,
       );
-    }
-  }
-
-  /// 应用内打开和通知点击共用同一条历史。绝不在此补调模型或清掉草稿。
-  Future<void> deliverReviewIfNeeded({String? id}) async {
-    final epoch = _lifecycleGeneration;
-    bool ready() =>
-        _isCurrentLifecycle(epoch) &&
-        briefingForeground &&
-        !state.processing &&
-        !state.loadingOlder &&
-        state.historyError == null &&
-        _pendingSends.isEmpty &&
-        !state.entries.any(
-          (entry) =>
-              entry.status == ChatStatus.queued ||
-              entry.status == ChatStatus.streaming,
-        );
-    if (!ready()) return;
-    if (id != null && _find(id) != null) {
-      if (await _observeReview(id, opened: true) && ready()) {
-        ref.read(alertFocusProvider.notifier).focus(id);
-      }
-      return;
-    }
-    try {
-      final history = ref.read(chatHistoryProvider);
-      if (history is! PersistedChatHistorySource) return;
-      final review = ref.read(proactiveReviewProvider);
-      final message = await history.receiveOnce(
-        (persist) => review.take(
-          id: id,
-          persist: (item) async =>
-              ready() &&
-              await persist(
-                ChatHistoryEntry(
-                  id: item.id,
-                  role: 'agent',
-                  text: item.text,
-                  createdAt: item.createdAt,
-                  memoryDerived: item.fromMemory,
-                  proactiveDerived: true,
-                  memorySource: item.sourceRevision,
-                ),
-              ),
-        ),
-      );
-      if (!_isCurrentLifecycle(epoch)) return;
-      if (message == null) {
-        if (id != null &&
-            _find(id) != null &&
-            await _observeReview(id, opened: true) &&
-            ready()) {
-          ref.read(alertFocusProvider.notifier).focus(id);
-        }
-        return;
-      }
-      unawaited(cancelReviewNotification());
-      if (_find(message.id) == null) {
-        _append(
-          ChatEntry(
-            id: message.id,
-            role: ChatRole.agent,
-            text: message.text,
-            status: ChatStatus.done,
-            createdAt: message.createdAt,
-            memoryDerived: message.fromMemory,
-            reviewSource: message.sourceRevision,
-          ),
-        );
-      }
-      if (id != null) ref.read(alertFocusProvider.notifier).focus(id);
-    } on Object {
-      // 历史或收件箱不可读时不合成新消息。
     }
   }
 
@@ -5189,6 +5023,7 @@ String _errorKind(LlmError error) {
     Auth() => 'auth',
     Network() => 'network',
     Timeout() => 'timeout',
+    BadResponse(tooLarge: true) => 'responseTooLarge',
     BadResponse() => 'badResponse',
     HttpOther(:final statusCode) =>
       statusCode == 429 ? 'rateLimited' : 'unknown',

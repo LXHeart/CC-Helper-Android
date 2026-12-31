@@ -315,6 +315,95 @@ Future<void> _confirm(WidgetTester tester) async {
 
 void main() {
   group('数据组导入入口与强确认', () {
+    testWidgets('CC-0013 读取中取消或超过限额不会预检、写盘或清除草稿', (tester) async {
+      final f = _ImportFixture();
+      await f.mount(tester);
+      final pending = Completer<String?>();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(_saf, (call) async {
+        f.calls.add(call);
+        if (call.method == 'cancelOpenDocument') {
+          pending.complete(null);
+          return null;
+        }
+        if (pending.isCompleted) throw PlatformException(code: 'tooLarge');
+        return pending.future;
+      });
+      await _pick(tester);
+      await tester.tap(find.text('取消读取'));
+      await tester.pumpAndSettle();
+      expect(f.calls.map((c) => c.method), [
+        'openDocument',
+        'cancelOpenDocument',
+      ]);
+      f.expectUntouched();
+      await _pick(tester);
+      expect(find.textContaining('64 MiB'), findsOneWidget);
+      expect(find.text('要恢复这份备份吗？'), findsNothing);
+      f.expectUntouched();
+    });
+
+    testWidgets('CC-0259 清空记忆前说明范围，保留对话、明确授权、跟进及备份', (tester) async {
+      final f = _ImportFixture();
+      await f.mount(tester);
+      const memoryKeys = [
+        StorageKeys.personalMemory,
+        StorageKeys.preferences,
+        StorageKeys.weeklySummaries,
+      ];
+      for (final key in memoryKeys) {
+        f.raw.seed(key, '{"version":1,"items":[{"id":"example"}]}');
+      }
+      const box = 'cc.outreach.v1';
+      const clues = 'cc.outreach.clues.v1';
+      const inbox = 'cc.proactive.inbox.v1';
+      f.raw.seed(
+        box,
+        '{"version":1,"reviewExperiences":true,"autoExperiences":true,"busyDay":"2026-12-25","followUps":[{"id":"keep"}]}',
+      );
+      f.raw.seed(clues, '{"version":1,"trip":{},"chair":{}}');
+      f.raw.seed(
+        inbox,
+        '{"version":1,"pending":{},"restDays":["2026-12-24"],"restBusy":true}',
+      );
+      f.raw.seed('old-backup', '{"items":["old"]}');
+      final before = f.raw.disk;
+      await tester.tap(find.text('清空个人记忆与偏好'));
+      await tester.pumpAndSettle();
+      for (final hint in [
+        '临时线索',
+        '待发建议',
+        '作息节奏',
+        '关闭回顾',
+        '保留原对话',
+        '主动建议与临时记忆',
+        '不会删除本机自动备份',
+      ]) {
+        expect(find.textContaining(hint), findsOneWidget);
+      }
+      expect(f.raw.disk, before);
+      await tester.tap(find.widgetWithText(OutlinedButton, '清空个人记忆与偏好'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('个人记忆与偏好已清空'), findsOneWidget);
+      for (final key in memoryKeys) {
+        expect(f.raw.has(key), isFalse);
+      }
+      Map<String, dynamic> read(String key) =>
+          jsonDecode(f.raw.disk[key] as String) as Map<String, dynamic>;
+      expect(read(box)['autoExperiences'], true);
+      expect(read(box)['followUps'], [
+        {'id': 'keep'},
+      ]);
+      expect(read(box).containsKey('reviewExperiences'), isFalse);
+      expect(read(box).containsKey('busyDay'), isFalse);
+      expect(read(clues), {'version': 1});
+      expect(read(inbox), {'version': 1});
+      for (final key in [StorageKeys.chat, StorageKeys.main, 'old-backup']) {
+        expect(f.raw.disk[key], before[key]);
+      }
+    });
+
     testWidgets('数据组导出与导入相邻，入口首先说明覆盖并建议先导出', (tester) async {
       final f = _ImportFixture();
       await f.mount(tester);
@@ -359,7 +448,8 @@ void main() {
       await _pick(tester);
       expect(f.calls.single.method, 'openDocument');
       expect(f.calls.single.arguments, isNull);
-      expect(_row(tester, '导入备份恢复').onTap, isNull);
+      expect(_row(tester, '导入备份恢复').onTap, isNotNull);
+      expect(find.text('取消读取'), findsOneWidget);
       expect(_row(tester, '导出数据').onTap, isNull);
       final checks = f.auto.checks;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

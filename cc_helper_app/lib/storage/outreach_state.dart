@@ -43,6 +43,9 @@ class OutreachState {
   /// 临时线索独立存放，后台扫描和回顾不读取此键。
   static const cluesKey = 'cc.outreach.clues.v1';
 
+  /// A revoked permission still has original schedule times to erase.
+  static const historyCleanupPending = 'historyCleanupPending';
+
   /// 可在日程或待办写事务内直接读取。读取失败不放行。
   Future<Map<String, dynamic>> read({bool withClues = true}) async {
     if (!_business.accessAllowed) {
@@ -755,6 +758,7 @@ class OutreachState {
         'workRestFrom',
         'weekendRestFrom',
         'delivery',
+        'noticeAttempts',
         'asked',
         'askedWishes',
         'unansweredCare',

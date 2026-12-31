@@ -11,6 +11,8 @@
 //   · 名称校验（空白 / 多行 / 超限 → 稳定原因码，HABIT-AC-14 口径）。
 // ============================================================================
 
+import 'dart:async';
+
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/execution_ledger.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
@@ -130,6 +132,29 @@ void main() {
     });
   });
 
+
+  test('CC-0231 对话排队跨午夜不写，按新日期重试后只写当天', () async {
+    final id = await seedHabitWithCreationDay('跑步', '2026-11-20');
+    final commands = services.habitsCommands!;
+    coreNow = () => DateTime(2026, 11, 26, 23, 59, 59);
+    final gate = Completer<void>();
+    final blocking = commands.store.queue.submit(() => gate.future);
+    final pending = run('habit.check_in', {'id': id});
+    final direct = commands.checkIn(id);
+    final amount = commands.checkInWithAmount(id, amount: 20);
+    await Future<void>.delayed(Duration.zero);
+    coreNow = () => DateTime(2026, 11, 27, 0, 0, 1);
+    gate.complete();
+    await blocking;
+    expect((await direct).reason, 'habit_day_changed');
+    expect((await amount).reason, 'habit_day_changed');
+    expect((await pending).card.failureReason, contains('日期已变化'));
+    expect((await commands.store.loadState()).checkins, isEmpty);
+    final retried = await run('habit.check_in', {'id': id}, today: '2026-11-27');
+    expect(retried.status, ToolStatus.ok);
+    expect((await commands.store.loadState()).checkins.single.dateKey, '2026-11-27');
+  });
+
   group('habit.check_in', () {
     test('打卡成功 → 已打卡；再打 → 如实「已打过卡」且数据不变（HABIT-AC-02）', () async {
       await run('habit.add', <String, Object>{'name': '跑步'});
@@ -220,6 +245,17 @@ void main() {
       final streakField = result.card.fields.firstWhere((f) => f.label == '连续');
       expect(streakField.value, '4 天', reason: '今天未打 → 截至昨天连续 4 天');
     });
+  });
+
+  test('CC-0235 空库、无匹配、命中分别表述', () async {
+    final empty = await run('habit.query', {'keyword': '阅读'});
+    expect(empty.card.summary, '还没有习惯');
+    await run('habit.add', {'name': '晨跑'});
+    final miss = await run('habit.query', {'keyword': '阅读'});
+    expect(miss.card.summary, '没有找到包含「阅读」的习惯');
+    expect(miss.card.actions.single.id, 'view_habits');
+    final match = await run('habit.query', {'keyword': '跑'});
+    expect(match.card.rows, hasLength(1));
   });
 
   group('habit.update / habit.delete', () {

@@ -11,6 +11,7 @@ import 'package:cc_helper_app/data_center/dc_writes.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/settings/health_settings_page.dart';
 import 'package:cc_helper_app/settings/health_connect.dart';
+import 'package:cc_helper_app/settings/health_connect_section.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -94,6 +95,103 @@ void main() {
         .setMockMethodCallHandler(healthChannel, null);
   });
 
+  test('CC-0217 单项可读，均未授权时不返回快照', () async {
+    for (final (sleep, steps) in [(true, false), (false, true), (false, false)]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(healthChannel, (call) async => switch (call.method) {
+        'permissions' => {'sleep': sleep, 'steps': steps},
+        'read' => {
+          'permissionRequired': !sleep && !steps,
+          if (sleep) 'sleep': [{'id': 'one', 'modifiedMs': 42}],
+          if (steps) 'steps': 5100,
+        },
+        _ => null,
+      });
+      final service = HealthConnectService();
+      expect((await service.permissions()).canRead, sleep || steps);
+      final data = await service.read();
+      if (!sleep && !steps) {
+        expect(data, isNull);
+      } else {
+        expect(data!.steps, steps ? 5100 : 0);
+        expect(data.sleep.length, sleep ? 1 : 0);
+        if (sleep) expect(data.sleep.single.modifiedMs, 42);
+      }
+    }
+  });
+
+  test('CC-0011/0012 原始时刻跨夏令时、同 ID 修正和手工编辑冲突', () async {
+    final (raw, session) = await _session();
+    final store = session.service.sleepStore;
+    final repo = buildPersistedToolServices(session: session).sleep!;
+    HealthConnectSleepSession night(bool spring, int change, int version) {
+      final start = spring ? DateTime.utc(2025, 3, 29, 23) : DateTime.utc(2025, 10, 25, 22);
+      return HealthConnectSleepSession(
+        id: spring ? 'spring' : 'fall',
+        startMs: start.millisecondsSinceEpoch, startOffset: spring ? 0 : 3600,
+        endMs: start.add(Duration(hours: spring ? 7 : 9, minutes: change)).millisecondsSinceEpoch,
+        endOffset: spring ? 3600 : 0,
+        source: 'watch', deviceType: 'watch', manufacturer: null, model: null, modifiedMs: version,
+      );
+    }
+    final initial = [night(true, 0, 10), night(false, 0, 10)];
+    expect((await importHealthConnectSleep(initial, store)).added, 2);
+    final rows = await repo.list();
+    expect(rows.map((r) => (r.dateKey, r.bedtime, r.wakeTime, r.minutes)), [
+      ('2025-10-26', '23:00', '07:00', 540),
+      ('2025-03-30', '23:00', '07:00', 420),
+    ]);
+    expect(rows.last.deviceTiming!.startMs, initial.first.startMs);
+    await repo.update(rows.first.copyWith(note: '手动备注'));
+    final reopened = SleepStore(rawStore: raw);
+    final synced = await importHealthConnectSleep([night(true, 15, 11), night(false, 15, 11)], reopened);
+    expect((synced.updated, synced.conflict, synced.added), (1, 1, 0));
+    expect(synced.description, contains('已保留本机记录'));
+    final after = await repo.list();
+    expect(after.length, 2);
+    expect((after.last.wakeTime, after.last.minutes, after.last.createdAt), ('07:15', 435, rows.last.createdAt));
+    expect((after.first.wakeTime, after.first.minutes, after.first.note, after.first.edited), ('07:00', 540, '手动备注', true));
+    expect((await importHealthConnectSleep(initial, reopened)).updated, 0);
+    expect((await importHealthConnectSleep([night(true, 30, 11)], reopened)).conflict, 1);
+    expect((await repo.list()).last.minutes, 435);
+    await repo.update(after.last.copyWith(wakeTime: '08:00'));
+    expect((await importHealthConnectSleep([night(true, 45, 12)], store)).conflict, 1);
+    expect((await repo.list()).last.wakeTime, '08:00');
+  });
+
+  test('CC-0012 旧版未保存编辑标志时保留自定义备注，默认备注可升级', () async {
+    final (_, session) = await _session();
+    final store = session.service.sleepStore;
+    final night = HealthConnectSleepSession(
+      id: 'legacy',
+      startMs: DateTime(2025, 1, 1, 23).millisecondsSinceEpoch,
+      endMs: DateTime(2025, 1, 2, 7, 30).millisecondsSinceEpoch,
+      source: 'watch',
+      deviceType: 'watch',
+      manufacturer: null,
+      model: null,
+      modifiedMs: 30,
+    );
+    SleepRecord old(String note) => SleepRecord(
+      id: night.localId,
+      date: '2025-01-02',
+      bedtime: '23:00',
+      wakeTime: '07:00',
+      source: 'health_connect',
+      minutes: 480,
+      createdAt: 1,
+      note: note,
+    );
+    await store.mutate((_) => [old('夜里醒了一次')]);
+    expect((await importHealthConnectSleep([night], store)).conflict, 1);
+    final saved = (await store.loadState()).records.single;
+    expect((saved.note, saved.minutes), ('夜里醒了一次', 480));
+    await store.mutate((_) => [old('Health Connect 同步')]);
+    expect((await importHealthConnectSleep([night], store)).updated, 1);
+    final migrated = (await store.loadState()).records.single;
+    expect((migrated.minutes, migrated.deviceTiming?.modifiedMs), (510, 30));
+  });
+
   test('睡眠与步数分别授权，跨来源相同时段只同步一次', () async {
     final (_, session) = await _session();
     final service = HealthConnectService();
@@ -125,6 +223,213 @@ void main() {
     expect((imported.added, imported.skipped), (1, 1));
     expect((await importHealthConnectSleep([entry('other')], store)).added, 0);
     expect((await store.loadState()).records.single.source, 'health_connect');
+  });
+
+  testWidgets('CC-0049/0215 读取、新增、重复、无效、未来和时区变化分别计数', (tester) async {
+    final (raw, session) = await _session();
+    Map<String, Object> entry(String id, DateTime start, int minutes) => {
+      'id': id, 'source': 'watch',
+      'startMs': start.millisecondsSinceEpoch,
+      'endMs': start.add(Duration(minutes: minutes)).millisecondsSinceEpoch,
+    };
+    final start = DateTime(2025, 1, 1, 23);
+    final valid = entry('a', start, 420);
+    final rows = [
+      valid, valid,
+      entry('b', start, 1),
+      entry('c', DateTime.now().add(const Duration(days: 1)), 90),
+      {...entry('d', DateTime(2025, 1, 8, 23), 480), 'startOffset': 3600, 'endOffset': 7200},
+    ];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      healthChannel,
+      (call) async => switch (call.method) {
+        'status' => {'status': 'available'},
+        'permissions' => {'sleep': true},
+        'read' => {'sleep': rows},
+        _ => null,
+      },
+    );
+    await tester.pumpWidget(ProviderScope(
+      overrides: [storageSessionProvider.overrideWithValue(session)],
+      child: MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: const Scaffold(body: SingleChildScrollView(child: HealthConnectSection())),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    for (final part in ['读取 5 段，新增 2 段，跳过 3 段', '重复 1 段',
+      '时间或时长无效 1 段', '尚未结束 1 段', '时区偏移变化，按实际时长计算']) {
+      expect(find.textContaining(part), findsOneWidget);
+    }
+    final store = session.service.sleepStore;
+    expect((await store.loadState()).records.map((r) => r.minutes), [420, 480]);
+    final again = await importHealthConnectSleep((await HealthConnectService().read())!.sleep, store);
+    expect((again.added, again.skipped, again.duplicate), (0, 5, 3));
+    raw.failWriteKeys.add(StorageKeys.sleep);
+    rows.add(entry('write-error', DateTime(2025, 1, 4, 23), 420));
+    final snapshot = (await HealthConnectService().read())!;
+    await expectLater(
+      importHealthConnectSleep(snapshot.sleep, store),
+      throwsA(isA<HealthConnectException>().having(
+        (e) => e.message, '错误说明', contains('读取 6 段，新增 0 段，写入失败 1 段'),
+      )),
+    );
+    expect((await store.loadState()).records, hasLength(2));
+  });
+
+  testWidgets('CC-0216 从设备数据查看第十五段的日期、时刻和来源', (tester) async {
+    final (_, session) = await _session();
+    final start = DateTime.utc(2026, 1, 1, 23);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      healthChannel,
+      (call) async => switch (call.method) {
+        'status' => {'status': 'available'},
+        'permissions' => {'sleep': true},
+        'read' => {
+          'sleep': [
+            for (var i = 0; i < 15; i++)
+              {
+                'id': 'sleep$i',
+                'source': 'source.$i',
+                'manufacturer': '测试',
+                'model': '手表$i',
+                'startMs': start.add(Duration(hours: i * 8)).millisecondsSinceEpoch,
+                'endMs': start.add(Duration(hours: i * 8 + 2)).millisecondsSinceEpoch,
+                'startOffset': 0,
+                'endOffset': 0,
+              },
+          ],
+        },
+        _ => null,
+      },
+    );
+    await tester.pumpWidget(ProviderScope(
+      overrides: [storageSessionProvider.overrideWithValue(session)],
+      child: MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: const Scaffold(body: SingleChildScrollView(child: HealthConnectSection())),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已展示 14 / 15 段'), findsOneWidget);
+    expect(find.textContaining('1月2日 23:00–01:00'), findsNothing);
+    final all = find.text('查看全部');
+    await tester.ensureVisible(all);
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(find.text('全部设备睡眠'), findsOneWidget);
+    final fifteenth = find.text('来源 source.0 · 设备 测试 手表0');
+    await tester.scrollUntilVisible(fifteenth, 300);
+    expect(fifteenth, findsOneWidget);
+    expect(find.textContaining('2026-01-01 23:00 至 2026-01-02 01:00'), findsOneWidget);
+  });
+
+  testWidgets('CC-0024 两来源相差两分钟只汇总一段，同时标明来源和待核对时段', (tester) async {
+    final (_, session) = await _session();
+    Map<String, Object> entry(String source, int offset) => {
+      'id': source,
+      'source': source,
+      'startMs': DateTime(2025, 1, 1, 23, offset).millisecondsSinceEpoch,
+      'endMs': DateTime(2025, 1, 2, 7, offset).millisecondsSinceEpoch,
+    };
+    final rows = [
+      entry('watch.b', 2),
+      entry('watch.a', 0),
+      entry('watch.a', 0),
+    ];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      healthChannel,
+      (call) async => switch (call.method) {
+        'status' => {'status': 'available'},
+        'permissions' => {'sleep': true},
+        'read' => {'sleep': rows},
+        _ => null,
+      },
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: HealthConnectSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('睡眠时段重叠，待核对'), findsOneWidget);
+    expect(find.textContaining('watch.b'), findsOneWidget);
+    expect(find.textContaining('采用 23:00–07:00 · watch.a'), findsOneWidget);
+    expect(find.textContaining('已展示 1 / 2 段'), findsOneWidget);
+    expect(find.textContaining('读取 3 段，新增 1 段，跳过 2 段'), findsOneWidget);
+    expect(find.textContaining('重复 1 段'), findsOneWidget);
+    expect(find.textContaining('时段重叠 1 段'), findsOneWidget);
+    final store = session.service.sleepStore;
+    expect((await store.loadState()).records.single.id, 'hc_watch.a');
+    final snapshot = (await HealthConnectService().read())!;
+    final again = await importHealthConnectSleep(
+      snapshot.sleep.reversed.toList(),
+      store,
+    );
+    expect(again.added, 0);
+    expect(again.overlaps['hc_watch.b']?.id, 'hc_watch.a');
+  });
+
+  test('CC-0024 旧版本已导入的重叠设备记录统计一次，保留所有原始记录', () async {
+    final (_, session) = await _session();
+    final store = session.service.sleepStore;
+    final services = buildPersistedToolServices(session: session);
+    SleepRecord row(String id, String wake, int length) => SleepRecord(
+      id: id,
+      date: '2025-01-02',
+      bedtime: '23:00',
+      wakeTime: wake,
+      source: 'health_connect',
+      minutes: length,
+      createdAt: 1,
+    );
+    await store.mutate(
+      (_) => [row('hc_a', '07:00', 480), row('hc_b', '07:02', 482)],
+    );
+    final stats = await const SleepStatsTool().execute({
+      'window': 'all',
+    }, ToolContext(services: services));
+    expect(stats.data!['count'], 1);
+    expect(stats.data!['avgMinutes'], 482);
+    expect((await services.sleep!.list()), hasLength(2));
+    expect((await store.loadState()).records, hasLength(2));
+  });
+
+  test('CC-0024 跨午夜按实际重叠分钟判定，九成含等号，较短独立记录保留', () async {
+    final (_, session) = await _session();
+    final store = session.service.sleepStore;
+    HealthConnectSleepSession entry(String id, int offset, int length) {
+      final start = DateTime(2025, 1, 1, 16, offset);
+      return HealthConnectSleepSession(
+        id: id,
+        source: id,
+        deviceType: 'watch',
+        manufacturer: null,
+        model: null,
+        startMs: start.millisecondsSinceEpoch,
+        endMs: start.add(Duration(minutes: length)).millisecondsSinceEpoch,
+      );
+    }
+
+    final result = await importHealthConnectSleep([
+      entry('b', 0, 480),
+      entry('a', -48, 480),
+      entry('c', 1, 480),
+      entry('nap', 20, 40),
+    ], store);
+    expect(result.overlaps['hc_b']?.id, 'hc_a');
+    expect(result.added, 3);
+    expect((await store.loadState()).records.map((r) => r.id), [
+      'hc_a',
+      'hc_c',
+      'hc_nap',
+    ]);
   });
 
   test('CC-0211 同步、编辑、删除、冷启动同步，再撤销删除', () async {

@@ -116,7 +116,6 @@ class TodoCommands {
     String dueISO = '',
     bool reuseMatching = false,
     String? expiryLinkId,
-    bool Function()? sourceStillValid,
     String repeat = '',
     String note = '',
     String source = todoSourceManual,
@@ -160,8 +159,6 @@ class TodoCommands {
     final linkedId = expiryLinkId == null ? null : 't-$expiryLinkId';
     TodoTask? match;
     final result = await store.mutate((List<TodoTask> tasks) {
-      // 排队时来源可能变化。只允许同步复核已加载的数据，避免嵌套入队。
-      if (sourceStillValid != null && !sourceStillValid()) return null;
       if (linkedId != null) {
         match = tasks.where((t) => t['id'] == linkedId).firstOrNull;
         if (match != null) return tasks;
@@ -511,12 +508,21 @@ class TodoCommands {
   /// 删除一条（**数据中心手动删除**，Android 增量；PRO-AC-41）。
   ///
   /// ⚠️ 取消排程 / 滤旧回调归 S4（写成功后钩子）；本层只删数据。
-  Future<CommandOutcome> delete(String taskId) async {
+  Future<CommandOutcome> delete(
+    String taskId, {
+    bool Function(TodoTask)? matches,
+  }) async {
+    var changed = false;
     final result = await store.mutate((List<TodoTask> tasks) {
       final idx = tasks.indexWhere((TodoTask t) => t['id'] == taskId);
       if (idx < 0) return null;
+      if (matches != null && !matches(tasks[idx])) {
+        changed = true;
+        return null;
+      }
       return <TodoTask>[...tasks.sublist(0, idx), ...tasks.sublist(idx + 1)];
     });
+    if (changed) return CommandOutcome.failOf('todo_changed');
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {

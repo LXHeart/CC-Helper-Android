@@ -20,14 +20,17 @@
 
 import '../agent/commands/command_outcome.dart';
 import '../agent/commands/habit_commands.dart'
-    show errHabitNameEmpty, errHabitNameMultiline, errHabitNameTooLong;
+    show errHabitDayChanged, errHabitAmountChanged, errHabitNameEmpty, errHabitNameMultiline, errHabitNameTooLong;
 import '../agent/commands/notes_commands.dart'
     show
         errNoteBodyEmpty,
         errNoteBodyTooLong,
         errNoteSummaryEmpty,
         errNoteSummaryTooLong,
+        errNoteTagDuplicate,
         errNoteTagInvalid,
+        kNoteBodyMaxCodePoints,
+        kNoteTitleMaxCodePoints,
         errNoteTitleTooLong,
         errNoteTooManyTags;
 import '../agent/commands/schedule_commands.dart'
@@ -85,9 +88,11 @@ String notesReasonText(String code, {int maxTags = kNoteMaxTags}) {
     case errNoteBodyEmpty:
       return '正文不能是空的。';
     case errNoteBodyTooLong:
-      return '正文最多 5000 字（追加后整篇也算），这条没有写入。';
+      return '正文最多 $kNoteBodyMaxCodePoints 字（追加后整篇也算），这条没有写入。';
     case errNoteTitleTooLong:
-      return '标题最多 50 个字，这条没有写入。';
+      return '标题最多 $kNoteTitleMaxCodePoints 个字，这条没有写入。';
+    case errNoteTagDuplicate:
+      return '已经有同名标签，请换一个名称。';
     case errNoteTagInvalid:
       return '标签要是 1 到 10 个字，不能有换行，也不能重名。';
     case errNoteTooManyTags:
@@ -115,6 +120,10 @@ String habitsReasonText(String code) {
       return '习惯数据没能写进去，可以再试一次。';
     case CommandOutcome.reasonInvalidInput:
       return '这条请求缺了必要内容。';
+    case errHabitDayChanged:
+      return '日期已变化，本次未写入。请核对今天的日期后重试。';
+    case errHabitAmountChanged:
+      return '请在习惯详情的日历中核对累计用量后再清除。';
     case errHabitNameEmpty:
       return '习惯名称不能是空的。';
     case errHabitNameMultiline:

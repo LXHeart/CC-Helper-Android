@@ -66,6 +66,8 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   bool _busy = false;
   String? _installing;
   double _progress = 0;
+  String _phase = 'download';
+  bool get _canPause => _phase == 'download' && _progress < 1;
   Map<String, int> _storage = {};
   String? _speed;
   final _downloadTime = Stopwatch();
@@ -73,6 +75,9 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   static String _size(num bytes) => bytes >= 1000000000
       ? '${(bytes / 1000000000).toStringAsFixed(2)} GB'
       : '${(bytes / 1000000).toStringAsFixed(1)} MB';
+  bool _canTry(String key) =>
+      _models[key] == true || _models['pending_$key'] == true;
+
   bool _enabled(String key) =>
       enabled(ref.read(settingsPrefsProvider).value, key);
 
@@ -110,7 +115,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     _refresh();
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool force = false}) async {
     final request = ++_statusRequest;
     if (!_checking) setState(() => _checking = true);
     var models = <String, bool>{};
@@ -118,6 +123,17 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     var storage = <String, int>{};
     try {
       models = await _runtime.status();
+      if (!mounted || request != _statusRequest) return;
+      if (_mode == _Mode.models &&
+          (force ||
+              models.entries.any(
+                (e) => e.key.startsWith('pending_') && e.value,
+              ))) {
+        setState(() => _models = models);
+        models = await _runtime.verify(force: force);
+        if (!mounted || request != _statusRequest) return;
+        ref.invalidate(activeModelsProvider);
+      }
       if (Platform.isAndroid) storage = await _runtime.storage();
     } catch (e) {
       error = localFailure(e);
@@ -133,6 +149,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
 
   void _clear() {
     if (_busy) unawaited(_runtime.cancel());
+    _downloadTime.stop();
     _installing = null;
     _epoch++;
     _busy = false;
@@ -233,7 +250,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     var fallback = false;
     try {
       hits = await search(
-        _semantic && _models['bge'] == true && _enabled('bge')
+        _semantic && _canTry('bge') && _enabled('bge')
             ? await _runtime.encoder()
             : null,
       );
@@ -315,6 +332,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
         if (!active()) return;
         setState(() {
           _installing = key;
+          _phase = 'download';
           _progress = 0;
           _speed = null;
           _startBytes = null;
@@ -324,12 +342,18 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
         });
         await _runtime.install(
           key,
-          progress: (value) {
+          onPhase: (phase, percent) {
             if (!active()) return;
+            if (phase != 'download' || percent >= 100) {
+              setState(() => _phase = phase == 'download' ? 'digest' : phase);
+              return;
+            }
+            final value = percent / 100;
             final bytes = ((_storage[key] ?? 0) * value).round();
             _startBytes ??= bytes;
             final ms = _downloadTime.elapsedMilliseconds;
             setState(() {
+              _phase = phase;
               _progress = value.clamp(0, 1);
               if (ms > 500 && bytes > _startBytes!) {
                 _speed = '${_size((bytes - _startBytes!) * 1000 / ms)}/秒';
@@ -348,18 +372,49 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
       }
       if (active()) _message = '模型文件校验通过。';
     } finally {
-      _downloadTime.stop();
       if (active()) {
+        _downloadTime.stop();
         _installing = null;
         if (keys.any((k) => _models[k] != true)) await _refresh();
       }
     }
   });
 
+  Future<void> _stop() async {
+    final key = _installing;
+    // 先让旧安装回调失效，再读取原生端保留的断点，避免取消错误覆盖暂停提示。
+    setState(_clear);
+    if (key == null) return;
+    final ticket = _epoch;
+    await _refresh();
+    if (!mounted || ticket != _epoch || _statusError != null) return;
+    ref.invalidate(activeModelsProvider);
+    setState(() {
+      _message = _models[key] == true ? '模型文件校验通过。' : '下载已暂停，重新安装时可续传。';
+    });
+  }
+
+  Future<void> _deleteModel(String key) => _run((active) async {
+    _dropCache();
+    await _runtime.delete(key);
+    if (!active()) return;
+    ref.invalidate(activeModelsProvider);
+    await _refresh();
+    if (active() && _models[key] == false) {
+      _message = '已删除模型，原始资料保留。';
+    }
+  });
+
   Widget _model(String key, String label, String detail) {
     final installed = _models[key] == true;
-    final available = !_checking && _models.containsKey(key);
-    final status = installed ? '已安装' : '未安装';
+    final pending = _models['pending_$key'] == true;
+    final damaged = _models['invalid_$key'] == true;
+    final available = !_checking && !pending && _models.containsKey(key);
+    final status = damaged
+        ? '文件损坏，待修复'
+        : installed
+        ? '已安装'
+        : '未安装';
     final partial = _storage['partial_$key'] ?? 0;
     if (_installing == key) {
       return ListTile(
@@ -368,20 +423,21 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LinearProgressIndicator(value: _progress),
-            if (_progress >= 1)
-              const Text('正在校验文件…')
+            LinearProgressIndicator(value: _canPause ? _progress : null),
+            if (!_canPause)
+              Text(switch (_phase) {
+                'load' => '正在加载模型并自检…',
+                'finish' => '正在完成安装…',
+                _ => '正在校验文件摘要…',
+              })
             else if (_storage[key] != null)
               Text(
                 '剩余 ${_size(_storage[key]! * (1 - _progress))}  ${_speed ?? ""}',
               ),
           ],
         ),
-        trailing: TextButton(
-          onPressed: () async {
-            await _runtime.cancel();
-            if (mounted) setState(() => _message = '下载已暂停，点击继续可恢复。');
-          },
+        trailing: !_canPause ? null : TextButton(
+          onPressed: _stop,
           child: Text('暂停 ${(_progress * 100).floor()}%'),
         ),
       );
@@ -397,20 +453,33 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
             )
           : null,
       title: Text(label),
-      subtitle: partial > 0 && !installed
+      subtitle: pending
+          ? Text('待校验 · $detail')
+          : damaged || (partial > 0 && !installed)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('已下载 ${_size(partial)} · $detail'),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run((active) async {
-                          await _runtime.discard(key);
-                          if (active()) await _refresh();
-                        }),
-                  child: const Text('取消并清理下载'),
-                ),
+                if (damaged) ...[
+                  Text('$status · $detail'),
+                  TextButton(
+                    onPressed: _busy || !available
+                        ? null
+                        : () => _deleteModel(key),
+                    child: const Text('删除损坏的模型'),
+                  ),
+                ],
+                if (partial > 0) ...[
+                  Text('已下载 ${_size(partial)} · $detail'),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run((active) async {
+                            await _runtime.discard(key);
+                            if (active()) await _refresh();
+                          }),
+                    child: const Text('取消并清理下载'),
+                  ),
+                ],
               ],
             )
           : Text(available ? '$status · $detail' : detail),
@@ -419,19 +488,14 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
             ? null
             : !installed
             ? () => _install([key])
-            : () => _run((active) async {
-                _dropCache();
-                await _runtime.delete(key);
-                if (!active()) return;
-                ref.invalidate(activeModelsProvider);
-                await _refresh();
-                if (active() && _models[key] == false) {
-                  _message = '已删除模型，原始资料保留。';
-                }
-              }),
+            : () => _deleteModel(key),
         child: Text(
-          installed
+          pending
+              ? '待校验'
+              : installed
               ? '删除'
+              : damaged
+              ? '修复'
               : partial > 0
               ? '继续'
               : '安装',
@@ -463,7 +527,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     final actionStyle = TextStyle(
       color: _busy ? colors.onSurfaceVariant : colors.onSurface,
     );
-    final enabled = search || _models['vl'] == true && _enabled('vl');
+    final enabled = search || _canTry('vl') && _enabled('vl');
     return Scaffold(
       appBar: SettingsTopBar(title: widget.showModels ? '本地模型' : '本机助手'),
       body: SafeArea(
@@ -498,7 +562,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                 ],
               ),
             const SizedBox(height: 16),
-            if (search && _models['bge'] == true && _enabled('bge'))
+            if (search && _canTry('bge') && _enabled('bge'))
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('用语义查找补充关键词结果'),
@@ -520,7 +584,12 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                   '模型占用 ${_size(_storage["used"] ?? 0)} · 可用 ${_size(_storage["free"]!)}',
                 ),
               if (_checking)
-                const Text('正在检查模型状态…')
+                ValueListenableBuilder<int?>(
+                  valueListenable: LocalRuntime.verification,
+                  builder: (_, percent, _) => Text(percent == null
+                      ? '正在检查模型状态…'
+                      : '正在校验模型文件 $percent%'),
+                )
               else if (_statusError != null) ...[
                 Text(_statusError!),
                 TextButton(onPressed: _refresh, child: const Text('重新检查')),
@@ -529,18 +598,32 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
               _model('bge', '语义查找 · BGE small zh', '约 95 MB · 中文记忆检索 · MIT'),
               _model('vl', '对话和看图 · Qwen3-VL-2B', '约 1.55 GB · Q4_K_M + Q8'),
               _model('asr', '语音转文字 · Qwen3-ASR-0.6B', '约 987 MB · INT8'),
-              if (_models['asr'] != null &&
+              if (!_checking &&
+                  _statusError == null &&
+                  _models['asr'] != null &&
                   _models['vl'] != null &&
                   _models['bge'] != null &&
-                  ['vl', 'asr', 'bge'].any((k) => _models[k] == false))
+                  ['vl', 'asr', 'bge'].any(
+                    (k) => _models[k] == false && _models['invalid_$k'] != true,
+                  ))
                 OutlinedButton(
                   onPressed: _busy
                       ? null
                       : () => _install([
                           for (final key in ['vl', 'asr', 'bge'])
-                            if (_models[key] == false) key,
+                            if (_models[key] == false &&
+                                _models['invalid_$key'] != true)
+                              key,
                         ]),
                   child: const Text('安装推荐组合（仅下载缺少的模型）'),
+                ),
+              if (!_checking &&
+                  ['vl', 'asr', 'bge'].any(
+                    (k) => _models[k] == true || _models['invalid_$k'] == true,
+                  ))
+                TextButton(
+                  onPressed: _busy ? null : () => _refresh(force: true),
+                  child: const Text('重新校验模型文件'),
                 ),
               if (_models['legacy'] == true)
                 _model('legacy', '清理旧版文字模型', '仅删除旧权重，不影响记忆'),
@@ -577,9 +660,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                       : () => _run(search ? _search : _identify),
                   child: Text(
                     search
-                        ? (_semantic &&
-                                  _models['bge'] == true &&
-                                  _enabled('bge')
+                        ? (_semantic && _canTry('bge') && _enabled('bge')
                               ? '关键词和语义查找'
                               : '按关键词查找')
                         : '试着识别',
@@ -587,12 +668,9 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                 ),
               ],
             ],
-            if (_busy) ...[
+            if (_busy && (_installing == null || _canPause)) ...[
               const LinearProgressIndicator(),
-              TextButton(
-                onPressed: () => setState(_clear),
-                child: const Text('停止'),
-              ),
+              TextButton(onPressed: _stop, child: const Text('停止')),
             ],
             if (_message != null)
               Padding(

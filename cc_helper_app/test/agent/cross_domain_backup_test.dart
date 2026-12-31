@@ -260,7 +260,7 @@ void main() {
       final outcome = await ops.exportBackup();
       expect(outcome.ok, isFalse);
       expect(outcome.json, isNull);
-      expect(outcome.reason, '联动记录读取失败或超过 200 条，导出没完成。');
+      expect(outcome.reason, '联动记录读取失败或已决记录超过 200 条，导出没完成。');
     });
 
     test('显式 null、非数组、坏行、重复 id、额外字段和会丢失信息的时间均拒绝导出', () async {
@@ -292,7 +292,7 @@ void main() {
       }
     });
 
-    test('达到 200 条后仓储仍可裁掉已决项，导出与仓储实际留存一致', () async {
+    test('待确认不挤掉已决历史，导出与仓储实际留存一致', () async {
       final pending = List<CrossDomainLink>.generate(
         199,
         (i) => _link(i + 1, CrossDomainLinkStatus.suggested),
@@ -304,7 +304,7 @@ void main() {
       final repository = PersistedCrossDomainLinkRepository(session: session);
       final added = _link(200, CrossDomainLinkStatus.suggested);
       await repository.save(added);
-      final expected = _rows(<CrossDomainLink>[...pending, added]);
+      final expected = _rows([_link(0, CrossDomainLinkStatus.dismissed), ...pending, added]);
       expect(saved(), expected);
       expect((await exportPayload())['crossDomainLinks'], expected);
     });
@@ -318,16 +318,16 @@ void main() {
           ..._link(1, CrossDomainLinkStatus.confirmed).toJson(),
           if (tied) 'createdAtMs': oldest.createdAtMs,
         })!;
-        final pending = [
+        final history = [
           for (var i = 2; i <= 200; i++)
-            _link(i, CrossDomainLinkStatus.suggested),
+            _link(i, CrossDomainLinkStatus.dismissed),
         ];
-        for (final row in [oldest, later, ...pending.take(198)]) {
+        for (final row in [oldest, later, ...history.take(198)]) {
           await repository.save(row);
         }
-        expect(saved(), _rows([oldest, later, ...pending.take(198)]));
-        await repository.save(pending.last);
-        final expected = [later, ...pending];
+        expect(saved(), _rows([oldest, later, ...history.take(198)]));
+        await repository.save(history.last);
+        final expected = [later, ...history];
         expect(saved(), _rows(expected));
         expect(
           (await repository.list()).map((e) => e.id),
@@ -338,7 +338,7 @@ void main() {
       });
     }
 
-    test('仓储允许 201 条全待确认，导出整包拒绝且不裁掉任何一条', () async {
+    test('CC-0181 真实仓储第 201 条待确认可无损导出、恢复并再次导出', () async {
       final pending = List<CrossDomainLink>.generate(
         200,
         (i) => _link(i, CrossDomainLinkStatus.suggested),
@@ -350,8 +350,15 @@ void main() {
       expect(saved(), _rows(<CrossDomainLink>[...pending, added]));
       raw.writeLog.clear();
       raw.removeLog.clear();
-      await expectRejected();
-      expect(await repository.list(), hasLength(201));
+      final expected = saved();
+      final exported = await ops.exportBackup();
+      expect(exported.ok, isTrue, reason: exported.reason);
+      expect(raw.writeLog, isEmpty);
+      await seed([]);
+      final result = await ops.restoreBackup(exported.json!);
+      expect(result.ok, isTrue, reason: result.reason);
+      expect(saved(), expected);
+      expect((await exportPayload())['crossDomainLinks'], expected);
     });
   });
 
@@ -580,7 +587,7 @@ void main() {
 
     for (final incoming in <CrossDomainLinkStatus>[
       CrossDomainLinkStatus.confirmed,
-      CrossDomainLinkStatus.suggested,
+      CrossDomainLinkStatus.dismissed,
     ]) {
       test('本机 200 条已决，新增${incoming.label}会丢记录，整库回滚并报告上限', () async {
         final local = List<CrossDomainLink>.generate(
@@ -637,13 +644,13 @@ void main() {
       }
     });
 
-    test('空联动库遇包内 201 个不同 id，预检和确认均拒绝，连同包阈值、笔记和快照都不写', () async {
+    test('空联动库遇包内 201 个已决 id，预检和确认均拒绝，连同包阈值、笔记和快照都不写', () async {
       await seed([]);
       final before = raw.disk;
       final memory = jsonEncode(getDB());
       final rows = _rows([
         for (var i = 0; i <= 200; i++)
-          _link(i, CrossDomainLinkStatus.suggested),
+          _link(i, CrossDomainLinkStatus.confirmed),
       ]);
       expect(rows.map((row) => row['id']).toSet(), hasLength(201));
       final json = _backup(rows);
@@ -663,7 +670,7 @@ void main() {
       }
     });
 
-    test('全部待确认时拒绝合并为 201 条，同 id 可恢复并立即重导 200 条', () async {
+    test('待确认可合并为 201 条，确认其中一条后完整重导', () async {
       final local = List<CrossDomainLink>.generate(
         200,
         (i) => _link(i, CrossDomainLinkStatus.suggested),
@@ -673,16 +680,8 @@ void main() {
       final result = await ops.restoreBackup(
         _backup(_rows(<CrossDomainLink>[added])),
       );
-      expect(result.ok, isFalse);
-      expect(result.reasonCode, 'crossDomainLinksLimitExceeded');
-      expect(result.reason, contains('超过 200 条上限'));
-      expect(result.rolledBack, isTrue);
-      expect(result.entries['crossDomainLinks']!.count, 0);
-      expect(saved(), _rows(local));
-      expect(saved(), hasLength(200));
-      final afterFailure = await ops.exportBackup();
-      expect(afterFailure.ok, isTrue);
-      expect(jsonDecode(afterFailure.json!)['crossDomainLinks'], _rows(local));
+      expect(result.ok, isTrue, reason: result.reason);
+      expect(saved(), _rows([...local, added]));
       final changed = _link(0, CrossDomainLinkStatus.confirmed);
       final allowed = await ops.restoreBackup(_backup(_rows([changed])));
       expect(allowed.ok, isTrue, reason: allowed.reason);
@@ -691,7 +690,7 @@ void main() {
       expect(afterSuccess.ok, isTrue);
       expect(
         jsonDecode(afterSuccess.json!)['crossDomainLinks'],
-        _rows([changed, ...local.skip(1)]),
+        _rows([changed, ...local.skip(1), added]),
       );
     });
 

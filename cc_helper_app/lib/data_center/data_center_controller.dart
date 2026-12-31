@@ -38,6 +38,7 @@ import '../agent/data_repositories.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
 import '../agent/habit_progress.dart';
+import '../agent/ledger_budget_billing.dart' show subscriptionEntryId;
 import '../agent/schedule_rules.dart'
     show scheduleDisplayTime, scheduleRepeatLabel;
 import '../agent/persisted_data.dart';
@@ -49,6 +50,7 @@ import '../core_logic/todo/todo.dart';
 import '../core_logic/ledger/budget.dart'
     show
         budgetPeriodTypeMonth,
+        budgetRangeContainsDate,
         budgetRangeContainsMonth,
         budgetRangeOf,
         budgetRangeOfKey,
@@ -491,10 +493,13 @@ class LedgerBudgetView {
     required this.spentCents,
     required this.subscriptions,
     required this.pendingBills,
+    this.missingEntryBills = const <PendingBill>[],
     this.deferredBills = const <PendingBill>[],
+    this.postedEntries = const <String, String>{},
     this.budgetPeriodType = budgetPeriodTypeMonth,
     this.budgetPeriodStart = '',
     this.budgetPeriodEnd = '',
+    this.monthPeriods = const [],
   });
 
   /// 当前月份（`YYYY-MM`）。
@@ -518,14 +523,23 @@ class LedgerBudgetView {
   /// 当期预算周期的结束日期（`YYYY-MM-DD`；自然月或未设预算时为空串）。
   final String budgetPeriodEnd;
 
+  /// 与本月相交的自定义预算及各自区间支出，按开始日期排序。
+  final List<({MonthlyBudget budget, int spentCents})> monthPeriods;
+
   /// 订阅登记（全部，含已暂停）。
   final List<Subscription> subscriptions;
 
   /// 当月待确认账单。
   final List<PendingBill> pendingBills;
 
+  /// 已确认但找不到关联支出的账单，包括以前月份的缺失关联。
+  final List<PendingBill> missingEntryBills;
+
   /// 当月已延后账单（用户点过稍后处理，可手动恢复）。
   final List<PendingBill> deferredBills;
+
+  /// 有支出但确认尚未完成的账单 ID → 对应账目 ID。
+  final Map<String, String> postedEntries;
 }
 
 /// 记账闭环（当期预算 + 已支出 + 订阅 + 待确认账单）。
@@ -559,10 +573,25 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
         if (LedgerBudgetStore.isReadError(state.state)) {
           return const DataCenterRead<LedgerBudgetView>.failed('预算与订阅读取失败');
         }
-        // 当期适用预算：周期区间与本月有交集。**同一天**至多一条生效——
-        // 写侧拒绝区间重叠，读侧把区间重叠判损坏（store.loadState）。
+        final entries = await ref.watch(ledgerRepositoryProvider).list();
+        final entryIds = entries.map((entry) => entry.id).toSet();
+        int spentIn(({String start, String end}) range) =>
+            budgetSumSpentInRange(
+              entries: entries.map(
+                (LedgerRecord record) => (
+                  dateKey: record.dateKey,
+                  isExpense: record.direction == LedgerDirection.out,
+                  amountCents: record.amountCents,
+                ),
+              ),
+              periodStart: range.start,
+              periodEnd: range.end,
+            );
+
+        // 主行只取包含今天的预算。其他区间保留在本月明细中。
         MonthlyBudget? budget;
-        ({String start, String end})? budgetRange;
+        int? spent;
+        final periods = <({MonthlyBudget budget, int spentCents})>[];
         for (final candidate in state.budgets) {
           final range = budgetRangeOf(
             periodType: candidate.periodType,
@@ -570,34 +599,31 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
             periodStart: candidate.periodStart,
             periodEnd: candidate.periodEnd,
           );
-          if (range == null) continue;
-          if (!budgetRangeContainsMonth(
-            periodStart: range.start,
-            periodEnd: range.end,
-            monthKey: monthKey,
-          )) {
+          if (range == null ||
+              !budgetRangeContainsMonth(
+                periodStart: range.start,
+                periodEnd: range.end,
+                monthKey: monthKey,
+              )) {
             continue;
           }
-          budget = candidate;
-          budgetRange = range;
-          if (range.start.compareTo(todayKey) <= 0 &&
-              range.end.compareTo(todayKey) >= 0) {
-            break;
+          final amount = spentIn(range);
+          if (candidate.periodType != budgetPeriodTypeMonth) {
+            periods.add((budget: candidate, spentCents: amount));
+          }
+          if (budgetRangeContainsDate(
+            periodStart: range.start,
+            periodEnd: range.end,
+            dateKey: todayKey,
+          )) {
+            budget = candidate;
+            spent = amount;
           }
         }
-        // 未设预算 → 如实按当月聚合（不拿别的周期凑数）。
-        final range = budgetRange ?? budgetRangeOfKey(monthKey)!;
-        final spentCents = budgetSumSpentInRange(
-          entries: (await ref.watch(ledgerRepositoryProvider).list()).map(
-            (LedgerRecord record) => (
-              dateKey: record.dateKey,
-              isExpense: record.direction == LedgerDirection.out,
-              amountCents: record.amountCents,
-            ),
-          ),
-          periodStart: range.start,
-          periodEnd: range.end,
+        periods.sort(
+          (a, b) => a.budget.periodStart.compareTo(b.budget.periodStart),
         );
+        final spentCents = spent ?? spentIn(budgetRangeOfKey(monthKey)!);
         final pendingBills = state.bills
             .where(
               (PendingBill b) =>
@@ -615,13 +641,22 @@ final FutureProvider<DataCenterRead<LedgerBudgetView>> ledgerBudgetProvider =
             monthKey: monthKey,
             todayKey: todayKey,
             budgetCents: budget?.amountCents,
+            monthPeriods: periods,
             spentCents: spentCents,
             budgetPeriodType: budget?.periodType ?? budgetPeriodTypeMonth,
             budgetPeriodStart: budget?.periodStart ?? '',
             budgetPeriodEnd: budget?.periodEnd ?? '',
             subscriptions: state.subscriptions,
             pendingBills: pendingBills,
+            missingEntryBills: state.bills.where(
+              (bill) => bill.isConfirmed && !entryIds.contains(bill.ledgerEntryId),
+            ).toList(),
             deferredBills: deferredBills,
+            postedEntries: {
+              for (final bill in pendingBills.followedBy(deferredBills))
+                if (entryIds.contains(subscriptionEntryId(bill.id)))
+                  bill.id: subscriptionEntryId(bill.id),
+            },
           ),
         );
       } on Object {
@@ -807,6 +842,14 @@ final FutureProvider<DataCenterRead<HabitsListData>> habitsListProvider =
         return const DataCenterRead<HabitsListData>.failed('习惯读取失败');
       }
     });
+
+/// 路由重新打开时，可能复用前一天的打卡日历缓存。
+void refreshHabitDateIfStale(WidgetRef ref) {
+  final day = ref.read(habitsListProvider).value?.value?.todayKey;
+  if (day != null && day != habitTodayKey()) {
+    ref.invalidate(habitsListProvider);
+  }
+}
 
 /// 日程列表（开始日期/时刻升序、id 稳定打平；P1-1）。
 ///

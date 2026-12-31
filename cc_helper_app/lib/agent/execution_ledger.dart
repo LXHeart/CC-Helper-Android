@@ -89,22 +89,16 @@ class ExecutionLedger {
   /// 构造账本。
   ExecutionLedger();
 
-  final Map<String, ExecutionRecord> _records = <String, ExecutionRecord>{};
-
-  /// 记录键（作用域 + 工具 + 业务身份键）。
-  static String _key(String scope, String toolId, String businessKey) =>
-      '$scope|$toolId|$businessKey';
+  final _groups = <(String, String), Map<String, ExecutionRecord>>{};
+  int _length = 0;
 
   /// 查一条已执行记录。
   ExecutionRecord? lookup(String scope, String toolId, String businessKey) =>
-      _records[_key(scope, toolId, businessKey)];
+      _groups[(scope, toolId)]?[businessKey];
 
-  /// 某作用域下某工具的全部成功记录。
-  List<ExecutionRecord> recordsOf(String scope, String toolId) {
-    return _records.values
-        .where((record) => record.scope == scope && record.toolId == toolId)
-        .toList(growable: false);
-  }
+  /// 某作用域下某工具的全部成功记录，含确认单绑定的消息别名。
+  List<ExecutionRecord> recordsOf(String scope, String toolId) =>
+      _groups[(scope, toolId)]?.values.toList(growable: false) ?? const [];
 
   /// 记一条已执行（**仅成功落库才记**；失败 / 待确认 / 待追问都不记）。
   void record({
@@ -122,17 +116,21 @@ class ExecutionLedger {
       result: result,
       args: args,
     );
-    _records[_key(scope, toolId, businessKey)] = entry;
-    for (final alias in aliasScopes) {
-      _records[_key(alias, toolId, businessKey)] = entry;
+    for (final id in [scope, ...aliasScopes]) {
+      final group = _groups[(id, toolId)] ??= {};
+      if (!group.containsKey(businessKey)) _length++;
+      group[businessKey] = entry;
     }
   }
 
   /// 清空（会话重置 / 测试用）。
-  void clear() => _records.clear();
+  void clear() {
+    _groups.clear();
+    _length = 0;
+  }
 
   /// 记录条数（测试与诊断用）。
-  int get length => _records.length;
+  int get length => _length;
 }
 
 /// 复述既有结果时追加的披露文案。

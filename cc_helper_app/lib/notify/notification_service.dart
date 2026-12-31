@@ -28,48 +28,43 @@ import 'notify_gateway.dart';
 import 'reminder_scheduler.dart';
 import 'todo_complete_action.dart' show notificationBackgroundDispatcher;
 
-/// 通知响应**收件箱**（**单点**；冷启动 / 运行中两条路径共用）。
-///
-/// ⚠️ 冷启动时应用还没起来 → 响应先**缓冲**；**每个新订阅方**接入时都会
-///   补到缓冲里的历史响应 + 之后的实时响应（至少一次/订阅方）。
-///
-/// ⚠️ **批 9 S5 变更登记**：批 6 原是「首个订阅方接入即清空补发」——S5 起
-///   有**两个消费方**（对话落点 `ChatPage` + todo 深链 `TodoDeepLinkScope`，
-///   PRO-AC-27），先接入者触发补发会让**后接入者丢冷启动响应**（C-B6-06
-///   的落点面会被 todo 深链接线破坏——组件测试当场抓到）。改为逐订阅方补发：
-///   · 每条响应按订阅方至少送达一次（缓冲有界，防长会话膨胀）；
-///   · 消费方各自幂等（对话侧 `handleNotificationPayload` 对不认识载荷只定位；
-///     todo 深链只认 `todo-reminder|` 前缀，其余忽略）。
+/// 每个落点只消费一次。销毁页面不清空该落点的消费进度。
+enum NotificationTarget {
+  /// 待办详情或今日规划。
+  navigation,
+
+  /// 对话。
+  chat,
+}
+
+/// 冷启动和运行中的通知共用有界缓冲。相同载荷的两次点击是两个事件。
 class NotificationInbox {
   NotificationInbox._();
 
   /// 生产单例。
   static final NotificationInbox instance = NotificationInbox._();
 
-  final List<NotificationResponse> _buffer = <NotificationResponse>[];
-
-  final List<StreamController<NotificationResponse>> _listeners =
-      <StreamController<NotificationResponse>>[];
-
+  final _buffer = <(int, NotificationResponse)>[];
+  final _progress = <NotificationTarget, int>{};
+  final _stream = StreamController<(int, NotificationResponse)>.broadcast();
+  int _serial = 0;
   static const int _maxBuffer = 32;
 
-  /// 通知响应流（**每订阅方一份**：接入即补缓冲 + 实时转发）。
-  Stream<NotificationResponse> get responses {
-    late final StreamController<NotificationResponse> controller;
-    controller = StreamController<NotificationResponse>(
-      onListen: () {
-        _listeners.add(controller);
-        // 补发缓冲（**冷启动落点**：谁后接入都不能丢）。
-        for (final item in List<NotificationResponse>.of(_buffer)) {
-          controller.add(item);
-        }
-      },
-      onCancel: () {
-        _listeners.remove(controller);
-      },
-    );
-    return controller.stream;
-  }
+  /// 先订阅实时流再补发，交付时才推进游标，取消未交付的事件仍可补发。
+  Stream<NotificationResponse> responsesFor(NotificationTarget target) =>
+      Stream<(int, NotificationResponse)>.multi((controller) {
+            final sub = _stream.stream.listen(controller.addSync);
+            controller.onCancel = sub.cancel;
+            for (final event in _buffer) {
+              controller.add(event);
+            }
+          })
+          .where((event) {
+            if (event.$1 <= (_progress[target] ?? 0)) return false;
+            _progress[target] = event.$1;
+            return true;
+          })
+          .map((event) => event.$2);
 
   /// 收一个响应（**运行中**路径）。
   ///
@@ -80,20 +75,18 @@ class NotificationInbox {
         NotificationResponseType.notificationDismissed) {
       return;
     }
-    _buffer.add(response);
+    final event = (++_serial, response);
+    _buffer.add(event);
     if (_buffer.length > _maxBuffer) {
       _buffer.removeAt(0);
     }
-    for (final listener in List<StreamController<NotificationResponse>>.of(
-      _listeners,
-    )) {
-      listener.add(response);
-    }
+    _stream.add(event);
   }
 
   /// 清空缓冲（**仅测试用**；避免跨用例串味）。
   void reset() {
     _buffer.clear();
+    _progress.clear();
   }
 }
 
@@ -140,16 +133,21 @@ class NotificationService implements NotifyGateway, ReminderScheduler {
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _ready = false;
+  Future<bool>? _loading;
 
   @override
-  Future<bool> init() async {
-    if (_ready) return true;
+  Future<bool> init() {
+    if (_ready) return Future.value(true);
+    return _loading ??= _initialize().whenComplete(() => _loading = null);
+  }
+
+  Future<bool> _initialize() async {
     try {
       final ok = await initializeNotificationPlugin(_plugin);
       if (ok != true) return false;
+      await _handleLaunchDetails();
       await _createChannel();
       await _initTimezone();
-      await _handleLaunchDetails();
       _ready = true;
       return true;
     } on Object {

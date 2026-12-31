@@ -922,6 +922,44 @@ void main() {
 
   // ── 步骤 13：静默丢弃 / 去重 / 冷却（工单 §5 步骤 12 ③④⑤⑨）──────────
   group('候选检测 · 静默丢弃（裁决 4/5 · 评审 P4）', () {
+    test('CC-0263 同一偏好到期后再提出，显示新有效期并绑定新卡', () async {
+      const content = '以后别在我睡觉时打电话';
+      final session = await _storageSession(FakeRawStore());
+      final prefs = session.service.preferenceStore;
+      await prefs.propose(
+        category: PreferenceCategory.schedule,
+        title: content,
+        content: content,
+        source: 'correction',
+        expiresAt: DateTime.now().millisecondsSinceEpoch - 1000,
+      );
+      final old = (await prefs.loadState()).items.single;
+      final llm = ScriptedLlmClient(
+        responses: [
+          [const TextDelta('好的。'), const Done()],
+        ],
+      );
+      final container = _container(session, llm);
+      addTearDown(container.dispose);
+      container.read(chatControllerProvider.notifier).send(content);
+      await _settleUntil(() => _candidateCardEntries(container).isNotEmpty);
+      await _settle();
+      final item = (await prefs.loadState()).items.single;
+      expect(item.id, isNot(old.id));
+      expect(item.status, PreferenceStatus.pending);
+      _expectExpiresInDays(item.expiresAt, 90);
+      final card = _candidateCardEntries(container).single.card!;
+      final expiry = DateTime.fromMillisecondsSinceEpoch(item.expiresAt!);
+      expect(
+        card.disclosures.map((d) => d.text),
+        contains('候选有效至 ${expiry.toString().substring(0, 16)}'),
+      );
+      expect(
+        card.actions.first.payload[preferenceCandidateIdPayloadKey],
+        item.id,
+      );
+    });
+
     test('已有 pending 时不同内容候选 → 静默丢弃（条目数不变、无卡、本轮照常完成）', () async {
       final raw = FakeRawStore();
       await _seedPreferences(

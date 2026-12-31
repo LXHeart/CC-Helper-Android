@@ -68,7 +68,8 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
     final latest = records.lastOrNull;
     final selected = points.where((p) => p['id'] == _selectedId).firstOrNull;
     final parsed = DateTime.tryParse(dateKey) ?? DateTime.now();
-    final today = DateTime(parsed.year, parsed.month, parsed.day);
+    // 把日期当作日历序号，夏令时切换不会改变两天之间的横向间距。
+    final today = DateTime.utc(parsed.year, parsed.month, parsed.day);
     final startDate = _rangeStart(points, today, _days);
     final unit = widget.weightUnit;
     final metrics = <(String, String)>[];
@@ -190,35 +191,6 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
                       _metrics(tokens, metrics),
                     ],
                     const SizedBox(height: AppSpacing.sp2),
-                    if (selected != null)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          key: Key('$_prefix-selected'),
-                          constraints: const BoxConstraints(minHeight: 44),
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sp3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.color('blue-bg'),
-                            borderRadius: BorderRadius.all(
-                              tokens.radius('r-pill'),
-                            ),
-                          ),
-                          child: Text(
-                            '${_shortDate(selected['date'] as String)} · '
-                            '${_detail(selected)}',
-                            style: TextStyle(
-                              fontSize: AppFontScale.bodySmall.size,
-                              color: tokens.color('blue-d'),
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
                     if (points.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(
@@ -264,6 +236,35 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
                           tokens: tokens,
                         ),
                         '${_label(_days)}$_subject趋势图，${points.length} 条记录，$description',
+                      ),
+                    if (selected != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          key: Key('$_prefix-selected'),
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sp3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.color('blue-bg'),
+                            borderRadius: BorderRadius.all(
+                              tokens.radius('r-pill'),
+                            ),
+                          ),
+                          child: Text(
+                            '${_shortDate(selected['date'] as String)} · '
+                            '${_detail(selected)}',
+                            style: TextStyle(
+                              fontSize: AppFontScale.bodySmall.size,
+                              color: tokens.color('blue-d'),
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                       if (points.length == 1)
                         Padding(
@@ -362,7 +363,7 @@ class _HealthTrendChartState extends State<HealthTrendChart> {
     child: LayoutBuilder(
       builder: (context, constraints) {
         void select(Offset position) {
-          final id = painter.nearest(position, constraints.biggest, _days);
+          final id = painter.nearest(position, constraints.biggest);
           if (id == null || id == _selectedId) return;
           setState(() => _selectedId = id);
         }
@@ -567,7 +568,7 @@ class _TrendPainter extends CustomPainter {
   static const double _dashStroke = 1.5;
 
   // 每个日期只解析一次。同日记录在有序列表中连续，按原间距左右展开。
-  List<({Offset center, DateTime day})> _positions(Size size, int? days) {
+  List<({Offset center, DateTime day})> _positions(Size size) {
     final width = size.width - _left - _right;
     final height = size.height - _top - _bottom;
     if (width <= 0 ||
@@ -576,15 +577,14 @@ class _TrendPainter extends CustomPainter {
         ticks.last <= ticks.first) {
       return const [];
     }
-    final span =
-        days ?? (endDate.difference(startDate).inDays + 1).clamp(1, 100000);
-    final maxOffset = (span - 1).clamp(1, 100000).toDouble();
+    final span = endDate.difference(startDate).inDays;
+    final maxOffset = span < 1 ? 1 : span;
     final key = unit == null ? 'minutes' : 'weightG';
     final result = <({Offset center, DateTime day})>[];
     var start = 0;
     while (start < points.length) {
       final date = points[start]['date'] as String;
-      final day = DateTime.parse(date);
+      final day = DateTime.parse('${date}T00:00:00Z');
       var end = start + 1;
       while (end < points.length && points[end]['date'] == date) {
         end++;
@@ -612,8 +612,8 @@ class _TrendPainter extends CustomPainter {
           (ticks.last - ticks.first) *
           (size.height - _top - _bottom);
 
-  String? nearest(Offset position, Size size, int? days) {
-    final locations = _positions(size, days);
+  String? nearest(Offset position, Size size) {
+    final locations = _positions(size);
     var distance = double.infinity;
     String? selected;
     for (var i = 0; i < locations.length; i++) {
@@ -628,7 +628,7 @@ class _TrendPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final positions = _positions(size, null);
+    final positions = _positions(size);
     if (positions.isEmpty) return;
     const chartLeft = _left;
     final chartRight = size.width - _right;
@@ -854,10 +854,10 @@ List<int> _sleepTicks(List<CoreRecord> points) {
 
 DateTime _rangeStart(List<CoreRecord> points, DateTime today, int? days) {
   if (days != null) {
-    return DateTime(today.year, today.month, today.day - days + 1);
+    return DateTime.utc(today.year, today.month, today.day - days + 1);
   }
   if (points.isEmpty) return today;
-  final first = DateTime.parse(points.first['date'] as String);
+  final first = DateTime.parse("${points.first['date']}T00:00:00Z");
   return first.isBefore(today) ? first : today;
 }
 

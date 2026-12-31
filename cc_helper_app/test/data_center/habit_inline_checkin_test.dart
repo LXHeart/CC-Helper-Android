@@ -260,6 +260,95 @@ void main() {
     coreNow = DateTime.now;
   });
 
+
+  Future<void> mountDetail(WidgetTester tester, StorageSession session, String id) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+        child: MaterialApp(
+          home: ModuleDetailPage(module: DataCenterModule.habits, id: id),
+        ),
+      ),
+    );
+    await _settle(tester);
+  }
+
+  for (final detail in [true, false]) {
+    testWidgets('CC-0231 ${detail ? '详情' : '列表'}跨午夜不写，刷新后再次点击只写次日', (tester) async {
+      coreNow = () => DateTime(2026, 12, 1, 23, 59, 59);
+      addTearDown(() => coreNow = DateTime.now);
+      final session = await _buildSession(FakeRawStore());
+      final id = await _createHabit(session, '读书');
+      final store = session.service.habitsStore;
+      if (detail) {
+        await mountDetail(tester, session, id);
+      } else {
+        await _mount(tester, session);
+      }
+      final button = detail ? find.byKey(const Key('habit-daily-toggle')) : _action(id);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      final gate = Completer<void>();
+      final blocking = store.queue.submit(() => gate.future);
+      await tester.tap(button);
+      await tester.pump();
+      coreNow = () => DateTime(2026, 12, 2, 0, 0, 1);
+      gate.complete();
+      await blocking;
+      await _settle(tester);
+      expect((await store.loadState()).checkins, isEmpty);
+      expect(find.textContaining('日期已变化'), findsOneWidget);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await _settle(tester);
+      expect((await store.loadState()).checkins.single.dateKey, '2026-12-02');
+    });
+  }
+
+  for (final water in [true, false]) {
+    testWidgets('CC-0230 日历核对${water ? '喝水量' : '运动次数和时长'}、取消零写、清除后撤销', (tester) async {
+      coreNow = () => DateTime(2026, 12, 8, 9);
+      addTearDown(() => coreNow = DateTime.now);
+      final raw = FakeRawStore();
+      final session = await _buildSession(raw);
+      final commands = HabitsCommands(session.service.habitsStore);
+      final (habit, _) = await commands.ensureHealthHabit(
+        kind: water ? 'water' : 'exercise',
+        name: water ? '喝水' : '运动',
+      );
+      final id = habit!.id;
+      if (water) {
+        await commands.checkInWithAmount(id, amount: 725);
+      } else {
+        await commands.checkInWithAmount(id, amount: 20, count: 1);
+        await commands.checkInWithAmount(id, amount: 25, count: 1);
+      }
+      final before = (await commands.store.loadState()).checkins.single;
+      coreNow = () => DateTime(2026, 12, 9, 9);
+      await mountDetail(tester, session, id);
+      final cell = find.byKey(const ValueKey<String>('habit-calendar-2026-12-08'));
+      await tester.ensureVisible(cell);
+      await tester.pumpAndSettle();
+      raw.writeLog.clear();
+      await tester.tap(cell);
+      await _settle(tester);
+      expect(find.textContaining(water ? '725 毫升' : '2 次 · 45 分钟'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await _settle(tester);
+      expect(raw.writeLog, isNot(contains(StorageKeys.habits)));
+      expect((await commands.store.loadState()).checkins.single.toMap(), before.toMap());
+      await tester.tap(cell);
+      await _settle(tester);
+      await tester.tap(find.text('清除打卡和累计量'));
+      await _settle(tester);
+      expect((await commands.store.loadState()).checkins, isEmpty);
+      await tester.tap(find.text('撤销'));
+      await _settle(tester);
+      expect((await commands.store.loadState()).checkins.single.toMap(), before.toMap());
+    });
+  }
+
   testWidgets('行内打卡 → 今天已打卡 + 连续 +1；撤销打卡 → 回到未打卡', (tester) async {
     coreNow = () => DateTime(2026, 12, 7, 9);
     addTearDown(() => coreNow = DateTime.now);
@@ -299,6 +388,28 @@ void main() {
     final unchecked = await session.service.habitsStore.loadState();
     expect(unchecked.checkins, isEmpty);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('CC-0236 列表行内打卡和撤销只修改当天，昨日记录保持原样', (tester) async {
+    coreNow = () => DateTime(2026, 12, 6, 9);
+    addTearDown(() => coreNow = DateTime.now);
+    final session = await _buildSession(FakeRawStore());
+    final id = await _createHabit(session, '读书');
+    final store = session.service.habitsStore;
+    expect((await HabitsCommands(store).checkIn(id)).ok, isTrue);
+    final previous = (await store.loadState()).checkins.single.toMap();
+    coreNow = () => DateTime(2026, 12, 7, 9);
+    await _mount(tester, session);
+    expect(find.text('今天未打卡 · 当前连续 1 天'), findsOneWidget);
+    await tester.tap(_action(id));
+    await _settle(tester);
+    final dates = {for (final row in (await store.loadState()).checkins) row.dateKey: row.toMap()};
+    expect(dates.keys, unorderedEquals(['2026-12-06', '2026-12-07']));
+    expect(dates['2026-12-06'], previous);
+    await tester.tap(_action(id));
+    await _settle(tester);
+    expect((await store.loadState()).checkins.single.toMap(), previous);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

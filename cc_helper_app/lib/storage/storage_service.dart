@@ -47,7 +47,7 @@
 //        读改写互相覆盖（打卡静默丢失）；主信封 / notes 仍按 AD-029① 队列收敛。
 // ============================================================================
 
-import 'dart:async' show FutureOr;
+import 'dart:async' show FutureOr, Zone, runZoned;
 import 'dart:convert';
 import 'dart:math';
 import 'dart:io' show Directory;
@@ -70,11 +70,13 @@ import '../core_logic/ledger/budget.dart'
 import '../core_logic/ledger/ledger.dart'
     show ledgerIsCategory, ledgerIsReadableEntries;
 import '../core_logic/record_image_names.dart';
+import '../core_logic/sleep/device_timing.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
 import '../memory/personal_memory_store.dart';
 import '../memory/preference_store.dart';
 import '../memory/weekly_summary_store.dart';
+import '../startup_timing.dart';
 import 'change_signal.dart';
 import 'chat_backup.dart';
 import 'file_raw_store.dart';
@@ -95,6 +97,8 @@ import 'raw_store.dart';
 import 'restore_snapshot.dart';
 import 'settings_backup.dart';
 import 'scheduled_task_store.dart';
+
+part 'backup_coordinator.dart';
 
 /// 存储追踪开关（**编译期常量**；`--dart-define=kStorageTrace=true` 才开）。
 ///
@@ -791,6 +795,41 @@ Map<String, dynamic> _localDeliveryFields(
   };
 }
 
+/// 系统闹钟回执与业务台账分开保存，仅在本机生效。首次排程前先保存未确认目标。
+typedef TodoAlarmSync = ({
+  int revision,
+  int generation,
+  bool cancel,
+  int failures,
+  bool confirmed,
+});
+
+Map<String, TodoAlarmSync> _readAlarms(Object? raw) {
+  final result = <String, TodoAlarmSync>{};
+  if (raw is! Map) return result;
+  for (final entry in raw.entries) {
+    final id = entry.key;
+    if (id is! String) continue;
+    if (entry.value case {
+      'revision': final int revision,
+      'generation': final int generation,
+      'cancel': final bool cancel,
+      'failures': final int failures,
+      'confirmed': final bool confirmed,
+    }) {
+      if (revision < 1 || generation < 0 || failures < 0) continue;
+      result[id] = (
+        revision: revision,
+        generation: generation,
+        cancel: cancel,
+        failures: failures,
+        confirmed: confirmed,
+      );
+    }
+  }
+  return result;
+}
+
 /// 待办读盘状态（四态 · F-07 异常表）。
 class TodoReadResult {
   /// 构造读盘结果。
@@ -799,7 +838,11 @@ class TodoReadResult {
     required this.tasks,
     this.envelope,
     this.deliveries = const {},
+    this.alarms = const {},
   });
+
+  /// 本机闹钟状态，不进入导出信封。
+  final Map<String, TodoAlarmSync> alarms;
 
   /// 本机未确认成功的投递，不是可迁移的任务内容。
   final Map<String, TodoDelivery> deliveries;
@@ -849,17 +892,17 @@ class TodoStore {
   /// 会话草稿表（**进程内内存**；不落盘 → 备份里不会带出用户没确认过的待办）。
   final Map<String, Object?> drafts = <String, Object?>{};
 
-  // 改期可以沿用同一排程目标和技术代，但闹钟里的截止版本必须更新。
-  // 只记本会话尚未重挂的活账。冷启动和整库恢复本身会按库内版本强制重挂。
-  final _revisedAlarms = <String, (int, int)>{};
+  // 仅用于查询最近一次本机会话读写结果。排程前仍须在队列里复核盘上的回执。
+  final _revisedAlarms = <String, TodoAlarmSync>{};
 
-  /// 仅当前截止版本和技术代匹配的闹钟需要刷新载荷。
-  bool needsAlarmRefresh(String id, int revision, int generation) =>
-      _revisedAlarms[id] == (revision, generation);
-
-  /// 只在设备排程成功后确认，旧回调不能消费后一次改期的刷新请求。
-  void confirmAlarmRefresh(String id, int revision, int generation) {
-    if (needsAlarmRefresh(id, revision, generation)) _revisedAlarms.remove(id);
+  /// 仅当前截止版本和技术代匹配的未确认闹钟需要刷新。
+  bool needsAlarmRefresh(String id, int revision, int generation) {
+    final alarm = _revisedAlarms[id];
+    return alarm != null &&
+        alarm.revision == revision &&
+        alarm.generation == generation &&
+        !alarm.cancel &&
+        !alarm.confirmed;
   }
 
   static Map<String, (int, int)> _liveAlarms(List<TodoTask> tasks) {
@@ -890,6 +933,10 @@ class TodoStore {
   ///   → 不发信号（不误伤）。
   /// ⚠️ **只在真写成功后才发**（失败 / 回滚 → 不发 → 读侧保持原值）。
   void Function()? onChanged;
+
+  /// 普通写入在同步通知期间提供改动范围。清空和恢复仍走全量。
+  Set<String>? get changedTaskIds => _changedTaskIds;
+  Set<String>? _changedTaskIds;
 
   /// 读盘 + 状态（四态：`empty` / `ok` / `corrupted` / `badVersion` / `ioError`）。
   Future<TodoReadResult> loadState() async {
@@ -961,9 +1008,14 @@ class TodoStore {
     final updatedAt = (parsed is Map && parsed['updatedAt'] is num)
         ? (parsed['updatedAt']! as num).toInt()
         : 0;
+    final alarms = _readAlarms(parsed is Map ? parsed['localAlarms'] : null);
+    _revisedAlarms
+      ..clear()
+      ..addAll(alarms);
     return TodoReadResult(
       state: 'ok',
       tasks: normalized,
+      alarms: alarms,
       deliveries: _matchingDeliveries(
         normalized,
         _readDeliveries(parsed is Map ? parsed['localDeliveries'] : null),
@@ -1009,8 +1061,10 @@ class TodoStore {
       List<TodoTask> tasks,
       Map<String, TodoDelivery> deliveries,
     )
-    fn,
-  ) async {
+    fn, {
+    String? pendingAlarm,
+  }) async {
+    Set<String>? changed;
     final result = await queue.submit<Map<String, dynamic>>(() async {
       return _business.transaction<Map<String, dynamic>>(() async {
         final journal = await _business.read(StorageKeys.clearUndo);
@@ -1030,6 +1084,10 @@ class TodoStore {
           };
         }
         final before = List<TodoTask>.from(r.tasks);
+        final original = {
+          for (final task in before)
+            if (task['id'] is String) task['id'] as String: jsonEncode(task),
+        };
         final alarms = _liveAlarms(r.tasks);
         final deliveries = Map<String, TodoDelivery>.of(r.deliveries);
         List<TodoTask>? next;
@@ -1049,7 +1107,19 @@ class TodoStore {
             'tasks': <TodoTask>[],
           };
         }
-        final ok = await _writeTasks(next, deliveries, alarms);
+        changed = {
+          for (final task in next)
+            if (task['id'] is String && original.remove(task['id']) != jsonEncode(task))
+              task['id'] as String,
+          ...original.keys,
+        };
+        final ok = await _writeTasks(
+          next,
+          deliveries,
+          alarms,
+          r.alarms,
+          pendingAlarm: pendingAlarm,
+        );
         return <String, dynamic>{
           'ok': ok,
           'reason': ok ? '' : 'saveFailed',
@@ -1060,42 +1130,112 @@ class TodoStore {
     // ⚠️ **D-B7-02**：**真写成功才发变更信号**（失败 → 不发 → 读侧保持原值）。
     //   **在队列临界段之外发**（与 [StorageService.commit] 同款纪律）：
     //   此刻盘上已是新值 → 读侧重算即拿到新值（不与在途写交错）。
-    if (result['ok'] == true) onChanged?.call();
+    if (result['ok'] == true) {
+      _changedTaskIds = changed;
+      try {
+        onChanged?.call();
+      } finally {
+        _changedTaskIds = null;
+      }
+    }
     return result;
   }
 
   /// 写回（独立键 + 带版本号）。
-  Future<bool> write(List<TodoTask> tasks) => _business.guarded(
-    false,
-    () async {
-      final current = await loadState();
-      if (isReadError(current.state)) return false;
-      return _writeTasks(tasks, current.deliveries, _liveAlarms(current.tasks));
-    },
+  Future<bool> write(List<TodoTask> tasks) =>
+      _business.guarded(false, () async {
+        final current = await loadState();
+        if (isReadError(current.state)) return false;
+        return _writeTasks(
+          tasks,
+          current.deliveries,
+          _liveAlarms(current.tasks),
+          current.alarms,
+        );
+      });
+
+  /// 回执只写入仍匹配的任务。静默写回，避免原生故障触发变更循环。
+  Future<bool> recordAlarmSync(
+    String id,
+    TodoAlarmSync receipt, {
+    required bool Function(TodoTask task) matches,
+    required TodoAlarmSync? previous,
+  }) => queue.submit(
+    () => _business.guarded(false, () async {
+      final journal = await _business.read(StorageKeys.clearUndo);
+      if (journal.state != RawReadState.absent) return false;
+      final read = await loadState();
+      if (isReadError(read.state) || read.alarms[id] != previous) return false;
+      final live = read.tasks.where((t) => t['id'] == id).firstOrNull;
+      if (live == null || !matches(live)) return false;
+      if (previous == receipt) return true;
+      return _writeTasks(read.tasks, read.deliveries, _liveAlarms(read.tasks), {
+        ...read.alarms,
+        id: receipt,
+      });
+    }),
   );
 
   Future<bool> _writeTasks(
     List<TodoTask> tasks,
     Map<String, TodoDelivery> deliveries,
     Map<String, (int, int)> previous,
-  ) async {
+    Map<String, TodoAlarmSync> alarms, {
+    String? pendingAlarm,
+  }) async {
+    final current = _liveAlarms(tasks);
+    final local = <String, TodoAlarmSync>{};
+    for (final task in tasks) {
+      final id = task['id'];
+      if (id is! String) continue;
+      final prior = alarms[id];
+      final revision = todoNormalizeDeadlineRevision(task['deadlineRevision']);
+      final generation =
+          todoNormalizeLedger(task['ledger'])?['generation'] ?? 0;
+      final old = previous[id];
+      // 完成与撤销可能在同一次同步前连续落盘。即使台账仍是 scheduled，
+      // 恢复未完成也要重新确认该代闹钟，不能把缺失的回执当成成功。
+      final completing = task['done'] == true && old != null;
+      if (completing ||
+          current[id] != null &&
+              (pendingAlarm == id ||
+                  old == null && prior?.cancel == true ||
+                  old != null && old.$1 != revision && old.$2 == generation)) {
+        local[id] = (
+          revision: revision,
+          generation: generation as int,
+          cancel: completing,
+          failures: 0,
+          confirmed: false,
+        );
+      } else if (prior != null &&
+          prior.revision == revision &&
+          prior.generation == generation &&
+          (prior.cancel || current[id] != null)) {
+        local[id] = prior;
+      }
+    }
     final envelope = <String, dynamic>{
       'version': todoVersion,
       'tasks': tasks,
       'updatedAt': coreNow().millisecondsSinceEpoch,
       ..._localDeliveryFields(tasks, deliveries),
+      if (local.isNotEmpty)
+        'localAlarms': local.map(
+          (id, a) => MapEntry(id, {
+            'revision': a.revision,
+            'generation': a.generation,
+            'cancel': a.cancel,
+            'failures': a.failures,
+            'confirmed': a.confirmed,
+          }),
+        ),
     };
     _stripEntryMetadata(envelope);
-    final current = _liveAlarms(tasks);
     if (!await _business.write(todoKey, jsonEncode(envelope))) return false;
-    // 写成功才登记。删除、终局或已换技术代的任务不再沿用旧排程。
-    _revisedAlarms.removeWhere((id, alarm) => current[id] != alarm);
-    for (final entry in current.entries) {
-      final old = previous[entry.key];
-      if (old != null && old.$1 != entry.value.$1 && old.$2 == entry.value.$2) {
-        _revisedAlarms[entry.key] = entry.value;
-      }
-    }
+    _revisedAlarms
+      ..clear()
+      ..addAll(local);
     return true;
   }
 
@@ -1186,6 +1326,38 @@ List<T>? _uniqueRows<T extends Object>(
     rows.add(row);
   }
   return rows;
+}
+
+/// 在当前操作内捕获实际删除的笔记，供短时撤销。对话确认与列表删除共用，
+/// 不把历史写进聊天回执，也不在仓储里缓存已删内容。
+class NoteDeletionUndo {
+  /// 限定当前会话和记录，避免并发操作串用快照。
+  NoteDeletionUndo(this._store, this._id);
+  final NotesStore _store;
+  final String _id;
+  Note? _note;
+  List<NoteHistoryEntry> _history = const [];
+
+  /// 只观察本次删除命令发起的变更。
+  Future<T> capture<T>(Future<T> Function() delete) =>
+      runZoned(delete, zoneValues: {NoteDeletionUndo: this});
+
+  /// 排队后再次核对备份替换和同编号重建，保留其他笔记和历史。
+  Future<bool> restore({
+    required bool Function() stillCurrent,
+    required int historyLimit,
+  }) async {
+    final note = _note;
+    if (note == null) return false;
+    final result = await _store.mutate(
+      (notes) => !stillCurrent() || notes.any((row) => row.id == _id)
+          ? null
+          : [...notes, note],
+      historyLimit: historyLimit,
+      restoredHistory: _history,
+    );
+    return result['ok'] == true;
+  }
 }
 
 /// 笔记存储层（独立键 [StorageKeys.notes]；版本 1）。
@@ -1351,7 +1523,9 @@ class NotesStore {
   Future<Map<String, dynamic>> mutate(
     List<Note>? Function(List<Note> notes) fn, {
     int historyLimit = kNoteHistoryDefaultLimit,
+    List<NoteHistoryEntry> restoredHistory = const [],
   }) async {
+    final undo = Zone.current[NoteDeletionUndo] as NoteDeletionUndo?;
     final result = await queue.submit<Map<String, dynamic>>(() async {
       final r = await loadState();
       if (isReadError(r.state)) {
@@ -1384,11 +1558,18 @@ class NotesStore {
       final history = noteHistoryAfterEdit(
         before: r.notes,
         after: next,
-        history: r.history,
+        history: restoredHistory.isEmpty
+            ? r.history
+            : [...r.history, ...restoredHistory],
         limit: historyLimit,
         savedAt: coreNow().millisecondsSinceEpoch,
       );
       final ok = await _write(next, history);
+      if (ok && undo != null && identical(undo._store, this) &&
+          !next.any((note) => note.id == undo._id)) {
+        undo._note = r.notes.where((n) => n.id == undo._id).firstOrNull;
+        undo._history = r.history.where((h) => h.noteId == undo._id).toList();
+      }
       return <String, dynamic>{
         'ok': ok,
         'reason': ok ? '' : 'saveFailed',
@@ -2032,6 +2213,38 @@ class ScheduleStore {
     return _business.write(scheduleKey, jsonEncode(envelope));
   }
 
+  /// Retry erasing original times without exposing them after a write failure.
+  Future<bool> finishHistoryCleanup() async {
+    final state = OutreachState(rawStore);
+    try {
+      if ((await state.read(withClues: false))[
+            OutreachState.historyCleanupPending] != true) {
+        return true;
+      }
+      var changed = false;
+      var pendingCleared = false;
+      final ok = await queue.submit(() => state.locked((box, save) async {
+        if (box[OutreachState.historyCleanupPending] != true) return true;
+        final result = await loadState();
+        if (isReadError(result.state)) return false;
+        if (result.events.any((event) => event.originalStart != null)) {
+          if (!await _write([
+            for (final event in result.events) event.copyWith(clearOriginal: true),
+          ])) return false;
+          changed = true;
+        }
+        box.remove(OutreachState.historyCleanupPending);
+        await save();
+        pendingCleared = true;
+        return true;
+      }, withClues: false));
+      if (changed || pendingCleared) onChanged?.call();
+      return ok;
+    } on Object {
+      return false;
+    }
+  }
+
   /// 清空（**只删日程那一个键**；其余域与密钥不受影响）。
   Future<bool> clear() async {
     final ok = await queue.submit<bool>(() => _business.remove(scheduleKey));
@@ -2086,7 +2299,7 @@ class SleepStore {
 
   /// 睡眠条目归一化（身份字段不合法 → null = 该条损坏）。
   ///
-  /// ⚠️ 时长必须与起止时刻**自洽**（`minutes == 跨午夜时长`）且落在
+  /// ⚠️ 时长须与设备原始瞬间或手工起止时刻自洽，且落在
   ///   30 分钟 ~ 16 小时内；不一致 = 该条损坏（不猜、不收敛）。
   SleepRecord? _normRecord(Object? raw) {
     if (raw is! Map) return null;
@@ -2104,6 +2317,11 @@ class SleepStore {
     if (minutes is! num || !minutes.isFinite) return null;
     var expected = wake - bed;
     if (expected <= 0) expected += 1440;
+    final timing = DeviceSleepTiming.parse(raw['deviceTiming']);
+    if (raw.containsKey('deviceTiming')) {
+      if (timing == null || !timing.matches(raw)) return null;
+      expected = timing.minutes;
+    }
     if (minutes.toInt() != expected) return null;
     if (expected < 30 || expected > 960) return null;
     int intOf(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
@@ -2113,6 +2331,7 @@ class SleepStore {
       bedtime: bedtime,
       wakeTime: wakeTime,
       minutes: expected,
+      deviceTiming: timing,
       note: raw['note'] is String ? raw['note']! as String : '',
       source: raw['source'] is String ? raw['source']! as String : 'manual',
       edited: raw['edited'] == true,
@@ -2379,6 +2598,34 @@ class LedgerBudgetStore {
   Subscription? _normSubscription(Object? raw) {
     if (raw is! Map) return null;
     final id = raw['id'];
+    if (id is! String || id.isEmpty) return null;
+    final rule = _normSubscriptionRule(raw);
+    final versions = raw['history'] ?? const [];
+    if (rule == null || versions is! List) return null;
+    final history = <SubscriptionRule>[];
+    for (final item in versions) {
+      final old = _normSubscriptionRule(item);
+      if (old == null ||
+          old.effectiveFrom.compareTo(rule.effectiveFrom) >= 0 ||
+          history.isNotEmpty &&
+              old.effectiveFrom.compareTo(history.last.effectiveFrom) <= 0) {
+        return null;
+      }
+      history.add(old);
+    }
+    return Subscription.withRule(
+      id: id,
+      rule: rule,
+      history: history,
+      active: raw['active'] == true,
+      createdAt: raw['createdAt'] is num && (raw['createdAt']! as num).isFinite
+          ? (raw['createdAt']! as num).toInt()
+          : 0,
+    );
+  }
+
+  SubscriptionRule? _normSubscriptionRule(Object? raw) {
+    if (raw is! Map) return null;
     final name = raw['name'];
     final amount = raw['amountCents'];
     final categoryId = raw['categoryId'];
@@ -2386,7 +2633,6 @@ class LedgerBudgetStore {
     final day = raw['dayOfMonth'];
     final startMonth = raw['startMonthKey'];
     final firstDueDate = raw['firstDueDate'];
-    if (id is! String || id.isEmpty) return null;
     if (name is! String || name.isEmpty) return null;
     if (amount is! num || !amount.isFinite) return null;
     final cents = amount.toInt();
@@ -2408,18 +2654,13 @@ class LedgerBudgetStore {
     if (period == 'weekly' && !budgetIsWeeklyFirstDueDate(weeklyFirstDue)) {
       return null;
     }
-    return Subscription(
-      id: id,
+    return SubscriptionRule(
       name: name,
       amountCents: cents,
       categoryId: categoryId,
       period: period,
       dayOfMonth: dayOfMonth,
       startMonthKey: startMonth,
-      active: raw['active'] == true,
-      createdAt: raw['createdAt'] is num && (raw['createdAt']! as num).isFinite
-          ? (raw['createdAt']! as num).toInt()
-          : 0,
       firstDueDate: period == 'weekly' ? weeklyFirstDue : '',
       effectiveFrom: effective,
     );
@@ -2453,15 +2694,19 @@ class LedgerBudgetStore {
     }
     final category = raw['categoryId'] ?? '';
     final name = raw['subscriptionName'] ?? '';
+    final startMonth = raw['subscriptionStartMonth'] ?? '';
     if (category is! String ||
         category.isNotEmpty && !ledgerIsCategory(category) ||
-        name is! String) {
+        name is! String ||
+        startMonth is! String ||
+        startMonth.isNotEmpty && !budgetIsMonthKey(startMonth)) {
       return null;
     }
     return PendingBill(
       id: id,
       categoryId: category,
       subscriptionName: name,
+      subscriptionStartMonth: startMonth,
       subscriptionId: subscriptionId,
       monthKey: monthKey,
       dueDateKey: dueDateKey,
@@ -2754,6 +2999,7 @@ class StorageService {
   ///   导出侧与清空槽均已接入（见 `clearSlots` 尾部与 `exportBackup`），
   ///   恢复编排归 PA-3A）。
   StorageService({
+    this.startupTiming,
     this.imageSupportDirectory = getApplicationSupportDirectory,
     required this.rawStore,
     required this.todoStore,
@@ -2941,6 +3187,10 @@ class StorageService {
     // 当成崩溃残留并回滚。与后台待办/打卡复用同一个目录事务。
     return queue.submit<StorageReadState>(() async {
       try {
+        final store = rawStore;
+        if (store is FileRawStore && !store.directoryReady) {
+          await store.openDirectory();
+        }
         return await rawStore.transaction(
           () => _loadInTransaction(recoverCorrupted: recoverCorrupted),
         );
@@ -2959,11 +3209,17 @@ class StorageService {
     });
   }
 
+  /// 仅主引导注入，首次恢复检查后释放。
+  StartupTiming? startupTiming;
+
   Future<StorageReadState> _loadInTransaction({
     required bool recoverCorrupted,
   }) async {
     // 导入快照独立于清空日志。成功删除前都视为未提交，先恢复再开放业务库。
-    if (!await RestoreSnapshot.recoverPending(rawStore)) {
+    final timing = startupTiming;
+    startupTiming = null;
+    Future<bool> recover() => RestoreSnapshot.recoverPending(rawStore);
+    if (!await (timing?.time('snapshotRollback', recover) ?? recover())) {
       _blockPendingSnapshot();
       return _readFailure('ioError');
     }
@@ -2975,7 +3231,8 @@ class StorageService {
     // 快照核对完成后，沿用原有的旧键名迁移和清空日志处理顺序。
     await _migrateLegacyAiKey();
     // ⚠️ **先恢复未完成的清空**（journal 存在才动；没有则完全不打扰）。
-    final pending = await _recoverPendingOnInit();
+    final pending = await (timing?.time('clearRollback', _recoverPendingOnInit) ??
+        _recoverPendingOnInit());
     if (pending != null) {
       final restored = _restoredReadState;
       if (restored != null) {
@@ -4353,29 +4610,6 @@ class StorageService {
   /// 还原后重读盘的读状态（供 [load] 直接复用；避免二次读盘）。
   StorageReadState? _restoredReadState;
 
-  /// 仅在导出队列内调用。只有索引缺席代表没有归档，索引引用的原件缺席是错误。
-  Future<({Map<String, dynamic> envelope, ChatArchiveTruncation truncation})?>
-  _readChatArchivesForBackup() async {
-    Object? decode(Object? value) =>
-        value is String ? jsonDecode(value) : value;
-    try {
-      final raw = await rawStore.read(StorageKeys.chatArchiveIndex);
-      if (raw.state == RawReadState.ioError) return null;
-      final index = raw.state == RawReadState.absent
-          ? const <String, dynamic>{
-              'version': kChatArchiveBackupVersion,
-              'sessions': <dynamic>[],
-            }
-          : decode(raw.value);
-      return await buildChatArchivesBackup(index, (id) async {
-        final file = await rawStore.read(StorageKeys.chatArchiveKey(id));
-        return file.state == RawReadState.present ? decode(file.value) : null;
-      });
-    } on Object {
-      return null;
-    }
-  }
-
   /// 导出 **24 键**备份（**任一新域读失败 → 整体导出失败**）。
   ///
   /// PA-3A 追加 `crossDomainLinks` 和 `chat.archives`。归档与当前会话分别封顶，
@@ -4400,9 +4634,9 @@ class StorageService {
   /// ⚠️ **D-B4-01（批 5 · R3 串行化）**：`_loadNow` 会 **`setDB` 换库 +
   ///   重置 `readState`** → 原来**直调 `_loadNow`（绕过写队列）** → 与在途写
   ///   交错 → 撕裂（导出的内容与刚落盘的内容对不上）。
-  ///   现在**整个导出体排进既有同一条写队列**（`service.queue`）：
+  ///   业务快照排进既有写队列。图片按不可复用的文件名在队列外读取，缺失时完整备份失败。
   ///   重读盘 + 换库 + 取快照都在**一个临界区**内完成 → 与 `commit` /
-  ///   `save` / `reloadFromDisk` / `clearAll` **互斥**（发起顺序 = 完成顺序）。
+  ///   `save` / `reloadFromDisk` / `clearAll` **互斥**。
   ///   **零新原语**（裁定 X5：不新建锁 / 不新建队列）。
   /// ⚠️ **失败语义**：重读仍坏 → 保留旧内存态并如实报失败（`mainReadFailed`）；
   ///   todo / notes / habits 读失败 → 整体导出失败（各自 `*ReadFailed`）。
@@ -4412,311 +4646,6 @@ class StorageService {
   /// 只用于手动确认后的救援导出。自动轮换始终要求图片齐全。
   Future<StorageBackupResult> exportRescueBackup() =>
       _export(null, rescue: true);
-
-  Future<StorageBackupResult> _export(int? now, {required bool rescue}) async {
-    if (!gate.isOpen) {
-      return StorageBackupResult(ok: false, reason: gate.reason);
-    }
-    // ⚠️ **临界体内不再排新任务**（队列纪律 ⑤）：本段只调 `_loadNow` 与
-    //   各 Store 的 `loadState()`（**都不排队**）→ **不死锁**。
-    Future<StorageBackupResult> exportInTransaction() async {
-      final main = await _loadNow();
-      if (!gate.isOpen) {
-        return StorageBackupResult(ok: false, reason: gate.reason);
-      }
-      final db = main.db;
-      if (!canWrite || db == null) {
-        return const StorageBackupResult(ok: false, reason: 'mainReadFailed');
-      }
-      final todoRes = await todoStore.loadState();
-      if (TodoStore.isReadError(todoRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'todoReadFailed',
-          todoState: todoRes.state,
-        );
-      }
-      // ⚠️ **批 9 · 14 键**：笔记 / 习惯读失败 → **整体导出失败**（AUX-AC-23）。
-      final notesRes = await notesStore.loadState();
-      if (NotesStore.isReadError(notesRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'notesReadFailed',
-          todoState: todoRes.state,
-          notesState: notesRes.state,
-        );
-      }
-      final habitsRes = await habitsStore.loadState();
-      if (HabitsStore.isReadError(habitsRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'habitsReadFailed',
-          todoState: todoRes.state,
-          notesState: notesRes.state,
-          habitsState: habitsRes.state,
-        );
-      }
-      // ⚠️ **P1-1 · 17 键**：日程读失败 → **整体导出失败**（与 notes/habits 同口径）。
-      final scheduleRes = await scheduleStore.loadState();
-      if (ScheduleStore.isReadError(scheduleRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'scheduleReadFailed',
-          todoState: todoRes.state,
-          notesState: notesRes.state,
-          habitsState: habitsRes.state,
-          scheduleState: scheduleRes.state,
-        );
-      }
-      // ⚠️ **P1-4 · 20 键**：睡眠读失败 → **整体导出失败**（与 notes/habits 同口径）。
-      final sleepRes = await sleepStore.loadState();
-      if (SleepStore.isReadError(sleepRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'sleepReadFailed',
-          todoState: todoRes.state,
-          notesState: notesRes.state,
-          habitsState: habitsRes.state,
-          sleepState: sleepRes.state,
-        );
-      }
-      final memoryRes = await personalMemoryStore.loadState();
-      if (!memoryRes.readable) {
-        return const StorageBackupResult(
-          ok: false,
-          reason: 'personalMemoryReadFailed',
-        );
-      }
-      // ⚠️ **P0-5 · 对话历史进备份**：与 notes / habits / personalMemory
-      //   同口径 —— 读失败 / 损坏 / 部分损坏 → **整体导出失败**
-      //   （`chatReadFailed`）；盘上无对话键 → 合法空信封。
-      //   清洗 + 封顶在 `sanitizeChatBackupEnvelope`（去图片数据、去密钥、
-      //   最多 500 条 / 512 KiB）；`truncated` 带回给调用方如实呈现。
-      final chatRead = await rawStore.read(StorageKeys.chat);
-      Map<String, dynamic> chatEnvelope;
-      var chatListTruncated = false;
-      var chatTextTruncated = false;
-      if (chatRead.state == RawReadState.absent) {
-        chatEnvelope = emptyChatBackupEnvelope();
-      } else if (chatRead.state == RawReadState.ioError) {
-        return const StorageBackupResult(ok: false, reason: 'chatReadFailed');
-      } else {
-        Object? decoded;
-        try {
-          final value = chatRead.value;
-          decoded = value is String ? jsonDecode(value) : value;
-        } on Object {
-          return const StorageBackupResult(ok: false, reason: 'chatReadFailed');
-        }
-        final sanitized = sanitizeChatBackupEnvelope(decoded);
-        if (!sanitized.ok || sanitized.envelope == null) {
-          return const StorageBackupResult(ok: false, reason: 'chatReadFailed');
-        }
-        chatEnvelope = sanitized.envelope!;
-        chatListTruncated = sanitized.truncated;
-        chatTextTruncated = sanitized.textTruncated;
-      }
-      // ⚠️ **P1-2 · 19 键**：偏好 / 周摘要读失败 → **整体导出失败**。
-      //   （P1-4 后备份为 20 键；本行读失败口径不变。）
-      final preferencesRes = await preferenceStore.loadState();
-      if (!preferencesRes.readable) {
-        return const StorageBackupResult(
-          ok: false,
-          reason: 'preferencesReadFailed',
-        );
-      }
-      final weeklyRes = await weeklySummaryStore.loadState();
-      if (!weeklyRes.readable) {
-        return const StorageBackupResult(
-          ok: false,
-          reason: 'weeklySummariesReadFailed',
-        );
-      }
-      // ⚠️ **P1-3 · 21 键**：记账闭环读失败 → **整体导出失败**（同上口径）。
-      final ledgerBudgetRes = await ledgerBudgetStore.loadState();
-      if (LedgerBudgetStore.isReadError(ledgerBudgetRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'ledgerBudgetReadFailed',
-          todoState: todoRes.state,
-          notesState: notesRes.state,
-          habitsState: habitsRes.state,
-          ledgerBudgetState: ledgerBudgetRes.state,
-        );
-      }
-      // ⚠️ **P1-C（PA-2B）· 22 键**：定时任务读失败 / 损坏 / 版本不认识 →
-      //   **整体导出失败**（`scheduledTasksReadFailed`；不以空数组冒充）。
-      //   盘上无定时任务键 → 合法空信封（不是缺键）。
-      final scheduledTasksRes = await scheduledTaskStore.loadState();
-      if (ScheduledTaskStore.isReadError(scheduledTasksRes.state)) {
-        return StorageBackupResult(
-          ok: false,
-          reason: 'scheduledTasksReadFailed',
-          todoState: todoRes.state,
-          notesState: notesRes.state,
-          habitsState: habitsRes.state,
-          scheduleState: scheduleRes.state,
-          sleepState: sleepRes.state,
-          ledgerBudgetState: ledgerBudgetRes.state,
-          scheduledTasksState: scheduledTasksRes.state,
-        );
-      }
-      // 只读本次队列内重载的原数组。旧库缺键可导出空表，显式 null 或坏行
-      // 必须报错。仓储可保留超限的待确认记录，导出不能悄悄裁掉其中任何一条。
-      final rawLinks = db.containsKey('crossDomainLinks')
-          ? db['crossDomainLinks']
-          : const <dynamic>[];
-      if (rawLinks is! List ||
-          rawLinks.length > kCrossDomainLinkMaxRecords ||
-          parseCrossDomainLinksStrict(rawLinks) == null) {
-        return const StorageBackupResult(
-          ok: false,
-          reason: 'crossDomainLinksReadFailed',
-        );
-      }
-      final archives = await _readChatArchivesForBackup();
-      if (archives == null) {
-        return const StorageBackupResult(
-          ok: false,
-          reason: 'chatArchivesReadFailed',
-        );
-      }
-      // 在 coreJsonEncode 把非有限值转为 null 前逐键校验，避免坏包参与轮转。
-      if (db['schemaVersion'] is! int ||
-          db['schemaVersion'] != migrator.currentSchemaVersion) {
-        return const StorageBackupResult(ok: false, reason: 'mainReadFailed');
-      }
-      for (final key in _restoreMainKeys) {
-        if (await _validateMainKey(key, db[key], db) == null) {
-          return StorageBackupResult(
-            ok: false,
-            reason: key == 'items' ? 'itemsReadFailed' : 'mainReadFailed',
-          );
-        }
-      }
-      final payload = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
-      if (now != null) {
-        payload['exportedAt'] = DateTime.fromMillisecondsSinceEpoch(now)
-            .toUtc()
-            .toIso8601String();
-      }
-      payload['todo'] = todoExportTasksPayload(todoRes.tasks, <String, dynamic>{
-        'updatedAt': (todoRes.envelope?['updatedAt'] ?? 0),
-      });
-      payload['personalMemory'] = memoryRes.toJson();
-      payload['preferences'] = preferencesRes.toJson();
-      payload['weeklySummaries'] = weeklyRes.toJson();
-      // loadState 已用各模块的 exportEnvelope 生成了校验后的快照。
-      payload['notes'] = notesRes.envelope!;
-      payload['habits'] = habitsRes.envelope!;
-      payload['chat'] = chatEnvelope;
-      payload['schedule'] = scheduleRes.envelope!;
-      payload['sleep'] = sleepRes.envelope!;
-      payload['ledgerBudget'] = ledgerBudgetRes.envelope!;
-      // ⚠️ **P1-C（PA-2B）**：定时任务进备份（**驼峰**键，census 可数；
-      //   形状 = 存储信封 `{version, tasks, updatedAt}`，与盘上同构、
-      //   **不含 `nextRunAt`**（读侧投影不落盘））。
-      payload['scheduledTasks'] = ScheduledTaskStore.exportEnvelope(
-        scheduledTasksRes.tasks,
-        updatedAt: (scheduledTasksRes.envelope?['updatedAt'] ?? 0) as int,
-      );
-      payload['crossDomainLinks'] = rawLinks;
-      payload['chat.archives'] = archives.envelope;
-      final settings = await rawStore.read(SettingsBackup.key);
-      if (settings.state != RawReadState.absent) {
-        try {
-          final raw = settings.value;
-          final envelope = SettingsBackup.forTransfer(
-            raw is String ? jsonDecode(raw) : raw,
-          );
-          if (envelope == null) throw const FormatException();
-          payload['settings'] = envelope;
-        } on Object {
-          return const StorageBackupResult(
-            ok: false,
-            reason: 'settingsReadFailed',
-          );
-        }
-      }
-      // 读侧仍容忍旧形态。交给手动导出或自动轮转前，按恢复规则检查最终信封。
-      for (final entry in restoreStoreKeys.entries) {
-        if (await _validateStoreKey(
-              entry.key,
-              entry.value,
-              payload[entry.key],
-            ) ==
-            null) {
-          return StorageBackupResult(
-            ok: false,
-            reason: '${entry.key}ReadFailed',
-          );
-        }
-      }
-      _stripEntryMetadata(payload);
-      _stripEntryMetadata(payload['todo'] as Map<String, dynamic>);
-      var missing = const <String>[];
-      final dir = chatImageDirectory(rawStore);
-      if (dir != null) {
-        try {
-          missing = await ImageBundle(
-            dir,
-            imageSupportDirectory,
-          ).export(payload);
-          if (missing.isNotEmpty && !rescue) {
-            return StorageBackupResult(
-              ok: false,
-              reason: 'imageReadFailed',
-              missingImages: missing,
-            );
-          }
-        } on Object {
-          return const StorageBackupResult(
-            ok: false,
-            reason: 'imageReadFailed',
-          );
-        }
-      }
-      return StorageBackupResult(
-        ok: true,
-        missingImages: missing,
-        json: jsonEncode(payload),
-        reason: '',
-        todoState: todoRes.state,
-        notesState: notesRes.state,
-        habitsState: habitsRes.state,
-        chatTruncated: chatListTruncated || chatTextTruncated,
-        chatTextTruncated: chatTextTruncated,
-        chatListTruncated: chatListTruncated,
-        chatArchiveTruncation: archives.truncation,
-        scheduleState: scheduleRes.state,
-        sleepState: sleepRes.state,
-        ledgerBudgetState: ledgerBudgetRes.state,
-        scheduledTasksState: scheduledTasksRes.state,
-      );
-    }
-
-    return queue.submit<StorageBackupResult>(() async {
-      if (!gate.isOpen) {
-        return StorageBackupResult(ok: false, reason: gate.reason);
-      }
-      // 主信封、活动对话与独立域取自同一个目录事务，不能混读另一引擎的恢复中间态。
-      final business = RestoreBusinessStore(rawStore);
-      try {
-        return await business.transaction(() async {
-          if (!business.accessAllowed) {
-            _blockPendingSnapshot();
-            return const StorageBackupResult(
-              ok: false,
-              reason: 'recoveryRequired',
-            );
-          }
-          return exportInTransaction();
-        });
-      } on RawStoreTransactionException {
-        return const StorageBackupResult(ok: false, reason: 'exportFailed');
-      }
-    });
-  }
 
   // ── PA-3A · 恢复备份 ──────────────────────────────────────────────────
 
@@ -4757,649 +4686,6 @@ class StorageService {
       ]);
     }
     return result;
-  }
-
-  Future<StorageRestoreResult> _prepareRestore(
-    Object? decoded,
-    Map<String, RestoreHandler> injected, {
-    required bool commit,
-  }) async {
-    final keys = <String>{
-      ..._restoreMainKeys,
-      ...restoreStoreKeys.keys,
-      if (decoded is Map && decoded.containsKey('settings')) 'settings',
-      if (injected.containsKey('crossDomainLinks')) 'crossDomainLinks',
-      if (injected.containsKey('chat.archives') ||
-          (decoded is Map && decoded.containsKey('chat.archives')))
-        'chat.archives',
-      // 活动键与归档共用同一历史源的独占段。
-      'chat',
-    };
-    final plan = _RestorePlan(keys);
-    if (decoded is! Map<String, dynamic>) {
-      return plan.result(reason: 'invalidBackup');
-    }
-    plan.keyCount = decoded.length;
-    plan.present.addAll(keys.where(decoded.containsKey));
-    final schema = decoded['schemaVersion'];
-    if (schema is! int || schema < 1) {
-      return plan.result(reason: 'badVersion', failedKey: 'schemaVersion');
-    }
-    if (schema > migrator.currentSchemaVersion) {
-      return plan.result(reason: 'futureVersion', failedKey: 'schemaVersion');
-    }
-    if (decoded.containsKey('exportedAt')) {
-      final time = decoded['exportedAt'];
-      if (time is! String ||
-          time.length < 10 ||
-          !todoIsRealDate(time.substring(0, 10)) ||
-          DateTime.tryParse(time) == null) {
-        return plan.result(reason: 'invalidKey', failedKey: 'exportedAt');
-      }
-      plan.exportedAt = DateTime.parse(time);
-    }
-    if (decoded.containsKey('missingImages')) {
-      final count = decoded['missingImages'];
-      if (count is! int || count <= 0) {
-        return plan.result(reason: 'invalidBackup');
-      }
-    }
-    if (decoded.keys.any(
-      (key) =>
-          key != 'schemaVersion' &&
-          key != 'exportedAt' &&
-          key != 'imageFiles' &&
-          key != 'missingImages' &&
-          !keys.contains(key),
-    )) {
-      return plan.result(reason: 'unknownKey');
-    }
-    if (plan.present.isEmpty) return plan.result(reason: 'emptyBackup');
-
-    // 与调用者解耦。迁移器会就地改旧物品，用户取消时也不能改动传入的原件。
-    final Map<String, dynamic> data;
-    try {
-      data = jsonDecode(
-        jsonEncode({
-          for (final entry in decoded.entries)
-            if (entry.key != 'imageFiles') entry.key: entry.value,
-        }),
-      ) as Map<String, dynamic>;
-      if (decoded.containsKey('imageFiles'))
-        data['imageFiles'] = decoded['imageFiles'];
-    } on Object {
-      return plan.result(reason: 'invalidBackup');
-    }
-    final directory = chatImageDirectory(rawStore);
-    if (directory == null && data.containsKey('imageFiles'))
-      return plan.result(reason: 'invalidBackup');
-    final bundle = directory == null
-        ? null
-        : ImageBundle(directory, imageSupportDirectory);
-    var keepFiles = false;
-    try {
-      try {
-        await bundle?.restore(data, commit: commit);
-      } on Object {
-        return plan.result(reason: 'invalidBackup');
-      }
-      final staged = <String, dynamic>{};
-      final handlers = _restoreHandlers(data, staged, injected);
-      for (final key in plan.present) {
-        final handler = handlers[key];
-        if (handler == null ||
-            (key == 'crossDomainLinks' && handler.writeMain == null) ||
-            ((key == 'chat' || key == 'chat.archives') &&
-                injected['chat']?.withHistoryLock == null)) {
-          return plan.result(reason: 'missingHandler', failedKey: key);
-        }
-        try {
-          final value = await handler.validate(data[key]);
-          if (value == null) {
-            return plan.result(reason: 'invalidKey', failedKey: key);
-          }
-          plan.values[key] = value;
-        } on Object {
-          return plan.result(reason: 'invalidKey', failedKey: key);
-        }
-      }
-      if (!commit) return plan.result();
-      if (_snapshotPending) return plan.result(reason: 'snapshotPending');
-      if (!gate.isOpen) return plan.result(reason: gate.reason);
-      try {
-        Future<StorageRestoreResult> run() => rawStore.transaction(() async {
-          final old = plan.present.contains('chat')
-              ? await referencedChatImages(rawStore)
-              : null;
-          final result = await _restoreInTransaction(plan, handlers, staged);
-          if (result.ok) await removeUnusedChatImages(rawStore, old);
-          return result;
-        });
-        // 先排存储队列，再预留历史写链，最后取得目录事务，绝不反向等队列。
-        final lock = injected['chat']?.withHistoryLock;
-        final result = await (lock == null ? run() : lock(run));
-        keepFiles =
-            result.ok || result.reason == 'rollbackFailed' || _snapshotPending;
-        return result;
-      } on Object {
-        keepFiles = _snapshotPending;
-        return plan.result(reason: 'transactionUnavailable');
-      }
-    } finally {
-      if (!keepFiles) await bundle?.rollback();
-    }
-  }
-
-  Map<String, RestoreHandler> _restoreHandlers(
-    Map<String, dynamic> data,
-    Map<String, dynamic> staged,
-    Map<String, RestoreHandler> injected,
-  ) => <String, RestoreHandler>{
-    ...injected,
-    'settings': RestoreHandler(
-      validate: (raw) {
-        final data = SettingsBackup.forTransfer(raw);
-        return data == null
-            ? null
-            : RestoreValue(data, (data['values'] as Map).length);
-      },
-      write: (value) => rawStore.write(SettingsBackup.key, jsonEncode(value)),
-    ),
-    for (final key in _restoreMainKeys)
-      key: RestoreHandler(
-        validate: (value) => _validateMainKey(key, value, data),
-        // 这九个逻辑键共用一份主信封，收齐后只做一次原子替换。
-        write: (value) async {
-          staged[key] = value;
-          return true;
-        },
-      ),
-    for (final entry in restoreStoreKeys.entries)
-      entry.key: RestoreHandler(
-        validate: (value) => _validateStoreKey(entry.key, entry.value, value),
-        write: (value) => rawStore.write(entry.value, jsonEncode(value)),
-      ),
-  };
-
-  Future<RestoreValue?> _validateMainKey(
-    String key,
-    Object? raw,
-    Map<String, dynamic> data,
-  ) async {
-    switch (key) {
-      case 'threshold':
-        return raw is int && storageThresholdSet.contains(raw)
-            ? RestoreValue(raw, 1)
-            : null;
-      case 'notify':
-      case 'dnd':
-      case 'analytics':
-        return raw is bool ? RestoreValue(raw, 1) : null;
-      case 'categories':
-      case 'items':
-        if (raw is! List) return null;
-        var rows = raw;
-        if (key == 'items' &&
-            data['schemaVersion'] != migrator.currentSchemaVersion) {
-          // 只取迁移后的物品，迁移器给缺键补的默认值不得覆盖本机数据。
-          final migrated = await migrator.migrate(<String, Object?>{
-            'schemaVersion': data['schemaVersion'],
-            'items': raw,
-            'threshold': data['threshold'],
-            'deviceId': 'preview',
-          });
-          final items = migrated.db?['items'];
-          if (!migrated.ok || items is! List || items.length != raw.length) {
-            return null;
-          }
-          rows = items;
-        }
-        final ids = <String>{};
-        for (final row in rows) {
-          if (row is! Map) return null;
-          final id = row['id'];
-          final name = row['name'];
-          if (id is! String ||
-              id.trim().isEmpty ||
-              !ids.add(id) ||
-              name is! String ||
-              name.trim().isEmpty) {
-            return null;
-          }
-          if (key == 'items') {
-            for (final field in const ['createdAt', 'ackAt', 'handledAt']) {
-              final millis = row[field];
-              if (millis != null &&
-                  (millis is! num ||
-                      !millis.isFinite ||
-                      millis < -8640000000000000 ||
-                      millis > 8640000000000000)) {
-                return null;
-              }
-            }
-          }
-        }
-        return RestoreValue(rows, rows.length);
-      case 'weights':
-        return raw is List && weightIsReadableRecords(raw)
-            ? RestoreValue(raw, raw.length)
-            : null;
-      case 'ledgerEntries':
-        return raw is List && ledgerIsReadableEntries(raw)
-            ? RestoreValue(raw, raw.length)
-            : null;
-      case 'weightSettings':
-        if (raw is! Map || raw.isEmpty) return null;
-        final clean = weightNormSettings(raw);
-        for (final field in raw.keys) {
-          if (!clean.containsKey(field) || clean[field] != raw[field]) {
-            return null;
-          }
-        }
-        return RestoreValue(clean, 1);
-      default:
-        return null;
-    }
-  }
-
-  // 以临时内存读视图复用各 Store 的真实读分支和迁移链。只读 loadState，
-  // 不调用 mutate（它会重入目录事务），也绝不直接落盘未校验的源信封。
-  Future<RestoreValue?> _validateStoreKey(
-    String key,
-    String storageKey,
-    Object? raw,
-  ) async {
-    if (raw == null) return null;
-    if (raw is Map) {
-      final version = raw['version'];
-      final updatedAt = raw['updatedAt'];
-      if (version is! int ||
-          version < 1 ||
-          (raw.containsKey('updatedAt') &&
-              (updatedAt is! int || updatedAt < 0))) {
-        return null;
-      }
-    } else if (key != 'todo' || raw is! List) {
-      return null;
-    }
-    final source = MemoryRawStore(<String, Object>{storageKey: raw});
-    switch (key) {
-      case 'todo':
-        final read = await TodoStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (TodoStore.isReadError(read.state)) return null;
-        return RestoreValue(read.envelope!, read.tasks.length);
-      case 'personalMemory':
-        final read = await PersonalMemoryStore(
-          rawStore: source,
-          queue: queue,
-          gate: gate,
-        ).loadState();
-        if (!read.readable) return null;
-        return RestoreValue(read.toJson(), read.items.length);
-      case 'preferences':
-        final read = await PreferenceStore(
-          rawStore: source,
-          queue: queue,
-          gate: gate,
-        ).loadState();
-        if (!read.readable) return null;
-        return RestoreValue(read.toJson(), read.items.length);
-      case 'weeklySummaries':
-        final read = await WeeklySummaryStore(
-          rawStore: source,
-          queue: queue,
-          gate: gate,
-        ).loadState();
-        if (!read.readable) return null;
-        return RestoreValue(read.toJson(), read.items.length);
-      case 'notes':
-        final read = await NotesStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (NotesStore.isReadError(read.state)) return null;
-        return RestoreValue(read.envelope!, read.notes.length);
-      case 'habits':
-        final read = await HabitsStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (HabitsStore.isReadError(read.state)) return null;
-        return RestoreValue(
-          read.envelope!,
-          read.habits.length + read.checkins.length,
-        );
-      case 'schedule':
-        final read = await ScheduleStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (ScheduleStore.isReadError(read.state)) return null;
-        return RestoreValue(read.envelope!, read.events.length);
-      case 'sleep':
-        final read = await SleepStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (SleepStore.isReadError(read.state)) return null;
-        return RestoreValue(read.envelope!, read.records.length);
-      case 'ledgerBudget':
-        final read = await LedgerBudgetStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (LedgerBudgetStore.isReadError(read.state)) return null;
-        return RestoreValue({
-          ...read.envelope!,
-          if (read.recoveryOriginal != null)
-            'recoveryOriginal': read.recoveryOriginal,
-        }, read.budgets.length + read.subscriptions.length + read.bills.length);
-      case 'scheduledTasks':
-        final read = await ScheduledTaskStore(
-          rawStore: source,
-          queue: queue,
-        ).loadState();
-        if (ScheduledTaskStore.isReadError(read.state)) return null;
-        return RestoreValue(read.envelope!, read.tasks.length);
-      default:
-        return null;
-    }
-  }
-
-  // 消费额度按 (todoId, deadlineRevision) 归属，技术代、重排和恢复均不能重置。
-  // 正在发布与已失败待补投的认领同样不能重置。
-  Future<Object> _keepPublishedCycles(Object value, Object? previous) async {
-    if (previous == null) return value;
-    final source = MemoryRawStore({StorageKeys.todo: previous});
-    final read = await TodoStore(rawStore: source, queue: queue).loadState();
-    if (TodoStore.isReadError(read.state)) return value;
-    final published = <(String, int), Map<String, dynamic>>{};
-    for (final task in read.tasks) {
-      final ledger = todoNormalizeLedger(task['ledger']);
-      if (ledger != null && ledger['state'] == 'consumed') {
-        published[(
-              task['id'] as String,
-              todoNormalizeDeadlineRevision(task['deadlineRevision']),
-            )] =
-            ledger;
-      }
-    }
-    if (published.isEmpty) return value;
-    final envelope = value as Map<String, dynamic>;
-    final rows = (envelope['tasks'] as List).cast<TodoTask>();
-    final tasks = <TodoTask>[];
-    for (final row in rows) {
-      final cycle = (
-        row['id'] as String,
-        todoNormalizeDeadlineRevision(row['deadlineRevision']),
-      );
-      final ledger = published[cycle];
-      final incoming = todoNormalizeLedger(row['ledger']);
-      final alreadyPublished =
-          incoming?['state'] == 'consumed' && incoming?['publishState'] == 'ok';
-      tasks.add(
-        ledger == null || (alreadyPublished && ledger['publishState'] != 'ok')
-            ? row
-            : {...row, 'ledger': ledger},
-      );
-    }
-    return {
-      ...envelope,
-      'tasks': tasks,
-      ..._localDeliveryFields(tasks, read.deliveries),
-    };
-  }
-
-  // 同一规则只前移消费水位，避免旧包让已执行的动作再次创建记录。
-  Future<Object> _keepTaskProgress(Object value, Object? previous) async {
-    final incoming = value as Map<String, dynamic>;
-    for (final row
-        in (incoming['tasks'] as List).cast<Map<String, dynamic>>()) {
-      if (!(row['id'] as String).startsWith('follow-')) continue;
-      final trigger = row['trigger'] as Map;
-      final date = DateTime.tryParse(
-        '${trigger['onceDate']}T${trigger['time']}',
-      );
-      if (date == null ||
-          !date.isAfter(coreNow()) ||
-          row['lastRunAt'] != null) {
-        row['status'] = 'paused';
-        (row['action'] as Map)['shown'] = true;
-      }
-    }
-    if (previous == null) return value;
-    final read = await ScheduledTaskStore(
-      rawStore: MemoryRawStore({StorageKeys.scheduledTasks: previous}),
-      queue: queue,
-    ).loadState();
-    if (ScheduledTaskStore.isReadError(read.state)) return value;
-    final local = {for (final task in read.tasks) task.id: task};
-    final envelope = incoming;
-    final rows = (envelope['tasks'] as List).cast<Map<String, dynamic>>();
-    for (final row in rows) {
-      final old = local[row['id']];
-      if (old == null || !sameRaw(old.trigger.toMap(), row['trigger'])) {
-        continue;
-      }
-      if (old.id.startsWith('follow-') &&
-          (old.isPaused ||
-              old.lastRunAt != null ||
-              old.action['shown'] == true)) {
-        row['status'] = 'paused';
-        row['action'] = {...old.action, 'shown': true};
-      }
-      final last = row['lastRunAt'] as int?;
-      final water =
-          row['consumedThrough'] as int? ??
-          max(last ?? row['createdAt'] as int, row['updatedAt'] as int);
-      final newerWater = old.consumedThroughMs > water;
-      final newerRun =
-          old.lastRunAt != null && (last == null || old.lastRunAt! > last);
-      // 超窗只推进水位，暂停回算错过次数甚至不动水位。执行时刻单独取最新，
-      // 结果和原因则必须跟随最近一次消费或同一暂停窗口的更新。
-      final samePoint = old.consumedThroughMs == water && old.lastRunAt == last;
-      final moreMisses =
-          samePoint &&
-          old.isPaused &&
-          row['status'] == 'paused' &&
-          old.updatedAt == row['updatedAt'] &&
-          old.missedCount > (row['missedCount'] as int);
-      if (newerWater) row['consumedThrough'] = old.consumedThroughMs;
-      if (newerRun) row['lastRunAt'] = old.lastRunAt;
-      final localProgress =
-          newerWater ||
-          (old.consumedThroughMs == water && newerRun) ||
-          moreMisses;
-      if (localProgress) row['missedCount'] = old.missedCount;
-      // 认领和最终回写共用水位与执行时刻。相同执行点的已确认结果优先于占位，
-      // 包内、本机任一侧为占位都不能抹掉另一侧的成功或具体失败原因。
-      final localPending = old.lastError == kScheduledTaskErrorClaimPending;
-      final incomingPending =
-          row['lastError'] == kScheduledTaskErrorClaimPending;
-      final preferLocal = samePoint && localPending != incomingPending
-          ? incomingPending && old.lastResult != null
-          : localProgress;
-      if (preferLocal) {
-        row['lastResult'] = old.lastResult;
-        row['lastError'] = old.lastError;
-      }
-    }
-    return envelope;
-  }
-
-  Future<StorageRestoreResult> _restoreInTransaction(
-    _RestorePlan plan,
-    Map<String, RestoreHandler> handlers,
-    Map<String, dynamic> staged,
-  ) async {
-    if (!gate.isOpen) return plan.result(reason: gate.reason);
-    final prior = await rawStore.read(RestoreSnapshot.key);
-    if (prior.state == RawReadState.ioError) {
-      return plan.result(reason: 'snapshotReadFailed');
-    }
-    if (prior.state == RawReadState.present) {
-      _blockPendingSnapshot();
-      return plan.result(reason: 'snapshotPending');
-    }
-    final journal = await rawStore.read(StorageKeys.clearUndo);
-    if (journal.state != RawReadState.absent) {
-      return plan.result(reason: 'recoveryRequired');
-    }
-    // 不调用 load()，以免消费清空日志、清理草稿或再次申请目录锁。
-    final StorageReadState read;
-    try {
-      read = await _loadNow(forRestore: true);
-    } on Object {
-      _readFailure('ioError');
-      return plan.result(reason: 'mainReadFailed');
-    }
-    final original = read.db;
-    if (!canWrite || original == null) {
-      return plan.result(reason: 'mainReadFailed');
-    }
-    final archiveIds =
-        plan.values['chat.archives']?.archiveIds ?? const <String>[];
-    final targets = <String>{
-      if (plan.present.any(_restoreMainKeys.contains)) ...[
-        StorageKeys.main,
-        StorageKeys.prefsShadow,
-      ],
-      for (final key in plan.present)
-        if (restoreStoreKeys.containsKey(key)) restoreStoreKeys[key]!,
-      if (plan.present.contains('crossDomainLinks')) StorageKeys.main,
-      if (plan.present.contains('chat.archives')) ...[
-        StorageKeys.chatArchiveIndex,
-        ...archiveIds.map(StorageKeys.chatArchiveKey),
-      ],
-      if (plan.present.contains('chat')) StorageKeys.chat,
-      if (plan.present.contains('settings')) SettingsBackup.key,
-      OutreachState.key,
-      OutreachState.cluesKey,
-      'cc.proactive.inbox.v1',
-    };
-    final RestoreSnapshot snapshot;
-    try {
-      snapshot = await RestoreSnapshot.snapshot(
-        rawStore,
-        targets: targets,
-        archiveIds: archiveIds,
-      );
-    } on RestoreSnapshotException catch (error) {
-      if (error.reason == 'snapshotPending' ||
-          error.reason == 'snapshotCleanupFailed') {
-        _blockPendingSnapshot();
-      }
-      return plan.result(reason: error.reason);
-    }
-    final attempted = <String>{};
-    String? current;
-    var reason = 'writeFailed';
-    _restoring = true;
-    try {
-      final next = decodeSnapshot(encodeSnapshot(original));
-      for (final key in plan.present.where(_restoreMainKeys.contains)) {
-        current = key;
-        await handlers[key]!.write(plan.values[key]!.value);
-      }
-      if (staged.isNotEmpty) {
-        // 主信封整体写失败时不能误报成最后一个逻辑键出错。
-        current = null;
-        reason = 'mainWriteFailed';
-        next.addAll(staged);
-        attempted.add(StorageKeys.main);
-        if (!await rawStore.write(StorageKeys.main, jsonEncode(next))) {
-          throw StateError(reason);
-        }
-        reason = 'prefsWriteFailed';
-        attempted.add(StorageKeys.prefsShadow);
-        if (!await _writePrefs(next)) throw StateError(reason);
-        reason = 'writeFailed';
-      }
-      for (final key in plan.present) {
-        if (_restoreMainKeys.contains(key)) continue;
-        current = key;
-        if (key == 'settings') {
-          attempted.add(SettingsBackup.key);
-        } else if (key == 'crossDomainLinks') {
-          attempted.add(StorageKeys.main);
-        } else if (key == 'chat.archives') {
-          attempted.add(StorageKeys.chatArchiveIndex);
-          attempted.addAll(archiveIds.map(StorageKeys.chatArchiveKey));
-        } else {
-          attempted.add(
-            key == 'chat' ? StorageKeys.chat : restoreStoreKeys[key]!,
-          );
-        }
-        final value = plan.values[key]!.value;
-        final handler = handlers[key]!;
-        final ok = switch (key) {
-          'crossDomainLinks' => await handler.writeMain!(value, next),
-          'chat' => await snapshot.writeChat(() => handler.write(value)),
-          'todo' => await handler.write(
-            await _keepPublishedCycles(value, snapshot.previousTodo),
-          ),
-          'scheduledTasks' => await handler.write(
-            await _keepTaskProgress(value, snapshot.previousScheduledTasks),
-          ),
-          _ => await handler.write(value),
-        };
-        if (!ok) throw const FormatException('恢复写入失败');
-      }
-      if (plan.present.any(
-        {
-          'personalMemory',
-          'notes',
-          'todo',
-          'schedule',
-          'chat',
-          'chat.archives',
-        }.contains,
-      )) {
-        attempted.addAll([
-          OutreachState.key,
-          OutreachState.cluesKey,
-          'cc.proactive.inbox.v1',
-        ]);
-        await OutreachState.invalidateDeviceData(rawStore);
-      }
-      current = null;
-      final commitState = await snapshot.discard();
-      if (commitState == RawReadState.ioError) {
-        // 所有正向写已完成，快照可能已经删除。没有持久依据不得反向写半库。
-        // 后续装载在目录锁内重新核查：仍有快照就回滚，确认缺席则读取新库。
-        _blockPendingSnapshot();
-        return plan.result(reason: 'snapshotCommitUnknown');
-      }
-      if (commitState == RawReadState.present) {
-        reason = 'snapshotCleanupFailed';
-        throw const FormatException('快照清理失败');
-      }
-      if (attempted.contains(StorageKeys.todo)) {
-        todoStore._revisedAlarms.clear();
-      }
-      if (attempted.contains(StorageKeys.main)) {
-        setDB(next);
-        _readState = 'ok';
-      }
-      return plan.result(committed: true);
-    } on Object {
-      final restored = await snapshot.rollback(attempted);
-      if (!restored) {
-        // 保留快照供排查，不能把不完整的磁盘状态当作正常库继续写。
-        _blockPendingSnapshot();
-        return plan.result(reason: 'rollbackFailed', failedKey: current);
-      }
-      if (await snapshot.discard() != RawReadState.absent) {
-        _blockPendingSnapshot();
-        reason = 'snapshotCleanupFailed';
-      }
-      return plan.result(reason: reason, failedKey: current, rolledBack: true);
-    } finally {
-      _restoring = false;
-    }
   }
 
   // ── 模块级清空（C-8 `DataClear.clearModule` 的 storage 层实装）────────────

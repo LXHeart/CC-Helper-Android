@@ -123,6 +123,24 @@ void main() {
     });
   });
 
+  test('CC-0241 直接到期日不能掩盖填错的开封日', () async {
+    final services = buildDefaultToolServices();
+    const tool = ExpiryAddTool();
+    final args = <String, Object>{
+      'name': '牛奶', 'openDate': '2026-02-30', 'directExpiryDate': '2026-12-10',
+    };
+    final result = await tool.execute(args, _context(services));
+    expect(result.status, ToolStatus.needsInput);
+    expect((result.followUp as MissingFieldFollowUp).field, 'openDate');
+    expect(await services.expiry.list(), isEmpty);
+    final saved = await tool.execute({...args, 'openDate': '2026-11-21', 'openLifeValue': 3}, _context(services));
+    expect(saved.status, ToolStatus.ok);
+    final item = (await services.expiry.list()).single;
+    expect(item.openDate, '2026-11-21');
+    expect(item.openLifeValue, 3);
+    expect(item.directExpiryDate, '2026-12-10');
+  });
+
   group('B01-2 · 开封后期限单位收敛 m/d（PRD §7.1）', () {
     test('schema openLifeUnit enum 只含 m / d', () {
       final schema = const ExpiryAddTool().jsonSchema;

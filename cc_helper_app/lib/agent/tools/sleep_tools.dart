@@ -22,6 +22,7 @@ import '../data_repositories.dart';
 import '../date_utils.dart';
 import '../domain_models.dart';
 import '../json_utils.dart';
+import '../sleep_summary.dart';
 import '../tool_registry.dart';
 
 /// 睡眠工具族。
@@ -466,7 +467,8 @@ class SleepUpdateTool extends _SleepTool {
       'wakeTime': record.wakeTime,
       'minutes': record.minutes,
       'note': record.note,
-      'source': record.source == RecordSource.chat ? 'chat' : 'manual',
+      'source': record.source == RecordSource.device ? 'health_connect' : record.source.name,
+      if (record.deviceTiming != null) 'deviceTiming': record.deviceTiming!.toMap(),
       'edited': record.edited,
       'createdAt': record.createdAt,
     }, changes.isEmpty ? null : changes);
@@ -639,7 +641,7 @@ class SleepStatsTool extends _SleepTool {
     final window = asString(args['window']) ?? '30';
     final today = ctx.clock();
     final days = window == 'all' ? null : (int.tryParse(window) ?? 30);
-    final allRecords = await repo.list();
+    final allRecords = sleepSummaryEntries(await repo.list());
     if (allRecords.isEmpty) {
       return ToolResult(
         status: ToolStatus.ok,

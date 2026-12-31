@@ -68,22 +68,21 @@ void main() {
       title: '买菜',
       reminder: <String, dynamic>{'mode': 'atDeadline'},
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          storageSessionProvider.overrideWithValue(session),
-          settingsPrefsProvider.overrideWith(
-            (Ref ref) async => MemorySettingsPrefs(),
-          ),
-        ],
-        child: TodoDeepLinkScope(
-          child: MaterialApp(
-            navigatorKey: todoDeepLinkNavigatorKey,
-            home: const Text('首页'),
-          ),
+    Widget home() => ProviderScope(
+      overrides: [
+        storageSessionProvider.overrideWithValue(session),
+        settingsPrefsProvider.overrideWith(
+          (Ref ref) async => MemorySettingsPrefs(),
+        ),
+      ],
+      child: TodoDeepLinkScope(
+        child: MaterialApp(
+          navigatorKey: todoDeepLinkNavigatorKey,
+          home: const Text('首页'),
         ),
       ),
     );
+    await tester.pumpWidget(home());
     expect(find.text('首页'), findsOneWidget);
 
     tapNotification(payload: 'todo-reminder|t-1|1|1');
@@ -93,6 +92,13 @@ void main() {
     expect(find.byType(ModuleDetailPage), findsOneWidget);
     expect(find.text('买菜'), findsWidgets);
     expect(find.text('首页'), findsNothing);
+    todoDeepLinkNavigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(home());
+    await tester.pumpAndSettle();
+    expect(find.byType(ModuleDetailPage), findsNothing);
+    expect(find.text('首页'), findsOneWidget);
   });
 
   testWidgets('对象已删除 → 诚实失效态（不伪造空任务、不跳对话；PRO-AC-59）', (tester) async {

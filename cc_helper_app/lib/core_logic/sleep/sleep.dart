@@ -20,6 +20,7 @@
 // ============================================================================
 
 import '../core/core.dart';
+import 'device_timing.dart';
 
 /// 一条睡眠记录。
 typedef SleepRecordRow = Map<String, dynamic>;
@@ -202,7 +203,10 @@ Map<String, dynamic> sleepEditRecord(
     }
     out['wakeTime'] = sleepFormatTime(wake);
   }
-  if (bed != null && wake != null) {
+  if (changes != null && changes['date'] != null) out['date'] = changes['date'];
+  final timing = DeviceSleepTiming.parse(out['deviceTiming']);
+  if (bed != null && wake != null && timing?.matches(out) != true) {
+    out.remove('deviceTiming');
     final minutes = sleepDurationMinutes(bed, wake);
     final dv = sleepValidateDuration(minutes);
     if (dv['ok'] != true) {
@@ -210,7 +214,6 @@ Map<String, dynamic> sleepEditRecord(
     }
     out['minutes'] = minutes;
   }
-  if (changes != null && changes['date'] != null) out['date'] = changes['date'];
   if (changes != null && changes['note'] != null) {
     out['note'] = changes['note'].toString();
   }
@@ -234,7 +237,10 @@ bool sleepIsReadableRecord(Object? record) {
   if (createdAt is! int || createdAt < 0) return false;
   if (bed == null || wake == null) return false;
   if (minutes is! int) return false;
-  return minutes == sleepDurationMinutes(bed, wake) &&
+  final consistent = record.containsKey('deviceTiming')
+      ? DeviceSleepTiming.parse(record['deviceTiming'])?.matches(record) == true
+      : minutes == sleepDurationMinutes(bed, wake);
+  return consistent &&
       minutes >= sleepMinMinutes &&
       minutes <= sleepMaxMinutes;
 }

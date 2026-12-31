@@ -16,8 +16,8 @@ import 'package:material_ui/material_ui.dart';
 
 const String _today = '2026-12-08';
 
-WeightEntry _entry(String id, String date, int grams) =>
-    WeightEntry(id: id, dateKey: date, grams: grams);
+WeightEntry _entry(String id, String date, int grams, {int createdAt = 0}) =>
+    WeightEntry(id: id, dateKey: date, grams: grams, createdAt: createdAt);
 
 DateTime _dateOffset(int days) =>
     DateTime.parse(_today).subtract(Duration(days: days));
@@ -191,6 +191,43 @@ Future<void> _mountCard(
 void main() {
   setUp(() => setDB(null));
   tearDown(() => setDB(null));
+
+
+  for (final today in ['2026-03-31', '2026-10-27', '2026-12-08']) {
+    testWidgets('CC-0223 $today 自然日坐标、断线与点击一致', (tester) async {
+      final start = DateTime.parse('${today}T00:00:00Z').subtract(const Duration(days: 6));
+      String date(int i) => _iso(start.add(Duration(days: i)));
+      const days = [0, 3, 5, 6];
+      await _mountCard(
+        tester,
+        _data([for (final i in days) _entry('p$i', date(i), 67000)]),
+        today: today,
+      );
+      await tester.tap(find.byKey(const Key('weight-trend-range-7')));
+      await tester.pumpAndSettle();
+      final chart = tester.getRect(find.byKey(const Key('weight-trend-chart')));
+      final pixels = await _paintChart(tester);
+      double x(num offset) => 56 + (chart.width - 64) * offset / 6;
+      Rect? blueAt(num offset) => _inkBox(
+        pixels,
+        chart.width.round(),
+        color: AppTokens.light.color('blue'),
+        xFrom: x(offset).round() - 5,
+        xTo: x(offset).round() + 6,
+        yFrom: 0,
+        yTo: chart.height.round() - 24,
+      );
+      expect(blueAt(4), isNull, reason: '缺日断线');
+      expect(blueAt(5.5), isNotNull, reason: '连续两天有连线');
+      for (final day in days) {
+        final dot = blueAt(day);
+        expect(dot, isNotNull, reason: date(day));
+        await tester.tapAt(chart.topLeft + Offset(x(day), dot!.center.dy));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('${date(day).substring(5)} · 67.0 kg'), findsOneWidget);
+      }
+    });
+  }
 
   testWidgets('0 条显示中性引导，不绘制趋势坐标系', (tester) async {
     await _mountCard(tester, _data(const <WeightEntry>[]));
@@ -774,16 +811,16 @@ void main() {
     setDB(<String, dynamic>{
       'weights': <Map<String, dynamic>>[
         <String, dynamic>{'id': 'm-tie', 'date': _today, 'createdAt': 20},
-        <String, dynamic>{'id': 'z-first', 'date': _today, 'createdAt': 10},
+        <String, dynamic>{'id': 'z-first', 'date': _today, 'createdAt': 99},
         <String, dynamic>{'id': 'a-later', 'date': _today, 'createdAt': 20},
       ],
     });
     await _mountCard(
       tester,
       _data(<WeightEntry>[
-        _entry('m-tie', _today, 66000),
-        _entry('z-first', _today, 64000),
-        _entry('a-later', _today, 67500),
+        _entry('m-tie', _today, 66000, createdAt: 20),
+        _entry('z-first', _today, 64000, createdAt: 10),
+        _entry('a-later', _today, 67500, createdAt: 20),
       ]),
     );
 
@@ -842,6 +879,13 @@ void main() {
       find.textContaining('${recent.substring(5)} · 67.5 kg'),
       findsOneWidget,
     );
+    // CC-0224 首次点选和滑动期间绘图边界不跳动。
+    final canvas = find.byKey(const Key('weight-trend-chart'));
+    expect(tester.getRect(canvas), chart);
+    await tester.dragFrom(chart.center, Offset(-chart.width * .4, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(canvas), chart);
+    expect(find.textContaining('${older.substring(5)} · 64.0 kg'), findsOneWidget);
   });
 
   testWidgets('体重模块从列表打开独立趋势页再返回，空态与记录行仍可见', (tester) async {

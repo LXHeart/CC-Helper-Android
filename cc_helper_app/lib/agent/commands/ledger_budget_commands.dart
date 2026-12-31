@@ -18,9 +18,9 @@
 //   与金额无关）；不同周期键的日期区间**重叠 → 拒绝**（同一时刻至多一条
 //   预算生效）——判定顺序：同周期键覆盖先于重叠判定；
 // · 订阅：名称 trim 后 1~30 码点、单行；金额同界；分类必须是固定 16 类
-// 中的**支出类**；周期只认 monthly / quarterly / yearly；**首次扣款月
+// 中的**支出类**；周期只认 monthly / quarterly / yearly / weekly；**首次扣款月
 // `YYYY-MM` 由用户指定**（周期锚点）；扣款日 1~31；
-// · 账单：`(subscriptionId, monthKey)` 唯一（每月只生成一条）；生成条件
+// · 账单：周订阅按应扣日唯一，其他周期当月已有账单则跳过；生成条件
 // = 该月是扣款月 **且** 扣款日已到（`dueDateKey <= today`）；
 // 确认只认 `pending` 态（已确认 / 已忽略重复确认幂等，不重复落库——
 // 账目落库的防重见 billing 层的指纹找回）。
@@ -32,6 +32,7 @@ import '../../core_logic/ledger/ledger.dart'
     show ledgerIsCategory, ledgerTypeExpense;
 import '../../storage/envelope.dart';
 import '../../storage/storage_service.dart';
+import '../subscription_billing_plan.dart';
 import 'command_outcome.dart';
 
 /// 订阅名的码点上限（trim 后；与习惯名 30 码点同口径）。
@@ -259,7 +260,7 @@ class LedgerBudgetCommands {
     });
   }
 
-  /// 修改一项订阅（**只影响之后生成的账单**：已生成账单保留生成时快照）。
+  /// 修改订阅从次日生效。漏扫按扣款日补账，已生成的账单保留快照。
   ///
   /// 未传的字段保持原值；周订阅按首期到期日派生月份 / 日号。
   Future<CommandOutcome> updateSubscription(
@@ -271,6 +272,7 @@ class LedgerBudgetCommands {
     int? dayOfMonth,
     String? startMonthKey,
     String? firstDueDate,
+    String? expectedEffectiveFrom,
   }) async {
     if (subscriptionId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
@@ -327,24 +329,24 @@ class LedgerBudgetCommands {
         failure = errSubscriptionDayInvalid;
         return (budgets: budgets, subscriptions: subscriptions, bills: bills);
       }
-      final updated = Subscription(
-        id: before.id,
-        name: nextName.trim(),
-        amountCents: nextAmount,
-        categoryId: nextCategory,
-        period: nextPeriod,
-        dayOfMonth: nextDay,
-        startMonthKey: nextStartMonth,
-        active: before.active,
-        createdAt: before.createdAt,
-        firstDueDate: nextFirstDue,
-        effectiveFrom:
-            nextPeriod != before.period ||
-                nextFirstDue != before.firstDueDate ||
-                nextStartMonth != before.startMonthKey ||
-                nextDay != before.dayOfMonth
-            ? coreToIso(coreToday())
-            : before.effectiveFrom,
+      // 排队期间可能已跨日。只保存用户刚核对的生效日，过期预览不写盘。
+      final effectiveFrom = subscriptionEffectiveDate(coreToday());
+      if (expectedEffectiveFrom != null &&
+          expectedEffectiveFrom != effectiveFrom) {
+        failure = errSubscriptionPreviewExpired;
+        return null;
+      }
+      final updated = before.revised(
+        SubscriptionRule(
+          name: nextName.trim(),
+          amountCents: nextAmount,
+          categoryId: nextCategory,
+          period: nextPeriod,
+          dayOfMonth: nextDay,
+          startMonthKey: nextStartMonth,
+          firstDueDate: nextFirstDue,
+          effectiveFrom: effectiveFrom,
+        ),
       );
       return (
         budgets: budgets,
@@ -359,7 +361,7 @@ class LedgerBudgetCommands {
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
-        return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
+        return CommandOutcome.failOf(failure ?? CommandOutcome.reasonNotFound);
       }
       return CommandOutcome.failOf(_saveReasonOf(reason));
     }
@@ -396,18 +398,12 @@ class LedgerBudgetCommands {
         // 无变化 → 原样返回（仍写回同一份内容，与习惯 checkIn 的 no-op 同口径）。
         return (budgets: budgets, subscriptions: subscriptions, bills: bills);
       }
-      final updated = Subscription(
+      final updated = Subscription.withRule(
         id: before.id,
-        name: before.name,
-        amountCents: before.amountCents,
-        categoryId: before.categoryId,
-        period: before.period,
-        dayOfMonth: before.dayOfMonth,
-        startMonthKey: before.startMonthKey,
         active: active,
-        firstDueDate: before.firstDueDate,
-        effectiveFrom: before.effectiveFrom,
         createdAt: before.createdAt,
+        rule: before,
+        history: before.history,
       );
       return (
         budgets: budgets,
@@ -483,7 +479,7 @@ class LedgerBudgetCommands {
     });
   }
 
-  /// 为某月生成待确认账单（**幂等**：已生成的月份不再生成第二条）。
+  /// 补齐指定月份的待确认账单。周订阅按扣款日去重，其他周期按月去重。
   ///
   /// 生成条件（缺一不可）：订阅启用中；该月是扣款月；扣款日已到
   /// （`dueDateKey <= todayIso`，未来的扣款日不提前生成）。
@@ -503,46 +499,20 @@ class LedgerBudgetCommands {
       List<Subscription> subscriptions,
       List<PendingBill> bills,
     ) {
-      final existing = <String>{for (final bill in bills) _billKeyOf(bill)};
-      final ids = bills.map((b) => b.id).toSet();
-      final toCreate = <PendingBill>[];
+      final plan = SubscriptionBillingPlan(bills);
       final now = coreNow().millisecondsSinceEpoch;
-      for (final subscription in subscriptions) {
-        if (!subscription.active) continue;
-        final dueDates = budgetSubscriptionDueDatesInMonth(
-          startMonthKey: subscription.startMonthKey,
-          period: subscription.period,
-          dayOfMonth: subscription.dayOfMonth,
-          monthKey: monthKey,
-          firstDueDate: subscription.firstDueDate,
-        );
-        for (final dueDateKey in dueDates) {
-          if (dueDateKey.compareTo(todayIso) > 0) continue;
-          final pair = '${subscription.id}|$dueDateKey';
-          final id = subscription.period == 'weekly'
-              ? budgetPendingBillIdForDate(subscription.id, dueDateKey)
-              : budgetPendingBillId(subscription.id, monthKey);
-          if (dueDateKey.compareTo(subscription.effectiveFrom) < 0 ||
-              ids.contains(id) ||
-              existing.contains(pair)) {
-            continue;
-          }
-          toCreate.add(
-            PendingBill(
-              id: id,
-              categoryId: subscription.categoryId,
-              subscriptionName: subscription.name,
-              subscriptionId: subscription.id,
-              monthKey: monthKey,
-              dueDateKey: dueDateKey,
-              amountCents: subscription.amountCents,
-              status: 'pending',
-              createdAt: now,
-            ),
-          );
-        }
-      }
-      return toCreate;
+      return [
+        for (final subscription in subscriptions)
+          if (subscription.active)
+            ...plan
+                .month(
+                  subscription,
+                  monthKey,
+                  createdAt: now,
+                  through: todayIso,
+                )
+                .missing,
+      ];
     }
 
     if (missing(snapshot.subscriptions, snapshot.bills).isEmpty) {
@@ -601,9 +571,11 @@ class LedgerBudgetCommands {
       final before = bills[idx];
       if (before.isConfirmed) {
         alreadyConfirmed = true;
-        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
-      }
-      if (!before.isPending) {
+        if ((before.ledgerEntryId ?? '').isNotEmpty || ledgerEntryId == null) {
+          return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+        }
+        // 老账单可能没有支出编号。用户核对后只补齐关联。
+      } else if (!before.isPending) {
         // 已忽略的账单不可再确认（用户已明确说「这笔不记」）。
         return null;
       }
@@ -612,13 +584,14 @@ class LedgerBudgetCommands {
         subscriptionId: before.subscriptionId,
         categoryId: before.categoryId,
         subscriptionName: before.subscriptionName,
+        subscriptionStartMonth: before.subscriptionStartMonth,
         monthKey: before.monthKey,
         dueDateKey: before.dueDateKey,
         amountCents: before.amountCents,
         status: 'confirmed',
         createdAt: before.createdAt,
         ledgerEntryId: ledgerEntryId ?? before.ledgerEntryId,
-        confirmedAt: coreNow().millisecondsSinceEpoch,
+        confirmedAt: before.confirmedAt ?? coreNow().millisecondsSinceEpoch,
       );
       return (
         budgets: budgets,
@@ -660,6 +633,10 @@ class LedgerBudgetCommands {
   Future<CommandOutcome> restoreBill(String billId) =>
       _shiftBill(billId, from: 'deferred', to: 'pending');
 
+  /// 核对时已在共享写队列内确认关联支出不存在。按用户选择撤销本期确认。
+  Future<CommandOutcome> dismissMissingBill(String billId) =>
+      _shiftBill(billId, from: 'confirmed', to: 'dismissed');
+
   Future<CommandOutcome> _shiftBill(
     String billId, {
     required String from,
@@ -691,13 +668,14 @@ class LedgerBudgetCommands {
         subscriptionId: before.subscriptionId,
         categoryId: before.categoryId,
         subscriptionName: before.subscriptionName,
+        subscriptionStartMonth: before.subscriptionStartMonth,
         monthKey: before.monthKey,
         dueDateKey: before.dueDateKey,
         amountCents: before.amountCents,
         status: to,
         createdAt: before.createdAt,
-        ledgerEntryId: before.ledgerEntryId,
-        confirmedAt: before.confirmedAt,
+        ledgerEntryId: to == 'dismissed' ? null : before.ledgerEntryId,
+        confirmedAt: to == 'dismissed' ? null : before.confirmedAt,
       );
       return (
         budgets: budgets,
@@ -749,6 +727,7 @@ class LedgerBudgetCommands {
         subscriptionId: before.subscriptionId,
         categoryId: before.categoryId,
         subscriptionName: before.subscriptionName,
+        subscriptionStartMonth: before.subscriptionStartMonth,
         monthKey: before.monthKey,
         dueDateKey: before.dueDateKey,
         amountCents: before.amountCents,
@@ -829,11 +808,6 @@ bool _hasOverlappingBudget(
 /// 同毫秒内建多条也不撞号的自增序号（只影响 id）。
 int _subscriptionSeq = 0;
 
-/// 账单唯一键：同一订阅的同一应扣日只能一条（旧账单缺应扣日时退回按月）。
-String _billKeyOf(PendingBill bill) => bill.dueDateKey.isEmpty
-    ? '${bill.subscriptionId}|${bill.monthKey}'
-    : '${bill.subscriptionId}|${bill.dueDateKey}';
-
 /// 空账单（`firstWhere` 的兜底形状）。
 const PendingBill _emptyBill = PendingBill(
   id: '',
@@ -884,6 +858,9 @@ const String errSubscriptionNameTooLong = 'subscription_name_too_long';
 
 /// 原因码：订阅金额越界（0.01–9,999,999.99 元之外）。
 const String errSubscriptionAmountInvalid = 'subscription_amount_invalid';
+
+/// 编辑弹窗跨日后，须重新核对出账预览。
+const String errSubscriptionPreviewExpired = 'subscription_preview_expired';
 
 /// 原因码：订阅分类不是固定 16 类中的支出类。
 const String errSubscriptionCategoryInvalid = 'subscription_category_invalid';
@@ -961,6 +938,8 @@ String ledgerBudgetReasonText(String code) {
       return '订阅名称最多 30 个字，这条没记上。';
     case errSubscriptionAmountInvalid:
       return '订阅金额要在 0.01 到 9,999,999.99 之间。';
+    case errSubscriptionPreviewExpired:
+      return '日期已变，出账预览已更新，请核对后再次保存。';
     case errSubscriptionCategoryInvalid:
       return '订阅入账只记支出，分类要选 16 类里的支出类。';
     case errSubscriptionPeriodInvalid:

@@ -5,6 +5,7 @@ import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/expiry_rules.dart';
 import '../agent/schedule_rules.dart';
+import '../agent/sleep_summary.dart';
 import '../agent/tools/notes_tools.dart' show notesFirstLineOf;
 import '../agent/tools/weight_tools.dart'
     show kWeightUnitFactors, weightUnitLabel;
@@ -282,8 +283,9 @@ class DailyBriefings {
   }
 
   Future<(String, String)> _sleepStats() async {
-    final entries = await _sleep;
-    if (entries == null) throw const ToolReadException('睡眠读取失败');
+    final raw = await _sleep;
+    if (raw == null) throw const ToolReadException('睡眠读取失败');
+    final entries = sleepSummaryEntries(raw);
     return (
       entries.isEmpty ? '暂无记录' : sleepFormatDuration(entries.first.minutes),
       '昨晚睡眠',

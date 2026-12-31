@@ -36,12 +36,13 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
     super.dispose();
   }
 
-  Future<void> _save(BriefingConfig next) async {
+  Future<void> _save(BriefingConfig next) =>
+      _apply(() => ref.read(briefingPreferencesProvider.notifier).save(next));
+
+  Future<void> _apply(Future<String?> Function() operation) async {
     if (_saving) return;
     setState(() => _saving = true);
-    final error = await ref
-        .read(briefingPreferencesProvider.notifier)
-        .save(next);
+    final error = await operation();
     if (!mounted) return;
     setState(() => _saving = false);
     if (error != null) {
@@ -52,7 +53,7 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
           action: SnackBarAction(
             label: '重试',
             onPressed: () {
-              if (mounted) _save(next);
+              if (mounted) _apply(operation);
             },
           ),
         ),
@@ -109,15 +110,18 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
             child: const Text('读取失败，点此重试'),
           ),
         ),
-        data: (prefs) => _content(prefs.configs[_period]!),
+        data: _content,
       ),
     );
   }
 
-  Widget _content(BriefingConfig config) {
+  Widget _content(BriefingPreferences prefs) {
+    final config = prefs.configs[_period]!;
+    final damaged = prefs.needsReset(_period);
+    final controller = ref.read(briefingPreferencesProvider.notifier);
     final now = ref.read(briefingClockProvider)();
     final day = DateTime(now.year, now.month, now.day);
-    if (_displayed != config || day != _previewDay) {
+    if (!damaged && (_displayed != config || day != _previewDay)) {
       _displayed = config;
       _previewDay = day;
       _preview = DailyBriefings(
@@ -150,93 +154,108 @@ class _BriefingSettingsPageState extends ConsumerState<BriefingSettingsPage> {
                 ),
             ],
           ),
-          SettingsGroup(
-            title: '播报',
-            children: [
-              SettingsRow(
-                title: '启用${_period.label}',
-                showChevron: false,
-                trailing: Switch(
-                  value: config.active,
-                  onChanged: (active) => _save(config.copyWith(active: active)),
-                ),
-              ),
-              SettingsRow(
-                title: '播报时间',
-                valueText: config.time,
-                onTap: () async {
-                  final time = await showSettingsTime(
-                    context,
-                    title: '播报时间',
-                    initial: config.time,
-                  );
-                  if (mounted && time != null && time != config.time) {
-                    await _save(config.copyWith(time: time));
-                  }
-                },
-              ),
-              if (config.enabled.contains('ledger'))
+          if (prefs.invalidUndo)
+            SettingsRow(
+              title: '放弃损坏的撤销记录',
+              description: '无法撤销上次修改，当前的早晚报设置不受影响。',
+              onTap: () => _apply(controller.discardInvalidUndo),
+            ),
+          if (damaged)
+            SettingsRow(
+              title: '重置${config.period.label}',
+              description: '这份简报的设置已损坏，播报已暂停。重置后请核对时间和内容，再手动启用。',
+              onTap: () => _apply(() => controller.resetPeriod(config.period)),
+            )
+          else ...[
+            SettingsGroup(
+              title: '播报',
+              children: [
                 SettingsRow(
-                  title: '记账周期',
-                  valueText: config.rangeLabel,
+                  title: '启用${_period.label}',
+                  showChevron: false,
+                  trailing: Switch(
+                    value: config.active,
+                    onChanged: (active) =>
+                        _save(config.copyWith(active: active)),
+                  ),
+                ),
+                SettingsRow(
+                  title: '播报时间',
+                  valueText: config.time,
                   onTap: () async {
-                    final range = await showSettingsChoice<String>(
+                    final time = await showSettingsTime(
                       context,
-                      title: '记账周期',
-                      options: _period.ranges,
-                      selected: config.range,
-                      labelOf: (value) =>
-                          config.copyWith(range: value).rangeLabel,
+                      title: '播报时间',
+                      initial: config.time,
                     );
-                    if (mounted && range != null && range != config.range) {
-                      await _save(config.copyWith(range: range));
+                    if (mounted && time != null && time != config.time) {
+                      await _save(config.copyWith(time: time));
                     }
                   },
                 ),
-            ],
-          ),
-          FutureBuilder<CardPayload>(
-            future: _preview,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return TextButton(
-                  onPressed: () => setState(() {
-                    _displayed = null;
-                  }),
-                  child: const Text('重新加载预览'),
-                );
-              }
-              if (snapshot.data case final card?) {
-                return BriefingCard(card: card, preview: true);
-              }
-              return const SizedBox(
-                height: 160,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            },
-          ),
-          SettingsGroup(
-            title: '显示内容与顺序',
-            children: [
-              for (final (index, key) in config.order.indexed)
-                SettingsRow(
-                  key: ValueKey('briefing-option-$key'),
-                  title: briefingLabels[key]!,
-                  showChevron: false,
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Switch(
-                        value: config.enabled.contains(key),
-                        onChanged: (value) => _toggle(config, key, value),
-                      ),
-                      _move(config, index, -1),
-                      _move(config, index, 1),
-                    ],
+                if (config.enabled.contains('ledger'))
+                  SettingsRow(
+                    title: '记账周期',
+                    valueText: config.rangeLabel,
+                    onTap: () async {
+                      final range = await showSettingsChoice<String>(
+                        context,
+                        title: '记账周期',
+                        options: _period.ranges,
+                        selected: config.range,
+                        labelOf: (value) =>
+                            config.copyWith(range: value).rangeLabel,
+                      );
+                      if (mounted && range != null && range != config.range) {
+                        await _save(config.copyWith(range: range));
+                      }
+                    },
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+            FutureBuilder<CardPayload>(
+              future: _preview,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return TextButton(
+                    onPressed: () => setState(() {
+                      _displayed = null;
+                    }),
+                    child: const Text('重新加载预览'),
+                  );
+                }
+                if (snapshot.data case final card?) {
+                  return BriefingCard(card: card, preview: true);
+                }
+                return const SizedBox(
+                  height: 160,
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              },
+            ),
+            SettingsGroup(
+              title: '显示内容与顺序',
+              children: [
+                for (final (index, key) in config.order.indexed)
+                  SettingsRow(
+                    key: ValueKey('briefing-option-$key'),
+                    title: briefingLabels[key]!,
+                    showChevron: false,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Switch(
+                          value: config.enabled.contains(key),
+                          onChanged: (value) => _toggle(config, key, value),
+                        ),
+                        _move(config, index, -1),
+                        _move(config, index, 1),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
           TextButton(
             onPressed: () => Navigator.of(context).maybePop(),
             child: const Text('返回设置'),

@@ -20,6 +20,7 @@
 //   · 重复待办 → 完成时生成下一条；撤销 → 整体回滚（含已生成的下一条）。
 // ============================================================================
 
+import '../core_logic/core/core.dart' show coreNow;
 import '../storage/memory_raw_store.dart';
 import '../storage/queue.dart';
 import '../storage/storage_service.dart';
@@ -540,7 +541,9 @@ class InMemoryWeightRepository implements WeightRepository {
     }).toList();
     result.sort((a, b) {
       final byDate = b.dateKey.compareTo(a.dateKey);
-      return byDate != 0 ? byDate : b.id.compareTo(a.id);
+      if (byDate != 0) return byDate;
+      final byTime = b.createdAt.compareTo(a.createdAt);
+      return byTime != 0 ? byTime : b.id.compareTo(a.id);
     });
     return result;
   }
@@ -561,17 +564,12 @@ class InMemoryWeightRepository implements WeightRepository {
 
   @override
   Future<WeightEntry> add(WeightEntry entry) async {
-    final created = entry.id.isEmpty
-        ? WeightEntry(
-            id: _ids.next('W'),
-            grams: entry.grams,
-            dateKey: entry.dateKey,
-            note: entry.note,
-            unit: entry.unit,
-            source: entry.source,
-            edited: entry.edited,
-          )
-        : entry;
+    final created = entry.copyWith(
+      id: entry.id.isEmpty ? _ids.next('W') : entry.id,
+      createdAt: entry.createdAt == 0
+          ? coreNow().millisecondsSinceEpoch
+          : entry.createdAt,
+    );
     _entries.add(created);
     return created;
   }
@@ -582,8 +580,9 @@ class InMemoryWeightRepository implements WeightRepository {
     if (index < 0) {
       throw const ToolWriteException('这条体重记录已经不在了，修改没落上。');
     }
-    _entries[index] = entry;
-    return entry;
+    final updated = entry.copyWith(createdAt: _entries[index].createdAt);
+    _entries[index] = updated;
+    return updated;
   }
 
   @override

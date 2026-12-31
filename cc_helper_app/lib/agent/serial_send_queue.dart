@@ -189,6 +189,9 @@ class SerialSendQueue implements SendQueue {
       StreamController<QueueReply>.broadcast();
   final List<ChatMessage> _pending = <ChatMessage>[];
   final Set<ChatMessage> _abandoned = <ChatMessage>{};
+  final Set<String> _submittedIds = {};
+  // 仅未入队的对象为 null。失败后才允许显式重试，不额外持有消息正文和图片。
+  final Expando<bool> _retryable = Expando<bool>();
 
   /// 已组装的请求缓存（**消息同一性 → 请求对象**；批 9 S7 · 重试隔离点）。
   ///
@@ -219,7 +222,10 @@ class SerialSendQueue implements SendQueue {
 
   @override
   void enqueue(ChatMessage m) {
-    if (_closed) return;
+    if (_closed || _retryable[m] != null) return;
+    final id = m.localMessageId;
+    if (id != null && id.isNotEmpty && !_submittedIds.add(id)) return;
+    _retryable[m] = false;
     _pending.add(m);
     _events.add(Queued(m));
     _pump();
@@ -237,7 +243,8 @@ class SerialSendQueue implements SendQueue {
   ///   因此本方法不另做业务记录去重；只阻止同一消息重复排队。
   @override
   void retry(ChatMessage m) {
-    if (_closed || identical(_active, m) || _pending.contains(m)) return;
+    if (_closed || _retryable[m] != true) return;
+    _retryable[m] = false;
     // 重试插到队首：失败消息**下一条就处理**，不排在其它排队消息之后。
     _pending.insert(0, m);
     _events.add(Queued(m));
@@ -247,6 +254,7 @@ class SerialSendQueue implements SendQueue {
   @override
   void abandon(ChatMessage m) {
     if (_closed) return;
+    _retryable[m] = false;
     final pendingIndex = _pending.indexOf(m);
     if (pendingIndex >= 0) {
       _pending.removeAt(pendingIndex);
@@ -290,6 +298,7 @@ class SerialSendQueue implements SendQueue {
     _pending.clear();
     _requestCache.clear();
     _abandoned.clear();
+    _submittedIds.clear();
     for (final signal in _cancelSignals.values) {
       if (!signal.isCompleted) signal.complete();
     }
@@ -620,6 +629,7 @@ class SerialSendQueue implements SendQueue {
     _running = false;
     _subscription = null;
     _cancelSignals.remove(message);
+    _retryable[message] = true;
     onLlmOutcome?.call(error);
     _events.add(Failed(message, error));
     _pump();

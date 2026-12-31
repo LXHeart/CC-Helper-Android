@@ -68,6 +68,22 @@ node cc_helper_app/tool/l1_golden/export_golden.mjs --selfcheck
 node cc_helper_app/tool/l1_golden/export_golden.mjs --all
 ```
 
+## 原生依赖与离线构建
+
+调试构建和单元测试不需要正式签名。发布 APK 和 AAB 仍需完整的 `android/key.properties`，不会回退到调试签名。
+
+在 `cc_helper_app` 下使用 Android SDK 自带的 CMake 3.22.1。构建默认在 `~/.cache/cc-helper/native` 缓存 llama.cpp b7870 源码和 ONNX Runtime 1.20.1 头文件。也可将 `CC_SOURCE_CACHE` 设为已有缓存的绝对路径。联网时可提前下载这两个文件，后续每次配置都会校验 SHA-256。
+
+```bash
+export PATH="$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
+cmake -P android/app/src/main/cpp/prepare_sources.cmake
+cmake -DCC_NATIVE_OFFLINE=ON -P android/app/src/main/cpp/prepare_sources.cmake
+python3 tool/local_agent/native_cache_test.py
+bash tool/check_android_delivery.sh
+```
+
+最后一条命令在临时目录运行原生单元测试、构建 ARM64 调试包并确认无正式签名时无法生成发布包。离线构建需提前准备 Flutter、Gradle 及其依赖，并已执行过 `flutter pub get` 和 Android 工程初始化。看到 `Native cache missing` 时请核对路径或联网执行第一条 CMake 命令。遇到 `Native download failed` 时请检查网络并重试。遇到 `checksum mismatch` 时请核对文件来源，移走报错的损坏文件后重新准备。下载中断或校验失败的文件不会进入缓存。
+
 ## 发布到 GitHub Releases
 
 Android 覆盖升级要求包名和签名一致。正式版签名证书的 SHA-256 指纹为 `EA:25:82:DD:E8:53:15:0A:0D:FF:BB:3A:DE:76:9D:3A:FB:DF:7E:E3:19:22:44:CB:5F:19:D0:13:FF:BC:06:22`。后续发布请沿用同一密钥。首次安装步骤见[下载安装和更新](../README.md#下载安装和更新)。

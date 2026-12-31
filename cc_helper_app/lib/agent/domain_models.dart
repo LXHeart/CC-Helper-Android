@@ -1,3 +1,4 @@
+import '../core_logic/sleep/device_timing.dart';
 // ============================================================================
 // agent/domain_models.dart —— 工具层领域模型
 // ----------------------------------------------------------------------------
@@ -369,10 +370,14 @@ class WeightEntry {
     this.unit = 'kg',
     this.source = RecordSource.manual,
     this.edited = false,
+    this.createdAt = 0,
   });
 
   /// 记录 id。
   final String id;
+
+  /// 创建时间，旧记录缺省为 0。
+  final int createdAt;
 
   /// 体重（克）。
   final int grams;
@@ -394,6 +399,8 @@ class WeightEntry {
 
   /// 复制一份并替换给定字段。
   WeightEntry copyWith({
+    String? id,
+    int? createdAt,
     int? grams,
     String? dateKey,
     String? note,
@@ -402,8 +409,9 @@ class WeightEntry {
     bool? edited,
   }) {
     return WeightEntry(
-      id: id,
+      id: id ?? this.id,
       grams: grams ?? this.grams,
+      createdAt: createdAt ?? this.createdAt,
       dateKey: dateKey ?? this.dateKey,
       note: note ?? this.note,
       unit: unit ?? this.unit,
@@ -426,10 +434,14 @@ class SleepEntry {
     this.source = RecordSource.manual,
     this.edited = false,
     this.createdAt = 0,
+    this.deviceTiming,
   });
 
   /// 记录 id。
   final String id;
+
+  /// 设备记录的时间来源。
+  final DeviceSleepTiming? deviceTiming;
 
   /// 起床日期（`YYYY-MM-DD`）。
   final String dateKey;
@@ -476,6 +488,7 @@ class SleepEntry {
       source: source ?? this.source,
       edited: edited ?? this.edited,
       createdAt: createdAt ?? this.createdAt,
+      deviceTiming: deviceTiming,
     );
   }
 }

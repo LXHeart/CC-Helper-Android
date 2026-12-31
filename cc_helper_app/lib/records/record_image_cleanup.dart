@@ -85,8 +85,8 @@ class RecordImageCleanup {
     final candidates = await _pending();
     if (candidates.isEmpty) return true;
     final live = await _references();
+    // 表单准备后到业务提交前，候选仍是活跃引用，不能提前从登记表移除。
     final protected = candidates
-        .difference(live)
         .where((name) => _holds[_storage]?.containsKey(name) ?? false)
         .toSet();
     var ok = true;

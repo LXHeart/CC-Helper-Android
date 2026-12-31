@@ -21,6 +21,8 @@ import 'package:cc_helper_app/storage/envelope.dart' show StorageKeys;
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,6 +66,72 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   setUp(() => setDB(null));
 
+  testWidgets('CC-0222 返回时重读通知权限，禁用通知仍可保存带提醒的待办', (tester) async {
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    var enabled = false;
+    var opened = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'areNotificationsEnabled') return enabled;
+      if (call.method == 'openAppNotificationSettings') {
+        opened++;
+        return true;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, _mainEnvelope());
+    final session = await _buildSession(store);
+    final container = ProviderContainer(
+      overrides: [storageSessionProvider.overrideWithValue(session)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ModuleListPage(module: DataCenterModule.todo),
+        ),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.text('新增记录'));
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('module-form-input-title')),
+      '买灯泡',
+    );
+    await tester.tap(find.byKey(const Key('module-form-date-due')));
+    await _settle(tester);
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    await tester.dragUntilVisible(
+      find.text('打开通知设置'),
+      find.byType(ListView),
+      const Offset(0, -160),
+    );
+    await _settle(tester);
+    expect(find.textContaining('待办可以保存'), findsOneWidget);
+    await tester.tap(find.text('打开通知设置'));
+    await _settle(tester);
+    expect(opened, 1);
+    for (final state in [true, false]) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      enabled = state;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _settle(tester);
+      expect(find.text('系统已允许通知。'), state ? findsOneWidget : findsNothing);
+    }
+    await tester.tap(find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
+    expect(find.textContaining('待办已保存。系统通知已关闭'), findsOneWidget);
+    final saved = (await container.read(todoRepositoryProvider).list()).single;
+    expect(saved.dueDate, isNotNull);
+    expect(saved.reminder, isNotNull);
+  });
+
   testWidgets('空态走「新增待办」建一条无截止待办，回列表能查到', (tester) async {
     final store = FakeRawStore();
     store.seed(StorageKeys.main, _mainEnvelope());
@@ -93,8 +161,10 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(const Key('dc-form-save')));
     await tester.pumpAndSettle();
+    store.readLog.clear();
     await tester.tap(find.byKey(const Key('dc-form-save')));
     await _settle(tester);
+    expect(store.readLog, isNot(contains('record-image-cleanup')));
 
     expect(find.byType(ModuleFormPage), findsNothing, reason: '保存成功回列表');
     expect(find.text('买灯泡'), findsNothing);

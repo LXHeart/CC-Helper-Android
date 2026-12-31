@@ -38,6 +38,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import '../core_logic/todo/todo.dart';
 import '../storage/storage_service.dart' show TodoDelivery, TodoStore;
 import 'publish_gate.dart';
+import 'reminder_batch.dart';
 import 'reminder_commander.dart';
 import 'reminder_planner.dart';
 import 'todo_alarm_bridge.dart';
@@ -244,6 +245,11 @@ class ReconcileEntry {
     required this.source,
     required this.action,
     this.reason,
+    this.bridgeOk,
+    this.bridgeReason,
+    this.deadlineRevision,
+    this.generation,
+    this.plannedAtEpoch,
   });
 
   /// 待办 id（全量段为 `*`）。
@@ -252,8 +258,23 @@ class ReconcileEntry {
   /// 触发源。
   final String source;
 
-  /// 决策动作。
+  /// 规则决策，与原生执行结果分开。
   final String action;
+
+  /// 原生排程或撤销是否已确认。未涉及原生操作时为空。
+  final bool? bridgeOk;
+
+  /// 未确认原因或重试结果。
+  final String? bridgeReason;
+
+  /// 目标截止版本。
+  final int? deadlineRevision;
+
+  /// 排程技术代。
+  final int? generation;
+
+  /// 本次实际要求排程的时刻。
+  final int? plannedAtEpoch;
 
   /// 说明。
   final String? reason;
@@ -326,7 +347,7 @@ class RecoveryReconciler {
     void Function(Map<String, Map<String, dynamic>> tasks)? onSnapshot,
   }) async {
     final resolvedSource = kReconcileSources.contains(source) ? source : 'scan';
-    final read = await _store.loadState();
+    final read = await _commander.readSnapshot();
     if (TodoStore.isReadError(read.state)) {
       return ReconcileReport(
         source: resolvedSource,
@@ -340,16 +361,17 @@ class RecoveryReconciler {
         ],
       );
     }
+    final targets = todoId == null
+        ? read.tasks
+        : [?read.byId[todoId]];
     onSnapshot?.call({
-      for (final task in read.tasks)
-        if (task['id'] is String && (todoId == null || task['id'] == todoId))
-          task['id'] as String: task,
+      for (final task in targets)
+        if (task['id'] is String) task['id'] as String: task,
     });
     final entries = <ReconcileEntry>[];
-    for (final task in read.tasks) {
+    for (final task in targets) {
       final id = task['id'];
       if (id is! String || id.isEmpty) continue;
-      if (todoId != null && id != todoId) continue;
       final entry = await _reconcileTask(
         task,
         resolvedSource,
@@ -360,13 +382,15 @@ class RecoveryReconciler {
     }
     if (todoId != null && entries.isEmpty) {
       // 目标已不存在（已删除）→ B 类：撤残留桥，不产生任何发布。
-      await _commander.cancelExpected(todoId, null);
+      final canceled = await _commander.cancelExpected(todoId, null);
       entries.add(
         ReconcileEntry(
           todoId: todoId,
           source: resolvedSource,
           action: 'noop',
-          reason: 'inactive',
+          reason: canceled == null ? 'staleTask' : 'inactive',
+          bridgeOk: canceled,
+          bridgeReason: canceled == false ? 'bridgeCancelFailed' : null,
         ),
       );
     }
@@ -412,12 +436,27 @@ class RecoveryReconciler {
         publishInFlight: TodoPublishGate.inFlight(delivery),
       ),
     );
+    bool? bridgeOk;
+    String? bridgeReason;
+    var generation = ledgerGenerationOf(ledger);
+    int? plannedAtEpoch;
     switch (decision.action) {
       case 'noop':
         // B 类 / 终局：尽力撤残留 alarm，不产生任何发布。
-        if (await _commander.cancelExpected(todoId, task) == null) {
-          return skipped('staleTask');
+        if (decision.reason == 'inactive') {
+          final synced = await _commander.syncTask(task);
+          if (synced.decision == 'drop') {
+            return skipped(synced.reason ?? 'staleTask');
+          }
+          bridgeOk = synced.bridgeOk;
+          if (bridgeOk == false || synced.reason == 'bridgeReceiptSaveFailed') {
+            bridgeReason = synced.reason;
+          }
+        } else {
+          bridgeOk = await _commander.cancelExpected(todoId, task);
         }
+        if (bridgeOk == null) return skipped('staleTask');
+        if (!bridgeOk) bridgeReason ??= 'bridgeCancelFailed';
         break;
       case 'rearm':
       case 'defer':
@@ -430,6 +469,10 @@ class RecoveryReconciler {
         if (synced.decision == 'drop') {
           return skipped(synced.reason ?? 'staleTask');
         }
+        bridgeOk = synced.bridgeOk;
+        bridgeReason = synced.reason;
+        generation = synced.generation ?? generation;
+        plannedAtEpoch = synced.plannedAtEpoch;
         break;
       case 'suspend':
       case 'unplan':
@@ -454,9 +497,9 @@ class RecoveryReconciler {
           return skipped(saved['reason'] as String? ?? 'saveFailed');
         }
         final observed = saved['observedTask'] as Map<String, dynamic>;
-        if (await _commander.cancelExpected(todoId, observed) == null) {
-          return skipped('staleTask');
-        }
+        bridgeOk = await _commander.cancelExpected(todoId, observed);
+        if (bridgeOk == null) return skipped('staleTask');
+        if (!bridgeOk) bridgeReason = 'bridgeCancelFailed';
         break;
       case 'latePublish':
         // 受控迟发评估：交发布门**全门**评估（§3.4；PRO-AC-44/50——
@@ -493,7 +536,8 @@ class RecoveryReconciler {
             zone: _deps.zone,
           );
           if (target != null && target > nowMs) {
-            await _commander.guardedBridge(
+            plannedAtEpoch = target;
+            bridgeOk = await _commander.guardedBridge(
               todoId,
               task,
               () => _deps.bridge.schedule(
@@ -506,6 +550,8 @@ class RecoveryReconciler {
                 target,
               ),
             );
+            if (bridgeOk == null) return skipped('staleTask');
+            if (!bridgeOk) bridgeReason = 'bridgeScheduleFailed';
           }
           break;
         }
@@ -521,7 +567,8 @@ class RecoveryReconciler {
       debugPrint(
         '[reminder-reconcile] $todoId src=$source '
         '${decision.action} ${decision.reason ?? ''} '
-        'plan=${plan.state} ledger=${ledger?['state']} ',
+        'plan=${plan.state} ledger=${ledger?['state']} '
+        'bridge=$bridgeOk $bridgeReason rev=$revision gen=$generation',
       );
       return true;
     }());
@@ -529,6 +576,11 @@ class RecoveryReconciler {
       todoId: todoId,
       source: source,
       action: decision.action,
+      bridgeOk: bridgeOk,
+      bridgeReason: bridgeReason,
+      deadlineRevision: revision,
+      generation: generation,
+      plannedAtEpoch: plannedAtEpoch,
       reason: decision.reason ?? (event == null ? null : 'event:$event'),
     );
   }

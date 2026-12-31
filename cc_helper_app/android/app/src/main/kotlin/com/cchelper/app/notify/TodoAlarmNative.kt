@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.cchelper.app.MainActivity
 import com.cchelper.app.widget.CcWidgetProvider
@@ -19,7 +20,8 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.FlutterCallbackInformation
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * todo 提醒的自建原生 alarm 桥（批 9 S4 · 工程设计 §3.2）。
@@ -73,8 +75,17 @@ object TodoAlarmNative {
      * ⚠️ 前台（MainActivity）与 headless 引擎都要挂——发布门的 DND 顺延
      *   （门 6）在 headless isolate 里也要能排顺延 alarm。
      */
-    fun attachAlarmChannel(context: Context, messenger: BinaryMessenger) {
+    fun attachAlarmChannel(
+        context: Context,
+        messenger: BinaryMessenger,
+        active: () -> Boolean = { true },
+    ) {
         MethodChannel(messenger, CHANNEL_ALARM).setMethodCallHandler { call, result ->
+            // 超时后销毁引擎要等主线程，已排队的后台响铃或重排请求也必须失效。
+            if (!active()) {
+                result.error("expired", null, null)
+                return@setMethodCallHandler
+            }
             handleAlarmCall(context.applicationContext, call, result)
         }
     }
@@ -254,95 +265,90 @@ object TodoAlarmNative {
         }
     }
 
-    /**
-     * 启动 headless 引擎并把载荷送进 Dart（receiver 路径）。
-     *
-     * 启动失败返回 false 时也会调用 onDone。接收器只在回调里结束广播。
-     */
-    fun startHeadless(context: Context, payloadJson: String, onDone: () -> Unit): Boolean {
-        val appContext = context.applicationContext
-        val handle = callbackHandle(appContext)
-        Log.i(TAG, "startHeadless")
-        if (handle == 0L) {
-            Log.w(TAG, "no callback handle; skip headless dispatch (scan will reconcile)")
-            onDone()
-            return false
-        }
-        val mainHandler = Handler(Looper.getMainLooper())
-        val loader: FlutterLoader = FlutterInjector.instance().flutterLoader()
-        if (!loader.initialized()) {
-            loader.startInitialization(appContext)
-        }
-        try {
-            loader.ensureInitializationCompleteAsync(appContext, null, mainHandler) {
-                var engine: FlutterEngine? = null
-                try {
-                    engine = FlutterEngine(appContext)
-                    // headless 引擎也要能排顺延 alarm（门 6 的 deferred 路径）。
-                    attachAlarmChannel(appContext, engine.dartExecutor.binaryMessenger)
-                    val info = FlutterCallbackInformation.lookupCallbackInformation(handle)
-                    if (info == null) {
-                        Log.w(TAG, "callback info not found for handle $handle")
-                        engine.destroy()
-                        onDone()
-                        return@ensureInitializationCompleteAsync
-                    }
-                    val finished = AtomicBoolean(false)
-                    val finishOnce = Runnable {
-                        if (finished.compareAndSet(false, true)) {
-                            try {
-                                engine?.destroy()
-                            } catch (error: Exception) {
-                                Log.w(TAG, "engine destroy failed: $error")
-                            }
-                            onDone()
-                        }
-                    }
-                    // Q4 超时守卫：9 秒还没跑完 → 主动收尾（兜底扫描稍后再对账）。
-                    mainHandler.postDelayed(finishOnce, HEADLESS_TIMEOUT_MS)
-                    val bgChannel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL_BG)
-                    bgChannel.setMethodCallHandler { call, result ->
-                        if (call.method != "ready") {
-                            result.notImplemented()
-                            return@setMethodCallHandler
-                        }
-                        result.success(true)
-                        // 处理器已就位（Dart 侧先登记后发 ready，无竞态）→ 送载荷。
-                        bgChannel.invokeMethod(
-                            "run",
-                            mapOf("payload" to payloadJson),
-                            object : MethodChannel.Result {
-                                override fun success(p0: Any?) {
-                                    finishOnce.run()
-                                }
-                                override fun error(p0: String, p1: String?, p2: Any?) =
-                                    finishOnce.run()
-                                override fun notImplemented() = finishOnce.run()
-                            },
-                        )
-                    }
-                    engine.dartExecutor.executeDartCallback(
-                        DartExecutor.DartCallback(
-                            appContext.assets,
-                            loader.findAppBundlePath(),
-                            info,
-                        ),
-                    )
-                } catch (error: Exception) {
-                    Log.w(TAG, "headless start failed: $error")
+    private val timeoutExecutor = ScheduledThreadPoolExecutor(1).apply {
+        removeOnCancelPolicy = true
+    }
+
+    /** 广播结束不依赖主线程空闲。引擎只在主线程创建和销毁，包括构造期间超时的情况。 */
+    fun startHeadless(
+        appContext: Context,
+        receivedAt: Long,
+        payloadJson: String,
+        beforeInit: () -> Unit = {},
+        onDone: () -> Unit,
+    ) {
+        val main = Handler(Looper.getMainLooper())
+        var engine: FlutterEngine? = null
+        val dispatch = HeadlessDispatch(
+            deadline = receivedAt + HEADLESS_TIMEOUT_MS,
+            now = SystemClock::elapsedRealtime,
+            schedule = { delay, finish ->
+                val timer = timeoutExecutor.schedule({ finish() }, delay, TimeUnit.MILLISECONDS)
+                val cancel: () -> Unit = { timer.cancel(false) }
+                cancel
+            },
+            onError = { Log.w(TAG, "headless dispatch failed: ${it.javaClass.simpleName}") },
+            onDone = {
+                // 即使超时发生在 FlutterEngine 构造内部，也等主线程赋值后再释放。
+                main.post {
                     try {
                         engine?.destroy()
-                    } catch (inner: Exception) {
-                        Log.w(TAG, "engine destroy failed: $inner")
+                    } catch (error: Exception) {
+                        Log.w(TAG, "engine destroy failed: ${error.javaClass.simpleName}")
                     }
-                    onDone()
+                }
+                onDone()
+            },
+        )
+        dispatch.start {
+            beforeInit()
+            if (!dispatch.active()) return@start
+            val handle = callbackHandle(appContext)
+            if (handle == 0L || !dispatch.active()) {
+                dispatch.finish()
+                return@start
+            }
+            val loader: FlutterLoader = FlutterInjector.instance().flutterLoader()
+            if (!loader.initialized()) loader.startInitialization(appContext)
+            if (!dispatch.active()) return@start
+            loader.ensureInitializationCompleteAsync(appContext, null, main) {
+                dispatch.guarded {
+                    val created = FlutterEngine(appContext)
+                    engine = created
+                    if (!dispatch.active()) return@guarded
+                    val info = FlutterCallbackInformation.lookupCallbackInformation(handle)
+                    if (info == null) {
+                        dispatch.finish()
+                        return@guarded
+                    }
+                    val executor = created.dartExecutor
+                    attachAlarmChannel(appContext, executor.binaryMessenger, dispatch::active)
+                    val bgChannel = MethodChannel(executor.binaryMessenger, CHANNEL_BG)
+                    var sent = false
+                    bgChannel.setMethodCallHandler { call, result ->
+                        dispatch.guarded ready@{
+                            if (call.method != "ready" || sent) {
+                                result.notImplemented()
+                                return@ready
+                            }
+                            sent = true
+                            result.success(true)
+                            if (!dispatch.active()) return@ready
+                            bgChannel.invokeMethod(
+                                "run",
+                                mapOf("payload" to payloadJson),
+                                object : MethodChannel.Result {
+                                    override fun success(p0: Any?) = dispatch.finish()
+                                    override fun error(p0: String, p1: String?, p2: Any?) = dispatch.finish()
+                                    override fun notImplemented() = dispatch.finish()
+                                },
+                            )
+                        }
+                    }
+                    val callback = DartExecutor.DartCallback(appContext.assets, loader.findAppBundlePath(), info)
+                    if (dispatch.active()) executor.executeDartCallback(callback)
                 }
             }
-            return true
-        } catch (error: Exception) {
-            Log.w(TAG, "headless init failed: $error")
-            onDone()
-            return false
         }
     }
 }

@@ -12,6 +12,7 @@ import '../core_logic/weight/weight.dart';
 import '../records/record_image_store.dart';
 import '../settings/settings_widgets.dart' show showStrongConfirm;
 import '../storage/envelope.dart';
+import '../storage/storage_service.dart' show NoteDeletionUndo;
 import '../storage/storage_session.dart' show storageSessionProvider;
 import '../records/record_image_cleanup.dart';
 import 'data_center_controller.dart';
@@ -50,10 +51,10 @@ enum RecordDeleteOutcomeKind {
   /// User cancelled the confirmation dialog.
   cancelled,
 
-  /// The record no longer exists or could not be read for confirmation.
+  /// The record no longer exists.
   missing,
 
-  /// The business write failed and the record was retained.
+  /// The record could not be read or deleted.
   failed,
 
   /// The business write succeeded.
@@ -85,7 +86,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
     switch (module) {
       case DataCenterModule.expiry:
         final read = await ref.read(expiryListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final record = _find(read.value!.records, id, (ExpiryRecord r) => r.id);
         if (record == null) return null;
         final repository = ref.read(expiryRepositoryProvider);
@@ -104,7 +105,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
       case DataCenterModule.ledger:
         final read = await ref.read(ledgerListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final record = _find(read.value!.records, id, (LedgerRecord r) => r.id);
         if (record == null) return null;
         final repository = ref.read(ledgerRepositoryProvider);
@@ -124,7 +125,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
       case DataCenterModule.todo:
         final read = await ref.read(todoListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final record = _find(read.value!, id, (TodoRecord r) => r.id);
         if (record == null) return null;
         final store = ref.read(todoCommandsProvider).store;
@@ -146,7 +147,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
       case DataCenterModule.weight:
         final read = await ref.read(weightListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final data = read.value!;
         final record = _find(data.entries, id, (WeightEntry e) => e.id);
         if (record == null) return null;
@@ -170,23 +171,13 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
       case DataCenterModule.notes:
         final read = await ref.read(notesListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final record = _find(read.value!, id, (Note n) => n.id);
         if (record == null) return null;
-        final commands = ref.read(notesCommandsProvider);
-        return RecordDeletionTarget(
-          name: noteDisplayTitle(record),
-          restore: () async =>
-              (await commands.store.mutate(
-                (rows) =>
-                    rows.any((row) => row.id == id) ? null : [...rows, record],
-                historyLimit: commands.historyLimit,
-              ))['ok'] ==
-              true,
-        );
+        return RecordDeletionTarget(name: noteDisplayTitle(record));
       case DataCenterModule.habits:
         final read = await ref.read(habitsListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final data = read.value!;
         final record = _find(data.habits, id, (Habit h) => h.id);
         if (record == null) return null;
@@ -212,7 +203,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
       case DataCenterModule.schedule:
         final read = await ref.read(scheduleListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final record = _find(read.value!, id, (ScheduleEvent e) => e.id);
         if (record == null) return null;
         final store = ref.read(scheduleCommandsProvider).store;
@@ -228,7 +219,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
       case DataCenterModule.sleep:
         final read = await ref.read(sleepListProvider.future);
-        if (read.failed) return null;
+        if (read.failed) throw ToolReadException(read.error!);
         final record = _find(read.value!.entries, id, (SleepEntry e) => e.id);
         if (record == null) return null;
         final repository = ref.read(sleepRepositoryProvider);
@@ -261,7 +252,7 @@ Future<RecordDeletionTarget?> readRecordDeletionTarget(
         );
     }
   } on Object {
-    return null;
+    throw const ToolReadException('读取记录失败，未删除。请重试。');
   }
 }
 
@@ -318,7 +309,24 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
   VoidCallback? onRestored,
   Future<bool> Function()? executeConfirmedTool,
 }) async {
-  final target = await readRecordDeletionTarget(ref, module, id);
+  final RecordDeletionTarget? target;
+  try {
+    target = await readRecordDeletionTarget(ref, module, id);
+  } on ToolReadException catch (error) {
+    if (context.mounted) {
+      ref.invalidate(switch (module) {
+        DataCenterModule.expiry => expiryListProvider,
+        DataCenterModule.ledger => ledgerListProvider,
+        DataCenterModule.todo => todoListProvider,
+        DataCenterModule.weight => weightListProvider,
+        DataCenterModule.notes => notesListProvider,
+        DataCenterModule.habits => habitsListProvider,
+        DataCenterModule.schedule => scheduleListProvider,
+        DataCenterModule.sleep => sleepListProvider,
+      });
+    }
+    return RecordDeleteOutcome(RecordDeleteOutcomeKind.failed, error.reason);
+  }
   if (target == null) {
     return const RecordDeleteOutcome(RecordDeleteOutcomeKind.missing);
   }
@@ -361,22 +369,36 @@ Future<RecordDeleteOutcome> confirmAndDeleteDataCenterRecord({
   final service = ref.read(storageSessionProvider).service;
   final generation = service.replacementGeneration;
   final release = cleanup?.retain(target.imageNames);
-  String? failure;
-  if (executeConfirmedTool == null) {
-    failure = await deleteDataCenterRecord(ref, module, id);
-  } else if (!await executeConfirmedTool()) {
-    failure = '操作未完成，请查看确认卡。';
+  Future<String?> execute() async {
+    if (executeConfirmedTool == null) {
+      return deleteDataCenterRecord(ref, module, id);
+    }
+    return await executeConfirmedTool() ? null : '操作未完成，请查看确认卡。';
+  }
+  Future<bool> Function()? restore;
+  final String? failure;
+  if (module == DataCenterModule.notes) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final undo = NoteDeletionUndo(ref.read(notesCommandsProvider).store, id);
+    failure = await undo.capture(execute);
+    restore = () => undo.restore(
+      stillCurrent: () => generation == service.replacementGeneration,
+      historyLimit: container.read(notesCommandsProvider).historyLimit,
+    );
+  } else {
+    restore = target.restore;
+    failure = await execute();
   }
   if (failure != null) {
     release?.call();
     return RecordDeleteOutcome(RecordDeleteOutcomeKind.failed, failure);
   }
-  final restore = target.restore;
-  if (restore != null && messenger != null && messenger.mounted) {
+  final restoreAction = restore;
+  if (restoreAction != null && messenger != null && messenger.mounted) {
     Future<bool>? restoring;
     Future<bool> undo() async {
       try {
-        if (generation == service.replacementGeneration && await restore()) {
+        if (generation == service.replacementGeneration && await restoreAction()) {
           onRestored?.call();
           return true;
         }

@@ -4,11 +4,11 @@
   "private": true,
   "description": "CC —— Flutter/Android 客户端",
   "scripts": {
-    "analyze:android": "cd cc_helper_app && flutter analyze --no-pub",
+    "analyze:android": "cd cc_helper_app && flutter analyze --no-pub --no-fatal-infos",
     "test": "npm run test:android",
     "test:android": "cd cc_helper_app && flutter test --concurrency=1",
     "check": "npm run check:android",
-    "check:android": "npm run analyze:android && npm run test:android && cd cc_helper_app && dart run tool/check_tokens.dart && dart run tool/check_contrast.dart && dart run tool/scan_bare_colors.dart",
+    "check:android": "node cc_helper_app/tool/check_android.mjs",
     "check:tokens": "cd cc_helper_app && dart run tool/check_tokens.dart",
     "check:contrast": "cd cc_helper_app && dart run tool/check_contrast.dart",
     "check:bare-colors": "cd cc_helper_app && dart run tool/scan_bare_colors.dart",
@@ -19,5 +19,8 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
   }
 }

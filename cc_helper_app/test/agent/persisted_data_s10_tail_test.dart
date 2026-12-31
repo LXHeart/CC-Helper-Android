@@ -12,13 +12,17 @@
 //   · **B01-1 反例**：改成「日期无效」（无有效到期日）**不撤位**（与工具层同形）。
 // ============================================================================
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/expiry_rules.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/agent/execution_ledger.dart';
+import 'package:cc_helper_app/agent/tool_executor.dart';
 import 'package:cc_helper_app/agent/tool_registry.dart';
+import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
 import 'package:cc_helper_app/agent/tools/expiry_tools.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -183,6 +187,111 @@ void main() {
   });
 
   ToolContext context() => ToolContext(services: services, now: coreNow());
+
+  test('CC-0244 并发新增分类不撞号，重复名只接受一次', () async {
+    final repo = services.expiry;
+    final categories = await Future.wait([
+      repo.addCategory('冷藏'),
+      repo.addCategory('冷冻'),
+    ]);
+    expect(categories.map((c) => c.id).toSet(), hasLength(2));
+    for (final c in categories) {
+      final item = await repo.add(ExpiryRecord(
+        id: '', name: '鱼', categoryId: c.id, categoryName: c.name,
+        directExpiryDate: '2026-12-12',
+      ));
+      expect(_diskItem(store, item.id)['cat'], c.id);
+      expect((await repo.find(item.id))!.categoryName, c.name);
+    }
+    final first = repo.addCategory('茶叶');
+    final second = expectLater(repo.addCategory(' 茶叶 '), throwsA(isA<ToolWriteException>()));
+    await first;
+    await second;
+    expect((await repo.categories()).where((c) => c.name == '茶叶'), hasLength(1));
+  });
+
+  test('CC-0245 排队后空分类新增物品，删除无写入并提示迁入', () async {
+    final repo = services.expiry;
+    final category = await repo.addCategory('冰箱');
+    final release = Completer<void>();
+    final blocked = session.service.queue.submit(() => release.future);
+    final add = repo.add(ExpiryRecord(
+      id: '', name: '鱼', categoryId: category.id, categoryName: category.name,
+      directExpiryDate: '2026-12-12',
+    ));
+    final removal = expectLater(
+      (repo as AtomicExpiryRepository).deleteCategoryAtomic(category.id),
+      throwsA(isA<ToolWriteException>().having((e) => e.reason, 'reason', contains('迁入分类'))),
+    );
+    await Future<void>.delayed(Duration.zero);
+    store.writeLog.clear();
+    release.complete();
+    await blocked;
+    final item = await add;
+    await removal;
+    expect(store.writeLog.where((k) => k == StorageKeys.main), hasLength(1));
+    expect(_diskItem(store, item.id)['cat'], category.id);
+    expect((await repo.find(item.id))!.categoryName, category.name);
+  });
+
+  test('CC-0247 已删分类不复用编号，旧选择新增或更新均零写入', () async {
+    final repo = services.expiry;
+    final category = await repo.addCategory('冷藏');
+    await repo.removeCategory(category.id);
+    expect((await repo.addCategory('新分类')).id, isNot(category.id));
+    final item = (await repo.find('it_1'))!.copyWith(categoryId: category.id);
+    store.writeLog.clear();
+    await expectLater(repo.add(item), throwsA(isA<ToolWriteException>()));
+    await expectLater(repo.update(item), throwsA(isA<ToolWriteException>()));
+    expect(store.writeLog, isEmpty);
+    expect((await repo.categories()).map((c) => c.id), isNot(contains(category.id)));
+  });
+
+  test('CC-0246 删除排在前面时，物品编辑和聊天都不能回执成功', () async {
+    final item = (await services.expiry.find('it_1'))!;
+    final release = Completer<void>();
+    final blocked = session.service.queue.submit(() => release.future);
+    final removed = services.expiry.remove(item.id);
+    final edited = expectLater(
+      services.expiry.update(item.copyWith(name: '新名称', categoryId: 'ghost')),
+      throwsA(
+        isA<ToolWriteException>().having(
+          (e) => e.reason,
+          'reason',
+          contains('物品已经不在'),
+        ),
+      ),
+    );
+    final chat =
+        ToolExecutor(
+          registry: buildDefaultToolRegistry(),
+          ledger: ExecutionLedger(),
+        ).execute(
+          ToolInvocation(
+            toolId: 'expiry.update',
+            args: {'id': item.id, 'name': '聊天新名称'},
+            ctx: context(),
+            scope: ExecutionScope.message('edit'),
+          ),
+        );
+    await Future<void>.delayed(Duration.zero);
+    release.complete();
+    await blocked;
+    expect(await removed, isTrue);
+    await edited;
+    final result = await chat;
+    expect(result.status, ToolStatus.failed);
+    expect(result.card.failureReason, contains('物品已经不在'));
+    expect(await services.expiry.find(item.id), isNull);
+    expect(
+      (await services.expiry.categories()).map((c) => c.id),
+      isNot(contains('ghost')),
+    );
+    expect(
+      jsonDecode(store.disk[StorageKeys.main]! as String)['items'],
+      isEmpty,
+    );
+  });
 
   test('CC-0242 单独修改保质期数值或单位，重新计算到期日并重置提醒', () async {
     final item = _expiryItem(directExpiry: '')

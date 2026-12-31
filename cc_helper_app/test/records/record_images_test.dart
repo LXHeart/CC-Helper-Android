@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../support/sample_image.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:cc_helper_app/agent/commands/schedule_commands.dart';
@@ -251,7 +253,7 @@ void main() {
     Future<String> send(DataOps ops, String id) async {
       final temp = File('${tmp.path}/cache/attachments/$id.jpg');
       await temp.create(recursive: true);
-      await temp.writeAsString(id);
+      await temp.writeAsBytes(sampleImage(id));
       final path = retainChatImage(
         chatImageDirectory(ops.storage.rawStore)!,
         temp.path,
@@ -269,12 +271,73 @@ void main() {
       return path;
     }
 
+    test('CC-0280 正常合成图能预检，合法编码的非图片明确报出图片名且零写入', () async {
+      final source = await open('source');
+      final repo = buildPersistedToolServices(session: source.session);
+      final file = File('${tmp.path}/source/record_images/$_a');
+      await file.create(recursive: true);
+      await file.writeAsBytes(sampleImage(_a));
+      await repo.todo.add(const TodoRecord(id: '', title: '图片', images: [_a]));
+      final good = (await source.exportBackup()).json!;
+      final dest = await open('dest');
+      final old = await send(dest, 'old');
+      expect((await dest.inspectBackupJson(good)).ok, isTrue);
+      final data = jsonDecode(good);
+      data['imageFiles'][_a] = base64Encode([
+        255,
+        216,
+        255,
+        ...utf8.encode('伪造头尾' * 30),
+        255,
+        217,
+      ]);
+      expect(
+        (await dest.inspectBackupJson(jsonEncode(data))).reason,
+        contains(_a),
+      );
+      data['imageFiles'][_a] = base64Encode(utf8.encode('纯文本' * 30));
+      final invalid = jsonEncode(data);
+      for (final op in [dest.inspectBackupJson, dest.restoreBackup]) {
+        final result = await op(invalid);
+        expect(result.ok, isFalse);
+        expect(result.reason, contains(_a));
+        expect(result.reason, contains('待办第1条'));
+        expect(await File(old).readAsBytes(), sampleImage('old'));
+        expect(
+          Directory('${tmp.path}/dest/record_images').existsSync(),
+          isFalse,
+        );
+        expect(
+          await buildPersistedToolServices(session: dest.session).todo.list(),
+          isEmpty,
+        );
+      }
+    });
+
+    test('CC-0013 图片编码后超过导入上限，不导出不可恢复的备份，不删原图', () async {
+      final source = await open('large');
+      final repo = buildPersistedToolServices(session: source.session);
+      final file = File('${tmp.path}/large/record_images/$_a');
+      await file.create(recursive: true);
+      final handle = await file.open(mode: FileMode.write);
+      await handle.truncate(48 * 1024 * 1024);
+      await handle.close();
+      await repo.todo.add(const TodoRecord(id: '', title: '超限', images: [_a]));
+      for (final rescue in [false, true]) {
+        final result = await source.exportBackup(rescue: rescue);
+        expect(result.ok, isFalse);
+        expect(result.json, isNull);
+        expect(result.reason, contains('64 MiB'));
+        expect(await file.length(), 48 * 1024 * 1024);
+      }
+    });
+
     test('CC-0016 完整导出报告缺图，救援备份恢复所有文字和其余图片', () async {
       final source = await open('source');
       final repo = buildPersistedToolServices(session: source.session);
       final file = File('${tmp.path}/source/record_images/$_a');
       await file.create(recursive: true);
-      await file.writeAsString('kept');
+      await file.writeAsBytes(sampleImage('kept'));
       await repo.todo.add(
         const TodoRecord(id: '', title: '买菜', images: [_a, _b]),
       );
@@ -298,8 +361,8 @@ void main() {
       expect(restored.map((r) => r.title), unorderedEquals(['买菜', '文字记录']));
       final name = restored.firstWhere((r) => r.title == '买菜').images.single;
       expect(
-        await File('${tmp.path}/dest/record_images/$name').readAsString(),
-        'kept',
+        await File('${tmp.path}/dest/record_images/$name').readAsBytes(),
+        sampleImage('kept'),
       );
     });
 
@@ -310,7 +373,7 @@ void main() {
       for (final name in names) {
         final file = File('${tmp.path}/source/record_images/$name');
         await file.create(recursive: true);
-        await file.writeAsString(name);
+        await file.writeAsBytes(sampleImage(name));
       }
       await repo.expiry.add(
         const ExpiryRecord(
@@ -376,8 +439,8 @@ void main() {
       for (var i = 0; i < 4; i++) {
         expect(images[i], isNot(names[i]));
         expect(
-          await File('${records.path}/${images[i]}').readAsString(),
-          names[i],
+          await File('${records.path}/${images[i]}').readAsBytes(),
+          sampleImage(names[i]),
         );
       }
       final history = PersistedChatHistorySource(
@@ -394,8 +457,8 @@ void main() {
                 .single['path']!
             as String,
       );
-      expect(await active.readAsString(), 'active');
-      expect(await saved.readAsString(), 'archive');
+      expect(await active.readAsBytes(), sampleImage('active'));
+      expect(await saved.readAsBytes(), sampleImage('archive'));
       await history.clear();
       expect(active.existsSync(), isFalse);
       expect(saved.existsSync(), isTrue);

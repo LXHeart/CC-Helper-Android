@@ -46,6 +46,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
 
+class _BillStore extends FakeRawStore {
+  bool throwOnWrite = false;
+
+  @override
+  Future<bool> write(String key, Object value) {
+    if (throwOnWrite && key == StorageKeys.ledgerBudget) {
+      throw StateError('模拟账单写入异常');
+    }
+    return super.write(key, value);
+  }
+}
+
 void main() {
   late ToolServices services;
   late ToolExecutor executor;
@@ -117,6 +129,105 @@ void main() {
       return bill['status'] == 'pending' && bill['monthKey'] == monthKey;
     }).length;
   }
+
+  group('订阅写入异常', () {
+    late _BillStore raw;
+
+    setUp(() async {
+      raw = _BillStore();
+      services = ToolServices(
+        ledger: services.ledger,
+        expiry: services.expiry,
+        todo: services.todo,
+        weight: services.weight,
+        kit: services.kit,
+        ledgerBudgetCommands: LedgerBudgetCommands(
+          LedgerBudgetStore(rawStore: raw),
+        ),
+      );
+      final added = await run('ledger.subscription.add', {
+        'name': '会员甲',
+        'amount': 25,
+        'startMonthKey': '2026-12',
+        'dayOfMonth': 5,
+      });
+      expect(added.status, ToolStatus.ok);
+    });
+
+    test('CC-0010 确认写入失败时返回已落账入口，重试使用原账目', () async {
+      await run('ledger.subscription.query', {});
+      raw.failWriteKeys.add(StorageKeys.ledgerBudget);
+      final partial = await run('ledger.subscription.confirm', {
+        'keyword': '会员甲',
+      });
+      expect(partial.status, ToolStatus.failed);
+      expect(partial.card.failureReason, contains('支出已入账'));
+      final entry = (await services.ledger.list()).single;
+      expect(partial.card.actions.single.payload['id'], entry.id);
+      raw.failWriteKeys.clear();
+      final retry = await run('ledger.subscription.confirm', {
+        'keyword': '会员甲',
+      });
+      expect(retry.status, ToolStatus.ok);
+      expect(retry.data!['ledgerEntryId'], entry.id);
+      expect(await ledgerCount(), 1);
+    });
+
+    for (final tool in ['ledger.budget.query', 'ledger.subscription.query']) {
+      for (final seeded in [false, true]) {
+        test('CC-0269 $tool 生成失败时说明查询不完整，保留历史账单=$seeded，重试不重复', () async {
+          if (seeded) {
+            await run('ledger.subscription.query', {}, messageId: 'seed');
+            await run('ledger.budget.set', {
+              'amount': 5000,
+              'month': '2026-12',
+            });
+            await run('ledger.subscription.add', {
+              'name': '会员乙',
+              'amount': 30,
+              'startMonthKey': '2026-12',
+              'dayOfMonth': 6,
+            });
+          }
+          if (seeded) {
+            raw.throwOnWrite = true;
+          } else {
+            raw.failWriteKeys.add(StorageKeys.ledgerBudget);
+          }
+          final failed = await run(tool, {});
+          expect(failed.status, ToolStatus.failed);
+          expect(failed.card.summary, contains('不完整'));
+          expect(failed.card.failureReason, contains('重新查询'));
+          expect(failed.data!['billsComplete'], isFalse);
+          expect(failed.data!.containsKey('pendingBills'), isFalse);
+          expect(failed.data!['knownPendingBills'], seeded ? 1 : 0);
+          if (seeded && tool == 'ledger.subscription.query') {
+            expect(failed.card.rows.first.title, contains('会员甲'));
+            expect(failed.data!['bills'], hasLength(1));
+          }
+          if (seeded && tool == 'ledger.budget.query') {
+            expect(failed.data!['budgetCents'], 500000);
+            expect(
+              failed.card.fields.map((field) => field.label),
+              contains('待确认账单'),
+            );
+          }
+          raw.throwOnWrite = false;
+          raw.failWriteKeys.clear();
+          final retry = await run(tool, {});
+          expect(retry.status, ToolStatus.ok);
+          expect(retry.data!['pendingBills'], seeded ? 2 : 1);
+          final bills =
+              (await services.ledgerBudgetCommands!.store.loadState()).bills;
+          await run(tool, {}, messageId: 'after');
+          final after =
+              (await services.ledgerBudgetCommands!.store.loadState()).bills;
+          expect(after.map((bill) => bill.id), bills.map((bill) => bill.id));
+          expect(await ledgerCount(), 0);
+        });
+      }
+    }
+  });
 
   group('ledger.budget.set / query', () {
     test('设预算 + 查已用百分比（3000 / 5000 元 → 60.0%）', () async {
@@ -377,6 +488,60 @@ void main() {
         reason: '未设预算按所查月份（2027-01）整月聚合：夹具账目都在 11/12 月，一笔不计',
       );
       expect(outside.data!['usedPermille'], isNull, reason: '未设预算不伪装 0%');
+    });
+
+    test('CC-0270 同月两段预算倒序修改后按日期列出，支持周期键和起止日期精确查找', () async {
+      for (final (start, end, amount) in [
+        ('2026-11-01', '2026-11-10', 100),
+        ('2026-11-11', '2026-11-20', 200),
+        ('2026-11-11', '2026-11-20', 250),
+        ('2026-11-01', '2026-11-10', 120),
+      ]) {
+        final set = await run('ledger.budget.set', {
+          'periodType': 'custom',
+          'periodStart': start,
+          'periodEnd': end,
+          'amount': amount,
+        });
+        expect(set.status, ToolStatus.ok);
+      }
+      await run('ledger.add', {
+        'date': '2026-11-10',
+        'category': '餐饮',
+        'amount': 60,
+      });
+      await run('ledger.add', {
+        'date': '2026-11-11',
+        'category': '餐饮',
+        'amount': 25,
+      });
+      final result = await run('ledger.budget.query', {'month': '2026-11'});
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.rows.map((r) => r.title), [
+        '2026-11-01 至 2026-11-10',
+        '2026-11-11 至 2026-11-20',
+      ]);
+      expect(result.card.rows.map((r) => r.value), ['已用 50.0%', '已用 10.0%']);
+      expect(result.data!['budgetCents'], isNull);
+      final byKey = await run('ledger.budget.query', {
+        'periodKey': '2026-11-11..2026-11-20',
+      });
+      expect(byKey.data!['budgetCents'], 25000);
+      expect(byKey.data!['spentCents'], 2500);
+      final byRange = await run('ledger.budget.query', {
+        'periodStart': '2026-11-01',
+        'periodEnd': '2026-11-10',
+      });
+      expect(byRange.data!['budgetCents'], 12000);
+      expect(byRange.data!['spentCents'], 6000);
+      final notFound = await run('ledger.budget.query', {
+        'periodKey': '2026-11-05..2026-11-10',
+      });
+      expect(notFound.data!['budgetCents'], 0);
+      final invalid = await run('ledger.budget.query', {
+        'periodStart': '2026-11-10',
+      });
+      expect(invalid.status, ToolStatus.failed);
     });
 
     test('同消息两条不同自定义周期（同额）→ 都执行，不按同笔业务去重', () async {
@@ -771,7 +936,7 @@ void main() {
       expect(await ledgerCount(), 1);
     });
 
-    test('订阅已删、只剩已确认账单 → 幂等成功卡不写「首次扣款月」', () async {
+    test('订阅已删后，幂等成功卡仍展示历史首次扣款月', () async {
       await seedBill();
       final first = await run('ledger.subscription.confirm', <String, Object>{
         'keyword': '视频会员',
@@ -797,10 +962,33 @@ void main() {
           .join(' ');
       expect(
         text,
-        isNot(contains('首次扣款月')),
-        reason: '订阅已删 → 不编一个锚点出来，只写手上真有的事实',
+        contains('首次扣款月2026-12'),
       );
       expect(text, contains('金额¥25.00'));
+    });
+
+    test('CC-0273 修改订阅规则前后，旧账单扣款日和首次扣款月一致', () async {
+      await seedBill();
+      final commands = services.ledgerBudgetCommands!;
+      final read = await commands.read();
+      final data = read.data! as Map<String, dynamic>;
+      final bill = (data['bills'] as List).single as Map<String, dynamic>;
+      final id = bill['id'] as String;
+      final before = await run('ledger.subscription.query', <String, Object>{});
+      final beforeTag = before.card.rows.firstWhere((r) => (r.tag ?? '').contains('首次扣款 2026-12')).tag;
+      expect(beforeTag, contains('2026-12-05'));
+      final change = await commands.updateSubscription(
+        bill['subscriptionId'] as String,
+        startMonthKey: '2027-01',
+      );
+      expect(change.ok, isTrue);
+      expect((change.data! as Map)['subscription']['startMonthKey'], '2027-01');
+      final after = await run('ledger.subscription.query', <String, Object>{}, messageId: 'm2');
+      expect(after.card.rows.map((r) => r.tag), contains(beforeTag));
+      final confirmed = await run('ledger.subscription.confirm', <String, Object>{'id': id}, messageId: 'm3');
+      expect(confirmed.status, ToolStatus.ok);
+      expect(confirmed.card.fields.map((f) => '${f.label}${f.value}'), contains('首次扣款月2026-12'));
+      expect((await services.ledger.list()).single.dateKey, '2026-12-05');
     });
 
     test('同内容的手工支出和订阅账单分别入账', () async {

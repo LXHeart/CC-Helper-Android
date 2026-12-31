@@ -10,6 +10,7 @@
 // ============================================================================
 
 import 'package:cc_helper_app/agent/commands/ledger_budget_commands.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,7 +123,38 @@ void main() {
     expect(bills.where((PendingBill b) => b.isDeferred), isEmpty);
   });
 
+  test('CC-0267 保存请求排队时跨日，事务拒绝过期预览且不写盘', () async {
+    final now = coreNow;
+    addTearDown(() => coreNow = now);
+    coreNow = () => DateTime(2026, 12, 31, 23, 59);
+    await commands.addSubscription(
+      name: '会员',
+      amountCents: 2500,
+      startMonthKey: '2026-12',
+      dayOfMonth: 20,
+    );
+    final before = await read();
+    raw.writeLog.clear();
+    final previous = commands.store.queue.submit<void>(() async {
+      coreNow = () => DateTime(2027, 1, 1);
+    });
+    final pending = commands.updateSubscription(
+      before.subscriptions.single.id,
+      dayOfMonth: 1,
+      expectedEffectiveFrom: '2027-01-01',
+    );
+    await previous;
+    final result = await pending;
+    expect(result.ok, isFalse);
+    expect(result.reason, errSubscriptionPreviewExpired);
+    expect(raw.writeLog, isEmpty);
+    expect((await read()).envelope, before.envelope);
+  });
+
   test('编辑订阅金额：旧账单保留原快照，下一期取新值；暂停后不再生成', () async {
+    final now = coreNow;
+    addTearDown(() => coreNow = now);
+    coreNow = () => DateTime(2026, 12, 31);
     final added = await commands.addSubscription(
       name: '视频会员',
       amountCents: 1200,

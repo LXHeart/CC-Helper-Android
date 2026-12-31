@@ -1,3 +1,4 @@
+import '../core_logic/sleep/device_timing.dart';
 import '../core_logic/record_image_names.dart';
 
 // ============================================================================
@@ -868,7 +869,11 @@ class SleepRecord {
     this.note = '',
     this.source = 'manual',
     this.edited = false,
+    this.deviceTiming,
   });
+
+  /// 设备睡眠的原始时间和来源。旧档和手工输入没有该字段。
+  final DeviceSleepTiming? deviceTiming;
 
   /// 记录 id。
   final String id;
@@ -908,6 +913,8 @@ class SleepRecord {
     if (!const {'voice', 'chat', 'manual', 'image', 'text'}.contains(source))
       'source': source,
 
+    if (edited) 'edited': true,
+    if (deviceTiming != null) 'deviceTiming': deviceTiming!.toMap(),
     'createdAt': createdAt,
   };
 
@@ -921,6 +928,7 @@ class SleepRecord {
     note: map['note'] as String? ?? '',
     source: map['source'] as String? ?? 'manual',
     edited: map['edited'] == true,
+    deviceTiming: DeviceSleepTiming.parse(map['deviceTiming']),
     createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
   );
 }
@@ -1235,27 +1243,32 @@ class MonthlyBudget {
   }
 }
 
-/// 一项订阅 / 固定支出（每月固定扣款的登记，不是账目本身）。
-class Subscription {
-  /// 构造订阅登记。
-  const Subscription({
-    required this.id,
+/// 一版扣款规则。起始日包含当天，空串表示沿用首次扣款锚点。
+class SubscriptionRule {
+  /// 构造规则快照。
+  const SubscriptionRule({
     required this.name,
     required this.amountCents,
     required this.categoryId,
     required this.period,
     required this.dayOfMonth,
     required this.startMonthKey,
-    required this.active,
-    required this.createdAt,
     this.effectiveFrom = '',
     this.firstDueDate = '',
   });
 
-  /// 订阅 id。
-  final String id;
+  /// 复制规则字段，避免把整条订阅及其历史嵌套写入。
+  SubscriptionRule.snapshot(SubscriptionRule rule)
+    : name = rule.name,
+      amountCents = rule.amountCents,
+      categoryId = rule.categoryId,
+      period = rule.period,
+      dayOfMonth = rule.dayOfMonth,
+      startMonthKey = rule.startMonthKey,
+      effectiveFrom = rule.effectiveFrom,
+      firstDueDate = rule.firstDueDate;
 
-  /// 最近一次扣款规则变更的生效日期。
+  /// 本版扣款规则的生效日期。
   final String effectiveFrom;
 
   /// 名称（1~30 码点，单行；校验在命令层）。
@@ -1283,15 +1296,8 @@ class Subscription {
   /// 扣款月按它算，不取登记月）。
   final String startMonthKey;
 
-  /// 是否启用（暂停 = false，暂停期间不生成待确认账单）。
-  final bool active;
-
-  /// 创建时刻（毫秒）。
-  final int createdAt;
-
-  /// 存储形态。
+  /// 单独保存规则，不嵌套旧版本。
   Map<String, dynamic> toMap() => <String, dynamic>{
-    'id': id,
     if (effectiveFrom.isNotEmpty) 'effectiveFrom': effectiveFrom,
     'name': name,
     'amountCents': amountCents,
@@ -1299,31 +1305,105 @@ class Subscription {
     'period': period,
     'dayOfMonth': dayOfMonth,
     'startMonthKey': startMonthKey,
-    'active': active,
-    'createdAt': createdAt,
     if (firstDueDate.isNotEmpty) 'firstDueDate': firstDueDate,
   };
 
-  /// 存储形态 → 模型。
-  static Subscription fromMap(Map<String, dynamic> map) => Subscription(
+  /// 从已校验的存储数据读取规则。
+  static SubscriptionRule fromMap(Map<String, dynamic> map) => SubscriptionRule(
     effectiveFrom: map['effectiveFrom'] as String? ?? '',
-    id: map['id'] as String? ?? '',
     name: map['name'] as String? ?? '',
-    amountCents: map['amountCents'] is num
-        ? (map['amountCents']! as num).toInt()
-        : 0,
+    amountCents: (map['amountCents'] as num?)?.toInt() ?? 0,
     categoryId: map['categoryId'] as String? ?? '',
     period: map['period'] as String? ?? '',
-    dayOfMonth: map['dayOfMonth'] is num
-        ? (map['dayOfMonth']! as num).toInt()
-        : 0,
+    dayOfMonth: (map['dayOfMonth'] as num?)?.toInt() ?? 0,
     startMonthKey: map['startMonthKey'] as String? ?? '',
-    active: map['active'] == true,
-    createdAt: map['createdAt'] is num ? (map['createdAt']! as num).toInt() : 0,
-    firstDueDate: map['firstDueDate'] is String
-        ? map['firstDueDate'] as String
-        : '',
+    firstDueDate: map['firstDueDate'] as String? ?? '',
   );
+}
+
+/// 订阅登记。最新规则仍平铺保存，旧数据缺少历史时无需迁移。
+class Subscription extends SubscriptionRule {
+  /// 构造订阅登记。
+  const Subscription({
+    required this.id,
+    required super.name,
+    required super.amountCents,
+    required super.categoryId,
+    required super.period,
+    required super.dayOfMonth,
+    required super.startMonthKey,
+    required this.active,
+    required this.createdAt,
+    super.effectiveFrom,
+    super.firstDueDate,
+    this.history = const [],
+  });
+
+  /// 将规则和订阅身份合并。
+  Subscription.withRule({
+    required this.id,
+    required this.active,
+    required this.createdAt,
+    required this.history,
+    required SubscriptionRule rule,
+  }) : super.snapshot(rule);
+
+  /// 订阅 id。
+  final String id;
+
+  /// 旧规则按生效日升序排列。
+  final List<SubscriptionRule> history;
+
+  /// 暂停时不生成账单。
+  final bool active;
+
+  /// 创建时刻（毫秒）。
+  final int createdAt;
+
+  /// 取扣款当日的规则，历史缺失时保留旧版的生效日限制。
+  SubscriptionRule? ruleOn(String date) {
+    if (date.compareTo(effectiveFrom) >= 0) return this;
+    for (final rule in history.reversed) {
+      if (date.compareTo(rule.effectiveFrom) >= 0) return rule;
+    }
+    return null;
+  }
+
+  /// 替换本日仍未生效的编辑，只为已经生效的规则留一份快照。
+  Subscription revised(SubscriptionRule next) => Subscription.withRule(
+    id: id,
+    active: active,
+    createdAt: createdAt,
+    rule: next,
+    history: [
+      for (final rule in history)
+        if (rule.effectiveFrom.compareTo(next.effectiveFrom) < 0) rule,
+      if (effectiveFrom.compareTo(next.effectiveFrom) < 0)
+        SubscriptionRule.snapshot(this),
+    ],
+  );
+
+  @override
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'id': id,
+    ...super.toMap(),
+    if (history.isNotEmpty) 'history': history.map((r) => r.toMap()).toList(),
+    'active': active,
+    'createdAt': createdAt,
+  };
+
+  /// 存储形态 → 模型。
+  static Subscription fromMap(Map<String, dynamic> map) =>
+      Subscription.withRule(
+        rule: SubscriptionRule.fromMap(map),
+        history: [
+          for (final item in map['history'] as List<dynamic>? ?? const [])
+            SubscriptionRule.fromMap(item as Map<String, dynamic>),
+        ],
+        id: map['id'] as String? ?? '',
+        active: map['active'] == true,
+        createdAt: (map['createdAt'] as num?)?.toInt() ?? 0,
+      );
 }
 
 /// 一条待确认账单（订阅每月生成一条；**用户确认才入账**，绝不静默记账）。
@@ -1338,6 +1418,7 @@ class PendingBill {
     required this.status,
     required this.createdAt,
     this.subscriptionName = '',
+    this.subscriptionStartMonth = '',
     this.categoryId = '',
     this.ledgerEntryId,
     this.confirmedAt,
@@ -1351,6 +1432,9 @@ class PendingBill {
 
   /// 出账时的订阅名，旧账单为空。
   final String subscriptionName;
+
+  /// 出账规则的首次扣款月，旧账单为未知。
+  final String subscriptionStartMonth;
 
   /// 所属订阅 id。
   final String subscriptionId;
@@ -1395,6 +1479,8 @@ class PendingBill {
     'id': id,
     if (categoryId.isNotEmpty) 'categoryId': categoryId,
     if (subscriptionName.isNotEmpty) 'subscriptionName': subscriptionName,
+    if (subscriptionStartMonth.isNotEmpty)
+      'subscriptionStartMonth': subscriptionStartMonth,
     'subscriptionId': subscriptionId,
     'monthKey': monthKey,
     'dueDateKey': dueDateKey,
@@ -1408,6 +1494,7 @@ class PendingBill {
   /// 存储形态 → 模型。
   static PendingBill fromMap(Map<String, dynamic> map) => PendingBill(
     subscriptionName: map['subscriptionName'] as String? ?? '',
+    subscriptionStartMonth: map['subscriptionStartMonth'] as String? ?? '',
     categoryId: map['categoryId'] as String? ?? '',
     id: map['id'] as String? ?? '',
     subscriptionId: map['subscriptionId'] as String? ?? '',

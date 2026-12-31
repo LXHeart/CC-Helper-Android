@@ -26,6 +26,7 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
   bool _ready = false;
   bool _cancelled = false;
   int _progress = 0;
+  UpdateStage? _stage;
 
   @override
   bool get wantKeepAlive => true;
@@ -59,6 +60,8 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
       _busy = true;
       _cancelled = false;
       _progress = 0;
+      _ready = false;
+      _stage = null;
       _message = null;
     });
     try {
@@ -70,11 +73,17 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
         if (_release == null) _message = '已是最新版本';
         return;
       }
-      await _updates.prepare(release, (percent) {
-        if (mounted && percent != _progress) {
-          setState(() => _progress = percent);
-        }
-      });
+      await _updates.prepare(
+        release,
+        (percent) {
+          if (mounted && percent != _progress) {
+            setState(() => _progress = percent);
+          }
+        },
+        onStage: (stage) {
+          if (mounted && !_cancelled) setState(() => _stage = stage);
+        },
+      );
       if (!mounted || _cancelled) return;
       _ready = true;
       if (ModalRoute.of(context)?.isCurrent != true ||
@@ -96,6 +105,8 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
           ? '无法打开系统安装器，请重试。'
           : release == null
           ? '检查失败，请检查网络后重试。'
+          : _stage == UpdateStage.verify
+          ? '校验未完成，请重新尝试更新。'
           : '下载失败，请检查网络和可用空间后重试。';
     } finally {
       if (mounted) {
@@ -111,13 +122,20 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
   Widget build(BuildContext context) {
     super.build(context);
     final release = _release;
-    final downloading = _busy && release != null && !_ready && _progress < 100;
-    final title = switch (release) {
-      null => _busy ? '正在检查…' : '检查更新',
-      _ when downloading => '正在下载 $_progress%',
-      _ when _busy => '正在校验安装包…',
-      _ => _ready ? '继续安装' : '立即更新',
-    };
+    final downloading = _busy && _stage == UpdateStage.download;
+    final title = _busy
+        ? switch (_stage) {
+            null => '正在检查…',
+            UpdateStage.cache => '正在检查安装包缓存…',
+            UpdateStage.download => '正在下载 $_progress%',
+            UpdateStage.verify => '正在校验安装包…',
+            UpdateStage.install => '正在等待系统安装…',
+          }
+        : release == null
+        ? '检查更新'
+        : _ready
+        ? '继续安装'
+        : '立即更新';
     return Column(
       children: [
         SettingsRow(
@@ -138,6 +156,8 @@ class _AppUpdateRowsState extends State<AppUpdateRows>
                     _message!
                   else if (release.notes.isNotEmpty)
                     release.notes,
+                  if (_updates.cleanupFailures.isNotEmpty)
+                    '部分旧缓存未能清理，下次下载时会重试。',
                 ].join('\n'),
           onTap: _busy ? null : _run,
           showChevron: !_busy,

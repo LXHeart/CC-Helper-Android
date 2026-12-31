@@ -419,6 +419,40 @@ void main() {
     });
   }
 
+  test('CC-0279 图片清理登记写失败时保留数据、引用图片和草稿', () async {
+    final store = _seededStore(withImages: true);
+    final session = await _buildSession(store);
+    final root = await Directory.systemTemp.createTemp('image-cleanup-failed-');
+    addTearDown(() => root.delete(recursive: true));
+    final files = [
+      for (final i in [1, 2, 3])
+        File('${root.path}/record_images/ri_123_$i.jpg'),
+    ];
+    await files.first.parent.create();
+    for (final file in files) {
+      await file.writeAsBytes([1, 2, 3]);
+    }
+    final ops = DataOps(
+      session: session,
+      keyStore: FileKeyStore(
+        rawStore: store,
+        secureStore: FakeSecureSecretStore(),
+      ),
+      images: RecordImageStore(directory: () async => root),
+    );
+    final before = store.disk;
+    store.failWriteKeys.add('record-image-cleanup');
+    final failed = await ops.clearAll();
+    expect(failed.ok, isFalse);
+    expect(failed.reason, contains('数据未清空'));
+    expect(store.disk, before);
+    expect(await Future.wait(files.map((file) => file.exists())), [true, true, true]);
+    store.failWriteKeys.clear();
+    expect((await ops.clearAll()).ok, isTrue);
+    expect(store.has(_lsKey), isFalse);
+    expect(await Future.wait(files.map((file) => file.exists())), [false, false, true]);
+  });
+
   group('D1 数据组的行', () {
     testWidgets('导出 + 八行模块清空 + 清空全部都在（AUX-AC-21）', (tester) async {
       final store = _seededStore();

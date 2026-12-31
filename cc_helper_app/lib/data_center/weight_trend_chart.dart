@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/domain_models.dart';
-import '../core_logic/core/core.dart' as core;
 import '../core_logic/weight/weight.dart' as weight;
 import 'data_center_controller.dart';
 import 'health_trend_chart.dart';
@@ -40,26 +39,12 @@ class WeightTrendCard extends ConsumerWidget {
   final int? targetGrams;
 
   List<Map<String, dynamic>> get _records {
-    // WeightEntry 不含 createdAt。读取同一已装载内存库中的原字段以恢复
-    // 真实同日时序；不可匹配的记录用 0 占位，再由纯函数按 id 稳定打平。
-    final createdAtById = <String, int>{};
-    final rawWeights = core.getDB()?['weights'];
-    if (rawWeights is List) {
-      for (final raw in rawWeights) {
-        if (raw is! Map) continue;
-        final id = raw['id'];
-        final createdAt = raw['createdAt'];
-        if (id is String && createdAt is num) {
-          createdAtById[id] = createdAt.toInt();
-        }
-      }
-    }
     final records = <Map<String, dynamic>>[
       for (final entry in data.entries)
         <String, dynamic>{
           'id': entry.id,
           'date': entry.dateKey,
-          'createdAt': createdAtById[entry.id] ?? 0,
+          'createdAt': entry.createdAt,
           'weightG': entry.grams,
         },
     ];

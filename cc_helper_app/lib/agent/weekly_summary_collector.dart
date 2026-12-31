@@ -30,7 +30,12 @@ class WeeklySummaryCollector {
       int.parse(parts[1]),
       int.parse(parts[2]),
     );
-    final weekEndMs = start.add(const Duration(days: 7)).millisecondsSinceEpoch;
+    // 切换夏令时的一周未必有 168 小时，按本地日历取下周一零点。
+    final weekEndMs = DateTime(
+      start.year,
+      start.month,
+      start.day + 7,
+    ).millisecondsSinceEpoch;
     final startMs = start.millisecondsSinceEpoch;
     final weekDays = <String>{
       for (var i = 0; i < 7; i++) addDaysKey(weekStart, i),
@@ -42,8 +47,12 @@ class WeeklySummaryCollector {
       final open = await services.todo.list(scope: 'open');
       final done = await services.todo.list(scope: 'done');
       todosAdded =
-          open.where((item) => _inWeek(item.createdAt, startMs, weekEndMs)).length +
-          done.where((item) => _inWeek(item.createdAt, startMs, weekEndMs)).length;
+          open
+              .where((item) => _inWeek(item.createdAt, startMs, weekEndMs))
+              .length +
+          done
+              .where((item) => _inWeek(item.createdAt, startMs, weekEndMs))
+              .length;
       todosCompleted = done
           .where(
             (item) =>
@@ -63,15 +72,13 @@ class WeeklySummaryCollector {
       var expense = 0;
       var income = 0;
       var count = 0;
-      for (final day in weekDays) {
-        final entries = await services.ledger.list(dateKey: day);
-        for (final entry in entries) {
-          count++;
-          if (entry.direction == LedgerDirection.out) {
-            expense += entry.amountCents;
-          } else {
-            income += entry.amountCents;
-          }
+      final slice = await services.ledger.selectDates(dates: weekDays);
+      for (final entry in slice.entries) {
+        count++;
+        if (entry.direction == LedgerDirection.out) {
+          expense += entry.amountCents;
+        } else {
+          income += entry.amountCents;
         }
       }
       expenseFen = expense;

@@ -289,6 +289,53 @@ void main() {
       await queue.dispose();
     });
 
+    test('CC-0310 同一对象和同一编号仅发送一次，同文不同编号依次发送', () async {
+      const first = ChatMessage(role: 'user', content: '同一内容');
+      const second = ChatMessage(
+        role: 'user',
+        content: '同一内容',
+        localMessageId: 'b',
+      );
+      const duplicate = ChatMessage(
+        role: 'user',
+        content: '异步重建',
+        localMessageId: 'b',
+      );
+      const third = ChatMessage(
+        role: 'user',
+        content: '同一内容',
+        localMessageId: 'c',
+      );
+      queue
+        ..enqueue(first)
+        ..enqueue(first)
+        ..enqueue(second)
+        ..enqueue(duplicate)
+        ..enqueue(third);
+      for (var i = 1; i <= 3; i++) {
+        await pumpEventQueue();
+        expect(llm.controllers, hasLength(i));
+        llm.controllers.last.add(const Done());
+      }
+      await pumpEventQueue();
+      queue
+        ..enqueue(first)
+        ..enqueue(duplicate)
+        ..retry(duplicate);
+      await pumpEventQueue();
+      expect(llm.controllers, hasLength(3));
+      expect(events.whereType<Queued>().map((e) => e.message), [
+        first,
+        second,
+        third,
+      ]);
+      expect(events.whereType<Succeeded>().map((e) => e.message), [
+        first,
+        second,
+        third,
+      ]);
+    });
+
     test('入队 → 立即 Queued → 立即 Started（第一条不排队）', () async {
       const message = ChatMessage(role: 'user', content: '第一条');
       queue.enqueue(message);

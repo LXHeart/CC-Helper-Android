@@ -72,7 +72,9 @@ Map<String, dynamic> _mainEnvelope({
   'dnd': false,
   'analytics': true,
   'continuousMode': true,
-  'categories': <dynamic>[],
+  'categories': <dynamic>[
+    {'id': 'dairy', 'name': '乳制品', 'def': false},
+  ],
   'items': items,
   'weights': weights,
   'ledgerEntries': <dynamic>[],

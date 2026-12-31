@@ -16,7 +16,8 @@ import 'dart:ui' show Brightness, PlatformDispatcher;
 
 import 'package:flutter_timezone/flutter_timezone.dart';
 
-import '../agent/data_repositories.dart' show ToolReadException, ToolServices;
+import '../agent/data_repositories.dart'
+    show LedgerQueries, ToolReadException, ToolServices, todoInScope;
 import '../agent/domain_models.dart'
     show ExpiryRecord, LedgerRecord, TodoRecord, WeightEntry;
 import '../agent/persisted_data.dart'
@@ -134,14 +135,9 @@ class WidgetProjectionReader {
       }
       if (!ledgerFailed) {
         try {
-          // 月内列表沿用**仓储的 monthKey 过滤**（= 数据中心 filterLedger
-          // 的 startsWith 同一规则）；「账本是否全空」用一次全量读判定
-          // （区分「本月无支出」与「账本全空」，§6.4 空域边界）。
-          final all = await services.ledger.list();
-          hasAnyLedgerEntry = all.isNotEmpty;
-          ledgerMonth = all
-              .where((LedgerRecord e) => e.dateKey.startsWith(monthKey))
-              .toList();
+          final slice = await services.ledger.selectDates(monthKey: monthKey);
+          hasAnyLedgerEntry = slice.hasAny;
+          ledgerMonth = slice.entries;
         } on ToolReadException {
           ledgerFailed = true;
         }
@@ -158,17 +154,21 @@ class WidgetProjectionReader {
 
     // ---- 待办（TodoStore + 仓储 scope；F-02 同源计数）----
     var todoState = 'empty';
-    var todoOpen = <TodoRecord>[];
-    var todoOverdue = <TodoRecord>[];
-    var todoToday = <TodoRecord>[];
-    var todoDone = <TodoRecord>[];
+    final todoOpen = <TodoRecord>[];
+    final todoOverdue = <TodoRecord>[];
+    final todoToday = <TodoRecord>[];
+    final todoDone = <TodoRecord>[];
     try {
-      final todo = services.todo;
-      todoOpen = await todo.list(scope: 'open');
-      todoOverdue = await todo.list(scope: 'overdue');
-      todoToday = await todo.list(scope: 'today');
-      // 已完成（撤销窗口行来源；方向 C 可操作版）。
-      todoDone = await todo.list(scope: 'done');
+      final today = '$monthKey-${now.day.toString().padLeft(2, '0')}';
+      for (final task in await services.todo.list()) {
+        if (todoInScope(task, 'done', today)) {
+          todoDone.add(task);
+          continue;
+        }
+        todoOpen.add(task);
+        if (todoInScope(task, 'overdue', today)) todoOverdue.add(task);
+        if (todoInScope(task, 'today', today)) todoToday.add(task);
+      }
       todoState = todoOpen.isEmpty ? 'empty' : 'ok';
     } on ToolReadException {
       todoState = 'ioError';

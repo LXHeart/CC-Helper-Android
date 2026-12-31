@@ -649,8 +649,7 @@ class ExportChannelFeedback {
 ///     （**不是错误**；说「没能调起来」与事实不符 → D-B7-03 的根因）；
 ///   · `shareUnavailable` → **没能确认分享结果** → 如实失败文案 + 危险色；
 ///   · 异常（`shareFailed` 等）→ **没能调起来** → 如实失败文案 + 危险色。
-/// ⚠️ **剪贴板 / 文件通道口径不变**（失败即如实失败；文件通道的取消与
-///   失败在平台侧同码，文案已如实涵盖两种 → 不改）。
+/// 文件通道明确取消时用中性文案。
 ExportChannelFeedback exportChannelFeedback({
   required ExportChannel channel,
   required bool ok,
@@ -693,8 +692,14 @@ ExportChannelFeedback exportChannelFeedback({
         danger: true,
       );
     case ExportChannel.file:
+      if (reason == 'fileCancelled') {
+        return const ExportChannelFeedback(text: '已取消保存，未写入文件。', danger: false);
+      }
+      if (reason == 'pickerUnavailable') {
+        return const ExportChannelFeedback(text: '无法打开系统文件选择器，请换个导出方式。', danger: true);
+      }
       return const ExportChannelFeedback(
-        text: '数据已生成，但没能存成文件（系统文件界面可能不可用；换个通道再试）。',
+        text: '没能存成文件，请检查存储空间与写入权限后重新导出。',
         danger: true,
       );
   }

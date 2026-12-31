@@ -24,6 +24,7 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
   HealthConnectStatus? _status;
   HealthConnectPermissions? _permissions;
   HealthConnectSnapshot? _snapshot;
+  HealthConnectImportResult? _imported;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -55,6 +56,7 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
     if (_busy) return;
     setState(() {
       _snapshot = null;
+      _imported = null;
       _permissions = null;
       _loading = true;
       _busy = true;
@@ -77,11 +79,14 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
         return;
       }
       var visible = snapshot;
-      if (permissions.sleep && snapshot.sleep.isNotEmpty) {
-        final imported = await importHealthConnectSleep(
-          snapshot.sleep,
-          ref.read(storageSessionProvider).service.sleepStore,
-        );
+      if (permissions.sleep) {
+        final imported = snapshot.sleep.isEmpty
+            ? const HealthConnectImportResult(added: 0)
+            : await importHealthConnectSleep(
+                snapshot.sleep,
+                ref.read(storageSessionProvider).service.sleepStore,
+              );
+        _imported = imported;
         if (imported.excludedDeviceIds.isNotEmpty) {
           visible = HealthConnectSnapshot(
             steps: snapshot.steps,
@@ -145,21 +150,72 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
     };
   }
 
-  String _sleepLabel(HealthConnectSleepSession session) {
-    final start = session.startLocal;
-    final end = session.endLocal;
-    final duration = end.difference(start).inMinutes;
-    return '${end.month}月${end.day}日 '
-        '${start.hour.toString().padLeft(2, '0')}:'
-        '${start.minute.toString().padLeft(2, '0')}–'
-        '${end.hour.toString().padLeft(2, '0')}:'
-        '${end.minute.toString().padLeft(2, '0')} · '
-        '${sleepFormatDuration(duration)}';
+  String _sleepLabel(HealthConnectSleepSession session, {bool full = false}) {
+    if (session.startMs.abs() > 8640000000000000 ||
+        session.endMs.abs() > 8640000000000000)
+      return '设备时刻无效';
+    final timing = session.timing;
+    if (!timing.valid) return '设备时刻无效';
+    final start = timing.startWall;
+    final end = timing.endWall;
+    String two(int value) => value.toString().padLeft(2, '0');
+    String date(DateTime value) =>
+        '${value.year}-${two(value.month)}-${two(value.day)}';
+    String time(DateTime value) => '${two(value.hour)}:${two(value.minute)}';
+    final range = full
+        ? '${date(start)} ${time(start)} 至 ${date(end)} ${time(end)}'
+        : '${end.month}月${end.day}日 ${time(start)}–${time(end)}';
+    return '$range · '
+        '${sleepFormatDuration(timing.minutes)}'
+        '${timing.offsetChanged ? '（时区偏移变化，按实际时长计算）' : ''}';
   }
+
+  Future<void> _showSleepSessions(
+    List<HealthConnectSleepSession> rows,
+    Set<String> overlaps,
+  ) => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('全部设备睡眠')),
+        body: SafeArea(
+          child: ListView.separated(
+            key: const Key('health-sleep-sessions'),
+            itemCount: rows.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (_, index) {
+              final row = rows[index];
+              final source = row.source.isEmpty ? '未知来源' : row.source;
+              return ListTile(
+                title: Text(_sleepLabel(row, full: true)),
+                subtitle: Text(
+                  [
+                    '来源 $source · 设备 ${row.deviceLabel}',
+                    if (overlaps.contains(row.localId)) '时段重叠，仅用于核对',
+                  ].join('\n'),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
+    final overlaps = _imported?.overlaps ?? const {};
+    final unique = <String, HealthConnectSleepSession>{};
+    for (final row in snapshot?.sleep ?? const <HealthConnectSleepSession>[]) {
+      unique.putIfAbsent(row.localId, () => row);
+    }
+    final sleep = unique.values.toList()
+      ..sort((a, b) {
+        final time = b.startMs.compareTo(a.startMs);
+        return time != 0 ? time : a.localId.compareTo(b.localId);
+      });
+    final primary = sleep.where((r) => !overlaps.containsKey(r.localId));
+    final preview = primary.take(14).toList();
     final authorized = _permissions?.canRead == true;
     final dailySteps = snapshot?.dailySteps ?? const [];
     final newestFirst = [...dailySteps]
@@ -224,19 +280,44 @@ class _HealthConnectSectionState extends ConsumerState<HealthConnectSection>
               valueText: '${snapshot.steps} 步',
               showChevron: false,
             ),
-          if (_permissions?.sleep == true && snapshot.sleep.isEmpty)
+          if (_imported case final imported?)
+            SettingsRow(
+              title: '本次睡眠同步',
+              icon: 'moon',
+              description: imported.description,
+              showChevron: false,
+            ),
+          if (_permissions?.sleep == true &&
+              snapshot.sleep.isEmpty &&
+              _imported?.excluded == 0)
             const SettingsRow(
               title: '设备睡眠',
               icon: 'moon',
               description: '最近 7 天没有睡眠记录，请检查设备同步。',
               showChevron: false,
             ),
-          if (_permissions?.sleep == true && snapshot.sleep.isNotEmpty)
+          if (_permissions?.sleep == true && sleep.isNotEmpty)
             SettingsRow(
               title: '设备睡眠',
               icon: 'moon',
-              description: snapshot.sleep.take(14).map(_sleepLabel).join('\n'),
-              valueText: '${snapshot.sleep.length} 段',
+              description: [
+                '已展示 ${preview.length} / ${sleep.length} 段',
+                ...preview.map(_sleepLabel),
+              ].join('\n'),
+              valueText: '查看全部',
+              onTap: () => _showSleepSessions(sleep, overlaps.keys.toSet()),
+            ),
+          if (_permissions?.sleep == true && overlaps.isNotEmpty)
+            SettingsRow(
+              title: '睡眠时段重叠，待核对',
+              icon: 'moon',
+              description: [
+                '重叠达到较长记录的 90% 时只计一次。优先采用已有记录，新记录选较长的一段，等长时按记录编号选取。',
+                for (final row in sleep)
+                  if (overlaps[row.localId] case final main?)
+                    '${_sleepLabel(row)} · ${row.source} ${row.deviceLabel}\n'
+                        '采用 ${main.bedtime}–${main.wakeTime} · ${unique[main.id]?.source ?? '本机已有记录'}',
+              ].join('\n'),
               showChevron: false,
             ),
           if (devices.isNotEmpty)

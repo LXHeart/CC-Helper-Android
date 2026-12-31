@@ -13,6 +13,12 @@ final Provider<ModelPoolService> modelPoolServiceProvider =
       return ModelPoolService(dio: dio);
     });
 
+/// 响应结构合法，但供应商没有返回任何模型。
+class EmptyModelList extends FormatException {
+  /// 将空列表与协议不兼容分开提示。
+  const EmptyModelList() : super('服务没有返回可用模型');
+}
+
 /// 供应商模型发现与非流式连接测试。
 class ModelPoolService {
   /// [operationTimeout] 对整次操作生效，包括所有分页。
@@ -76,13 +82,18 @@ class ModelPoolService {
       }
       final rows = body['data'] ?? body['models'];
       if (rows is! List) throw const FormatException('模型列表格式不正确');
+      var validRow = false;
       for (final row in rows) {
         if (row is! Map) continue;
         final raw = row['id'] ?? row['name'];
         if (raw is! String) continue;
         final id = raw.trim();
         if (id.isEmpty || id == 'models/') continue;
+        validRow = true;
         models.add(google && id.startsWith('models/') ? id.substring(7) : id);
+      }
+      if (rows.isNotEmpty && !validRow) {
+        throw const FormatException('模型列表格式不正确');
       }
       cursor = null;
       if (google &&
@@ -97,7 +108,7 @@ class ModelPoolService {
         throw const FormatException('供应商返回了无效的下一页标记');
       }
     } while (cursor != null);
-    if (models.isEmpty) throw const FormatException('服务没有返回可用模型');
+    if (models.isEmpty) throw const EmptyModelList();
     return models.toList();
   });
 

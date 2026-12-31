@@ -16,6 +16,7 @@ import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/local_agent/routing.dart';
 import 'package:cc_helper_app/local_agent/runtime.dart';
+import 'package:cc_helper_app/local_agent/retrieval.dart';
 import 'package:cc_helper_app/notify/review_runtime.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
@@ -48,6 +49,19 @@ class _MemoryStore extends FakeRawStore {
 }
 
 class _Device extends LocalRuntime {
+  int embeddings = 0;
+  bool broken = false;
+  bool hasBge = false;
+
+  @override
+  Future<Embed> encoder() async {
+    if (broken) throw const FormatException();
+    return (text) async {
+      embeddings++;
+      return Float32List(512)..[0] = 1;
+    };
+  }
+
   final prompts = <String>[];
   Completer<void>? gate;
   int stopped = 0;
@@ -143,7 +157,7 @@ void main() {
         storageSessionProvider.overrideWithValue(session),
         briefingClockProvider.overrideWithValue(() => clock),
         activeModelsProvider.overrideWith(
-          (_) async => hasLocal ? {'vl', 'asr'} : <String>{},
+          (_) async => hasLocal ? {'vl', 'asr', if (device.hasBge) 'bge'} : <String>{},
         ),
         localRuntimeProvider.overrideWithValue(device),
         settingsPrefsProvider.overrideWith((_) async => prefs),
@@ -256,14 +270,67 @@ void main() {
     expect(device.prompts, isEmpty);
   });
 
+  Future<void> enableBge() async {
+    device.hasBge = true;
+    c.invalidate(activeModelsProvider);
+    await c.read(activeModelsProvider.future);
+  }
+
+  test('CC-0158 50 条授权记录跨轮次复用，退后台清除，撤权后不再召回', () async {
+    await enableBge();
+    final store = c.read(storageSessionProvider).service.personalMemoryStore;
+    final records = [
+      for (var i = 0; i < 50; i++)
+        await store.save(title: '地点$i', content: '公园编号$i', enabled: true),
+    ];
+    chat.send('查记忆远足');
+    await settle();
+    expect(device.embeddings, 51);
+    chat.send('查记忆野餐');
+    await settle();
+    expect(device.embeddings, 52);
+    chat.briefingForeground = false;
+    chat.briefingForeground = true;
+    chat.send('查记忆户外');
+    await settle();
+    expect(device.embeddings, 103);
+    final shown = records.firstWhere((m) => entries().last.text.contains('${m.title} ·'));
+    await store.setEnabled(shown, false);
+    chat.send('查记忆远足');
+    await settle();
+    expect(entries().last.text, isNot(contains('${shown.title} ·')));
+    expect(remote.requests, isEmpty);
+  });
+
+  test('CC-0160 语义故障披露关键词回退且保留匹配结果', () async {
+    await enableBge();
+    final store = c.read(storageSessionProvider).service.personalMemoryStore;
+    await store.save(title: '旅行', content: '苏州园林', enabled: true);
+    await store.save(title: '餐饮', content: '粥', enabled: true);
+    device.broken = true;
+    chat.send('查记忆旅行');
+    await settle();
+    expect(entries().last.text, contains('已按关键词查找'));
+    expect(entries().last.text, contains('苏州园林'));
+    expect(entries().last.text, isNot(contains('粥')));
+    device.broken = false;
+    chat.send('查记忆旅行');
+    await settle();
+    expect(entries().last.text, isNot(contains('已按关键词查找')));
+  });
+
   test('本机记忆二次读取异常不展示首读结果，正常无命中提示不同', () async {
     final store = c.read(storageSessionProvider).service.personalMemoryStore;
     await store.save(title: '旅行', content: '苏州园林', enabled: true);
+    raw.remaining = 0;
+    chat.send('查记忆旅行');
+    await settle();
+    expect(entries().last.text, '记忆读取失败，请稍后重试。');
     raw.remaining = 1;
     chat.send('查记忆旅行');
     await settle();
     expect(raw.remaining, 0);
-    expect(entries().last.text, contains('记忆读取失败'));
+    expect(entries().last.text, contains('无法复核授权'));
     expect(entries().any((entry) => entry.text.contains('苏州园林')), isFalse);
     raw.remaining = null;
     chat.send('查记忆轮滑');

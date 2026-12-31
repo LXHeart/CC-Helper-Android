@@ -2,7 +2,7 @@
 
 [开发计划](2026-12-20-obsidian-island-development-plan.md) · [开发手册](2026-12-21-obsidian-island-development-manual.md)
 
-每行对应一个原型键。代码相对 cc_helper_app/lib，后缀 .dart。测试路径相对 cc_helper_app。自动化结果只覆盖证据列中的操作，设备待 J 表示该项仍需实机补验。工具行开头为注册 ID。2026-12-23 修订，新增早晚报待开发。既有 Flutter、设备与性能结果属于早晚报加入前的版本。设备、包摘要和覆盖范围见[修复与真机复验](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-21-obsidian-island-final.md)。
+每行对应一个原型键。代码相对 cc_helper_app/lib，后缀 .dart。测试路径相对 cc_helper_app。自动化结果只覆盖证据列中的操作，设备待 J 表示该项仍需实机补验。工具行开头为注册 ID。早晚报的现行实现与自动化证据见对应行。下方历史 Flutter、设备与性能统计来自早晚报加入前的版本。设备、包摘要和覆盖范围见[修复与真机复验](https://github.com/LXHeart/CC-Helper-Android-history/blob/main/docs/development/reports/2026-12-21-obsidian-island-final.md)。
 
 上一轮在小米 M2007J1SC（Android 15）上覆盖安装 CC Release。逐个打开 15 个入口，核对物品页两条进入路径，连续右滑照片 6 次。往返物品页 3 次的 21 帧录屏中均可见灵动岛。120 Hz 下菜单往返滑动 4 次，SurfaceFlinger 记录的 288 个连续帧间隔中位数 8.31 ms，P95 为 8.34 ms。Flutter 全量测试 4506 项通过。
 
@@ -49,7 +49,7 @@
 | `items-categories` | 管理物品分类 | `data_center/module_list_page` | 进入分类管理，核对每类关联数量，新增后返回原列表，已有筛选仍指向正确分类 | 自动化通过（`test/data_center/expiry_category_manage_test.dart`「items-categories」：每类关联计数正确，新增后返回原分类筛选）；设备待 J |
 | `items-category-add` | 新增物品分类 | `data_center/module_list_page` | 分类名为空、只含空白、与已有名称重复时保留输入。新建有效分类后表单可选 | 自动化通过（`test/data_center/expiry_category_manage_test.dart`「新增分类」：空、空白、超长、重名就地拒绝并保留输入，有效分类同步到筛选和表单）；设备待 J |
 | `items-category-edit` | 重命名物品分类 | `data_center/module_list_page` | 同类两条物品，改名后两详情与筛选同步，注入保存失败后均回旧值 | 自动化通过（`test/data_center/expiry_category_manage_test.dart`「items-category-edit」：两条物品的详情与筛选同步改名，保存失败保留输入且回读仍是旧名）；设备待 J |
-| `items-category-delete-confirm` | 删除物品分类确认 | `data_center/module_list_page` | 分类有两条物品，未选迁入目标先拦截。指定另一类并确认后两条可查，原分类消失 | 自动化通过（`test/data_center/expiry_category_manage_test.dart`：未选目标不能确认，取消和系统返回零变更，选定迁入目标并强确认后两条物品可查、原分类消失）；设备待 J |
+| `items-category-delete-confirm` | 删除物品分类确认 | `data_center/module_list_page` | 非空分类先选迁入目标。提交成功后原分类消失，两条物品迁入目标分类。取消、系统返回或提交失败时保留原分类和两条物品原归属。 | `test/data_center/expiry_category_manage_test.dart` 核对选择、确认和取消。`test/data_center/category_migration_test.dart` 注入存储写入失败，核对磁盘内容和两条物品归属保持原样，解除故障后重试一并迁入。设备待 J。 |
 
 ## D2 · 5 项
 
@@ -172,7 +172,7 @@
 | `settings-chat` | 对话历史与上下文 | `settings/settings_store` | 变更上下文窗口与候选阈值，构造超过窗口的对话核对下一次请求，历史浏览仍完整 | 自动化通过（`test/chat/chat_multi_session_test.dart`：`cc_helper.chat_context_window` 默认 12 与越界回退、切档后下次组装自然刷新且不改写既有 `contextReport` 与盘上历史；`test/settings/settings_memory_preference_options_test.dart`：候选阈值三档只影响发送上下文）；真机长对话待 J |
 | `settings-widgets` | 桌面小组件 | `widgets/widget_preferences` | 修改展示字段，检查已放置实例刷新，第二实例保持其配置，移除后无残留更新 | 自动化部分通过（`test/settings/settings_widget_gallery_entry_test.dart`：11 类入口可进；`test/settings/widget_gallery_page_test.dart`：钉选请求 / 已添加态 / 手动引导；`test/settings/widget_gallery_channel_test.dart`：通道参数与 11 类白名单；`test/widgets/widget_projection_headless_test.dart`：已存主题偏好对 headless 提交生效）；已放置实例刷新、第二实例配置保持与移除后无残留更新需真机，待 J |
 | `settings-link-records` | 联动记录 | `settings/cross_domain_links_page` | 查看建议来源与目标，撤销后读取真实结果。目标已被编辑或删除时给出当前状态 | 自动化通过（`test/settings/cross_domain_links_flow_test.dart`「settings-link-records：显示来源、确认时间与目标状态；撤销读取真实结果」：已修改 / 已删除目标分别显示当前状态，撤销后如实写「原待办此前已被删除」）；真机待 J |
-| `settings-briefings` | 设置 · 早报与晚报 | 待接现有设置、简报和对话历史 | 分别调整开关、时间、顺序与周期。保留至少一项。取消零写入，确认一次生效，冷启后撤销。同份设置变动后拦截旧提议与撤销。到时生成 E 款卡片，验周月边界、按天按类型防重和旧卡片读取。 | 原型交互通过。正式 APP 的本地聚合、播报、存储和真机待验。 |
+| `settings-briefings` | 设置 · 早报与晚报 | `settings/briefing_settings_page`, `settings/briefing_preferences`, `chat/daily_briefings`, `chat/chat_delivery`, `chat/chat_controller`, `chat/widgets/result_card` | 分别调整开关、时间、顺序与周期。保留至少一项。取消零写入，确认一次生效，冷启后撤销。同份设置变动后拦截旧提议与撤销。到时生成 E 款卡片，验周月边界、按天按类型防重和旧卡片读取。 | 自动化覆盖设置读回与冷启撤销、到点生成、按日按早晚类型去重、历史翻页补齐与往期归档快照。见 test/chat/daily_briefings_test.dart 和 test/chat/briefing_render_test.dart。设备待 J。 |
 
 ## H · 7 项
 
@@ -181,7 +181,7 @@
 | `settings-data` | 设置 · 数据与备份 | `settings/data_ops` | 从设置进入导出、导入、自动备份和清理，取消选择文件，核对数据条数和最近结果不变 | 自动化通过（`test/settings/data_group_import_test.dart`：导出与导入相邻、入口先说明覆盖并建议先导出、选择文件单飞、取消不写盘、强确认逐键摘要与取消零变更；`test/settings/data_group_export_test.dart`：三通道与失败如实报错；`test/settings/data_group_clear_test.dart`：导出 + 八行模块清空 + 清空全部都在；`test/settings/data_group_auto_backup_test.dart`：设置页单路由）；真机系统文件选择器待 J |
 | `settings-clear` | 清空全部数据确认 | `settings/settings_page`, `settings/data_ops`, `records/record_image_cleanup` | 隔离测试库先取消全清，再确认。重启后核对声明范围、历史、缓存和提醒，失败按模块给出结果 | `test/settings/data_group_clear_test.dart` 检查取消、系统返回、确认、持久图与草稿、缓存异常。`test/storage/clear_journal_test.dart` 检查中断恢复。`test/notify/publish_gate_test.dart` 检查清空后旧闹钟。真机系统通知待 J。 |
 | `recovery` | 备份恢复前确认 | `settings/data_ops` | 分别选损坏文件、未知版本和合法旧备份，前两者停在读取提示，合法文件进入预览且尚无写入 | 自动化通过（`test/settings/data_group_import_test.dart`：选择器取消不报错不写盘、读取失败显示原因、空串与坏键在强确认前拒绝且可重新选择、强确认逐键列摘要 / 导出时间 / 原始键数、取消后逐键未动；`test/storage/restore_backup_test.dart`：24 键逐键破坏整份拒绝并比对原盘、未知版本与旧包缺键保留原值或注明缺键）；真机系统文件选择器待 J |
-| `restore-preview` | 恢复内容预览 | `storage/storage_service` | 预览核对各模块条数，取消后原值仍在。确认后中途故障并重启，核对回滚或恢复后的完整数据集 | 自动化通过（`test/settings/data_group_import_test.dart`：强确认逐键摘要、确认后逐键列结果并刷新任务与对话、保留草稿、提交期间返回不重复写入；`test/storage/restore_backup_test.dart`：24 键预检零写入、恢复按实际条数汇总、冷启动重导仍可恢复、缺键保留原值与显式空数组覆盖语义；`test/agent/cross_domain_backup_test.dart`：联动记录整包往返、200 条上限、坏行与额外字段整包拒绝）；真机冷启待 J |
+| `restore-preview` | 恢复内容预览 | `storage/storage_service` | 预览核对各模块条数，取消后原值仍在。确认后中途故障并重启，核对回滚或恢复后的完整数据集 | 自动化通过（`test/settings/data_group_import_test.dart`：强确认逐键摘要、确认后逐键列结果并刷新任务与对话、保留草稿、提交期间返回不重复写入；`test/storage/restore_backup_test.dart`：24 键预检零写入、恢复按实际条数汇总、冷启动重导仍可恢复、缺键保留原值与显式空数组覆盖语义；`test/agent/cross_domain_backup_test.dart`：联动记录整包往返、已决记录最多 200 条且待确认记录全部保留、坏行与额外字段整包拒绝）；真机冷启待 J |
 | `settings-auto-backup` | 自动备份设置 | `settings/auto_backup_controller`, `storage/auto_backup_store` | 变更周期与保留数，造满备份再模拟导出失败，旧成功文件仍可用，重试成功再轮转 | `test/settings/data_group_auto_backup_test.dart` 检查周期和保留数。`test/storage/auto_backup_store_test.dart` 写后读回失败清除新包、旧包原样保留，成功再轮转。 |
 | `settings-module-clear` | 按模块清理 | `settings/data_ops`, `records/record_image_cleanup` | 只清待办，检查账目、笔记和共享图片仍存在。取消时数据和通知均不变 | `test/storage/data_clear_module_test.dart` 只清已完成待办。`test/settings/data_group_clear_test.dart` 另测清空物品，保留账目共享图和草稿，覆盖中断、恢复和文件删除失败。真机通知待 J。 |
 | `backup-export` | 导出应用备份 | `storage/backup` | 导出到隔离目录，读取 JSON 检查版本、条数、聊天截断和图片引用。取消文件选择不提示已导出 | 自动化通过（`test/settings/data_group_export_test.dart`：三通道、剪贴板 / 系统分享 / SAF 失败都就地报错不假报成功、关闭通道选择不复制不报成功；`test/settings/data_group_auto_backup_test.dart`「确认后实际落盘的 JSON 与手动导出键集完全一致，精确 24 键，截断标记透传」；`test/storage/storage_export_clear_queue_test.dart`：导出排在在途写之后、拿到清空前完整内容、24 键逐键核对、todo 读失败整体失败；`test/storage/chat_history_backup_test.dart`：500 条 / 512 KiB / 单条 50,000 字上限与截断标记、附件白名单、不含密钥；`test/storage/chat_archives_backup_test.dart`：归档缺键与空数组语义、12 条只写最新 10 条、索引与正文冲突处理；`test/agent/cross_domain_backup_test.dart`：联动记录随主信封导出、五种状态往返、清空后导出空数组）；真机 SAF / 分享待 J |
@@ -190,7 +190,7 @@
 
 | 原型键 | 页面或状态 | 代码 | 操作与预期 | 结果及证据 |
 |---|---|---|---|---|
-| `tools` | 本地工具箱 | `tools/local_tools_page` | 逐类点开 34 项，核对收藏和最近使用按 ID 返回。禁用开发文本工具后检查搜索、最近与收藏入口 | `test/tools/toolbox_acceptance_test.dart` 从目录打开 34 项，关闭开发工具后目录、搜索、收藏隐藏，原收藏 ID 保留。`test/tools/toolbox_converge_test.dart` 检查收藏与最近使用。 |
+| `tools` | 本地工具箱 | `tools/local_tools_page` | 逐类点开 34 项，核对收藏和最近使用按 ID 返回。禁用开发文本工具后检查搜索、最近与收藏入口 | `test/tools/toolbox_acceptance_test.dart` 从目录打开 34 项，关闭开发工具后从目录、分类、搜索、最近使用和收藏中隐藏，原收藏 ID 保留。`test/tools/toolbox_converge_test.dart` 检查收藏与最近使用。 |
 | `tool-0` | 单位换算 | `tools/local_tools_page` | convert · 长度 1 千米得到 1000 米，切温度 0 摄氏度得到 32 华氏度，交换方向再算 | 自动化通过（`test/tools/toolbox_acceptance_test.dart`「tool-0 单位：1 千米=1000 米、0 摄氏度=32 华氏度、方向互换」）；真机待 J |
 | `tool-1` | 日期间隔 | `tools/local_tools_page` | date · 2024-02-28 到 03-01 相隔 2 天，同日 0 天，检查闰年 | 自动化通过（`test/tools/toolbox_acceptance_test.dart`「tool-1 日期间隔：闰年 2 天边界与同日 0 天」）；真机待 J |
 | `tool-2` | BMI 与基础代谢 | `tools/local_tools_page` | bmi · 身高 180 厘米、81 千克得到 BMI 25，年龄留空只算 BMI，身高 0 拒绝 | 自动化通过（`test/tools/toolbox_acceptance_test.dart`「tool-2 BMI：180cm/81kg=25、年龄留空只算 BMI、身高 0 拒绝」）；真机待 J |

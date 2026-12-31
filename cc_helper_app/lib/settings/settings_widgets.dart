@@ -835,6 +835,18 @@ Future<bool> showStrongConfirm(
   ).then((bool? result) => result ?? false);
 }
 
+/// 联动生成的待办后来有过编辑时，两处撤销入口展示相同的变更说明。
+Future<bool> confirmChangedTodoUndo(BuildContext context, List<String> changes) async {
+  if (!context.mounted) return false;
+  final accepted = await showStrongConfirm(
+    context,
+    title: '撤销并删除已修改的待办？',
+    scopeLines: [...changes, '撤销会删除这条待办及后续修改。'],
+    confirmLabel: '仍然撤销',
+  );
+  return context.mounted && accepted;
+}
+
 class _StrongConfirmDialog extends StatefulWidget {
   const _StrongConfirmDialog({
     required this.title,

@@ -41,6 +41,9 @@ import '../notify/reminder_planner.dart'
     show ReminderConfigSpec, ReminderTaskSpec;
 import '../notify/reminder_preview.dart';
 import '../records/record_image_store.dart';
+import '../records/record_image_cleanup.dart';
+import '../settings/notification_permission.dart';
+import '../storage/storage_session.dart' show storageSessionProvider;
 import '../records/record_images.dart';
 import '../settings/settings_store.dart' show noteMaxTagsProvider;
 import '../settings/settings_widgets.dart'
@@ -99,7 +102,37 @@ class ModuleFormPage extends ConsumerStatefulWidget {
   ConsumerState<ModuleFormPage> createState() => _ModuleFormPageState();
 }
 
-class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
+class _ModuleFormPageState extends ConsumerState<ModuleFormPage>
+    with WidgetsBindingObserver {
+  NotificationPermissionState? _permission;
+  int _permissionRead = 0;
+
+  Future<void> _refreshPermission() async {
+    final revision = ++_permissionRead;
+    final state = await NotificationPermission.readEnabled();
+    if (mounted && revision == _permissionRead) {
+      setState(() => _permission = state);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refreshPermission());
+  }
+
+  Future<void> _openNotifications() async {
+    final opened = await ref
+        .read(notificationActionsProvider)
+        .openNotificationSettings();
+    if (!mounted) return;
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请在系统设置的应用通知中允许通知。')),
+      );
+    }
+    await _refreshPermission();
+  }
+
   final Map<String, TextEditingController> _text =
       <String, TextEditingController>{};
   final Map<String, FocusNode> _focus = <String, FocusNode>{};
@@ -140,6 +173,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
   ///   单位保存」会把旧记录数值静默换算错（kg↔斤差 2 倍）。
   String? _weightUnit;
 
+  SleepEntry? _originalSleep;
   int? _weightOriginalGrams;
   double? _weightOriginalDisplayValue;
 
@@ -168,6 +202,8 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       _seedNewDraft();
     }
     if (widget.module == DataCenterModule.todo) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_refreshPermission());
       _loadPreviewInputs();
     }
   }
@@ -359,6 +395,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _discardUnsavedImages(allowInFlight: false);
     for (final controller in _text.values) {
       controller.dispose();
@@ -708,6 +745,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
             (SleepEntry e) => e.id,
           );
           if (record == null) throw StateError('gone');
+          _originalSleep = record;
           _ctrl('bedtime', record.bedtime);
           _ctrl('wakeTime', record.wakeTime);
           _ctrl('date', record.dateKey);
@@ -906,34 +944,6 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     unawaited(ref.read(recordImageStoreProvider).discardNew(names));
   }
 
-  Future<void> _cleanupAfterSaveSuccess(
-    List<String> saved,
-    Set<String> candidates,
-  ) async {
-    final store = ref.read(recordImageStoreProvider);
-    final expiry = ref.read(expiryRepositoryProvider);
-    final ledger = ref.read(ledgerRepositoryProvider);
-    final todo = ref.read(todoRepositoryProvider);
-    final schedule = ref.read(scheduleCommandsProvider).store;
-    final referenced = await referencedRecordImages(
-      expiry: () async =>
-          (await expiry.list(limit: null))
-              .expand((ExpiryRecord record) => record.images),
-      ledger: () async =>
-          (await ledger.list()).expand((LedgerRecord record) => record.images),
-      todo: () async =>
-          (await todo.list()).expand((TodoRecord record) => record.images),
-      schedule: () async => (await schedule.loadState()).events.expand(
-        (ScheduleEvent record) => record.images,
-      ),
-    );
-    await deleteUnreferencedRecordImages(
-      store,
-      candidates..removeAll(saved),
-      referenced,
-    );
-  }
-
   // ── 脏稿返回保护（继续编辑 / 放弃本次修改） ────────────────────────────
 
   Future<bool> _confirmLeave() async {
@@ -1079,7 +1089,7 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         if (bed == null || wake == null) {
           return '时刻写法不对，要 HH:mm 这样的 24 小时制时刻。';
         }
-        final duration = sleep_fn.sleepDurationMinutes(bed, wake);
+        final duration = _unchangedSleep()?.minutes ?? sleep_fn.sleepDurationMinutes(bed, wake);
         if (sleep_fn.sleepValidateDuration(duration)['ok'] != true) {
           return '睡眠时长要在 30 分钟到 16 小时之间。';
         }
@@ -1229,7 +1239,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         return null;
       case DataCenterModule.expiry:
         return switch (failure) {
-          '物品名不能是空的。' || '物品名最多 30 个字，这条没加上。' => 'name',
+          '所选分类已不存在，请重新选择分类。' => 'categoryId',
+          '物品名不能是空的。' ||
+          '物品名最多 30 个字，这条没加上。' ||
+          '这件物品已经不在了，修改没落上。' => 'name',
           '生产日期还没填。' || '生产日期不能晚于今天，这条没加上。' => 'prod',
           '保质期要是 1 到 9999 之间的整数。' => 'shelfValue',
           '开封日期还没填。' || '开封日期不能晚于今天，这条没加上。' => 'openDate',
@@ -1291,6 +1304,14 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     setState(() {
       _busy = true;
     });
+    final imageStore = ref.read(recordImageStoreProvider);
+    final retired = {..._initialImages, ..._addedImages}..removeAll(_images);
+    final cleanup = retired.isEmpty ? null : RecordImageCleanup(
+      ref.read(storageSessionProvider).service,
+      imageStore,
+    );
+    // 其他操作也可能同时清理。提交之前要保住仍被旧记录引用的候选。
+    final release = cleanup?.retain(retired);
     _saveInFlight = true;
     String? failure;
     try {
@@ -1301,6 +1322,10 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
           mode: _reminderMode(),
         );
       }
+      if (failure == null && cleanup != null && !await cleanup.prepare(retired)) {
+        failure = '无法登记要清理的图片，未保存本次修改。请重试。';
+      }
+      if (!mounted) failure ??= _kSaveCancelled;
       failure ??= await switch (widget.module) {
         DataCenterModule.expiry => _saveExpiry(),
         DataCenterModule.ledger => _saveLedger(),
@@ -1312,16 +1337,22 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
         DataCenterModule.schedule => _saveSchedule(),
       };
     } on ToolWriteException catch (error) {
+      if (mounted && widget.module == DataCenterModule.expiry) {
+        ref.invalidate(expiryCategoriesProvider);
+      }
       failure = error.reason;
     } on ToolReadException {
       failure = '数据读不出来，这次没有改动任何数据。';
     } on Object {
       failure = '保存失败，内容仍保留。点击保存重试，不会重复新增。';
+    } finally {
+      release?.call();
+      _saveInFlight = false;
     }
-    _saveInFlight = false;
+    if (failure == null && cleanup != null) unawaited(cleanup.finish());
     if (!mounted) {
       if (failure != null) {
-        unawaited(ref.read(recordImageStoreProvider).discardNew(_addedImages));
+        unawaited(imageStore.discardNew(_addedImages));
       }
       return;
     }
@@ -1344,17 +1375,19 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
       if (fieldKey != null) _revealAndFocusField(fieldKey);
       return;
     }
-    final savedImages = List<String>.of(_images);
-    final retiredImages = <String>{..._initialImages, ..._addedImages}
-      ..removeAll(savedImages);
     _addedImagesDiscarded = true;
     _addedImages.clear();
-    if (formRoute == null || !formRoute.isActive) {
-      unawaited(_cleanupAfterSaveSuccess(savedImages, retiredImages));
-      return;
-    }
-    unawaited(_cleanupAfterSaveSuccess(savedImages, retiredImages));
+    if (formRoute == null || !formRoute.isActive) return;
     if (formRoute.isCurrent) {
+      if (widget.module == DataCenterModule.todo &&
+          _reminderMode() != 'off' &&
+          (_draftText('due').isNotEmpty || _reminderMode() == 'custom') &&
+          _pick('channel') != 'alarm' &&
+          _permission == NotificationPermissionState.denied) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('待办已保存。系统通知已关闭，无法发送通知。')),
+        );
+      }
       navigator.pop(true);
     } else {
       navigator.removeRoute(formRoute, true);
@@ -1366,13 +1399,12 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final mode = _pick('dateMode') ?? 'direct';
     final categoryId = _pick('categoryId') ?? '';
     final categories = await repo.categories();
-    var categoryName = '未分类';
-    for (final category in categories) {
-      if (category.id == categoryId) {
-        categoryName = category.name;
-        break;
-      }
+    final category = categories.where((c) => c.id == categoryId).firstOrNull;
+    if (categoryId.isNotEmpty && category == null) {
+      if (mounted) ref.invalidate(expiryCategoriesProvider);
+      return '所选分类已不存在，请重新选择分类。';
     }
+    final categoryName = category?.name ?? '未分类';
     final existing = widget.id == null
         ? null
         : _findById<ExpiryRecord>(
@@ -1636,14 +1668,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     }
     final valueText = _ctrl('value').text.trim();
     final enteredValue = double.tryParse(valueText);
-    final grams =
-        widget.id != null &&
-            _weightOriginalGrams != null &&
-            _weightOriginalDisplayValue != null &&
-            unit == _weightUnit &&
-            enteredValue == _weightOriginalDisplayValue
-        ? _weightOriginalGrams!
-        : weight_fn.weightToGrams(valueText, unit);
+    final unchanged = _weightOriginalGrams != null &&
+        unit == _weightUnit && enteredValue != null &&
+        enteredValue == _weightOriginalDisplayValue;
+    final normalized = weight_fn.weightNormalizeEntry(valueText, unit);
+    final grams = unchanged ? _weightOriginalGrams : normalized['grams'] as int?;
     if (grams == null) return '体重要在 10.0 到 500.0 公斤之间。';
     final entry = WeightEntry(
       id: widget.id ?? '',
@@ -1658,7 +1687,19 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     } else {
       await repo.update(entry);
     }
+    if (mounted && !unchanged && normalized['rounded'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(weight_fn.weightRoundingLabel(grams))),
+      );
+    }
     return null;
+  }
+
+  SleepEntry? _unchangedSleep() {
+    final before = _originalSleep;
+    return before != null && before.dateKey == _ctrl('date').text.trim() &&
+        before.bedtime == _ctrl('bedtime').text.trim() &&
+        before.wakeTime == _ctrl('wakeTime').text.trim() ? before : null;
   }
 
   Future<String?> _saveSleep() async {
@@ -1667,6 +1708,11 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     final wakeTime = _ctrl('wakeTime').text.trim();
     final dateKey = _ctrl('date').text.trim();
     final note = _ctrl('note').text.trim();
+    final unchanged = _unchangedSleep();
+    if (unchanged != null) {
+      await repo.update(unchanged.copyWith(note: note, edited: true));
+      return null;
+    }
     final made = sleep_fn.sleepMakeRecord(<String, dynamic>{
       'bedtime': bedtime,
       'wakeTime': wakeTime,
@@ -2762,6 +2808,25 @@ class _ModuleFormPageState extends ConsumerState<ModuleFormPage> {
     //   三行预览（基础提醒点 / 免打扰后目标 / 当前状态），替换原先那条只有
     //   「计划是否建立由提醒引擎判定」的静态免责说明——用户能提前看到提醒
     //   到底会不会建立、顺延到哪、为什么不会建立。
+    if (mode != 'off' && _pick('channel') != 'alarm' && _permission != null) {
+      fields.add(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(switch (_permission!) {
+              NotificationPermissionState.denied => '系统通知已关闭。待办可以保存，但收不到通知。',
+              NotificationPermissionState.allowed => '系统已允许通知。',
+              NotificationPermissionState.unknown => '暂时无法确认系统通知权限。',
+            }),
+            if (_permission != NotificationPermissionState.allowed)
+              TextButton(
+                onPressed: _busy ? null : _openNotifications,
+                child: const Text('打开通知设置'),
+              ),
+          ],
+        ),
+      );
+    }
     fields.add(_reminderPreview(tokens));
     fields.add(_hintLine(tokens, '预览按当前设备时区与全局设置现算；保存后按命令层重新计划。'));
     return <Widget>[...fields, ?_recordImageFields()];

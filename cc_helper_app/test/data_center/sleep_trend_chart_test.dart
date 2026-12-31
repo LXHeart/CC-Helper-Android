@@ -75,6 +75,25 @@ void main() {
       expect(find.byKey(const Key('sleep-trend-chart')), findsNothing);
     });
 
+    testWidgets('CC-0024 趋势仅合并重叠的设备记录，不合并两笔手动记录', (tester) async {
+      await _mountCard(
+        tester,
+        SleepListData(
+          entries: [
+            _entry('hc_a', _today, 450).copyWith(source: RecordSource.device),
+            _entry('hc_b', _today, 480).copyWith(source: RecordSource.device),
+            _entry('manual1', _dateOffset(1), 450),
+            _entry('manual2', _dateOffset(1), 450),
+          ],
+        ),
+      );
+      expect(find.textContaining('记录 3 条'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sleep-trend-expand')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sleep-trend-data-hc_a')), findsNothing);
+      expect(find.byKey(const Key('sleep-trend-data-hc_b')), findsOneWidget);
+    });
+
     testWidgets('两条记录：条数 / 最新时长 / 区间平均 / 区间变化', (tester) async {
       await _mountCard(
         tester,

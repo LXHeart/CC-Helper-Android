@@ -18,6 +18,7 @@
 //    故此处**显式**写死基线值，使配置来源唯一、可审计。
 // ============================================================================
 
+import java.io.IOException
 import java.util.Properties
 
 plugins {
@@ -61,7 +62,12 @@ android {
     defaultConfig {
         externalNativeBuild.cmake {
             abiFilters += "arm64-v8a"
-            arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release")
+            arguments += listOf(
+                "-DANDROID_STL=c++_static",
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DCC_SOURCE_CACHE=" + providers.environmentVariable("CC_SOURCE_CACHE").orNull.orEmpty(),
+                "-DCC_NATIVE_OFFLINE=" + gradle.startParameter.isOffline,
+            )
             targets += "cc_local"
         }
         // 应用 id：计划 §1.2 未指定 → 按仓库约定取 `com.cchelper.app`
@@ -96,20 +102,36 @@ android {
         versionName = releaseName
     }
 
-    // 正式包必须使用正式签名：key.properties 缺失时直接失败，不回退 debug 签名。
+    // 没有正式密钥也能同步工程、构建 debug 和运行单元测试。release 禁止回退。
     val keyFile = rootProject.file("key.properties")
-    if (!keyFile.exists()) {
-        throw GradleException(
-            "缺少 android/key.properties，无法构建正式包。" +
-                "请提供 storeFile、storePassword、keyAlias、keyPassword。"
-        )
+    val keys = Properties()
+    val hasReleaseKey = try {
+        if (keyFile.isFile) keyFile.inputStream().use { keys.load(it) }
+        listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+            .all { !keys.getProperty(it).isNullOrBlank() }
+    } catch (_: IOException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
     }
-    val keys = Properties().apply { keyFile.inputStream().use { load(it) } }
     val releaseSigning = signingConfigs.create("release") {
-        storeFile = rootProject.file(keys.getProperty("storeFile"))
-        storePassword = keys.getProperty("storePassword")
-        keyAlias = keys.getProperty("keyAlias")
-        keyPassword = keys.getProperty("keyPassword")
+        if (hasReleaseKey) {
+            storeFile = rootProject.file(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+    }
+    // 检查真实依赖图中的发布任务，覆盖 assemble、bundle 以及缩写命令。
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            if (!hasReleaseKey) {
+                throw GradleException(
+                    "缺少或无法读取正式签名配置 android/key.properties，无法构建正式包。" +
+                        "请提供 storeFile、storePassword、keyAlias、keyPassword。"
+                )
+            }
+        }
     }
 
     buildTypes {

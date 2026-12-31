@@ -77,6 +77,10 @@ abstract class _HabitTool extends ToolSpec {
         return '习惯数据读不出来，这次没有改动任何数据。';
       case CommandOutcome.reasonSaveFailed:
         return '习惯数据没能写进去，可以再试一次。';
+      case errHabitDayChanged:
+        return '日期已变化，本次未写入。请核对今天的日期后重试。';
+      case errHabitAmountChanged:
+        return '请在习惯详情的日历中核对累计用量后再清除。';
       case errHabitNameEmpty:
         return '习惯名称不能是空的。';
       case errHabitNameMultiline:
@@ -349,13 +353,14 @@ class HabitCheckInTool extends _HabitTool {
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final today = ctx.todayIso();
     final guard = guardTodayOnly(args, ctx);
     if (guard != null) return guard;
     final commands = commandsOf(ctx);
     final (habit, cardResult) = await resolveTarget(commands, args);
     if (cardResult != null) return cardResult;
     if (habit == null) return failOf(CommandOutcome.reasonNotFound);
-    final outcome = await commands.checkIn(habit.id);
+    final outcome = await commands.checkIn(habit.id, expectedDay: today);
     if (!outcome.ok) return failOf(outcome.reason);
     final already = outcome.data! as Map<String, dynamic>;
     final alreadyChecked = already['alreadyChecked'] == true;
@@ -421,13 +426,14 @@ class HabitUncheckTool extends _HabitTool {
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final today = ctx.todayIso();
     final guard = guardTodayOnly(args, ctx);
     if (guard != null) return guard;
     final commands = commandsOf(ctx);
     final (habit, cardResult) = await resolveTarget(commands, args);
     if (cardResult != null) return cardResult;
     if (habit == null) return failOf(CommandOutcome.reasonNotFound);
-    final outcome = await commands.uncheckToday(habit.id);
+    final outcome = await commands.uncheckToday(habit.id, expectedDay: today);
     if (!outcome.ok) return failOf(outcome.reason);
     final wasChecked =
         (outcome.data! as Map<String, dynamic>)['wasChecked'] == true;
@@ -491,7 +497,11 @@ class HabitQueryTool extends _HabitTool {
         card: CardPayload(
           kind: CardKind.query,
           module: CardModule.habits,
-          summary: '还没有习惯',
+          summary: habits.isEmpty ? '还没有习惯' : '没有找到包含「$keyword」的习惯',
+          actions: [
+            if (habits.isNotEmpty)
+              const CardAction(id: 'view_habits', label: '查看全部习惯'),
+          ],
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
         ),
@@ -850,7 +860,9 @@ class HabitWaterLogTool extends _HabitTool {
       );
     }
     final commands = commandsOf(ctx);
+    final today = ctx.todayIso();
     final (habit, readFailure) = await commands.ensureHealthHabit(
+      expectedDay: today,
       kind: 'water',
       name: '喝水',
     );
@@ -858,7 +870,6 @@ class HabitWaterLogTool extends _HabitTool {
       return failOf(readFailure ?? CommandOutcome.reasonReadFailed);
     }
     final (_, checkins) = await readAll(commands);
-    final today = ctx.todayIso();
     final todayBefore = _todayCheckIn(habit.id, checkins, today);
     final beforeMl = todayBefore?.amount ?? 0;
     if (beforeMl + ml > kWaterDayMaxMl) {
@@ -871,7 +882,7 @@ class HabitWaterLogTool extends _HabitTool {
         ),
       );
     }
-    final outcome = await commands.checkInWithAmount(habit.id, amount: ml);
+    final outcome = await commands.checkInWithAmount(habit.id, expectedDay: today, amount: ml);
     if (!outcome.ok) return failOf(outcome.reason);
     final totalMl = (outcome.data! as Map<String, dynamic>)['totalAmount'] as int;
     final (_, checkinsAfter) = await readAll(commands);
@@ -983,7 +994,9 @@ class HabitExerciseLogTool extends _HabitTool {
       );
     }
     final commands = commandsOf(ctx);
+    final today = ctx.todayIso();
     final (habit, readFailure) = await commands.ensureHealthHabit(
+      expectedDay: today,
       kind: 'exercise',
       name: '运动',
     );
@@ -991,7 +1004,6 @@ class HabitExerciseLogTool extends _HabitTool {
       return failOf(readFailure ?? CommandOutcome.reasonReadFailed);
     }
     final (_, checkins) = await readAll(commands);
-    final today = ctx.todayIso();
     final todayBefore = _todayCheckIn(habit.id, checkins, today);
     final beforeMinutes = todayBefore?.amount ?? 0;
     final beforeCount = todayBefore?.count ?? 0;
@@ -1008,6 +1020,7 @@ class HabitExerciseLogTool extends _HabitTool {
     }
     final outcome = await commands.checkInWithAmount(
       habit.id,
+      expectedDay: today,
       amount: minutes,
       count: count,
     );

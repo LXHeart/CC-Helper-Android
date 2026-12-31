@@ -16,6 +16,7 @@ import '../storage/storage_session.dart';
 typedef Controls = ({
   Map<String, dynamic> box,
   List<Map<String, dynamic>> tasks,
+  bool tasksUnreadable,
 });
 
 /// Missing or stale configuration never enables the external switches.
@@ -29,8 +30,11 @@ final FutureProvider<ReviewDestination?> reviewDestinationProvider =
     }, retry: (_, _) => null);
 
 /// 只有用户进入控制页后才读取，关闭待办许可不读取清单。
-final outreachControlsProvider =
-    AsyncNotifierProvider<OutreachControls, Controls>(OutreachControls.new);
+final AsyncNotifierProvider<OutreachControls, Controls>
+outreachControlsProvider =
+    AsyncNotifierProvider.autoDispose<OutreachControls, Controls>(
+      OutreachControls.new,
+    );
 
 /// 修改独立用途。开关不能隐式开启普通聊天或后台预算。
 class OutreachControls extends AsyncNotifier<Controls> {
@@ -40,27 +44,32 @@ class OutreachControls extends AsyncNotifier<Controls> {
     final signal = _db.changeSignal;
     void refresh(StorageChangeScope scope) {
       if (scope.involves(StorageChangeScope.todo) ||
+          scope.involves(StorageChangeScope.schedule) ||
           scope.involves(StorageChangeScope.preferences)) {
-        ref.invalidateSelf();
+        if (ref.mounted) ref.invalidateSelf();
       }
     }
 
     signal.addListener(refresh);
     ref.onDispose(() => signal.removeListener(refresh));
     final settings = await OutreachState(_db.rawStore).read();
-    final result = settings['todos'] == true
-        ? await _db.todoStore.loadState()
-        : null;
-    if (result != null && TodoStore.isReadError(result.state)) {
-      throw StateError('清单不可读');
+    var tasks = const <Map<String, dynamic>>[];
+    var tasksUnreadable = false;
+    if (settings['todos'] == true) {
+      try {
+        final result = await _db.todoStore.loadState();
+        tasksUnreadable = TodoStore.isReadError(result.state);
+        if (!tasksUnreadable) {
+          tasks = result.tasks.where((t) => t['done'] != true).toList();
+        }
+      } on Object {
+        tasksUnreadable = true;
+      }
     }
     return (
       box: settings,
-      tasks: [
-        if (result != null)
-          for (final t in result.tasks)
-            if (t['done'] != true) t,
-      ],
+      tasks: tasks,
+      tasksUnreadable: tasksUnreadable,
     );
   }
 
@@ -109,6 +118,9 @@ class OutreachControls extends AsyncNotifier<Controls> {
     Map<String, dynamic>? task,
   }) async {
     final db = _db;
+    final review = name == 'reviewRhythm' && !value
+        ? ref.read(proactiveReviewProvider)
+        : null;
     await OutreachState(db.rawStore).edit((box) {
       box['epoch'] = (box['epoch'] as int? ?? 0) + 1;
       if (task != null) {
@@ -129,6 +141,13 @@ class OutreachControls extends AsyncNotifier<Controls> {
           permission.remove('critical');
         }
         return;
+      }
+      if (name == 'history') {
+        if (!value) {
+          box[OutreachState.historyCleanupPending] = true;
+        } else if (box[OutreachState.historyCleanupPending] == true) {
+          throw StateError('旧的原时段记录尚未清理');
+        }
       }
       box[name] = value;
       if (!value &&
@@ -160,14 +179,13 @@ class OutreachControls extends AsyncNotifier<Controls> {
         box.remove('busyVersion');
       }
     });
+    if (name == 'enabled') await registerLocalOutreach(db.rawStore);
     db.changeSignal.emit(StorageChangeScope.preferences);
-    ref.invalidateSelf();
-    if (name == 'history' && !value) {
-      await db.scheduleStore.mutate(
-        (events) => [for (final e in events) e.copyWith(clearOriginal: true)],
-      );
+    if (ref.mounted) ref.invalidateSelf();
+    if (review != null) {
+      await review.resetRhythm();
+      await cancelReviewNotification();
     }
-    if (name == 'reviewRhythm' && !value) await resetRhythm();
     if (const {
       'enabled',
       'care',
@@ -193,17 +211,19 @@ class OutreachControls extends AsyncNotifier<Controls> {
 
   /// 保留联想开关，仅清除目前暂存的线索。
   Future<void> clearClues() async {
-    await OutreachState(_db.rawStore).edit((box) {
+    final db = _db;
+    await OutreachState(db.rawStore).edit((box) {
       box.remove('trip');
       box.remove('chair');
     });
-    _db.changeSignal.emit(StorageChangeScope.preferences);
+    db.changeSignal.emit(StorageChangeScope.preferences);
   }
 
   /// 只清指定线索。
   Future<void> forget(String key) async {
-    await OutreachState(_db.rawStore).edit((box) => box.remove(key));
-    _db.changeSignal.emit(StorageChangeScope.preferences);
-    ref.invalidateSelf();
+    final db = _db;
+    await OutreachState(db.rawStore).edit((box) => box.remove(key));
+    db.changeSignal.emit(StorageChangeScope.preferences);
+    if (ref.mounted) ref.invalidateSelf();
   }
 }

@@ -80,6 +80,7 @@ Future<bool> dispatchBackgroundTask(
   Future<void> Function(int) review = runHeadlessReview,
   Future<void> Function() scan = runHeadlessScan,
   Future<void> Function() outreach = runHeadlessOutreach,
+  Future<void> Function() follow = runHeadlessFollow,
 }) async {
   if (name == reviewTaskName) {
     final stamp = int.tryParse(version?.toString() ?? '');
@@ -92,9 +93,9 @@ Future<bool> dispatchBackgroundTask(
     }
     return true;
   }
-  if (name == localOutreachTaskName) {
+  if (name == localOutreachTaskName || name == followTaskName) {
     try {
-      await outreach();
+      await (name == followTaskName ? follow() : outreach());
     } on Object {
       // 等下一次系统检查，不重放业务动作。
     }
@@ -109,15 +110,24 @@ Future<bool> dispatchBackgroundTask(
   }
 }
 
-/// 检查约定跟进与仍来得及处理的本机事务。
+/// 只检查本机事务建议。
 Future<void> runHeadlessOutreach() async {
-  final boot = await bootstrapStorage();
+  final session = (await bootstrapStorage()).backgroundSession;
+  if (session == null) return;
+  final prefs = await _loadSettingsPrefs();
+  if (prefs != null) await syncSuggestions(session.service, prefs: prefs);
+}
+
+/// 已约定跟进独立执行，最后一条处理后撤掉周期入口。
+Future<void> runHeadlessFollow() async {
+  final session = (await bootstrapStorage()).backgroundSession;
+  if (session == null) return;
   final prefs = await _loadSettingsPrefs();
   if (prefs != null) {
     final gateway = NotificationService();
     if (await gateway.init()) {
       await runScheduledTaskDueSegment(
-        session: boot.session,
+        session: session,
         gateway: gateway,
         settingsPrefs: prefs,
         run: (engine) async {
@@ -125,7 +135,7 @@ Future<void> runHeadlessOutreach() async {
         },
       );
     }
-    await syncSuggestions(boot.session.service, prefs: prefs);
+    await registerLocalOutreach(session.service.rawStore);
   }
 }
 
@@ -160,10 +170,11 @@ bool isAckActionResponse(NotificationResponse response) {
 ///   仍置着 → 这次提醒**静默消失**。→ 失败时**撤掉该物品的档位去重位**
 ///   （复用取消钩子的撤位语义）→ 下一前台扫描走 fresh 路径**如实补报**。
 Future<void> writeAckInBackground(String itemId) async {
-  final boot = await bootstrapStorage();
-  final ok = await writeAckToService(boot.session.service, itemId);
+  final session = (await bootstrapStorage()).backgroundSession;
+  if (session == null) return;
+  final ok = await writeAckToService(session.service, itemId);
   if (ok) return;
-  await compensateAckFailure(boot.session.service, itemId);
+  await compensateAckFailure(session.service, itemId);
 }
 
 /// ack 写失败的**补偿**（撤位 → 回落扫描驱动如实补报）。
@@ -213,8 +224,9 @@ Future<bool> writeAckToService(StorageService service, String itemId) =>
 ///   （[runScheduledTaskDueSegment]）——定时任务没有自己的调度器，触发源 ②
 ///   每日定时点 / ③ 周期兜底就是本入口；三段互相独立、各自吞错。
 Future<void> runHeadlessScan() async {
-  final boot = await bootstrapStorage();
-  final service = boot.session.service;
+  final session = (await bootstrapStorage()).backgroundSession;
+  if (session == null) throw StateError('存储尚未就绪');
+  final service = session.service;
   final gateway = NotificationService();
   await gateway.init();
   final prefs = await loadNotifyPrefs();
@@ -238,16 +250,13 @@ Future<void> runHeadlessScan() async {
   } on Object {
     // expiry 段失败 → 如实继续 todo 段（不互相吞）。
   }
-  await runTodoReconcileSegment(
-    session: boot.session,
-    settingsPrefs: settingsPrefs,
-  );
-  await syncHabitReminders(boot.session.service.habitsStore);
+  await runTodoReconcileSegment(session: session, settingsPrefs: settingsPrefs);
+  await syncHabitReminders(session.service.habitsStore);
   // P1-C（PA-2B 步骤 5）：**定时任务到期检查**段——扫描是定时任务的触发源
   //   ②（每日定时点）③（周期兜底），与 todo 段同一自举会话、互不阻断
   //   （段内自成 try/catch，失败留给下一次扫描）。
   await runScheduledTaskDueSegment(
-    session: boot.session,
+    session: session,
     gateway: gateway,
     settingsPrefs: settingsPrefs,
   );

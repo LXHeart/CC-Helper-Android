@@ -211,6 +211,12 @@ class DioLlmClient implements LlmClient {
       // 流结束却没有明确终态 → 映射到失败态。
       controller.add(const Fail(LlmError.network));
       await controller.close();
+    } on SseLimitExceeded {
+      if (!cancelled()) {
+        cancelToken.cancel('SSE 超限');
+        controller.add(const Fail(BadResponse(tooLarge: true)));
+      }
+      await controller.close();
     } on DioException catch (error) {
       if (cancelled()) {
         await controller.close();

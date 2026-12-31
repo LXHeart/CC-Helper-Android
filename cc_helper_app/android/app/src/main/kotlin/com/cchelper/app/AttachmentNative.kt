@@ -19,6 +19,7 @@ import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -40,9 +41,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.lang.ref.WeakReference
-import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
-import java.nio.charset.CodingErrorAction
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -79,13 +78,13 @@ import java.util.zip.ZipInputStream
  *
  * 【错误码】（`FlutterError` 的 code，message 为一句中文）
  *   · `busy`、`no_camera`、`unsupported_type`、`too_large`、`decode_failed`、
- *     `pdf_encrypted`、`pdf_damaged`、`io_failed`、`permission_denied`、
+ *     `pdf_encrypted`、`pdf_damaged`、`io_failed`、`timeout`、`permission_denied`、
  *     `image_quota_exceeded`、`file_quota_exceeded`。
  *
  * 【纪律】
  *   · 零新增依赖：FileProvider 来自 androidx.core，ExifInterface 来自 androidx.exifinterface，
  *     均由 Flutter embedding 传递提供；PDF 用系统 `PdfRenderer`；docx 用 `ZipInputStream`。
- *   · `onActivityResult` 只做轻量分发，查询 / 复制 / 解码 / 渲染全部在单线程后台执行器上跑，
+ *   · `onActivityResult` 只做轻量分发，查询 / 复制 / 解码 / 渲染全部在后台执行，
  *     结果经 `activity.runOnUiThread` 回主线程后才回调；每个在途调用只回调一次，回调前先清在途状态。
  *   · 页面被系统回收：在途期间登记 Activity 生命周期监听，Activity 销毁即清在途状态（不让重建后的
  *     新实例一直 busy），后台任务在检查点发现状态已清就自行清掉中间文件与产物。
@@ -130,8 +129,8 @@ object AttachmentNative {
     private const val MAX_CHAT_IMAGES = 9
     private const val MAX_CHAT_FILES = 3
 
-    /** 等待系统选择器返回的超时看门狗：选择器被系统强杀时不会回结果，超时后回收在途状态。 */
-    private const val PICKER_TIMEOUT_MS = 2 * 60_000L
+    /** 选择与处理共用一个时限，给 Dart 的两分钟兜底留一秒回调余量。 */
+    private const val REQUEST_TIMEOUT_MS = 119_000L
 
     /** 源文件上限 20MB（在把内容读进内存之前生效）。 */
     private const val MAX_SOURCE_BYTES = 20L * 1024 * 1024
@@ -154,8 +153,6 @@ object AttachmentNative {
     private const val DOCX_PART = "word/document.xml"
     private const val MAX_DOCX_SKIP_BYTES = 256L * 1024 * 1024
 
-    /** 文本里除制表 / 换行 / 回车 / 换页外的控制字符占比超过它即视为二进制；出现 NUL 直接视为二进制。 */
-    private const val BINARY_CONTROL_RATIO = 0.10
 
     private const val MAX_NAME_LENGTH = 200
 
@@ -192,14 +189,12 @@ object AttachmentNative {
     private val WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
     private val WORD_NS_STRICT = "http://purl.oclc.org/ooxml/wordprocessingml/main"
 
-    /** 后台重活（查询 / 复制 / 解码 / 渲染）串行跑在这一个线程上。 */
+    /** 相册分页与缓存清理独立于选中文件的处理。 */
     private val EXECUTOR = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "cc-helper-attachment")
     }
 
     private val MAIN_HANDLER = Handler(Looper.getMainLooper())
-
-    private val PHOTO_NAME_FORMAT = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
 
     /** 输出文件名的序号：与时间戳一起构成文件名。 */
     private val SEQUENCE = AtomicLong(0L)
@@ -268,7 +263,10 @@ object AttachmentNative {
         @Volatile
         var processing: Boolean = false
 
-        /** 等待系统选择器返回的超时看门狗（只在主线程读写）。 */
+        val signal = CancellationSignal()
+        val work = AttachmentProcessing(REQUEST_TIMEOUT_MS, SystemClock::elapsedRealtime, signal::cancel)
+
+        /** 从发起选择到结果交付，包含相册直接处理路径。 */
         var watchdog: Runnable? = null
 
         /** 是否已登记生命周期监听（登记与注销成对）。 */
@@ -444,16 +442,7 @@ object AttachmentNative {
             abandon(pending, ERROR_IO_FAILED, "没有拿到所选文件，请重新选择")
             return true
         }
-        // 只做分发：查询、复制、解码、渲染全部挪到后台线程，结果经 runOnUiThread 回主线程再回调。
-        pending.processing = true
-        val appContext = owner.applicationContext
-        try {
-            EXECUTOR.execute { runProcessing(pending, appContext, picked) }
-        } catch (error: Exception) {
-            Log.w(TAG, "executor rejected: ${error.javaClass.simpleName}")
-            pending.processing = false
-            abandon(pending, ERROR_IO_FAILED, "附件处理任务无法启动，请重试")
-        }
+        launchProcessing(owner, pending, picked)
         return true
     }
 
@@ -493,32 +482,29 @@ object AttachmentNative {
         )
         inFlight = pending
         registerLifecycle(pending)
+        pending.watchdog = Runnable { timeout(pending) }.also {
+            MAIN_HANDLER.postDelayed(it, REQUEST_TIMEOUT_MS)
+        }
         when (mode) {
             Mode.PHOTO -> launchCamera(activity, pending)
             Mode.IMAGES -> launchImagePicker(activity, pending)
             Mode.FILES -> launchFilePicker(activity, pending)
-            Mode.ALBUM -> launchAlbumProcessing(activity, pending)
-        }
-        if (mode != Mode.ALBUM && inFlight === pending) {
-            val watchdog = Runnable {
-                pending.watchdog = null
-                if (inFlight === pending && !pending.processing) {
-                    abandon(pending, ERROR_IO_FAILED, "读取附件超时了，请再试一次。")
-                }
-            }
-            pending.watchdog = watchdog
-            MAIN_HANDLER.postDelayed(watchdog, PICKER_TIMEOUT_MS)
+            Mode.ALBUM -> launchProcessing(activity, pending, emptyList())
         }
     }
 
-    /** 相册页已勾好照片：直接进后台处理，不走系统 Activity 结果。 */
-    private fun launchAlbumProcessing(activity: Activity, pending: Pending) {
+    private fun timeout(pending: Pending) {
+        abandon(pending, "timeout", "读取附件超时了，请再试一次。")
+    }
+
+    private fun launchProcessing(activity: Activity, pending: Pending, picked: List<Uri>) {
+        if (pending.work.expired) return timeout(pending)
         pending.processing = true
         val appContext = activity.applicationContext
         try {
-            EXECUTOR.execute { runProcessing(pending, appContext, emptyList()) }
+            pending.work.execute { runProcessing(pending, appContext, picked) }
         } catch (error: Exception) {
-            Log.w(TAG, "album executor rejected: ${error.javaClass.simpleName}")
+            Log.w(TAG, "executor rejected: ${error.javaClass.simpleName}")
             pending.processing = false
             abandon(pending, ERROR_IO_FAILED, "附件处理任务无法启动，请重试")
         }
@@ -905,6 +891,8 @@ object AttachmentNative {
 
     /** 以错误结掉在途调用，并清掉等待结果阶段的中间文件（后台处理阶段的文件由后台任务自己清）。 */
     private fun abandon(pending: Pending, code: String, message: String) {
+        if (inFlight !== pending) return
+        if (pending.processing) pending.work.cancel()
         if (settle(pending) { it.error(code, message, null) } && !pending.processing) {
             deleteAsync(*pending.sources.toTypedArray())
         }
@@ -913,6 +901,7 @@ object AttachmentNative {
     /** 在途调用所属的 Activity 已销毁 / 正在关闭 → 结果无人接收，结掉它。 */
     private fun reapIfStale() {
         val pending = inFlight ?: return
+        if (pending.work.expired) return timeout(pending)
         val owner = pending.owner.get()
         if (owner != null && !owner.isDestroyed && !owner.isFinishing) return
         abandon(pending, ERROR_IO_FAILED, "页面已关闭，附件处理被中断")
@@ -947,6 +936,7 @@ object AttachmentNative {
 
     /** 主线程：把后台结果交给 Dart（在途状态仍在才回调；已被销毁路径结掉则只清产物）。 */
     private fun deliver(pending: Pending, outcome: Outcome) {
+        if (pending.work.expired) timeout(pending)
         if (inFlight !== pending) {
             discardAsync(pending)
             return
@@ -992,6 +982,7 @@ object AttachmentNative {
 
     private fun runProcessing(pending: Pending, appContext: Context, picked: List<Uri>) {
         val outcome = try {
+            pending.work.checkActive()
             val directory = attachmentDirectory(appContext)
             if (directory == null) {
                 failure(ERROR_IO_FAILED, "附件缓存目录不可用，请重试")
@@ -1019,7 +1010,7 @@ object AttachmentNative {
         owner.runOnUiThread { deliver(pending, outcome) }
     }
 
-    private fun isStale(pending: Pending): Boolean = inFlight !== pending
+    private fun isStale(pending: Pending): Boolean = inFlight !== pending || pending.work.expired
 
     private fun failure(code: String, message: String): Outcome = Outcome(null, code, message)
 
@@ -1055,7 +1046,7 @@ object AttachmentNative {
             } catch (error: Exception) {
                 null
             }
-            val rawName = displayName(resolver, uri)
+            val rawName = displayName(resolver, uri, pending.signal)
             val kind = kindOf(rawName, mime)
             if (kind == null) {
                 if (pending.mode == Mode.ALBUM && rawName.isEmpty()) {
@@ -1133,26 +1124,27 @@ object AttachmentNative {
     ): Outcome {
         val resolver = appContext.contentResolver
         // 大小上限先于一切内容读取：提供方报了大小就直接判；报不准的由落地时边复制边计字节兜底。
-        if (reportedSize(resolver, uri) > MAX_SOURCE_BYTES) {
+        if (reportedSize(resolver, uri, pending.signal) > MAX_SOURCE_BYTES) {
             return failure(ERROR_TOO_LARGE, "文件超过 20MB，无法添加")
         }
         if (isStale(pending)) return failure(ERROR_IO_FAILED, "页面已关闭，附件处理被中断")
-        val landed = landSource(appContext, pending, directory, uri)
-        if (landed != null) {
-            return when (landed) {
-                ERROR_TOO_LARGE -> failure(ERROR_TOO_LARGE, "文件超过 20MB，无法添加")
-                else -> failure(ERROR_IO_FAILED, "文件读取失败，请重试")
+        return withAttachmentSource(pending.sources, newIncomingFile(directory, null)) { source ->
+            val landed = landSource(appContext, pending, source, uri)
+            if (landed != null) {
+                return@withAttachmentSource when (landed) {
+                    ERROR_TOO_LARGE -> failure(ERROR_TOO_LARGE, "文件超过 20MB，无法添加")
+                    else -> failure(ERROR_IO_FAILED, "文件读取失败，请重试")
+                }
             }
-        }
-        val source = pending.sources.lastOrNull()
-            ?: return failure(ERROR_IO_FAILED, "文件读取失败，请重试")
-        val bytes = source.length()
-        val shownName = displayNameWithKind(name, mime, kind)
-        return when (kind) {
-            KIND_IMAGE -> processImage(directory, pending, source, shownName, bytes)
-            KIND_PDF -> processPdf(directory, pending, source, shownName, bytes)
-            KIND_TEXT -> processText(directory, pending, source, shownName, bytes)
-            else -> processDocx(directory, pending, source, shownName, bytes)
+            pending.work.checkActive()
+            val bytes = source.length()
+            val shownName = displayNameWithKind(name, mime, kind)
+            when (kind) {
+                KIND_IMAGE -> processImage(directory, pending, source, shownName, bytes)
+                KIND_PDF -> processPdf(directory, pending, source, shownName, bytes)
+                KIND_TEXT -> processText(directory, pending, source, shownName, bytes)
+                else -> processDocx(directory, pending, source, shownName, bytes)
+            }
         }
     }
 
@@ -1161,9 +1153,10 @@ object AttachmentNative {
             ?: return failure(ERROR_IO_FAILED, "拍照结果丢失，请重拍")
         // 个别相机先回结果、后落盘：短暂等文件非空，避免把还没写完的文件当成解码失败。
         waitForContent(source)
+        pending.work.checkActive()
         val bytes = source.length()
         if (bytes > MAX_SOURCE_BYTES) return failure(ERROR_TOO_LARGE, "照片超过 20MB，无法添加")
-        val name = "拍照-" + PHOTO_NAME_FORMAT.format(Date()) + ".jpg"
+        val name = "拍照-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".jpg"
         return processImage(directory, pending, source, name, bytes)
     }
 
@@ -1186,7 +1179,7 @@ object AttachmentNative {
 
     /**
      * 图片（拍照与相册同一条路径）：输入是已落地的本地文件；
-     * 算采样率解码 → 按 EXIF 方向旋转 → 长边缩到 ≤ 1568 → JPEG 质量 85 写出新文件 → 删除原文件。
+     * 算采样率解码 → 按 EXIF 方向旋转 → 长边缩到 ≤ 1568 → JPEG 质量 85 写出新文件。
      */
     private fun processImage(
         directory: File,
@@ -1216,6 +1209,7 @@ object AttachmentNative {
             val bitmap = BitmapFactory.decodeFile(source.path, options)
                 ?: return failure(ERROR_DECODE_FAILED, "图片解码失败，请换一张图片再试")
             decoded = bitmap
+            pending.work.checkActive()
             val matrix = orientationMatrix(source, bitmap.width, bitmap.height)
             val rotated = if (matrix == null) {
                 bitmap
@@ -1232,8 +1226,8 @@ object AttachmentNative {
                 sink.flush()
                 if (!encoded) return failure(ERROR_DECODE_FAILED, "图片编码失败，请换一张图片再试")
             }
-            // 已按长边 ≤ 1568、质量 85 写出 JPEG → 原文件用完即删。
-            source.delete()
+            // 相机已在启动时登记原图。选择器上传的副本由 withAttachmentSource 清理。
+            if (pending.mode == Mode.PHOTO) source.delete()
             val payload: Map<String, Any> = mapOf(
                 "kind" to KIND_IMAGE,
                 "name" to name,
@@ -1429,17 +1423,17 @@ object AttachmentNative {
         name: String,
         bytes: Long
     ): Outcome {
-        val raw = try {
-            source.readBytes()
-        } catch (error: Exception) {
-            return failure(ERROR_IO_FAILED, "文件读取失败，请重试")
+        val target = newOutputFile(pending, directory, "txt")
+        try {
+            if (!prepareText(source, target, pending.work::checkActive)) {
+                return failure(ERROR_UNSUPPORTED_TYPE, "文件内容看起来是二进制数据，不是文本")
+            }
+        } catch (_: CharacterCodingException) {
+            return failure(ERROR_UNSUPPORTED_TYPE, "文件不是 UTF-8 或 UTF-16 编码的文本，暂不支持")
+        } catch (_: Exception) {
+            return failure(ERROR_IO_FAILED, "文本读写失败，请重试")
         }
-        val text = decodeText(raw)
-            ?: return failure(ERROR_UNSUPPORTED_TYPE, "文件不是 UTF-8 或 UTF-16 编码的文本，暂不支持")
-        if (looksBinary(text)) {
-            return failure(ERROR_UNSUPPORTED_TYPE, "文件内容看起来是二进制数据，不是文本")
-        }
-        return writeTextFile(directory, pending, KIND_TEXT, name, bytes, text)
+        return Outcome(mapOf("kind" to KIND_TEXT, "name" to name, "bytes" to bytes, "path" to target.path), null, null)
     }
 
     /** docx：抽出 word/document.xml 的正文 → 写出 UTF-8 文本文件。 */
@@ -1499,6 +1493,7 @@ object AttachmentNative {
                     }
                     // 图片、字体等其他条目不解压进内存，只累计解压量；总量设上限，防压缩炸弹。
                     while (true) {
+                        pending.work.checkActive()
                         val read = zip.read(buffer)
                         if (read < 0) break
                         skipped += read
@@ -1571,61 +1566,18 @@ object AttachmentNative {
         return namespace.isEmpty() || namespace == WORD_NS || namespace == WORD_NS_STRICT
     }
 
-    /** 识别 BOM（UTF-8 / UTF-16LE / UTF-16BE），否则按 UTF-8；严格解码，解不出返回 null。 */
-    private fun decodeText(raw: ByteArray): String? {
-        var offset = 0
-        var charset = Charsets.UTF_8
-        if (raw.size >= 3 && raw[0] == 0xEF.toByte() && raw[1] == 0xBB.toByte() && raw[2] == 0xBF.toByte()) {
-            offset = 3
-        } else if (raw.size >= 2 && raw[0] == 0xFF.toByte() && raw[1] == 0xFE.toByte()) {
-            offset = 2
-            charset = Charsets.UTF_16LE
-        } else if (raw.size >= 2 && raw[0] == 0xFE.toByte() && raw[1] == 0xFF.toByte()) {
-            offset = 2
-            charset = Charsets.UTF_16BE
-        }
-        if (raw.size - offset <= 0) return ""
-        return try {
-            charset.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(raw, offset, raw.size - offset))
-                .toString()
-        } catch (error: CharacterCodingException) {
-            null
-        }
-    }
-
-    /** 含 NUL，或控制字符（制表 / 换行 / 回车 / 换页以外）占比过高 → 视为二进制。 */
-    private fun looksBinary(text: String): Boolean {
-        var controls = 0
-        for (char in text) {
-            if (char == '\u0000') return true
-            val allowed = char == '\t' || char == '\n' || char == '\r' || char == '\u000C'
-            if (!allowed && (char <= '\u001F' || char in '\u007F'..'\u009F')) controls++
-        }
-        return controls.toDouble() > text.length * BINARY_CONTROL_RATIO
-    }
-
     /** 把 Uri 的内容复制到 cacheDir/attachments/（边复制边计字节，超过 20MB 立即中止）。成功返回 null，失败返回错误码。 */
-    private fun landSource(appContext: Context, pending: Pending, directory: File, uri: Uri): String? {
-        val target = newIncomingFile(directory, null)
-        // 先登记再写：中途失败（含超限中止）时清理路径能找到这个半成品文件。
-        pending.sources.add(target)
+    private fun landSource(appContext: Context, pending: Pending, target: File, uri: Uri): String? {
         return try {
-            val input = appContext.contentResolver.openInputStream(uri) ?: return ERROR_IO_FAILED
-            input.use { stream ->
-                target.outputStream().use { sink ->
-                    val buffer = ByteArray(COPY_BUFFER_BYTES)
-                    var total = 0L
-                    while (true) {
-                        val read = stream.read(buffer)
-                        if (read < 0) break
-                        total += read
-                        if (total > MAX_SOURCE_BYTES) return ERROR_TOO_LARGE
-                        sink.write(buffer, 0, read)
+            pending.work.checkActive()
+            val descriptor = appContext.contentResolver.openAssetFileDescriptor(uri, "r", pending.signal)
+                ?: return ERROR_IO_FAILED
+            descriptor.use {
+                it.createInputStream().use { stream ->
+                    pending.work.checkActive()
+                    target.outputStream().use { sink ->
+                        if (!pending.work.copy(stream, sink, MAX_SOURCE_BYTES)) return ERROR_TOO_LARGE
                     }
-                    sink.flush()
                 }
             }
             null
@@ -1636,9 +1588,9 @@ object AttachmentNative {
     }
 
     /** 向提供方问文件大小（取不到或出错 → -1，表示未知，交给落地时边复制边计字节兜底）。 */
-    private fun reportedSize(resolver: ContentResolver, uri: Uri): Long {
+    private fun reportedSize(resolver: ContentResolver, uri: Uri, signal: CancellationSignal): Long {
         return try {
-            resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null, signal)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val column = cursor.getColumnIndex(OpenableColumns.SIZE)
                     if (column >= 0 && !cursor.isNull(column)) cursor.getLong(column) else -1L
@@ -1652,9 +1604,9 @@ object AttachmentNative {
     }
 
     /** 显示名：取 OpenableColumns.DISPLAY_NAME，取不到用 Uri 末段；都没有返回空串。 */
-    private fun displayName(resolver: ContentResolver, uri: Uri): String {
+    private fun displayName(resolver: ContentResolver, uri: Uri, signal: CancellationSignal): String {
         val raw = try {
-            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null, signal)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (column >= 0 && !cursor.isNull(column)) cursor.getString(column) else null
@@ -1810,6 +1762,7 @@ object AttachmentNative {
 
     /** 产出文件：时间戳-序号.扩展名（不拼入任何外部文件名），并登记到在途调用便于失败时清理。 */
     private fun newOutputFile(pending: Pending, directory: File, extension: String): File {
+        pending.work.checkActive()
         val file = File(directory, System.currentTimeMillis().toString() + "-" +
             SEQUENCE.incrementAndGet() + "." + extension)
         pending.outputs.add(file)

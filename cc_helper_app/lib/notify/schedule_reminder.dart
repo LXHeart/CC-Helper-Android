@@ -31,7 +31,8 @@ import '../agent/schedule_rules.dart' show scheduleNextOccurrence;
 import '../core_logic/todo/todo.dart' show todoNormalizeReminder;
 import '../storage/envelope.dart' show ScheduleEvent;
 import '../storage/raw_store.dart' show sameRaw;
-import '../storage/storage_service.dart' show ScheduleStore;
+import '../storage/storage_service.dart' show ScheduleReadResult, ScheduleStore;
+import 'reminder_batch.dart';
 import 'reminder_planner.dart';
 import 'todo_alarm_bridge.dart';
 
@@ -145,7 +146,13 @@ class ScheduleReminderSync {
     _inFlight.add(round);
     try {
       final store = session.service.scheduleStore;
-      final read = await store.loadState();
+      final batch = ReminderBatch<ScheduleReadResult>(
+        store.rawStore,
+        ScheduleStore.scheduleKey,
+        store.loadState,
+        const ScheduleReadResult(state: 'ioError', events: []),
+      );
+      final read = await batch.read();
       if (ScheduleStore.isReadError(read.state)) return 0;
       if (bridge is MethodChannelTodoAlarmBridge) {
         await bridge.syncRevisions('syncSchedules', {
@@ -167,6 +174,7 @@ class ScheduleReminderSync {
             settings,
             bridge,
             nowMs,
+            batch: batch,
             round: round,
           )) {
             scheduled++;
@@ -263,6 +271,7 @@ class ScheduleReminderSync {
     TodoAlarmGateway bridge,
     int Function()? nowMs, {
     int? deferredTarget,
+    ReminderBatch<ScheduleReadResult>? batch,
     required int round,
   }) async {
     final id = expected.id;
@@ -271,14 +280,12 @@ class ScheduleReminderSync {
     final done = Completer<void>();
     _tails[id] = done.future;
     Future<ScheduleEvent?> current() async {
-      final read = await store.loadState();
+      final read = await (batch?.read() ?? store.loadState());
       if (ScheduleStore.isReadError(read.state)) {
         throw StateError('scheduleReadFailed');
       }
-      for (final row in read.events) {
-        if (row.id == id) return row;
-      }
-      return null;
+      final index = read.positions[id];
+      return index == null ? null : read.events[index];
     }
 
     try {

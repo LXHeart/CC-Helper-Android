@@ -158,6 +158,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   /// 本地动作是否在跑（**防重复操作**）。
   bool _busy = false;
+  bool _readingBackup = false;
 
   // 数据组在长列表中，预构建的缓存行不等于用户已经看到了它。
   final GlobalKey _dataGroupKey = GlobalKey();
@@ -189,6 +190,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   @override
   void dispose() {
+    if (_readingBackup) unawaited(cancelBackupRead());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -1684,8 +1686,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             title: '导入备份恢复',
             icon: 'file',
             description: _restoreWarning,
-            valueText: '选文件',
-            onTap: _busy ? null : _importBackup,
+            valueText: _readingBackup ? '取消读取' : '选文件',
+            onTap: _readingBackup ? cancelBackupRead : _busy ? null : _importBackup,
           ),
         ),
         _Row(
@@ -1694,11 +1696,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             title: '自动备份',
             icon: 'refresh',
             description: _autoBackupDescription(autoBackup),
-            danger: autoBackup?.failure != null,
+            danger: autoBackup?.failure != null || autoBackup?.cleanupPending == true || (autoBackup?.invalidCount ?? 0) > 0,
             showChevron: canCheck,
             onTap: !_busy && canCheck ? _checkAutomaticBackup : null,
           ),
         ),
+        if (autoBackup?.cleanupPending == true)
+          _Row(
+            'pruneBackups',
+            SettingsRow(
+              title: '清理多余备份',
+              icon: 'refresh',
+              description: '仅保留最近 ${autoBackup!.keep} 份，删除更早的备份，不生成新备份。',
+              onTap: _busy ? null : () => ref
+                  .read(autoBackupControllerProvider.notifier)
+                  .retryCleanup(isForeground: () => _settingsInForeground),
+            ),
+          ),
         _Row(
           'backupNow',
           SettingsRow(
@@ -1736,7 +1750,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '保留份数',
             icon: 'file',
-            description: '下次备份时才清理超出份数的旧备份。',
+            description: '下次备份时自动清理超出份数的旧备份。',
             valueText: settings == null ? null : '${settings.keep} 份',
             onTap: _busy || settings == null
                 ? null
@@ -1955,7 +1969,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final count = status.count;
     if (count == null) return status.failure ?? '自动备份状态未知，点按重试。';
     final last = status.lastBackupAt;
-    final lines = <String>[?status.failure];
+    final lines = <String>[
+      ?status.failure,
+      if (status.invalidCount > 0)
+        '有 ${status.invalidCount} 份备份损坏或无法读取，已保留原文件，不计入可用份数。',
+      if (status.cleanupPending && status.failure == null)
+        '还有 ${count - status.keep} 份旧备份待清理，可点下方清理多余备份。',
+    ];
     if (last == null) {
       lines.add('尚无本机备份，可点立即备份');
     } else if (status.due) {
@@ -1968,6 +1988,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           .substring(0, 16)
           .replaceFirst('T', ' ');
       lines.add('上次自动备份：$time（本地保留 $count 份）');
+    }
+    if (last != null && !status.coverageKnown) {
+      lines.add('上次备份未记录裁剪情况，对话和归档的保留范围未知。');
     }
     if (last != null && status.chatTextTruncated) {
       lines.add('上次备份中部分消息正文已截断（每条最多 50000 字）。');
@@ -2313,8 +2336,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _clearFeedback();
     });
     try {
+      setState(() => _readingBackup = true);
       final file = await ops.pickBackupFile();
       if (!mounted) return;
+      setState(() => _readingBackup = false);
       final json = file.json;
       if (json == null) {
         if (file.error != null) _setError(file.error!, anchor: 'data.import');
@@ -2373,7 +2398,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         builder: (_) => _RestoreResultDialog(restoring),
       );
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() {
+        _busy = false;
+        _readingBackup = false;
+      });
     }
   }
 
@@ -2452,6 +2480,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       _busy = true;
       _clearFeedback();
     });
+    // ⚠️ **通道选择**（三通道；文案如实，不承诺做不到的事）。
+    final channel = await _pickExportChannel();
+    if (!mounted) return;
+    if (channel == null) {
+      // 取消选通道 → **什么都没改**。
+      setState(() {
+        _busy = false;
+        _feedbackAnchor = 'data.export';
+        _feedbackDanger = false;
+        _feedbackText = '已取消导出，什么都没改。';
+      });
+      return;
+    }
     var outcome = await ops.exportBackup();
     if (!mounted) return;
     if (!outcome.ok && outcome.missingImages.isNotEmpty) {
@@ -2481,19 +2522,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     }
     final json = outcome.json!;
     if (!mounted) return;
-    // ⚠️ **通道选择**（三通道；文案如实，不承诺做不到的事）。
-    final channel = await _pickExportChannel();
-    if (!mounted) return;
-    if (channel == null) {
-      // 取消选通道 → **什么都没改**（已生成的 JSON 只是内存里的一段文本）。
-      setState(() {
-        _busy = false;
-        _feedbackAnchor = 'data.export';
-        _feedbackDanger = false;
-        _feedbackText = '已取消导出，什么都没改。';
-      });
-      return;
-    }
     final result = await ops.exporter.run(channel, json);
     if (!mounted) return;
     // ⚠️ **D-B7-03**：**三态可区分**（成功 / 用户取消 / 调起失败）→
@@ -2751,7 +2779,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final confirmed = await showStrongConfirm(
       context,
       title: '清空个人记忆与偏好？',
-      scopeLines: const ['将删除全部记忆、偏好及周摘要。此操作不可撤销。'],
+      scopeLines: const [
+        '会删除个人记忆、学习到的偏好、周摘要、临时线索、待发建议和学到的作息节奏，并关闭回顾时补记重要经历。此操作不可撤销。',
+        '保留原对话、归档、笔记和已约定的提醒。已授予的自动记忆等权限仍有效，可到「个人记忆」右上角的「主动建议与临时记忆」管理。',
+        '不会删除本机自动备份或导出的文件。恢复旧备份可能带回已删除的记忆。可在「数据与备份」调整保留份数，已导出的文件请在文件管理器中删除。',
+      ],
       confirmLabel: '清空个人记忆与偏好',
     );
     if (!mounted || !confirmed) return;

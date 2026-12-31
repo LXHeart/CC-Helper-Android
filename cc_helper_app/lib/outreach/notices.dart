@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import '../agent/schedule_rules.dart';
 import '../core_logic/scheduled_task/next_scheduled_run.dart';
@@ -98,6 +99,32 @@ bool _nearPlannedReminder(PlanView view, ReminderGlobalSettings settings) {
   return false;
 }
 
+// 前两个自然日每天至少两次实际提交，暂缓可等的普通建议。
+// 每条合并通知只计一次。旧版本没有回执时按已发分组兼容。
+bool _recentlyBusy(Map<String, dynamic> box, DateTime time) {
+  final days = {
+    for (final offset in [-1, -2]) dayOf(plusDays(time, offset)): <String>{},
+  };
+  final start = plusDays(time, -2).millisecondsSinceEpoch;
+  final end = plusDays(time, 0).millisecondsSinceEpoch;
+  final recorded = <String>{};
+  for (final attempt in box['noticeAttempts'] as List? ?? const []) {
+    if (attempt is! Map) continue;
+    final id = attempt['id'], at = attempt['at'];
+    if (id is! String || at is! int) continue;
+    recorded.add(id);
+    if (attempt['status'] == 'submitted' && at >= start && at < end) {
+      days[dayOf(DateTime.fromMillisecondsSinceEpoch(at))]?.add(id);
+    }
+  }
+  final groups = box['groups'] as Map?;
+  (box['sentDays'] as Map?)?.forEach((id, date) {
+    final group = groups?[id] ?? id;
+    if (group is String && !recorded.contains(group)) days[date]?.add(group);
+  });
+  return days.values.every((ids) => ids.length >= 2);
+}
+
 /// 前台、后台、通知落点共用同一个检查器。
 class NoticeEngine {
   /// 仅依赖当前会话与时钟。
@@ -114,7 +141,10 @@ class NoticeEngine {
   final OutreachState state;
 
   /// 先核来源，再决定能否展示。已授权卡片与后台使用相同的身份。
-  Future<List<Suggestion>> candidates(PlanView view) async {
+  Future<List<Suggestion>> candidates(
+    PlanView view, {
+    bool forNotification = false,
+  }) async {
     if (!view.allowed) return [];
     final t = view.now, day = dayOf(t), minute = t.hour * 60 + t.minute;
     final result = <Suggestion>[];
@@ -192,22 +222,35 @@ class NoticeEngine {
     }
     for (final c in view.conflicts) {
       final movable = c.plan;
-      final sources = [c.first, c.second];
-      final enabled = sources.every(
-        (e) => e.reminder != null && e.reminder!['mode'] != 'off',
-      );
-      final actionable =
-          movable != null && view.propose(movable, conflictId: c.id) != null;
+      if (movable != null && view.memoryUnavailable) continue;
+      final sources = c.members;
+      final move = movable == null
+          ? null
+          : view.propose(movable, conflictId: c.id);
+      // 空档消失后仍可在应用内查看冲突，但不再保留改期通知及其入口。
+      if (forNotification && movable != null && move == null) continue;
       final meetings = movable == null && sources.every(needsCoordination);
-      final lead = c.minute - minute;
+      final nextReminder = c.reminderMinutes.firstWhere(
+        (start) => start - minute >= 15 && start - minute <= 120,
+        orElse: () => c.minute,
+      );
+      final lead = nextReminder - minute;
       result.add((
         id: c.id,
         preview: genericReminder,
-        detail: '${c.first.title}和${c.second.title}的时间重叠了。',
-        reason: '两项安排在 ${c.day} 重叠 ${c.overlap} 分钟。',
-        until: c.minute,
+        detail: sources.length == 2
+            ? '${c.first.title}和${c.second.title}的时间重叠了。'
+            : '${sources.length} 项安排的时间重叠了。',
+        reason:
+            movable == null || sources.length == 2
+            ? '${sources.length == 2 ? '两' : sources.length}项安排在 ${c.day} 重叠 ${c.overlap} 分钟。'
+            : '${movable.title}在 ${c.day} 与 ${sources.length - 1} 项安排分别重叠。',
+        // 投递资格仍按首场时间判断，暂缓和通知失效则不能晚于最后可用空档。
+        until: move == null ? c.minute : min(nextReminder, move.latestStart),
         important: meetings,
-        push: enabled && (meetings || actionable && lead >= 15 && lead <= 120),
+        push:
+            c.notificationEnabled &&
+            (meetings || move != null && lead >= 15 && lead <= 120),
         conflict: c.id,
       ));
     }
@@ -227,13 +270,13 @@ class NoticeEngine {
 
   /// 合并投递时逐条复核。同组中失效的事项不能通过别的入口还原。
   Future<List<Suggestion>> resolveGroup(String id) async {
-    final view = await PlanView.read(db, now(), withMemory: true);
+    final view = await PlanView.read(db, now(), forNotices: true);
     final b = view.box;
     if (!view.allowed || b['notifications'] == false || b['calendar'] != true) {
       return [];
     }
     final group = b['groups'] as Map?;
-    return (await candidates(view))
+    return (await candidates(view, forNotification: true))
         .where(
           (s) =>
               (group?[s.id] ?? s.id) == id &&
@@ -246,7 +289,7 @@ class NoticeEngine {
 
   /// 校验旧入口。只保留仍可处理的同一条，绝不从载荷还原详情。
   Future<Suggestion?> resolve(String id, {bool requireSent = true}) async {
-    final view = await PlanView.read(db, now(), withMemory: true);
+    final view = await PlanView.read(db, now(), forNotices: true);
     if ((view.box['dismissed'] as Map?)?[id] != null) return null;
     if (requireSent &&
         (view.box['notifications'] == false ||
@@ -255,7 +298,43 @@ class NoticeEngine {
             (view.box['retired'] as Map?)?[id] != null)) {
       return null;
     }
-    return (await candidates(view)).where((s) => s.id == id).firstOrNull;
+    return (await candidates(
+      view,
+      forNotification: requireSent,
+    )).where((s) => s.id == id).firstOrNull;
+  }
+
+  // 仅清理建议的投递记录。仍在通知栏的分组及用户明确约定的跟进有独立生命周期。
+  bool _pruneNotices(Map<String, dynamic> box, DateTime time, Set<String> live) {
+    final cutoff = plusDays(time, -2);
+    final oldest = dayOf(cutoff);
+    final sent = box['sent'] as Map;
+    final dates = box['sentDays'] as Map?;
+    final groups = box['groups'] as Map?;
+    var changed = false;
+    void prune(Map<dynamic, dynamic>? rows, bool Function(dynamic, dynamic) expired) {
+      if (rows == null) return;
+      final before = rows.length;
+      rows.removeWhere(expired);
+      changed |= before != rows.length;
+    }
+    prune(sent, (id, _) => !live.contains(groups?[id] ?? id) &&
+        (dates?[id] as String? ?? '').compareTo(oldest) < 0);
+    for (final rows in [dates, groups, box['retired'] as Map?]) {
+      prune(rows, (id, _) => !sent.containsKey(id));
+    }
+    for (final key in ['seen', 'dismissed']) {
+      prune(box[key] as Map?, (id, date) => date is String &&
+          date.compareTo(oldest) < 0 && !sent.containsKey(id));
+    }
+    final attempts = box['noticeAttempts'] as List?;
+    if (attempts != null) {
+      final before = attempts.length;
+      attempts.removeWhere((a) => a is Map && a['at'] is int &&
+          (a['at'] as int) < cutoff.millisecondsSinceEpoch && !live.contains(a['id']));
+      changed |= attempts.length != before;
+    }
+    return changed;
   }
 
   /// 在目录锁内决定、认领、投递。崩溃或不确定回执保留认领，禁止自动重投。
@@ -269,15 +348,17 @@ class NoticeEngine {
     final time = now();
     final day = dayOf(time), minute = time.hour * 60 + time.minute;
     final sent = (box['sent'] ??= <String, dynamic>{}) as Map;
-    if (sent.isEmpty &&
-        (reconcileOnly ||
-            box['calendar'] != true ||
-            box['notifications'] == false ||
-            !OutreachState.suggestions(box, time))) {
+    final disabled = box['calendar'] != true ||
+        box['notifications'] == false ||
+        !OutreachState.suggestions(box, time);
+    if (sent.isEmpty && (reconcileOnly || disabled)) {
+      if (_pruneNotices(box, time, const {})) await save();
       return;
     }
-    final view = await PlanView.read(db, time, withMemory: true);
-    final all = await candidates(view);
+    final view = disabled ? null : await PlanView.read(db, time, forNotices: true);
+    final all = view == null
+        ? const <Suggestion>[]
+        : await candidates(view, forNotification: true);
     final retired = (box['retired'] ??= <String, dynamic>{}) as Map;
     final dates = (box['sentDays'] ??= <String, dynamic>{}) as Map;
     final groups = (box['groups'] ??= <String, dynamic>{}) as Map;
@@ -287,8 +368,6 @@ class NoticeEngine {
       if (retired[id] != null) continue;
       final current = all.where((v) => v.id == id).firstOrNull;
       if (current == null ||
-          box['notifications'] == false ||
-          box['calendar'] != true ||
           stamp(current.preview) != sent[id] ||
           (box['dismissed'] as Map?)?[id] != null ||
           (box['seen'] as Map?)?[id] != null) {
@@ -302,11 +381,8 @@ class NoticeEngine {
     for (final group in retiring.difference(liveGroups)) {
       await cancel(group);
     }
-    if (retiring.isNotEmpty) await save();
-    if (reconcileOnly ||
-        !view.allowed ||
-        box['calendar'] != true ||
-        box['notifications'] == false) {
+    if (_pruneNotices(box, time, liveGroups) || retiring.isNotEmpty) await save();
+    if (reconcileOnly || view == null || !view.allowed) {
       return;
     }
     final raw = await db.rawStore.read(StorageKeys.main);
@@ -336,18 +412,6 @@ class NoticeEngine {
     }
     if (newDay) {
       box.addAll({'noticeDay': day, 'normal': 0, 'extra': 0});
-      final oldest = dayOf(plusDays(time, -2));
-      sent.removeWhere(
-        (k, v) => (dates[k] as String? ?? '').compareTo(oldest) < 0,
-      );
-      for (final m in [dates, groups, retired]) {
-        m.removeWhere((k, v) => !sent.containsKey(k));
-      }
-      for (final key in ['seen', 'dismissed']) {
-        (box[key] as Map?)?.removeWhere(
-          (k, v) => (v as String).compareTo(oldest) < 0,
-        );
-      }
       await save();
     }
     final scheduled = await db.scheduledTaskStore.loadState();
@@ -379,12 +443,17 @@ class NoticeEngine {
     final last = box['lastNotice'] as int? ?? 0;
     final elapsed = time.millisecondsSinceEpoch - last;
     if (elapsed < 0) return;
+    final busy = _recentlyBusy(box, time);
     for (final candidate in all) {
       final id = candidate.id;
       if (!candidate.push ||
           sent.containsKey(id) ||
           (box['seen'] as Map?)?[id] != null ||
           (box['dismissed'] as Map?)?[id] != null) {
+        continue;
+      }
+      // 临近处理窗口仍可提醒，不预扣次数，也不改变应用内候选。
+      if (busy && !candidate.important && candidate.until - minute > 30) {
         continue;
       }
       final counter = (box['normal'] as int) < 2 ? 'normal' : 'extra';
@@ -431,6 +500,15 @@ class NoticeEngine {
       }
       box[counter] = (box[counter] as int) + 1;
       box['lastNotice'] = time.millisecondsSinceEpoch;
+      // 以合并通知为单位，保留最近 20 次提交的诊断。不可将认领视为系统成功。
+      final attempts = (box['noticeAttempts'] ??= <dynamic>[]) as List;
+      final attempt = <String, Object>{
+        'id': id,
+        'at': time.millisecondsSinceEpoch,
+        'status': 'claimed',
+      };
+      attempts.add(attempt);
+      if (attempts.length > 20) attempts.removeRange(0, attempts.length - 20);
       await save();
       final until = bundle.map((s) => s.until).reduce((a, b) => a > b ? a : b);
       final expires = DateTime(time.year, time.month, time.day, 0, until);
@@ -446,7 +524,20 @@ class NoticeEngine {
               push: true,
               conflict: null,
             );
-      if (!await post(notification, expires.difference(now()).inMilliseconds)) {
+      final bool submitted;
+      try {
+        submitted = await post(
+          notification,
+          expires.difference(now()).inMilliseconds,
+        );
+      } on Object {
+        // 系统可能已接收，保留频控和落点。回执写入失败时，之前的认领仍有效。
+        attempt['status'] = 'unknown';
+        await save();
+        rethrow;
+      }
+      attempt['status'] = submitted ? 'submitted' : 'failed';
+      if (!submitted) {
         for (final item in bundle) {
           sent.remove(item.id);
           groups.remove(item.id);
@@ -454,8 +545,8 @@ class NoticeEngine {
         }
         box[counter] = (box[counter] as int) - 1;
         box['lastNotice'] = last;
-        await save();
       }
+      await save();
       return;
     }
   }, withClues: false);

@@ -328,6 +328,22 @@ void main() {
       expect(result.payload!.images, isEmpty);
     });
 
+    test('CC-0135 流式计数跨多个读取块，截断不拆开代理对', () async {
+      final bytes = utf8.encode('abc🙂${'字' * 100000}');
+      final path = await writeFile('long.txt', bytes);
+      final payload = (await loader.load(
+        ChatAttachment(
+          kind: AttachmentKind.text,
+          name: 'long.txt',
+          bytes: bytes.length,
+          path: path,
+        ),
+        textLimit: 4,
+      )).payload!;
+      expect(payload.text, startsWith('abc\n'));
+      expect(payload.text, contains('原文共 100005 字'));
+    });
+
     test('文本：超过上限截断并注明已截断（上限调小）', () async {
       final path = await writeFile('long.txt', utf8.encode('字' * 500));
 

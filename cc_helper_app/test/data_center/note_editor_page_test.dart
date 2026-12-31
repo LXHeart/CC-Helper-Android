@@ -4,6 +4,8 @@
 
 import 'dart:async';
 
+import 'package:cc_helper_app/agent/commands/notes_commands.dart';
+
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
 import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
@@ -128,6 +130,26 @@ void main() {
     await tester.pump();
     expect(find.textContaining('12月8日 17:20  |  2字'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CC-0240 码点边界、可选空白标题与保存结果一致', (tester) async {
+    final session = await _buildSession(FakeRawStore());
+    await _openNew(tester, session);
+    final title = find.byKey(const Key('note-editor-title'));
+    final body = find.byKey(const Key('note-editor-body'));
+    await tester.enterText(title, '😀' * (kNoteTitleMaxCodePoints + 1));
+    await tester.enterText(body, '字' * (kNoteBodyMaxCodePoints + 1));
+    await tester.pump();
+    expect(find.textContaining('标题超出1字 · 正文超出1字'), findsOneWidget);
+    await tester.enterText(title, ' ' * (kNoteTitleMaxCodePoints + 1));
+    await tester.enterText(body, '字' * kNoteBodyMaxCodePoints);
+    await tester.pump();
+    expect(find.textContaining('超出'), findsNothing);
+    await tester.tap(find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
+    final note = (await session.service.notesStore.loadState()).notes.single;
+    expect(note.title, isNull);
+    expect(note.body.runes.length, kNoteBodyMaxCodePoints);
   });
 
   testWidgets('底部保存新建与编辑，失败显示命令层文案并保留输入', (tester) async {

@@ -94,7 +94,8 @@ class LocalForm {
       )) {
         throw const FormatException('请选择对应的收支分类。');
       }
-      if (date.isEmpty || date.compareTo(today) > 0) {
+      if (date.isEmpty) throw const FormatException('请选择记账日期。');
+      if (date.compareTo(today) > 0) {
         throw const FormatException('记账日期不能晚于今天。');
       }
       return {

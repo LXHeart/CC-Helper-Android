@@ -183,13 +183,8 @@ const String kSafCreateDocumentMethod = 'createDocument';
 /// SAF 文档读取的方法名（与 Kotlin 侧同名）。
 const String kSafOpenDocumentMethod = 'openDocument';
 
-/// 通过 SAF（`ACTION_CREATE_DOCUMENT`）把文本存成一个文件。
-///
-/// ⚠️ **跳不动 / 通道未实现 → 如实返回 false**（不谎报已保存）：
-///   · 非 Android 环境（单测 / 桌面）→ `MissingPluginException` → false；
-///   · 用户在系统文件 UI 里**取消** → Kotlin 侧回 false；
-///   · 写文件失败 → Kotlin 侧回 false。
-Future<bool> saveDocumentViaSaf({
+/// 新客户端只将平台明确报告的取消视为取消。旧平台的 false 仍按失败处理。
+Future<ChannelResult> saveDocumentViaSaf({
   required String fileName,
   required String content,
 }) async {
@@ -199,14 +194,25 @@ Future<bool> saveDocumentViaSaf({
           'fileName': fileName,
           'content': content,
         });
-    return ok == true;
+    if (ok == true) return const ChannelResult(ok: true);
   } on MissingPluginException {
-    // 平台通道未实现（Kotlin 侧未落 / 非 Android）→ 如实失败。
-    return false;
-  } on PlatformException {
-    return false;
+    return const ChannelResult(ok: false, reason: 'pickerUnavailable');
+  } on PlatformException catch (error) {
+    if (error.code == 'fileCancelled' || error.code == 'pickerUnavailable') {
+      return ChannelResult(ok: false, reason: error.code);
+    }
   } on Object {
-    return false;
+    return const ChannelResult(ok: false, reason: 'fileSaveFailed');
+  }
+  return const ChannelResult(ok: false, reason: 'fileSaveFailed');
+}
+
+/// 离开导入页或主动取消时，原生会停止读取并结束原请求。
+Future<void> cancelBackupRead() async {
+  try {
+    await const MethodChannel(kSafDocumentChannel).invokeMethod<void>('cancelOpenDocument');
+  } on Exception {
+    // 旧版平台不支持取消，原请求仍由 readDocumentViaSaf 结算。
   }
 }
 
@@ -330,14 +336,7 @@ class StorageBackupExporter implements BackupExporter {
     if (json.isEmpty) {
       return const ChannelResult(ok: false, reason: 'emptyPayload');
     }
-    final ok = await saveDocumentViaSaf(
-      fileName: defaultBackupFileName(),
-      content: json,
-    );
-    if (!ok) {
-      return const ChannelResult(ok: false, reason: 'fileSaveFailed');
-    }
-    return const ChannelResult(ok: true);
+    return saveDocumentViaSaf(fileName: defaultBackupFileName(), content: json);
   }
 
   /// 按通道跑一次（**通道层统一入口**；失败如实回报）。

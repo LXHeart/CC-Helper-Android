@@ -106,7 +106,10 @@ class ExportOutcome {
       chatArchiveTruncation != ChatArchiveTruncation.none;
 
   /// 手动导出与自动备份共用的提示。未超限时不追加文案。
-  String? get archiveNotice => switch (chatArchiveTruncation) {
+  String? get archiveNotice => archiveMessage(chatArchiveTruncation);
+
+  /// 导出回执与读取旧文件时使用相同说明。
+  static String? archiveMessage(ChatArchiveTruncation range) => switch (range) {
     ChatArchiveTruncation.none => null,
     ChatArchiveTruncation.partial => '部分归档话题因体积未包含在备份中。',
     ChatArchiveTruncation.all => '归档话题因体积未包含在备份中。',
@@ -201,6 +204,7 @@ class RestoreOutcome {
     if (ok) return null;
     final label = _label(failedKey);
     final message = switch (reasonCode) {
+      'invalidImage' => '备份中的图片 $failedKey 缺失、损坏或格式不符，请更换备份后重试。',
       'invalidBackup' => '请选择有效的 JSON 备份文件。',
       'badVersion' => '备份版本无法识别，拒绝恢复。',
       'futureVersion' => '备份版本较新，拒绝恢复。',
@@ -226,7 +230,7 @@ class RestoreOutcome {
       'crossDomainLinksReadFailed' => '本机联动记录读不出来，无法合并。',
       'crossDomainLinksVerifyFailed' => '联动记录写入后核对失败。',
       'crossDomainLinksLimitExceeded' =>
-        '联动记录合并后超过 ${PersistedCrossDomainLinkRepository.maxRecords} 条上限，本次未恢复。',
+        '已决联动记录合并后超过 ${PersistedCrossDomainLinkRepository.maxRecords} 条上限，请减少要合并的已决记录后重试。',
       'rollbackFailed' => '恢复失败，回滚也未完成。本机数据可能不完整，已保留快照。',
       _ => '备份恢复未完成。',
     };
@@ -373,6 +377,7 @@ class DataOps {
       'invalidDocument' || 'invalidResponse' => '文件选择器没有返回可读取的备份文件。',
       'permissionDenied' => '没有权限读取备份文件，请重新选择。',
       'invalidUtf8' => '备份文件不是有效的 UTF-8 文本。',
+      'tooLarge' => '备份超过 64 MiB，无法直接导入。原记录未改动。',
       'insufficientMemory' => '可用内存不足，无法读取这份备份。',
       'activityDestroyed' => '备份读取中断，请重新选择文件。',
       _ => '读取备份文件失败，请重新选择。',
@@ -382,17 +387,20 @@ class DataOps {
 
   /// 只预检 SAF 返回的原文，摘要按实际可恢复条数计算，不读取或写入本机数据。
   Future<RestoreOutcome> inspectBackupJson(String json) =>
-      _processBackup(json, commit: false);
+      _processBackup(decodeBackupJson(json), commit: false);
 
   /// 用户确认后传入同一份原文。存储层在写队列中重新校验，再做快照和提交。
   Future<RestoreOutcome> restoreBackup(String json) =>
-      _processBackup(json, commit: true);
+      _processBackup(decodeBackupJson(json), commit: true);
+
+  /// 供自动备份目录检查复用，避免再次解码大图片所在的 JSON。
+  Future<bool> canRestore(Map<String, dynamic> data) async =>
+      (await _processBackup(data, commit: false)).ok;
 
   Future<RestoreOutcome> _processBackup(
-    String json, {
+    Map<String, dynamic>? decoded, {
     required bool commit,
   }) async {
-    final decoded = decodeBackupJson(json);
     final history = chatHistory;
     // 校验摘要与写失败的细分原因只属于本次请求。
     final links = _LinkRestore(storage);
@@ -439,7 +447,12 @@ class DataOps {
   /// 清空业务数据、对话及归档，保留密钥与应用配置。
   Future<ClearOutcome> clearAll() async {
     final cleanup = _cleanup;
-    final prepared = await cleanup?.prepare() ?? true;
+    if (cleanup != null && !await cleanup.prepare()) {
+      return const ClearOutcome(
+        ok: false,
+        reason: '无法登记待清理的记录图片，数据未清空。请重试。',
+      );
+    }
     final history = chatHistory;
     final result = await clearer.clearAllDetailed(
       withHistoryLock: history == null
@@ -454,7 +467,7 @@ class DataOps {
     }
     return ClearOutcome(
       ok: true,
-      reason: (await cleanup?.finish() ?? true) && prepared
+      reason: (await cleanup?.finish() ?? true)
           ? null
           : '业务数据已清空，部分记录图片未能清理。',
     );
@@ -502,6 +515,8 @@ class DataOps {
         return '个人记忆读不出来，导出没完成。';
       case 'imageReadFailed':
         return '有图片无法读取，备份未完成。';
+      case 'backupTooLarge':
+        return '备份超过 64 MiB，未生成无法重新导入的文件。请减少历史记录或图片后重试。';
       case 'chatReadFailed':
         return '对话历史读不出来，导出没完成。';
       case 'chatArchivesReadFailed':
@@ -527,7 +542,7 @@ class DataOps {
       case 'scheduledTasksReadFailed':
         return '定时任务读不出来，导出没完成。';
       case 'crossDomainLinksReadFailed':
-        return '联动记录读取失败或超过 ${PersistedCrossDomainLinkRepository.maxRecords} 条，导出没完成。';
+        return '联动记录读取失败或已决记录超过 ${PersistedCrossDomainLinkRepository.maxRecords} 条，导出没完成。';
       case 'busy':
         return '正在维护数据，请稍后再试。';
       case 'recoveryRequired':
@@ -639,7 +654,7 @@ class ChatArchivesRestoreHandler {
   }
 }
 
-/// 一次导入内的联动处理器。只走持久仓储的 upsert，不执行联动规则或创建待办。
+/// 一次导入内的联动处理器。按 id 合并后一次落盘，不执行联动规则或创建待办。
 class _LinkRestore {
   _LinkRestore(this._storage);
 
@@ -651,7 +666,7 @@ class _LinkRestore {
     validate: (raw) {
       final links = parseCrossDomainLinksStrict(raw);
       if (links == null) return null;
-      if (links.length > PersistedCrossDomainLinkRepository.maxRecords) {
+      if (exceedsLinkHistoryLimit(links.values)) {
         failure = 'crossDomainLinksLimitExceeded';
         return null;
       }
@@ -674,20 +689,14 @@ class _LinkRestore {
         : <String, CrossDomainLink>{};
     if (before == null) return false;
     final expected = <String, CrossDomainLink>{...before, ...incoming};
-    if (expected.length > PersistedCrossDomainLinkRepository.maxRecords) {
+    if (exceedsLinkHistoryLimit(expected.values)) {
       failure = 'crossDomainLinksLimitExceeded';
       return false;
     }
     failure = null;
-    // 恢复持有写队列，重载无法同时执行，磁盘刚重读过且读态已就绪。
-    // 用同一个服务、队列和 RawStore 包一层局部会话，save 内的 load() 可直接
-    // 取当前状态，不读盘，避免共享会话等待排在本次恢复之后的重载而死锁。
-    final repository = PersistedCrossDomainLinkRepository(
-      session: StorageSession(_storage),
-    );
-    for (final link in incoming.values) {
-      await repository.save(link, restoreDatabase: db);
-    }
+    // 已在恢复事务内。一次写入完整合并结果，避免逐条写整库和中途裁剪。
+    db[_key] = [for (final link in expected.values) link.toJson()];
+    if (!await _storage.save(db, quiet: true)) return false;
 
     // 在释放快照前回读主信封，逐 id 核对完整内容，任一不符即整库回滚。
     failure = 'crossDomainLinksVerifyFailed';

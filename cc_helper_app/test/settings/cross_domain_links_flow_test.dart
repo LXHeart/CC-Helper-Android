@@ -1,6 +1,13 @@
+import 'dart:convert';
+
+import 'package:cc_helper_app/data_center/module_detail_page.dart';
+import 'package:cc_helper_app/storage/envelope.dart' show StorageKeys;
 import 'package:cc_helper_app/agent/cross_domain.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart'
-    show briefingClockProvider, chatControllerProvider;
+    show
+        briefingClockProvider,
+        chatControllerProvider,
+        crossDomainLinkStoreProvider;
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart';
@@ -55,6 +62,19 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+class _RetryLinks extends MemoryCrossDomainLinkStore {
+  _RetryLinks(super.seed);
+  bool first = true;
+  @override
+  Future<List<CrossDomainLink>> list() async {
+    if (first) {
+      first = false;
+      throw StateError('read');
+    }
+    return super.list();
+  }
+}
+
 void main() {
   setUp(() {
     setDB(null);
@@ -63,6 +83,142 @@ void main() {
   tearDown(() {
     coreNow = DateTime.now;
     setDB(null);
+  });
+
+  test('CC-0189 保留 200 条已决记录，待确认记录不参与裁剪', () async {
+    final raw = FakeRawStore();
+    final links = PersistedCrossDomainLinkRepository(
+      session: await _session(raw),
+    );
+    CrossDomainLink link(int index, CrossDomainLinkStatus status) =>
+        CrossDomainLink(
+          id: 'link-$index',
+          rule: CrossDomainRule.expiryTodo,
+          status: status,
+          sourceId: 'source-$index',
+          sourceName: '物品 $index',
+          detail: '关联 $index',
+          dateKey: '2026-12-21',
+          createdAtMs: 100 + index,
+        );
+    await links.save(link(0, CrossDomainLinkStatus.suggested));
+    for (var i = 1; i <= 201; i++) {
+      await links.save(
+        link(
+          i,
+          i.isEven
+              ? CrossDomainLinkStatus.confirmed
+              : CrossDomainLinkStatus.dismissed,
+        ),
+      );
+      if (i < 199) continue;
+      final reopened = PersistedCrossDomainLinkRepository(
+        session: await _session(raw),
+      );
+      final kept = (await reopened.list()).map((entry) => entry.id).toSet();
+      expect(kept, {
+        'link-0',
+        for (var j = i == 201 ? 2 : 1; j <= i; j++) 'link-$j',
+      });
+    }
+  });
+
+  test('CC-0182/0187 一次提交全部候选，同日幂等，跨日只更新未决建议', () async {
+    final raw = FakeRawStore();
+    final session = await _session(raw);
+    final services = buildPersistedToolServices(session: session);
+    final links = PersistedCrossDomainLinkRepository(session: session);
+    for (var i = 0; i < 50; i++) {
+      await services.expiry.add(_item('i$i', '物品$i', '2026-12-23'));
+    }
+    final engine = _engine(services, links);
+    raw.writeLog.clear();
+    final timer = Stopwatch()..start();
+    final initial = await engine.scanExpirySuggestions();
+    debugPrint('CC-0187 50 items ${timer.elapsedMicroseconds}us');
+    expect(await links.list(), hasLength(50));
+    expect(raw.writeLog.where((k) => k == StorageKeys.main), hasLength(1));
+    raw.writeLog.clear();
+    await engine.scanExpirySuggestions();
+    expect(raw.writeLog, isEmpty);
+    final old = initial.first;
+    expect(old.detail, contains('还剩 2 天'));
+    final decided = (await engine.dismiss(initial.last.id)).link!;
+    await services.expiry.update(_item(old.sourceId, '新名称', '2026-12-23'));
+    final tomorrow = CrossDomainEngine(
+      services: services,
+      links: links,
+      settings: const CrossDomainSettings(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await tomorrow.scanExpirySuggestions();
+    final updated = (await links.find(old.id))!;
+    expect(updated.sourceName, '新名称');
+    expect(updated.detail, contains('还剩 1 天'));
+    expect(updated.createdAtMs, old.createdAtMs);
+    expect((await links.find(decided.id))!.detail, decided.detail);
+  });
+
+  testWidgets('CC-0184/0186/0188 失败重试后单读千条待办，按编号打开同名目标', (tester) async {
+    final raw = FakeRawStore();
+    raw.seed(
+      StorageKeys.todo,
+      jsonEncode({
+        'version': 2,
+        'updatedAt': 1,
+        'tasks': [
+          for (var i = 0; i < 1000; i++)
+            {
+              'id': 't$i',
+              'title': '同名',
+              'source': 'manual',
+              'createdAt': 100,
+              'dueISO': '',
+              'repeat': '',
+              'note': '',
+              'done': false,
+            },
+        ],
+      }),
+    );
+    final session = await _session(raw);
+    final links = _RetryLinks([
+      for (var i = 0; i < 200; i++)
+        CrossDomainLink(
+          id: 'l$i',
+          rule: CrossDomainRule.expiryTodo,
+          status: CrossDomainLinkStatus.confirmed,
+          sourceId: 's$i',
+          sourceName: '来源$i',
+          detail: '关联$i',
+          dateKey: '2026-12-21',
+          createdAtMs: 100 + i,
+          targetTodoId: 't${800 + i}',
+        ),
+    ]);
+    raw.readLog.clear();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          crossDomainLinkStoreProvider.overrideWithValue(links),
+          settingsPrefsProvider.overrideWith(
+            (ref) async => MemorySettingsPrefs(),
+          ),
+        ],
+        child: const MaterialApp(home: CrossDomainLinksPage()),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.text('重试'));
+    await _settle(tester);
+    expect(raw.readLog.where((key) => key == StorageKeys.todo), hasLength(1));
+    await tester.tap(find.text('查看待办').first);
+    await _settle(tester);
+    expect(
+      tester.widget<ModuleDetailPage>(find.byType(ModuleDetailPage)).id,
+      't999',
+    );
   });
 
   test('settings-links：关闭联动无建议；开启后忽略一条、确认另一条，待办只增一条', () async {
@@ -308,6 +464,17 @@ void main() {
       matching: find.byType(Card),
     );
     await tester.tap(find.descendant(of: milkCard, matching: find.text('撤销')));
+    await _settle(tester);
+    expect(find.text('标题已改为「改过的待办」'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await _settle(tester);
+    expect((await services.todo.list()).single.title, '改过的待办');
+    expect(find.text('撤销'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: milkCard, matching: find.text('撤销')));
+    await _settle(tester);
+    await tester.tap(find.text('仍然撤销'));
     await _settle(tester);
     expect(find.text('已撤销，生成的待办已删除。'), findsOneWidget);
     expect(find.text('撤销'), findsNothing);

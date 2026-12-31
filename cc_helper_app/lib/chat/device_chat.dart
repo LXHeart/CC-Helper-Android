@@ -701,29 +701,33 @@ extension _DeviceChat on ChatController {
     Future<List<MemoryHit>> find(Embed? encoder) => findMemories(
       term,
       data.items,
-      active: active,
+      active: () => active() && briefingForeground,
       now: now,
       embed: encoder,
+      cache: _deviceVectors,
     );
+    var fallback = !useBge;
     List<MemoryHit> hits;
     try {
       hits = await find(useBge ? await runtime.encoder() : null);
     } catch (_) {
       if (!active()) return;
+      fallback = true;
       hits = await find(null);
     }
     final current = await store.loadState();
-    if (!active()) return;
+    if (!active() || !briefingForeground) return;
     if (!current.readable) {
-      _showEvidence([], failed);
+      _showEvidence([], '记忆读取失败，暂时无法复核授权，请稍后重试。');
       return;
     }
     final items = resolveHits(hits, current.items, now());
+    final result = items.isEmpty
+        ? '没有找到有效且获准的相关记忆。'
+        : items.map((m) => '${m.title} · ${m.content}').join('\n');
     _showEvidence(
       items,
-      items.isEmpty
-          ? '没有找到有效且获准的相关记忆。'
-          : items.map((m) => '${m.title} · ${m.content}').join('\n'),
+      fallback ? '语义检索暂不可用，已按关键词查找。可在设置的「本地模型」中检查。\n$result' : result,
     );
   }
 

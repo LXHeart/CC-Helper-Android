@@ -383,12 +383,12 @@ void main() {
     test(
       '同轮自证（category.delete）：登记后同消息 confirmed:true 重发 → 拒绑（F-01 放大面回归）',
       () async {
-        // S11-7 补门的工具走同款判据（AD-039② 置空+删类不可被同轮自证直删）。
+        // S11-7 补门的工具走同款判据（迁移和删类不可被同轮自证直删）。
         // 「食品」= 内存仓储种子默认分类（同 expiry_category_delete 判据）。
         final first = await executor.execute(
           ToolInvocation(
             toolId: 'expiry.category.delete',
-            args: <String, Object>{'name': '食品'},
+            args: <String, Object>{'name': '食品', 'moveTo': '日用'},
             ctx: _ctx(services, messageId: 'm-cat'),
             scope: ExecutionScope.message('m-cat'),
           ),
@@ -398,7 +398,11 @@ void main() {
         final second = await executor.execute(
           ToolInvocation(
             toolId: 'expiry.category.delete',
-            args: <String, Object>{'name': '食品', 'confirmed': true},
+            args: <String, Object>{
+              'name': '食品',
+              'moveTo': '日用',
+              'confirmed': true,
+            },
             ctx: _ctx(services, messageId: 'm-cat'),
             scope: ExecutionScope.message('m-cat'),
           ),

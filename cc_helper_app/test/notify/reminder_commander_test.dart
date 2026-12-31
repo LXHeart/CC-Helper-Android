@@ -899,6 +899,77 @@ void main() {
       expect(entry.reason, 'bridgeScheduleFailed');
     });
 
+    test('首次排程失败重启后普通同步仅重挂一次，保持原代，成功后不再调用', () async {
+      nowMs = local(2030, 6, 19, 12, 0);
+      await seed('retry', dueTime: '19:00', reminder: {'mode': 'atDeadline'});
+      bridge.scheduleSucceeds = false;
+      expect((await commander.syncAll()).single.bridgeOk, isFalse);
+      final fresh = TodoStore(rawStore: raw);
+      final read = await fresh.loadState();
+      expect(read.alarms['retry']!.confirmed, isFalse);
+      expect(read.alarms['retry']!.failures, 1);
+      expect(read.envelope!.containsKey('localAlarms'), isFalse);
+      final resumed = ReminderCommander(
+        TodoAlarmDeps(
+          session: StorageSession(
+            StorageService(rawStore: raw, todoStore: fresh),
+          ),
+          zone: zone,
+          settings: () => noDnd,
+          bridge: bridge,
+          publisher: FakeTodoReminderPublisher(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(nowMs, isUtc: true),
+        ),
+      );
+      bridge.scheduleSucceeds = true;
+      await Future.wait([resumed.syncAll(), resumed.syncAll()]);
+      expect((await resumed.syncAll()).single.reason, 'samePlan');
+      expect(bridge.scheduled.map((item) => item.payload.generation), [1, 1]);
+      expect((await fresh.loadState()).alarms['retry']!.confirmed, isTrue);
+    });
+
+    test('CC-0205 首次排程失败，完成后马上撤销也能重试同一代', () async {
+      nowMs = local(2030, 6, 19, 12, 0);
+      await seed('undo', dueTime: '19:00', reminder: {'mode': 'atDeadline'});
+      bridge.scheduleSucceeds = false;
+      expect((await commander.syncAll()).single.bridgeOk, isFalse);
+
+      // 两笔业务写在下一次同步前完成，台账仍是原来的 scheduled。
+      final commands = TodoCommands(todoStore);
+      expect((await commands.complete('undo')).ok, isTrue);
+      expect((await commands.uncomplete('undo')).ok, isTrue);
+      bridge.scheduleSucceeds = true;
+      expect((await commander.syncAll()).single.bridgeOk, isTrue);
+      expect((await commander.syncAll()).single.reason, 'samePlan');
+      expect(bridge.scheduled.map((item) => item.payload.generation), [1, 1]);
+    });
+
+    for (final cancel in [false, true]) {
+      test('连续原生故障限次重试，改期后允许新版本排程，撤销=$cancel', () async {
+        nowMs = local(2030, 6, 19, 12, 0);
+        await seed(
+          'limit',
+          dueTime: '19:00',
+          reminder: {'mode': 'atDeadline'},
+          done: cancel,
+        );
+        bridge.scheduleSucceeds = bridge.cancelSucceeds = false;
+        for (var i = 0; i < 7; i++) {
+          expect((await commander.syncAll()).single.bridgeOk, isFalse);
+        }
+        expect(cancel ? bridge.cancelled.length : bridge.scheduled.length, 3);
+        expect((await todoStore.loadState()).alarms['limit']!.failures, 3);
+        await todoStore.mutate(
+          (tasks) => [
+            {...tasks.single, 'deadlineRevision': 2, 'done': false},
+          ],
+        );
+        bridge.scheduleSucceeds = true;
+        expect((await commander.syncAll()).single.bridgeOk, isTrue);
+        expect(bridge.lastPayload!.deadlineRevision, 2);
+      });
+    }
+
     test('B04-5/C07-2：已过基础点但仍在有效窗的活账 → 不降级不撤桥（迟发留给对账器）', () async {
       await seed(
         'c-live',

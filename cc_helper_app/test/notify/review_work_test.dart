@@ -1,4 +1,10 @@
 import 'package:cc_helper_app/notify/review_runtime.dart';
+import 'package:cc_helper_app/core_logic/scheduled_task/scheduled_task.dart';
+import 'package:cc_helper_app/notify/outreach_runtime.dart';
+import 'package:cc_helper_app/notify/background_scan.dart';
+import 'package:cc_helper_app/storage/memory_raw_store.dart';
+import 'package:cc_helper_app/storage/outreach_state.dart';
+import 'package:cc_helper_app/storage/scheduled_task_store.dart';
 import 'package:cc_helper_app/settings/background_budget.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -44,6 +50,54 @@ class _Scheduler extends WorkmanagerPlatform {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('关闭建议仅取消建议检查，预约仍独立唤醒，最后一条撤销后停止', () async {
+    Workmanager();
+    final previous = WorkmanagerPlatform.instance;
+    final scheduler = _Scheduler();
+    WorkmanagerPlatform.instance = scheduler;
+    addTearDown(() => WorkmanagerPlatform.instance = previous);
+    final raw = MemoryRawStore();
+    final tasks = ScheduledTaskStore(rawStore: raw);
+    await tasks.mutate(
+      (_) => [
+        ScheduledTaskRecord(
+          id: 'follow-1234567890abcdef',
+          title: '跟进',
+          trigger: const ScheduledTaskTrigger(
+            repeat: scheduledTaskRepeatDaily,
+            time: '09:00',
+          ),
+          actionKind: scheduledTaskActionRemind,
+          action: const {'title': '跟进'},
+          status: scheduledTaskStatusActive,
+          createdAt: 1,
+          updatedAt: 1,
+          consumedThrough: 1,
+        ),
+      ],
+    );
+    await registerLocalOutreach(raw);
+    expect(scheduler.registered, [
+      '$localOutreachTaskName/$localOutreachTaskName',
+      '$followTaskName/$followTaskName',
+    ]);
+    scheduler.registered.clear();
+    await OutreachState(raw).edit((box) => box['enabled'] = false);
+    await registerLocalOutreach(raw);
+    expect(scheduler.cancelled, [localOutreachTaskName]);
+    expect(scheduler.registered, ['$followTaskName/$followTaskName']);
+    final calls = <String>[];
+    await dispatchBackgroundTask(
+      followTaskName,
+      null,
+      outreach: () async => calls.add('suggestion'),
+      follow: () async => calls.add('follow'),
+    );
+    expect(calls, ['follow']);
+    await tasks.mutate((_) => []);
+    await registerLocalOutreach(raw);
+    expect(scheduler.cancelled.last, followTaskName);
+  });
   test('后台启停实际调用独立 WorkManager 接口，只在授权版本仍有效时注册联网任务', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = SharedSettingsPrefs(await SharedPreferences.getInstance());

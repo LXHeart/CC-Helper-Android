@@ -63,6 +63,26 @@ void main() {
   });
 
   group('F2 · 写侧记历史（A / B / C）', () {
+    test('CC-0290 撤销遵循新上限，重复撤销不会覆盖已改正文', () async {
+      final store = _service(FakeRawStore()).notesStore;
+      final commands = NotesCommands(store);
+      final id = _idOf(await commands.add(body: 'A'));
+      await commands.update(id, body: 'B');
+      await commands.update(id, body: 'C');
+      final undo = NoteDeletionUndo(store, id);
+      await undo.capture(() => commands.delete(id));
+      expect((await store.loadState()).notes, isEmpty);
+      Future<bool> restore() =>
+          undo.restore(stillCurrent: () => true, historyLimit: 1);
+      expect(await restore(), isTrue);
+      final restored = await store.loadState();
+      expect(restored.notes.single.body, 'C');
+      expect(restored.history.single.body, 'B');
+      await commands.update(id, body: 'D');
+      expect(await restore(), isFalse);
+      expect((await store.loadState()).notes.single.body, 'D');
+    });
+
     test('连续写 A→B→C：现值 C，历史 B、A；新建不记历史', () async {
       var clock = DateTime(2026, 12, 21, 10);
       coreNow = () => clock = clock.add(const Duration(seconds: 1));

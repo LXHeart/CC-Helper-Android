@@ -75,6 +75,11 @@ class StorageChangeSignal {
   final List<void Function(StorageChangeScope)> _listeners =
       <void Function(StorageChangeScope)>[];
 
+  /// 最近一次同步通知失败。保留定位信息，不保存可能带有业务内容的异常原文。
+  ({StorageChangeScope scope, Type errorType, StackTrace stack})?
+  get lastFailure => _lastFailure;
+  ({StorageChangeScope scope, Type errorType, StackTrace stack})? _lastFailure;
+
   /// 订阅变更（**读侧按域注册**）。
   void addListener(void Function(StorageChangeScope scope) listener) {
     _listeners.add(listener);
@@ -107,7 +112,15 @@ class StorageChangeSignal {
     try {
       final snapshot = List<void Function(StorageChangeScope)>.of(_listeners);
       for (final listener in snapshot) {
-        listener(scope);
+        try {
+          listener(scope);
+        } on Object catch (error, stack) {
+          _lastFailure = (
+            scope: scope,
+            errorType: error.runtimeType,
+            stack: stack,
+          );
+        }
       }
     } finally {
       _restoredKeys = previous;

@@ -39,6 +39,7 @@ import 'package:path_provider/path_provider.dart';
 import '../bootstrap.dart' show bootstrapStorage;
 import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
+import '../storage/file_raw_store.dart';
 import '../storage/storage_service.dart' show TodoStore;
 import 'background_scan.dart'
     show isAckActionResponse, notificationActionBackgroundHandler;
@@ -214,14 +215,14 @@ class TodoCompleteJournal {
   }
 }
 
-/// 生产 journal 路径（与存储同目录；目录不可用 → 临时目录兜底，bootstrap 同款）。
-Future<TodoCompleteJournal> defaultTodoCompleteJournal() async {
-  Directory directory;
-  try {
-    directory = await getApplicationDocumentsDirectory();
-  } on Object {
-    directory = Directory('${Directory.systemTemp.path}/cc_helper_app_storage');
-  }
+/// 完成意图与待办必须使用同一目录，目录不可用时保留通知供重试。
+Future<TodoCompleteJournal> defaultTodoCompleteJournal({
+  TodoStore? store,
+}) async {
+  final raw = store?.rawStore;
+  final directory = raw is FileRawStore
+      ? raw.directory
+      : await getApplicationDocumentsDirectory();
   return TodoCompleteJournal('${directory.path}/todo_complete_journal.json');
 }
 
@@ -600,10 +601,24 @@ Future<TodoCompleteOutcome> runTodoCompleteAction({
   TodoCompleteJournal? journal,
   TodoCompleteNotifications? notifications,
 }) async {
+  if (todoId.isEmpty) {
+    return const TodoCompleteOutcome(
+      status: 'notFound',
+      reason: 'payloadInvalid',
+    );
+  }
   try {
     final resolvedStore =
-        store ?? (await bootstrapStorage()).session.service.todoStore;
-    final resolvedJournal = journal ?? await defaultTodoCompleteJournal();
+        store ??
+        (await bootstrapStorage()).backgroundSession?.service.todoStore;
+    if (resolvedStore == null) {
+      return const TodoCompleteOutcome(
+        status: 'unconfirmed',
+        reason: 'bootstrapFailed',
+      );
+    }
+    final resolvedJournal =
+        journal ?? await defaultTodoCompleteJournal(store: resolvedStore);
     final resolvedVisible =
         notifications ??
         RegistryTodoCompleteNotifications(

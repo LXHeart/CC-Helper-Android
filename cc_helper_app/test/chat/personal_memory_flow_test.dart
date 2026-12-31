@@ -155,6 +155,36 @@ void main() {
   );
 
   test(
+    'clearing memory removes partial text and drops late completion',
+    () async {
+      final session = await sessionFor(FakeRawStore());
+      final store = session.service.personalMemoryStore;
+      await seed(store);
+      final llm = ScriptedLlmClient(autoClose: false);
+      final container = harness(session, llm);
+      addTearDown(container.dispose);
+      container.read(chatControllerProvider.notifier).send('我的鞋码是多少');
+      await settle();
+      expect(llm.requests.single.messages.any((m) => m.personalMemoryContext), isTrue);
+      final stream = llm.controllers.single;
+      stream.add(const TextDelta('旧回复第一段'));
+      await settle();
+      String visible() => container.read(chatControllerProvider).entries.map((e) => e.text).join();
+      expect(visible(), contains('旧回复第一段'));
+      await store.forget((await store.readEnabled()).single);
+      stream.add(const TextDelta('旧回复尾部'));
+      stream.add(const Done());
+      await stream.close();
+      await settle();
+      expect(visible(), isNot(contains('旧回复')));
+      expect(visible(), contains('后续处理已停止'));
+      expect(visible(), contains('已发出的请求无法撤回'));
+      final history = await container.read(chatHistoryProvider).loadOlder();
+      expect(history.entries.any((e) => e.text.contains('旧回复')), isFalse);
+    },
+  );
+
+  test(
     'broken memory fails locally and does not trigger rule-mode writes',
     () async {
       final raw = FakeRawStore();

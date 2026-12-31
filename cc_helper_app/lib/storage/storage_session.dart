@@ -13,6 +13,9 @@
 //     （`StorageService` 内部对 memory 存储件的依赖是既有方向，不由本文件新增）。
 // ============================================================================
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core_logic/core/core.dart' show getDB;
@@ -20,6 +23,14 @@ import 'daily_plan_store.dart';
 import 'memory_raw_store.dart';
 import 'queue.dart';
 import 'storage_service.dart';
+
+/// 慢盘和最终状态在同一条通知链中，超时不终止原装载。
+typedef StorageLoadStatus = ({
+  StorageReadState state,
+  bool loading,
+  bool timedOut,
+  bool deviceIdSaveFailed,
+});
 
 /// 存储会话（**一次装载、全工程共用**）。
 ///
@@ -38,7 +49,65 @@ import 'storage_service.dart';
 ///   · `reloadFromDisk()` 是**唯一**补这条通道的口子：**守卫放行 + 排既有写队列**。
 class StorageSession {
   /// 构造会话。
-  StorageSession(this.service);
+  StorageSession(this.service, {this.persistDeviceId = false});
+
+  /// 生产引导须在宣布就绪前持久化新生成的设备标识。
+  final bool persistDeviceId;
+
+  late final _status = ValueNotifier<StorageLoadStatus>((
+    state: _currentState(),
+    loading: false,
+    timedOut: false,
+    deviceIdSaveFailed: false,
+  ));
+
+  /// 包含初装、超时、重试和最终结果。
+  ValueListenable<StorageLoadStatus> get status => _status;
+
+  /// 首屏只等到截止时间。重试和业务读仍复用原装载。
+  Future<void> start(Duration timeout) async {
+    final pending = load();
+    await pending
+        .then<void>((_) {})
+        .timeout(
+          timeout,
+          onTimeout: () {
+            if (!_initialLoadInFlight) return;
+            _status.value = (
+              state: _status.value.state,
+              loading: true,
+              timedOut: true,
+              deviceIdSaveFailed: false,
+            );
+          },
+        );
+  }
+
+  void _publish(
+    StorageReadState state, {
+    bool loading = false,
+    bool idFailed = false,
+  }) {
+    _status.value = (
+      state: state,
+      loading: loading,
+      timedOut: false,
+      deviceIdSaveFailed: idFailed,
+    );
+  }
+
+  Future<StorageReadState> _read({required bool persistId}) async {
+    var state = await service.load();
+    var idFailed = false;
+    if (persistId && state.deviceIdFresh && service.canWrite) {
+      final id = getDB()?['deviceId'];
+      idFailed = id is! String || !await service.persistFreshDeviceId(id);
+      state = _currentState(deviceIdFresh: true);
+    }
+    _lastState = state;
+    _publish(state, idFailed: idFailed);
+    return state;
+  }
 
   /// 存储编排层（主信封 + 待办信封）。
   final StorageService service;
@@ -78,16 +147,11 @@ class StorageSession {
       return Future<StorageReadState>.value(_currentState());
     }
     _initialLoadInFlight = true;
-    final future = service
-        .load()
-        .then<StorageReadState>((StorageReadState state) {
-          _lastState = state;
-          return state;
-        })
-        .whenComplete(() {
-          _initialLoadInFlight = false;
-        });
+    final future = _read(persistId: persistDeviceId).whenComplete(() {
+      _initialLoadInFlight = false;
+    });
     _loading = future;
+    _publish(_currentState(), loading: true);
     return future;
   }
 
@@ -118,21 +182,11 @@ class StorageSession {
       return _lastState ?? _currentState();
     }
     // 4) **执行体**：排进**既有同一条写队列**（发起顺序 = 完成顺序）。
-    final future = service.queue.submit<StorageReadState>(() async {
-      // ⚠️ **不带 `recoverCorrupted`**（裁定 §1.2 ③）。
-      final state = await service.load();
-      _lastState = state;
-      // ⚠️ **deviceIdFresh → 同任务内立即落盘**（与 `bootstrap.dart` 同款；
-      //   临界区内 `save` 会直接执行（队列纪律 ⑤）→ **不死锁**）。
-      if (state.deviceIdFresh && service.canWrite) {
-        final db = getDB();
-        if (db != null) {
-          await service.save(db, quiet: true);
-        }
-      }
-      return state;
-    });
+    final future = service.queue.submit<StorageReadState>(
+      () => _read(persistId: true),
+    );
     _reloading = future;
+    _publish(_currentState(), loading: true);
     try {
       return await future;
     } finally {
@@ -154,14 +208,17 @@ class StorageSession {
   }
 
   /// 当前状态（**没走过 [load] 时按服务端的读盘状态拼一份**）。
-  StorageReadState _currentState() {
+  StorageReadState _currentState({bool deviceIdFresh = false}) {
     final state = service.readState;
     return StorageReadState(
       state: state,
       writable: service.canWrite,
       corrupted: state == 'corrupted',
-      deviceIdFresh: false,
-      loadError: state == 'ioError' || state == 'corrupted',
+      deviceIdFresh: deviceIdFresh,
+      db: service.canWrite ? getDB() : null,
+      moduleErrors: service.moduleErrors,
+      loadError:
+          state == 'ioError' || state == 'corrupted' || state == 'badVersion',
     );
   }
 

@@ -76,6 +76,7 @@ class ChatMessage {
     this.personalMemoryContext = false,
     this.images = const <String>[],
     this.localDisplayDedupeKey,
+    this.localMessageId,
   });
 
   /// 消息角色（`system` / `user` / `assistant` / `tool`）。
@@ -117,6 +118,9 @@ class ChatMessage {
   /// In-memory UI-only fingerprint for duplicate result-card presentation.
   /// Never include it in [content], history, exports or LLM serialization.
   final String? localDisplayDedupeKey;
+
+  /// 用户消息在本机对话中的唯一编号，仅用于发送去重，不进入模型请求。
+  final String? localMessageId;
 }
 
 /// 工具 schema（OpenAI 兼容 function 定义；C-6 的 [ToolSpec] 为其注册源）。
@@ -322,7 +326,10 @@ class Timeout extends LlmError {
 /// 响应结构不可解析。
 class BadResponse extends LlmError {
   /// 构造坏响应错误。
-  const BadResponse();
+  const BadResponse({this.tooLarge = false});
+
+  /// 流式响应超过安全上限，已主动断开。
+  final bool tooLarge;
 }
 
 /// 其他 HTTP 错误码。

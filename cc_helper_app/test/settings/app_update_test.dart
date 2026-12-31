@@ -58,6 +58,8 @@ class _GitHub implements HttpClientAdapter {
 
 class _Updates extends AppUpdates {
   final download = Completer<void>();
+  final verify = Completer<void>();
+  final installStarted = Completer<void>();
   int checks = 0;
   int installs = 0;
 
@@ -73,10 +75,19 @@ class _Updates extends AppUpdates {
   @override
   Future<void> prepare(
     AndroidRelease release,
-    void Function(int) progress,
-  ) async {
-    progress(40);
-    await download.future;
+    void Function(int) progress, {
+    void Function(UpdateStage)? onStage,
+  }) async {
+    onStage?.call(UpdateStage.cache);
+    if (installs == 0) {
+      onStage?.call(UpdateStage.download);
+      progress(40);
+      await download.future;
+    }
+    onStage?.call(UpdateStage.verify);
+    await verify.future;
+    onStage?.call(UpdateStage.install);
+    await installStarted.future;
   }
 
   @override
@@ -192,7 +203,9 @@ void main() {
     await expectLater(updates.prepare(release, (_) {}), throwsFormatException);
     expect(checks, isEmpty);
     github.content = 'apk';
-    await updates.prepare(release, (_) {});
+    final stages = <UpdateStage>[];
+    await updates.prepare(release, (_) {}, onStage: stages.add);
+    expect(stages, UpdateStage.values);
     expect(
       github.requests.last.uri.toString(),
       'https://github.com/LXHeart/CC-Helper-Android/releases/download/v0.2.1%2B100/CC-Android.apk',
@@ -205,7 +218,12 @@ void main() {
     });
     final calls = github.requests.length;
     valid = false;
-    await expectLater(updates.prepare(release, (_) {}), throwsFormatException);
+    stages.clear();
+    await expectLater(
+      updates.prepare(release, (_) {}, onStage: stages.add),
+      throwsFormatException,
+    );
+    expect(stages, [UpdateStage.cache, UpdateStage.verify]);
     expect(github.requests.length, calls);
     expect(checks.length, 2);
     expect(Directory('${cache.path}/updates').listSync(), isEmpty);
@@ -233,6 +251,40 @@ void main() {
     expect(github.requests.last.uri.pathSegments.last, arm.apk);
   });
 
+  test('CC-0141 单个旧包删除失败保留记录，其他旧包仍回收，新包仍下载校验', () async {
+    final github = _GitHub();
+    final cache = await Directory.systemTemp.createTemp('cc_update');
+    addTearDown(() => cache.delete(recursive: true));
+    final dir = await Directory('${cache.path}/updates').create();
+    final old = await File('${dir.path}/locked.apk').writeAsString('old');
+    final stale = await File('${dir.path}/stale.apk').writeAsString('stale');
+    final updates = AppUpdates(
+      client: Dio()..httpClientAdapter = github,
+      cache: () async => cache,
+      removeOld: (file) async {
+        if (file.path == old.path) throw const FileSystemException();
+        await file.delete();
+      },
+    );
+    addTearDown(updates.dispose);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('cc_helper/app_update');
+    final checks = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      checks.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await updates.prepare(AndroidRelease.newerThan(_latest(), 99)!, (_) {});
+    expect(updates.cleanupFailures, {'locked.apk'});
+    expect(await old.exists(), isTrue);
+    expect(await stale.exists(), isFalse);
+    expect(await File('${dir.path}/$_hash.apk').readAsString(), 'apk');
+    expect(github.requests, hasLength(1));
+    expect(checks.single.method, 'verify');
+  });
+
   for (final cancel in [true, false]) {
     testWidgets(cancel ? '取消后即使下载完成也不安装' : '手动检查、下载、授权返回与系统确认', (tester) async {
       final updates = _Updates();
@@ -254,6 +306,15 @@ void main() {
       expect(find.text('正在下载 40%'), findsOneWidget);
       if (cancel) await tester.tap(find.text('取消'));
       updates.download.complete();
+      await tester.pumpAndSettle();
+      if (!cancel) {
+        expect(find.text('正在校验安装包…'), findsOneWidget);
+        expect(find.text('取消'), findsNothing);
+      }
+      updates.verify.complete();
+      await tester.pumpAndSettle();
+      if (!cancel) expect(find.text('正在等待系统安装…'), findsOneWidget);
+      updates.installStarted.complete();
       await tester.pumpAndSettle();
       if (cancel) {
         expect(find.textContaining('下载已取消'), findsOneWidget);

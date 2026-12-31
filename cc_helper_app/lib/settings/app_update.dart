@@ -102,24 +102,71 @@ class AndroidRelease {
   }
 }
 
+/// 由更新客户端报告当前操作，百分比只用于下载阶段。
+enum UpdateStage {
+  /// 查询本机安装包。
+  cache,
+
+  /// 正在下载。
+  download,
+
+  /// 校验文件、签名与版本。
+  verify,
+
+  /// 等待系统安装器。
+  install,
+}
+
 /// 更新请求使用独立客户端，仅在用户操作时访问公开仓库。
 class AppUpdates {
   /// 可注入独立的测试客户端与缓存目录。
-  AppUpdates({Dio? client, this.cache = getTemporaryDirectory})
-    : _client =
-          client ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 30),
-              headers: {'User-Agent': 'CC-Helper-Android'},
-            ),
-          );
+  AppUpdates({
+    Dio? client,
+    this.cache = getTemporaryDirectory,
+    this.removeOld = _removeOld,
+  }) : _client =
+           client ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 30),
+               headers: {'User-Agent': 'CC-Helper-Android'},
+             ),
+           );
 
   final Dio _client;
 
   /// 应用私有缓存根目录。
   final Future<Directory> Function() cache;
+
+  /// 仅用于回收旧包，不参与本次下载文件的清理。
+  final Future<void> Function(File) removeOld;
+  static Future<void> _removeOld(File file) async => file.delete();
+
+  final _cleanupFailures = <String>{};
+
+  /// 最近一次回收失败的缓存文件名，不记录私有目录路径。
+  Set<String> get cleanupFailures => Set.unmodifiable(_cleanupFailures);
+
+  Future<void> _cleanCache(Directory dir) async {
+    _cleanupFailures.clear();
+    try {
+      await for (final old in dir.list(followLinks: false)) {
+        if (old is! File) continue;
+        try {
+          if (old.path.endsWith('.apk') ||
+              DateTime.now().difference(await old.lastModified()).inDays >= 1) {
+            await removeOld(old);
+          }
+        } on Exception {
+          _cleanupFailures.add(old.uri.pathSegments.last);
+        }
+      }
+    } on FileSystemException {
+      _cleanupFailures.add('updates/');
+    }
+  }
+
   CancelToken? _request;
 
   /// 读取 Android 内部版本码，用于应用内更新比较。
@@ -157,26 +204,22 @@ class AppUpdates {
   /// 只从固定仓库下载选中的包。完成后原子改名，授权返回时可复用并重新校验。
   Future<void> prepare(
     AndroidRelease release,
-    void Function(int) progress,
-  ) async {
+    void Function(int) progress, {
+    void Function(UpdateStage)? onStage,
+  }) async {
+    onStage?.call(UpdateStage.cache);
     final token = _request = CancelToken();
     final root = await cache();
     final dir = await Directory('${root.path}/updates').create(recursive: true);
     final file = File('${dir.path}/${release.sha256}.apk');
     if (!await file.exists()) {
-      await for (final old in dir.list()) {
-        if (old is File &&
-            (old.path.endsWith('.apk') ||
-                DateTime.now().difference(await old.lastModified()).inDays >=
-                    1)) {
-          await old.delete();
-        }
-      }
+      await _cleanCache(dir);
       final part = File(
         '${file.path}.${DateTime.now().microsecondsSinceEpoch}.part',
       );
       final tag = Uri.encodeComponent(release._tag);
       try {
+        onStage?.call(UpdateStage.download);
         await _client.download(
           'https://github.com/$_repo/releases/download/$tag/${release.apk}',
           part.path,
@@ -197,6 +240,8 @@ class AppUpdates {
         if (await part.exists()) await part.delete();
       }
     }
+    if (token.isCancelled) throw token.cancelError!;
+    onStage?.call(UpdateStage.verify);
     final valid = await _channel.invokeMethod<bool>('verify', {
       'sha256': release.sha256,
       'version': release.version.split('+').first,
@@ -206,6 +251,7 @@ class AppUpdates {
       if (await file.exists()) await file.delete();
       throw const FormatException('安装包校验失败，请确认版本和签名与当前应用匹配。');
     }
+    onStage?.call(UpdateStage.install);
   }
 
   /// 首次可能进入来源授权页，已授权时由 Android 显示安装确认。

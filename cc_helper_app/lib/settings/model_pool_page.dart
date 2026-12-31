@@ -529,6 +529,19 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     });
   }
 
+  // 只呈现固定文案。平台异常可能包含请求头、密钥或响应正文。
+  String _fetchError(Object error) {
+    if (error is EmptyModelList) return '没有可用模型，请在供应商后台开通模型后重试';
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      if (status == 401 || status == 403) return '访问被拒绝，请核对密钥和模型读取权限';
+      if (status == 429) return '请求过于频繁，请稍后重试';
+      if (status == 404) return '未找到模型接口，请核对 API 地址和协议';
+      if (error.error is! FormatException) return '无法连接模型服务，请检查网络和服务地址后重试';
+    }
+    return '模型列表格式不正确，请核对 API 地址和协议';
+  }
+
   // 每次连接都由独立令牌标识。即使用户改回原值，旧回包也无法更新表单。
   Future<void> _connect({String? model}) async {
     if (_loading) return;
@@ -604,7 +617,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       _error = timeout
           ? '连接超时，请重试'
           : model == null
-          ? '获取模型失败，请检查地址、协议和密钥'
+          ? _fetchError(error)
           : '$model 连接失败，请检查配置后重试';
     } finally {
       if (current()) setState(() => _request = null);

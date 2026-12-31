@@ -27,7 +27,9 @@ Map<String, dynamic> _mainEnvelope({List<dynamic> items = const <dynamic>[]}) =>
       'dnd': false,
       'analytics': true,
       'continuousMode': true,
-      'categories': <dynamic>[],
+      'categories': <dynamic>[
+        {'id': 'dairy', 'name': '乳品', 'def': false},
+      ],
       'items': items,
       'weights': <dynamic>[],
       'ledgerEntries': <dynamic>[],

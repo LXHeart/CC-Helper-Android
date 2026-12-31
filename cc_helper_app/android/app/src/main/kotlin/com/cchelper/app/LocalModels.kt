@@ -11,9 +11,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
-import java.io.FileOutputStream
 import java.net.URL
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.HttpsURLConnection
@@ -34,7 +32,6 @@ internal object LocalNative {
     external fun plan(path: String, prompt: ByteArray, grammar: String, id: Long): String?
 }
 
-private data class Artifact(val name: String, val bytes: Long, val sha: String, val source: String)
 private const val BGE = "lyf219/bge-small-zh-v1.5-onnx/resolve/master/"
 private val bundles = mapOf(
     "bge" to listOf(
@@ -71,21 +68,21 @@ private val bundles = mapOf(
     )
 )
 
-private class ModelFailure(val code: String): Exception()
-
 /** Only pinned data files can enter the private directory. No user text in downloads or errors. */
 internal class LocalModels(private val context: Context, messenger: BinaryMessenger) {
     companion object {
         private val worker = Executors.newSingleThreadExecutor()
+        private val reader = Executors.newSingleThreadExecutor()
         private val generation = AtomicLong()
+        private val transfer = ModelTransfer(Executors.newSingleThreadExecutor())
         private val main = Handler(Looper.getMainLooper())
         @Volatile private var loaded = false
     }
 
     private val channel = MethodChannel(messenger, "cc/local_models")
     private val root = File(context.noBackupFilesDir, "local-v1")
-    // Worker only. A new process, replacement or change of model file forces revalidation.
-    private val verified = mutableMapOf<Artifact, Long>()
+    // A new process, replacement or change of model file forces revalidation.
+    private val models = ModelFiles()
     // Synthetic benchmark builds only. Never alter the download catalog or user preferences.
     private var benchmark: Map<String, Artifact> = emptyMap()
     private var benchmarkThreads: Int? = null
@@ -103,6 +100,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
     fun cancel(release: Boolean = true) {
         main.removeCallbacks(idle)
         val id = generation.incrementAndGet()
+        transfer.cancel()
         if (loaded) {
             LocalNative.cancel(id)
             if (release) worker.execute { LocalNative.release() }
@@ -121,6 +119,22 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         if (call.method == "cancel" || call.method == "release") {
             cancel(release = call.method == "release")
             result.success(null)
+            return
+        }
+        if (call.method == "status" || call.method == "storage") {
+            // Read-only operations must neither cancel inference nor reset its idle timer.
+            reader.execute {
+                try {
+                    if (!LocalNative.ready) throw ModelFailure("abi")
+                    root.mkdirs()
+                    val snapshot = if (call.method == "storage") models.storage(root, bundles)
+                        else models.status(root, bundles)
+                    main.post { if (!closed) result.success(snapshot) }
+                } catch (e: Throwable) {
+                    val code = (e as? ModelFailure)?.code ?: "runtime"
+                    main.post { if (!closed) result.error(code, null, null) }
+                }
+            }
             return
         }
         main.removeCallbacks(idle)
@@ -170,27 +184,31 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             benchmark = if (artifact == null) emptyMap() else mapOf(artifact)
             return null
         }
-        if (call.method == "storage") {
-            val info = mutableMapOf("free" to root.usableSpace)
-            for ((key, files) in bundles) {
-                info[key] = files.sumOf { it.bytes }
-                info["partial_$key"] = files.sumOf {
-                    File(File(root, "$key.tmp"), it.name).length().coerceAtMost(it.bytes)
+        fun report(stage: String, percent: Int) {
+            val ticket = call.argument<Int>("ticket") ?: return
+            main.post {
+                if (!closed && id == generation.get()) {
+                    channel.invokeMethod("phase", listOf(ticket, stage, percent))
                 }
             }
-            info["used"] = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-            return info
         }
-        if (call.method == "status") {
-            return bundles.mapValues { (key, files) ->
-                files.all { File(File(root, key), it.name).length() == it.bytes }
-            } + mapOf("legacy" to listOf("qwen", "qwen.tmp").any { File(root, it).exists() })
+        fun verify(dir: File, files: List<Artifact>): ModelState {
+            val answer = models.verify(dir, files, { report("digest", it) }) { checkActive(id) }
+            if (call.method != "install") report("ready", 100)
+            return answer
+        }
+        if (call.method == "verify") {
+            for ((key, files) in bundles) {
+                if (call.argument<Boolean>("force") == true) models.forget(files)
+                verify(File(root, key), files)
+            }
+            return models.status(root, bundles)
         }
         val key = requireNotNull(call.argument<String>("key"))
         if (key == "legacy" && call.method == "delete") {
-            for (name in listOf("qwen", "qwen.tmp")) {
+            synchronized(models) { for (name in listOf("qwen", "qwen.tmp")) {
                 if (!File(root, name).deleteRecursively()) throw ModelFailure("delete")
-            }
+            } }
             return null
         }
         val defaults = bundles.getValue(key)
@@ -199,23 +217,27 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         val dir = File(root, key)
         val path = File(dir, files.first().name).absolutePath
         if (call.method == "discard") {
-            if (!File(root, "$key.tmp").deleteRecursively()) throw ModelFailure("delete")
+            synchronized(models) { if (!File(root, "$key.tmp").deleteRecursively()) throw ModelFailure("delete") }
             return null
         }
         if (call.method == "delete") {
             LocalNative.release()
-            files.forEach { verified.remove(it) }
-            if (!dir.deleteRecursively() || !File(root, "$key.tmp").deleteRecursively()) throw ModelFailure("delete")
+            synchronized(models) {
+                models.forget(files)
+                if (!dir.deleteRecursively() || !File(root, "$key.tmp").deleteRecursively()) throw ModelFailure("delete")
+            }
             return null
         }
         checkActive(id)
         if (call.method == "install") {
             if (dir.exists()) {
-                if (files.all { File(dir, it.name).length() == it.bytes }) throw ModelFailure("exists")
+                if (verify(dir, files) == ModelState.READY)
+                    throw ModelFailure("exists")
+                checkActive(id)
                 LocalNative.release()
-                if (!dir.deleteRecursively()) throw ModelFailure("delete")
+                synchronized(models) { if (!dir.deleteRecursively()) throw ModelFailure("delete") }
             }
-            files.forEach { verified.remove(it) }
+            models.forget(files)
             val stage = File(root, "$key.tmp")
             stage.mkdirs()
             val total = files.sumOf { it.bytes }
@@ -223,10 +245,18 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             if (root.usableSpace < total - received() + 64L * 1024 * 1024) throw ModelFailure("space")
             LocalNative.release()
             try {
-                for (file in files) download(file, stage, id) {
-                    val progress = received().toDouble() / total
-                    main.post { if (!closed && id == generation.get()) channel.invokeMethod("progress", progress) }
+                for (file in files) {
+                    download(file, stage, id) {
+                        report("download", (received() * 100 / total).toInt().coerceIn(0, 99))
+                    }
+                    report("digest", 0)
+                    val part = File(stage, file.name)
+                    if (!models.matches(part, file) { checkActive(id) }) {
+                        part.delete()
+                        throw ModelFailure("integrity")
+                    }
                 }
+                report(if (key == "asr") "finish" else "load", 100)
                 val test = File(stage, files.first().name).absolutePath
                 checkActive(id)
                 if (key == "bge") {
@@ -236,34 +266,21 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                     check(LocalNative.plan(test, "test".toByteArray(), "root ::= \"ok\"", id) == "ok")
                 }
                 checkActive(id)
-                check(stage.renameTo(dir))
-                for (file in files) verified[file] = File(dir, file.name).lastModified()
+                synchronized(models) {
+                    check(stage.renameTo(dir))
+                    models.installed(dir, files)
+                }
             } finally {
                 LocalNative.release()
             }
             return null
         }
-        if (!files.all { File(dir, it.name).length() == it.bytes }) throw ModelFailure("missing")
-        for (file in files) {
-            val current = File(dir, file.name)
-            val modified = current.lastModified()
-            if (verified[file] == modified) continue
-            LocalNative.release()
-            val digest = MessageDigest.getInstance("SHA-256")
-            current.inputStream().use { input ->
-                val buffer = ByteArray(256 * 1024)
-                while (true) {
-                    checkActive(id)
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-            if (digest.hex() != file.sha || modified != current.lastModified())
-                throw ModelFailure("integrity")
-            verified[file] = modified
+        if (models.state(dir, files) != ModelState.READY) LocalNative.release()
+        when (verify(dir, files)) {
+            ModelState.MISSING -> throw ModelFailure("missing")
+            ModelState.READY -> checkActive(id)
+            else -> throw ModelFailure("integrity")
         }
-        checkActive(id)
         if (call.method in listOf("embed", "plan", "chat")) {
             LocalNative.workers(benchmarkThreads ?: workerCount(call.method))
         }
@@ -317,8 +334,6 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             else 2
     }
 
-    private fun MessageDigest.hex() = digest().joinToString("") { "%02x".format(it) }
-
     private fun download(file: Artifact, stage: File, id: Long, progress: () -> Unit) {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         fun wifi() {
@@ -327,58 +342,15 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                     ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) throw ModelFailure("wifi")
         }
         wifi()
-        val digest = MessageDigest.getInstance("SHA-256")
         val part = File(stage, file.name)
         if (part.length() > file.bytes) check(part.delete())
-        var total = part.length()
         progress()
-        if (total < file.bytes) {
+        if (part.length() < file.bytes) {
             val network = connectivity.activeNetwork ?: throw ModelFailure("wifi")
             if (connectivity.getNetworkCapabilities(network)
                     ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) throw ModelFailure("wifi")
             val conn = network.openConnection(URL("https://modelscope.cn/models/" + file.source)) as HttpsURLConnection
-            conn.connectTimeout = 15000
-            conn.readTimeout = 20000
-            conn.useCaches = false
-            conn.setRequestProperty("Accept-Encoding", "identity")
-            if (total > 0) conn.setRequestProperty("Range", "bytes=$total-")
-            try {
-                val code = conn.responseCode
-                check(conn.url.protocol == "https")
-                if (code == 200) total = 0
-                else check(code == 206 && conn.getHeaderField("Content-Range") ==
-                    "bytes $total-${file.bytes - 1}/${file.bytes}")
-                conn.inputStream.buffered().use { input ->
-                    FileOutputStream(part, total > 0).use { output ->
-                        val buffer = ByteArray(65536)
-                        while (true) {
-                            checkActive(id)
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            total += n
-                            if (total > file.bytes) throw ModelFailure("integrity")
-                            output.write(buffer, 0, n)
-                            if (total / 1048576 != (total-n) / 1048576) { wifi(); progress() }
-                        }
-                        output.fd.sync()
-                    }
-                }
-            } finally { conn.disconnect() }
+            transfer.receive(conn, part, file.bytes, { checkActive(id) }) { wifi(); progress() }
         }
-        if (total < file.bytes) throw ModelFailure("download")
-        part.inputStream().use { input ->
-            val buffer = ByteArray(256 * 1024)
-            while (true) {
-                checkActive(id)
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        if (digest.hex() != file.sha) {
-            part.delete()
-            throw ModelFailure("integrity")
-        }
-        progress()
     }
 }

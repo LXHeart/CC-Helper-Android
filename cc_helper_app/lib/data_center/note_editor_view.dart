@@ -6,7 +6,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../agent/commands/notes_commands.dart' show noteCodePoints;
+import '../agent/commands/notes_commands.dart';
 import '../core_logic/core/core.dart' show coreNow;
 import '../tokens/app_tokens.dart';
 
@@ -68,7 +68,7 @@ class _NoteEditorViewState extends State<NoteEditorView> {
   @override
   void initState() {
     super.initState();
-    _titleCodePoints = noteCodePoints(widget.titleController.text);
+    _titleCodePoints = _titleCount;
     _bodyCodePoints = noteCodePoints(widget.bodyController.text);
     widget.titleController.addListener(_updateCounts);
     widget.bodyController.addListener(_updateCounts);
@@ -80,7 +80,7 @@ class _NoteEditorViewState extends State<NoteEditorView> {
     if (oldWidget.titleController != widget.titleController) {
       oldWidget.titleController.removeListener(_updateCounts);
       widget.titleController.addListener(_updateCounts);
-      _titleCodePoints = noteCodePoints(widget.titleController.text);
+      _titleCodePoints = _titleCount;
     }
     if (oldWidget.bodyController != widget.bodyController) {
       oldWidget.bodyController.removeListener(_updateCounts);
@@ -97,8 +97,12 @@ class _NoteEditorViewState extends State<NoteEditorView> {
     super.dispose();
   }
 
+  int get _titleCount => noteIsBlank(widget.titleController.text)
+      ? 0
+      : noteCodePoints(widget.titleController.text);
+
   void _updateCounts() {
-    final titleCount = noteCodePoints(widget.titleController.text);
+    final titleCount = _titleCount;
     final bodyCount = noteCodePoints(widget.bodyController.text);
     if (titleCount == _titleCodePoints && bodyCount == _bodyCodePoints) return;
     setState(() {
@@ -114,10 +118,10 @@ class _NoteEditorViewState extends State<NoteEditorView> {
     final dateTime =
         '${now.month}月${now.day}日 ${now.hour.toString().padLeft(2, '0')}:'
         '${now.minute.toString().padLeft(2, '0')}';
-    final overLimit = _titleCodePoints > 50 || _bodyCodePoints > 5000;
+    final overLimit = _titleCodePoints > kNoteTitleMaxCodePoints || _bodyCodePoints > kNoteBodyMaxCodePoints;
     final overflowText = <String>[
-      if (_titleCodePoints > 50) '标题超出${_titleCodePoints - 50}字',
-      if (_bodyCodePoints > 5000) '正文超出${_bodyCodePoints - 5000}字',
+      if (_titleCodePoints > kNoteTitleMaxCodePoints) '标题超出${_titleCodePoints - kNoteTitleMaxCodePoints}字',
+      if (_bodyCodePoints > kNoteBodyMaxCodePoints) '正文超出${_bodyCodePoints - kNoteBodyMaxCodePoints}字',
     ].join(' · ');
     final metadata =
         '$dateTime  |  $_bodyCodePoints字'

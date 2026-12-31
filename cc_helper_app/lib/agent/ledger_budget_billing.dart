@@ -5,7 +5,7 @@
 // 确认流（AUX-AC-31 两入口同因、同防重）：
 //
 //   ① 读账单：不存在 → `not_found`；已忽略 → `not_found`（不区分文案）；
-//   ② 已确认 → **幂等成功**（返回已记的账目 id，不再记第二笔）；
+//   ② 已确认 → 先核对账目，支出缺失时须由用户决定是否重新入账。
 //   ③ 扣款日还没到 → `bill_not_due`（未来日期不入账，与 ledger.add 的
 //      「不能记未来的账」同口径）；
 //   ④ 按账单 ID 找回已经写入的账目。
@@ -22,6 +22,7 @@ import 'commands/command_outcome.dart';
 import 'commands/ledger_budget_commands.dart';
 import 'data_repositories.dart';
 import 'domain_models.dart';
+import 'persisted_data.dart' show PersistedLedgerRepository;
 
 /// 一次账单确认的结果。
 class BillConfirmResult {
@@ -50,6 +51,20 @@ class BillConfirmResult {
   final PendingBill? bill;
 }
 
+/// 只按账单的稳定标识找回已记支出，避免误认同额的手工记账。
+String subscriptionEntryId(String billId) => 'led_$billId';
+
+/// 账目写入后，更新账单状态失败时的共同提示。
+const billConfirmationInterrupted = '支出已入账，账单确认未完成。请先核对账目，再继续确认，无需重新记账。';
+
+/// 仅在用户查看并确认缺失的账单后使用。
+enum MissingBillAction {
+  /// 按原账单补记支出。
+  repost,
+  /// 撤销确认并忽略本期。
+  dismiss,
+}
+
 /// 确认一条待确认账单（对话工具与数据中心共用；见文件头流程）。
 Future<BillConfirmResult> confirmSubscriptionBill({
   required LedgerRepository ledger,
@@ -57,6 +72,29 @@ Future<BillConfirmResult> confirmSubscriptionBill({
   required String billId,
   required String todayIso,
   required RecordSource source,
+  ({PendingBill bill, MissingBillAction action})? repair,
+}) async {
+  final persisted = ledger is PersistedLedgerRepository ? ledger : null;
+  await persisted?.ensureReady();
+  return commands.store.queue.submit(() => _confirmBill(
+    commands: commands,
+    billId: billId,
+    todayIso: todayIso,
+    source: source,
+    repair: repair,
+    find: persisted == null ? ledger.find : (id) async => persisted.findLoaded(id),
+    add: persisted == null ? ledger.add : persisted.addLoaded,
+  ));
+}
+
+Future<BillConfirmResult> _confirmBill({
+  required LedgerBudgetCommands commands,
+  required String billId,
+  required String todayIso,
+  required RecordSource source,
+  required ({PendingBill bill, MissingBillAction action})? repair,
+  required Future<LedgerRecord?> Function(String) find,
+  required Future<LedgerRecord> Function(LedgerRecord) add,
 }) async {
   final snapshot = await commands.read();
   if (!snapshot.ok || snapshot.data == null) {
@@ -73,14 +111,34 @@ Future<BillConfirmResult> confirmSubscriptionBill({
   if (bill == null || !bill.isPending && !bill.isConfirmed) {
     return const BillConfirmResult(ok: false, reason: 'not_found');
   }
+  const stale = BillConfirmResult(ok: false, reason: 'bill_changed');
+  if (repair != null) {
+    final seen = repair.bill;
+    if (!bill.isConfirmed || bill.id != seen.id ||
+        bill.ledgerEntryId != seen.ledgerEntryId || bill.confirmedAt != seen.confirmedAt ||
+        bill.amountCents != seen.amountCents || bill.dueDateKey != seen.dueDateKey ||
+        bill.subscriptionName != seen.subscriptionName || bill.categoryId != seen.categoryId) {
+      return stale;
+    }
+  }
+  final linked = bill.ledgerEntryId;
+  final hasLink = bill.isConfirmed && linked != null && linked.isNotEmpty;
+  final stableId = hasLink ? linked : subscriptionEntryId(bill.id);
+  final existing = await find(stableId);
   if (bill.isConfirmed) {
-    // ⚠️ 已确认 → 幂等成功（不再记第二笔）。
-    return BillConfirmResult(
-      ok: true,
-      alreadyConfirmed: true,
-      ledgerEntryId: bill.ledgerEntryId,
-      bill: bill,
-    );
+    // 手动调整过的支出仍按原编号关联，不用账单快照覆盖。
+    if (hasLink && existing != null) {
+      if (repair != null) return stale;
+      return BillConfirmResult(ok: true, alreadyConfirmed: true, ledgerEntryId: stableId, bill: bill);
+    }
+    if (repair == null) {
+      return const BillConfirmResult(ok: false, reason: 'bill_entry_missing');
+    }
+    if (repair.action == MissingBillAction.dismiss) {
+      if (existing != null) return stale;
+      final dismissed = await commands.dismissMissingBill(bill.id);
+      return BillConfirmResult(ok: dismissed.ok, reason: dismissed.reason);
+    }
   }
   if (bill.dueDateKey.compareTo(todayIso) > 0) {
     return const BillConfirmResult(ok: false, reason: 'bill_not_due');
@@ -92,19 +150,19 @@ Future<BillConfirmResult> confirmSubscriptionBill({
   for (final candidate in subscriptions) {
     if (candidate.id == bill.subscriptionId) subscription = candidate;
   }
-  if (subscription == null) {
+  if (subscription == null && (bill.categoryId.isEmpty || bill.subscriptionName.isEmpty)) {
     return const BillConfirmResult(ok: false, reason: 'not_found');
   }
+  final rule = subscription?.ruleOn(bill.dueDateKey) ?? subscription;
   final category = bill.categoryId.isEmpty
-      ? subscription.categoryId
+      ? rule!.categoryId
       : bill.categoryId;
   final note = budgetSubscriptionBillNote(
-    bill.subscriptionName.isEmpty ? subscription.name : bill.subscriptionName,
+    bill.subscriptionName.isEmpty ? rule!.name : bill.subscriptionName,
   );
-  final stableId = 'led_${bill.id}';
   final entryId =
-      (await ledger.find(stableId) ??
-              await ledger.add(
+      (existing ??
+              await add(
                 LedgerRecord(
                   id: stableId,
                   amountCents: bill.amountCents,
@@ -117,7 +175,14 @@ Future<BillConfirmResult> confirmSubscriptionBill({
                 ),
               ))
           .id;
-  final confirmed = await commands.confirmBill(bill.id, ledgerEntryId: entryId);
+  if (hasLink) return BillConfirmResult(ok: true, ledgerEntryId: entryId, bill: bill);
+  CommandOutcome confirmed;
+  try {
+    confirmed = await commands.confirmBill(bill.id, ledgerEntryId: entryId);
+  } on Object {
+    // 第二次写入异常也必须把第一笔的标识带回去，允许核对后继续。
+    confirmed = CommandOutcome.failOf(CommandOutcome.reasonSaveFailed);
+  }
   if (!confirmed.ok) {
     // ⚠️ 账目已落、账单确认没落 → 账单保持待确认；下次重试走 ④ 找回。
     return BillConfirmResult(
@@ -148,6 +213,10 @@ String billConfirmReasonText(String code) {
       return '预算与订阅数据读不出来，这次没有改动任何数据。';
     case CommandOutcome.reasonSaveFailed:
       return '确认没能写进去，可以再试一次。';
+    case 'bill_entry_missing':
+      return '这笔账单已确认，但找不到关联支出。请到记账的预算卡核对。';
+    case 'bill_changed':
+      return '账单或关联支出已经变化，请刷新后重新核对。';
     case 'bill_not_due':
       return '这笔账单还没到扣款日，到日子再确认入账。';
     default:

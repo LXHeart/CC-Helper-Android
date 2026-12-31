@@ -419,6 +419,7 @@ class ScheduleCommands {
   ///   未填（null 不伪装默认值）。
   Future<CommandOutcome> update(
     String eventId, {
+    ScheduleEvent? expectedEvent,
     String? title,
     String? startDate,
     String? startTime,
@@ -524,15 +525,23 @@ class ScheduleCommands {
       estimatedMinutes: next.estimatedMinutes,
     );
     if (failure != null) return CommandOutcome.failOf(failure);
+    var changed = false;
     final result = await store.mutate((List<ScheduleEvent> events) {
       final i = events.indexWhere((ScheduleEvent e) => e.id == eventId);
       if (i < 0) return null;
+      // 在确认期间日程可能改为重复，不能把单场的操作应用到整组。
+      if (expectedEvent != null &&
+          !sameRaw(expectedEvent.toMap(), events[i].toMap())) {
+        changed = true;
+        return null;
+      }
       return <ScheduleEvent>[
         ...events.sublist(0, i),
         next,
         ...events.sublist(i + 1),
       ];
     });
+    if (changed) return CommandOutcome.failOf('plan_conflict');
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -768,6 +777,7 @@ class ScheduleCommands {
     required int windowEnd,
     required String Function() today,
     required TodoStore todos,
+    bool fromTimeline = false,
   }) async {
     if (parseIsoDate(dateKey) == null) {
       return CommandOutcome.failOf(errScheduleStartDateInvalid);
@@ -816,16 +826,18 @@ class ScheduleCommands {
       };
       final busy = [
         for (final e in events)
-          for (final block in scheduleDayBlocksOf(
-            startDate: e.startDate,
-            startTime: e.startTime,
-            endDate: e.endDate,
-            endTime: e.endTime,
-            repeat: e.repeat,
-            estimatedMinutes: e.estimatedMinutes,
-            dateKey: dateKey,
-          ))
-            PlanBusyBlock(block.start, block.end),
+          // 今天的时间轴将全天项列入未排入区，不占用具体时段。
+          if (!fromTimeline || (e.startTime?.isNotEmpty ?? false))
+            for (final block in scheduleDayBlocksOf(
+              startDate: e.startDate,
+              startTime: e.startTime,
+              endDate: e.endDate,
+              endTime: e.endTime,
+              repeat: e.repeat,
+              estimatedMinutes: e.estimatedMinutes,
+              dateKey: dateKey,
+            ))
+              PlanBusyBlock(block.start, block.end),
       ];
       final rows = <PlanPlacement>[];
       final seen = <String>{};
@@ -837,6 +849,14 @@ class ScheduleCommands {
             task['title'] != entry.title ||
             !seen.add(entry.todoId)) {
           failure = 'ritual_item_changed';
+          return null;
+        }
+        if (fromTimeline &&
+            (task['dueISO'] != dateKey ||
+                task['estimatedMinutes'] != entry.end - entry.start ||
+                entry.end >
+                    (scheduleMinuteOfDay(task['dueTime'] as String?) ?? -1))) {
+          failure = 'plan_conflict';
           return null;
         }
         final old = linked[entry.todoId];
@@ -872,7 +892,10 @@ class ScheduleCommands {
           endTime: endsAtMidnight ? '00:00' : planMinutesText(entry.end),
           note: '',
           repeat: 'none',
-          reminder: Map<String, dynamic>.from(kScheduleDefaultReminder),
+          // 只调整处理计划时沿用待办原提醒，不新增一条日程提醒。
+          reminder: fromTimeline
+              ? const {'mode': 'off'}
+              : Map<String, dynamic>.from(kScheduleDefaultReminder),
           linkedTodoId: entry.todoId,
           createdAt: now,
           updatedAt: now,

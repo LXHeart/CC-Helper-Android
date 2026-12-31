@@ -177,6 +177,29 @@ void main() {
     expect(body, isNot(contains('REJECTED-SENTINEL')));
   });
 
+  test('CC-0264 旧偏好与新确认项冲突时保留新项，发送只带一份', () async {
+    Future<void> add(String title) async {
+      await prefs.propose(category: PreferenceCategory.diet, title: title,
+          content: '吃饭不放辣');
+      await prefs.confirm((await prefs.loadState()).items.singleWhere(
+          (e) => e.status == PreferenceStatus.pending));
+    }
+    await add('旧忌口');
+    await prefs.setEnabled((await prefs.loadState()).items.single, false);
+    final old = (await prefs.loadState()).items.single;
+    await add('新忌口');
+    await expectLater(prefs.setEnabled(old, true), fails('duplicateContent'));
+    final items = (await prefs.loadState()).items;
+    expect(items.singleWhere((p) => p.isActive).title, '新忌口');
+    expect(items.singleWhere((p) => p.id == old.id).revision, old.revision);
+    final message = withCurrentPersonalMemory(
+      const LlmRequest(model: 'test', messages: [
+        ChatMessage(role: 'user', content: '忌口是什么')
+      ]), const [], preferences: await prefs.readEnabled(), userText: '忌口是什么',
+    );
+    expect('吃饭不放辣'.allMatches(message.messages.map((m)=>m.content).join()), hasLength(1));
+  });
+
   test('disable and re-enable keep the record; forget deletes it', () async {
     await prefs.propose(
       category: PreferenceCategory.places,
@@ -1066,6 +1089,50 @@ void main() {
         prefs.reconfirm((await prefs.loadState()).items.single),
         fails('notExpired'),
       );
+    });
+
+    test('CC-0263 同内容到期后重提换新卡，其他候选仍需等待，旧卡不能确认新提议', () async {
+      final past = DateTime.now().millisecondsSinceEpoch - 1000;
+      await prefs.propose(
+        category: PreferenceCategory.diet,
+        title: '饮食',
+        content: '不要   放辣',
+        source: 'correction',
+        expiresAt: past,
+      );
+      final old = (await prefs.loadState()).items.single;
+      await expectLater(
+        prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '其他',
+          content: '不要放糖',
+        ),
+        fails('pendingExists'),
+      );
+      final next = past + const Duration(days: 30).inMilliseconds;
+      expect(
+        await prefs.propose(
+          category: PreferenceCategory.diet,
+          title: '饮食',
+          content: '不要 放辣',
+          source: 'correction',
+          sourceDetail: '这次提到',
+          confidence: 0.5,
+          expiresAt: next,
+        ),
+        PreferenceProposeResult.created,
+      );
+      final fresh = (await prefs.loadState()).items.single;
+      expect(fresh.id, isNot(old.id));
+      expect(fresh.expiresAt, next);
+      expect(fresh.sourceDetail, '这次提到');
+      expect(fresh.confidence, 0.5);
+      expect(fresh.status, PreferenceStatus.pending);
+      await expectLater(prefs.confirm(old), fails('notFound'));
+      await expectLater(prefs.reject(old), fails('notFound'));
+      expect(await prefs.readEnabled(), isEmpty);
+      await prefs.confirm(fresh);
+      expect((await prefs.readEnabled()).single.id, fresh.id);
     });
 
     test('pendingExists still fires for a different proposal', () async {

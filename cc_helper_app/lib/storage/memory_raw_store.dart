@@ -52,6 +52,12 @@ class MemoryRawStore implements RawStore {
   /// 直接看盘（只读视图；**拷贝**）。
   Map<String, Object> get disk => Map<String, Object>.from(_disk);
 
+  /// 只有不可变的序列化值可用于对账批次复核。
+  String? reminderRevision(String key) {
+    final value = _disk[key];
+    return value is String ? value : null;
+  }
+
   /// 塞值（构造前置状态用）。
   void seed(String key, Object value) {
     _disk[key] = value;

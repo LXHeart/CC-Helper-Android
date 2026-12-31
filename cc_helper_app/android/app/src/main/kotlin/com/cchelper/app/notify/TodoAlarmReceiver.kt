@@ -3,6 +3,7 @@ package com.cchelper.app.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 
 /**
  * todo 闹钟触发 receiver（批 9 S4 · 工程设计 §3.2）。
@@ -16,12 +17,14 @@ import android.content.Intent
  */
 class TodoAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val receivedAt = SystemClock.elapsedRealtime()
         val payload = intent.getStringExtra(TodoAlarmNative.EXTRA_PAYLOAD) ?: return
-        runCatching { TodoAlarmNative.renewHabit(context,intent,payload) }
         val pending = goAsync()
         TodoAlarmNative.startHeadless(
             context.applicationContext,
+            receivedAt,
             payload,
+            beforeInit = { runCatching { TodoAlarmNative.renewHabit(context, intent, payload) } },
         ) { pending.finish() }
     }
 }

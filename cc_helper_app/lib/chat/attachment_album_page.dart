@@ -402,10 +402,8 @@ class _AttachmentAlbumPageState extends ConsumerState<AttachmentAlbumPage>
     final order = _selectedIds.indexOf(photo.id);
     final selected = order >= 0;
     final thumbPath = photo.thumbPath;
-    final hasThumb =
-        thumbPath != null &&
-        thumbPath.isNotEmpty &&
-        File(thumbPath).existsSync();
+    // 缓存被系统清理时，交给异步图片解码的 errorBuilder 显示占位图。
+    final hasThumb = thumbPath != null && thumbPath.isNotEmpty;
     final size = (MediaQuery.sizeOf(context).width - 24 - 12) / 4;
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     return Semantics(

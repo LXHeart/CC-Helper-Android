@@ -35,6 +35,9 @@ class FakeTodoAlarmGateway implements TodoAlarmGateway {
   /// 排程是否成功。
   bool scheduleSucceeds;
 
+  /// 撤销是否成功。
+  bool cancelSucceeds = true;
+
   /// 已排的闹钟（按次序）。
   final List<({TodoAlarmPayload payload, int atMs, bool exact, bool timedTodo})>
   scheduled = [];
@@ -68,7 +71,7 @@ class FakeTodoAlarmGateway implements TodoAlarmGateway {
   @override
   Future<bool> cancel(String todoId) async {
     cancelled.add(todoAlarmRequestCode(todoId));
-    return true;
+    return cancelSucceeds;
   }
 
   @override

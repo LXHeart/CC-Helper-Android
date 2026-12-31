@@ -120,8 +120,14 @@ const Set<String> _attachmentPageKeys = <String>{'path', 'width', 'height'};
 ///
 /// [decoded] = 盘上 `StorageKeys.chat` 解出的 JSON（或备份文件里的 `chat` 键）。
 /// 返回 ok=false 时调用方不得用空信封冒充（导出整体失败 / 恢复拒绝写入）。
-ChatBackupSanitizeResult sanitizeChatBackupEnvelope(Object? decoded) =>
-    _sanitizeChatEnvelope(decoded, limitEnvelopeBytes: true);
+ChatBackupSanitizeResult sanitizeChatBackupEnvelope(
+  Object? decoded, {
+  bool forExport = false,
+}) => _sanitizeChatEnvelope(
+  decoded,
+  limitEnvelopeBytes: true,
+  forExport: forExport,
+);
 
 /// 单个归档话题与当前会话共用校验、条数上限与清洗规则。体积在整键上
 /// 另算，不能先为一个话题裁掉部分消息来腾出空间。
@@ -131,6 +137,7 @@ ChatBackupSanitizeResult sanitizeChatArchiveEnvelope(Object? decoded) =>
 ChatBackupSanitizeResult _sanitizeChatEnvelope(
   Object? decoded, {
   required bool limitEnvelopeBytes,
+  bool forExport = false,
 }) {
   if (decoded is! Map) {
     return const ChatBackupSanitizeResult(ok: false, reason: 'corrupted');
@@ -152,6 +159,14 @@ ChatBackupSanitizeResult _sanitizeChatEnvelope(
   final encoder = JsonUtf8Encoder();
   final countBytes = limitEnvelopeBytes && raw.length > 1;
   var bytes = countBytes ? encoder.convert(envelope).length : 0;
+  if (countBytes && forExport) {
+    // 为最长的裁剪标记留出空间，旧档恢复仍使用原上限。
+    bytes += utf8
+        .encode(
+          ',"backupCoverage":${jsonEncode(const BackupCoverage(false, false, ChatArchiveTruncation.partial).toJson())}',
+        )
+        .length;
+  }
   var full = false;
   var textTruncated = false;
   // 从最新一条向前取连续后缀。装满后仍校验所有旧条目的必填字段。
@@ -198,6 +213,43 @@ enum ChatArchiveTruncation {
 
   /// 连最新话题也放不下，导出空归档信封。
   all,
+}
+
+/// 导出时实际发生的裁剪。放在对话信封中，不改变备份顶层键或本机历史。
+class BackupCoverage {
+  /// 从同一次导出的各阶段取得。
+  const BackupCoverage(this.text, this.list, this.archives);
+
+  /// 单条正文有删节。
+  final bool text;
+
+  /// 整条历史因容量被省略。
+  final bool list;
+
+  /// 归档的保留范围。
+  final ChatArchiveTruncation archives;
+
+  /// 仅记录标记，不保存提示文字。
+  Map<String, Object> toJson() => {
+    'text': text,
+    'list': list,
+    'archives': archives.name,
+  };
+
+  /// 缺失或不认识的范围标记均按未知展示。
+  static BackupCoverage? fromChat(Object? chat) {
+    if (chat is! Map) return null;
+    final data = chat['backupCoverage'];
+    if (data is! Map || data['text'] is! bool || data['list'] is! bool) {
+      return null;
+    }
+    final archive = ChatArchiveTruncation.values
+        .where((v) => v.name == data['archives'])
+        .firstOrNull;
+    return archive == null
+        ? null
+        : BackupCoverage(data['text'] as bool, data['list'] as bool, archive);
+  }
 }
 
 final _archiveId = RegExp(r'^[A-Za-z0-9_-]+$');

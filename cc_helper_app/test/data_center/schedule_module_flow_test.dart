@@ -169,8 +169,10 @@ void main() {
       find.byKey(const Key('module-form-input-title')),
       '整理书架',
     );
+    store.readLog.clear();
     await tester.tap(find.byKey(const Key('dc-form-save')));
     await _settle(tester);
+    expect(store.readLog, isNot(contains('record-image-cleanup')));
 
     expect(find.text('整理书架'), findsOneWidget, reason: '回到列表能查到');
     final state = await session.service.scheduleStore.loadState();

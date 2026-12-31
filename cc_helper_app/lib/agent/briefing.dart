@@ -35,6 +35,7 @@ import 'data_repositories.dart';
 import 'date_utils.dart';
 import 'domain_models.dart';
 import 'habit_progress.dart';
+import 'sleep_summary.dart';
 import 'tools/weight_tools.dart' show kWeightUnitFactors, weightUnitLabel;
 
 /// 简报块的**数据状态**（**读失败 ≠ 0** · PRO-AC-10）。
@@ -444,7 +445,7 @@ class LocalBriefingBuilder implements BriefingBuilder {
       if (repo == null) {
         throw const ToolReadException('睡眠存储还没接上。');
       }
-      final entries = await repo.list();
+      final entries = sleepSummaryEntries(await repo.list());
       if (entries.isEmpty) {
         return const BriefingItem(
           title: BriefingCopy.sleepTitle,
@@ -562,7 +563,7 @@ CardPayload briefingCard(Briefing briefing) {
     status: ToolStatus.ok,
     fields: <CardField>[
       for (final item in briefing.items)
-        CardField(label: item.title, value: item.detail, numeric: false),
+        CardField(label: item.title, value: item.detail, pinned: item.pinned),
     ],
     // ⚠️ **批 6 / client-notify-b6 · fix-attempt-2（D-B6-05）**：
     //   引导句必须走 **pageHint 通道**才可见 —— 卡片条目在流里**只画卡片、不画

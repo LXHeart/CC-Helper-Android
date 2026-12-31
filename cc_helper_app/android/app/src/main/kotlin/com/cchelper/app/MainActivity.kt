@@ -24,7 +24,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.io.InputStreamReader
+import android.os.CancellationSignal
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.StandardCharsets
 
@@ -47,8 +47,7 @@ import java.nio.charset.StandardCharsets
  * 【通道二：SAF 文档保存与读取】（与 Dart 侧 `lib/storage/backup.dart` **同名同方法**）
  *   · 通道名：`cc_helper/saf_document`
  *   · 方法名：`createDocument` → 入参 `{fileName: String, content: String}`
- *     → 返回 `true` = **已写进用户选的文件** / `false` = **没写成**
- *     （用户取消 / 系统文件 UI 不可用 / 写失败 → 一律 `false`，**不谎报成功**）。
+ *     → 返回 true 表示已写入，取消、选择器不可用和写失败分别回传错误码。
  *   · 机制：`Intent.ACTION_CREATE_DOCUMENT`（系统文件 UI）→ 拿回 `Uri` →
  *     用 `ContentResolver` 写入 UTF-8 字节 → `true`。
  *   · `openDocument`（无参）→ UTF-8 原文 / `null`（用户取消）/ 平台错误（带原因码）。
@@ -113,6 +112,7 @@ class MainActivity : FlutterActivity() {
 
     /** 读写各自单飞。读取从打开选择器到后台读完都占用此槽，只在主线程存取。 */
     private var pendingOpenDocumentResult: MethodChannel.Result? = null
+    private var readingBackup: BackupDocument? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -173,6 +173,17 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     METHOD_CREATE_DOCUMENT -> handleCreateDocument(call, result)
                     METHOD_OPEN_DOCUMENT -> handleOpenDocument(result)
+                    "cancelOpenDocument" -> {
+                        // 选择器仍在前台时保留请求槽，避免旧回调被下一次打开接收。
+                        readingBackup?.let { document ->
+                            document.cancel()
+                            readingBackup = null
+                            val pending = pendingOpenDocumentResult
+                            pendingOpenDocumentResult = null
+                            pending?.success(null)
+                        }
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -292,7 +303,7 @@ class MainActivity : FlutterActivity() {
             // 系统文件 UI 起不来 → **如实失败**（不留悬空的待回复调用）。
             pendingDocumentContent = null
             pendingDocumentResult = null
-            result.success(false)
+            result.error("pickerUnavailable", "无法打开系统文件选择器。", null)
         }
     }
 
@@ -330,14 +341,13 @@ class MainActivity : FlutterActivity() {
             result.error("invalidDocument", "文件选择器没有返回可读取的备份文件。", null)
             return
         }
+        val signal = CancellationSignal()
+        val document = BackupDocument { signal.cancel() }
+        readingBackup = document
         Thread({
             try {
-                // 严格解码，避免悄悄用替换字符改写损坏的备份。保留空串及全部换行。
-                val stream = contentResolver.openInputStream(uri)
-                val text = stream?.let {
-                    InputStreamReader(it, StandardCharsets.UTF_8.newDecoder()).use { reader ->
-                        reader.readText()
-                    }
+                val text = contentResolver.openAssetFileDescriptor(uri, "r", signal)?.use {
+                    document.read(it.length, it::createInputStream)
                 }
                 finishOpenDocument(result) {
                     if (text == null) {
@@ -345,6 +355,10 @@ class MainActivity : FlutterActivity() {
                     } else {
                         result.success(text)
                     }
+                }
+            } catch (error: BackupDocument.TooLarge) {
+                finishOpenDocument(result) {
+                    result.error("tooLarge", "备份超过 64 MiB。", null)
                 }
             } catch (error: OutOfMemoryError) {
                 finishOpenDocument(result) {
@@ -370,6 +384,7 @@ class MainActivity : FlutterActivity() {
     private fun finishOpenDocument(result: MethodChannel.Result, reply: () -> Unit) {
         runOnUiThread {
             if (pendingOpenDocumentResult !== result) return@runOnUiThread
+            readingBackup = null
             pendingOpenDocumentResult = null
             reply()
         }
@@ -398,14 +413,15 @@ class MainActivity : FlutterActivity() {
         pendingDocumentResult = null
         pendingDocumentContent = null
         if (result == null) return
-        if (resultCode != Activity.RESULT_OK) {
-            // 用户取消 → **如实失败**。
-            result.success(false)
+        if (resultCode == Activity.RESULT_CANCELED) {
+            result.error("fileCancelled", "已取消保存。", null)
             return
         }
         val uri = data?.data
-        if (uri == null) {
-            result.success(false)
+        if (resultCode != Activity.RESULT_OK || uri == null ||
+            uri.scheme != ContentResolver.SCHEME_CONTENT
+        ) {
+            result.error("pickerUnavailable", "文件选择器未返回可写文件。", null)
             return
         }
         // ⚠️ **批 7 · F10：写盘挪到后台线程**。
@@ -415,7 +431,10 @@ class MainActivity : FlutterActivity() {
         val payload = content ?: ""
         Thread({
             val ok = writeDocument(uri, payload)
-            runOnUiThread { result.success(ok) }
+            runOnUiThread {
+                if (ok) result.success(true)
+                else result.error("writeFailed", "文件写入失败。", null)
+            }
         }, "cc-helper-saf-write").start()
     }
 
@@ -445,10 +464,7 @@ class MainActivity : FlutterActivity() {
     private fun writeDocument(uri: Uri, content: String): Boolean {
         return try {
             val stream = contentResolver.openOutputStream(uri) ?: return false
-            stream.use {
-                it.write(content.toByteArray(StandardCharsets.UTF_8))
-                it.flush()
-            }
+            stream.bufferedWriter(StandardCharsets.UTF_8).use { it.write(content) }
             true
         } catch (error: Exception) {
             false
@@ -541,6 +557,8 @@ class MainActivity : FlutterActivity() {
         healthConnectNative = null
         brandImageNative?.dispose()
         brandImageNative = null
+        readingBackup?.cancel()
+        readingBackup = null
         val pendingRead = pendingOpenDocumentResult
         pendingOpenDocumentResult = null
         try {

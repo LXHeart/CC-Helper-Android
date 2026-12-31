@@ -45,6 +45,26 @@ extension _Assistance on LocalConversation {
     );
   }
 
+  Future<LocalAnswer> _conflictPage(String id, int offset) async {
+    final view = await PlanView.read(db, now());
+    if (!view.allowed) return _expired;
+    final conflict = view.conflict(id);
+    if (conflict == null || offset >= conflict.members.length) return _expired;
+    final events = conflict.members.skip(offset).take(10);
+    return LocalAnswer(
+      [
+        conflict.day,
+        for (final event in events)
+          '${event.startTime}–${event.endTime} ${event.title}',
+      ].join('\n'),
+      {
+        if (offset > 0) '上一页': () => _conflictPage(id, offset - 10),
+        if (offset + 10 < conflict.members.length)
+          '下一页': () => _conflictPage(id, offset + 10),
+      },
+    );
+  }
+
   Future<LocalAnswer> _assist(
     String? id, {
     bool expanded = false,
@@ -60,19 +80,23 @@ extension _Assistance on LocalConversation {
       withMemory: move != null || preview,
     );
     if (!v.allowed) return _expired;
-    final c = v.conflicts.where((c) => c.id == id).firstOrNull;
+    final c = v.conflict(id);
     final choices = <String, LocalAction>{};
     final lines = <String>[];
     var offered = move;
     if (c != null) {
       final plan = c.plan;
+      if (c.members.length > 2) {
+        choices['查看安排'] = () => _conflictPage(c.id, 0);
+      }
       if (plan == null) {
-        lines.add(
-          '${c.day} ${c.first.title}和${c.second.title}重叠 ${c.overlap} 分钟。固定安排保持原样。',
-        );
+        final summary = c.members.length == 2
+            ? '${c.first.title}和${c.second.title}'
+            : '${c.members.length} 项安排';
+        lines.add('${c.day} ${summary}重叠 ${c.overlap} 分钟。固定安排保持原样。');
         choices['看看空档'] = () async {
           final current = await PlanView.read(db, now());
-          if (!current.allowed || !current.conflicts.any((e) => e.id == id)) {
+          if (!current.allowed || current.conflict(id) == null) {
             return _expired;
           }
           final start = current.slots(c.day, 30).firstOrNull;

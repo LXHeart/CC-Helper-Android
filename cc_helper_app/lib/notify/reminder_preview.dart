@@ -28,7 +28,8 @@
 
 import '../core_logic/todo/todo.dart';
 import '../storage/storage_service.dart' show TodoStore;
-import 'publish_gate.dart' show readTodoReminderSwitch;
+import 'publish_gate.dart' show TodoPublishGate, readTodoReminderSwitch;
+import 'recovery_reconciler.dart' show RecoveryFacts, decideRecovery;
 import 'reminder_commander.dart' show reminderTaskSpecOf;
 import 'reminder_planner.dart';
 import 'reminder_zone_tz.dart' show buildDeviceReminderZone;
@@ -69,6 +70,8 @@ const List<String> kReminderPreviewStatusKinds = <String>[
   'timeNeedsConfirmation',
   'delivered',
   'publishUnconfirmed',
+  'retryExpired',
+  'retryAttempted',
   'skipped',
   'canceled',
   'lateWithinWindow',
@@ -183,6 +186,8 @@ ReminderPlanPreview buildReminderPreview({
   required int nowMs,
   String? ledgerState,
   String? publishState,
+  bool retryAttempted = false,
+  bool publishInFlight = false,
   bool draft = false,
   bool reminderSwitchOn = true,
   bool taskDone = false,
@@ -237,14 +242,32 @@ ReminderPlanPreview buildReminderPreview({
       kind = 'delivered';
       status = '这次提醒已经投递过（同一截止版本只提醒一次）。';
     } else {
-      kind = 'publishUnconfirmed';
-      status =
-          '这次提醒已认领，但发布结果未确认或失败：会按有效窗补投一次，'
-          '不重新消费。';
+      final decision = decideRecovery(
+        RecoveryFacts(
+          taskExists: true,
+          done: taskDone,
+          reminderConfigured: true,
+          plan: plan,
+          ledgerState: ledgerState,
+          ledgerPublishState: publishState,
+          nowMs: nowMs,
+          retryAttempted: retryAttempted,
+          publishInFlight: publishInFlight,
+        ),
+      );
+      (kind, status) = switch (decision.action) {
+        'skip' => ('retryExpired', '已超过提醒有效期，未确认送达，不再补投。'),
+        'republish' => ('publishUnconfirmed', '尚未确认送达。有效期内仍可补投一次，不保证送达。'),
+        _ when retryAttempted => ('retryAttempted', '已尝试补投，尚未确认送达，不再重复投递。'),
+        _ => ('publishUnconfirmed', '正在确认本次提醒的投递结果。'),
+      };
     }
   } else if (ledgerState == 'skipped') {
     kind = 'skipped';
-    status = '已跳过：超出本模式的有效窗（截止即跳过，无额外宽限），不补发。';
+    final end = plan.windowEndEpoch ?? plan.deadlineEpoch;
+    status = end != null
+        ? '已跳过：提醒有效期在 ${_wallText(zone, end)} 结束，不补发。'
+        : '已跳过：这次提醒不补发。';
   } else if (ledgerState == 'canceled') {
     kind = 'canceled';
     status = '已取消：提醒被关闭，或任务已完成 / 删除，不会再排。';
@@ -306,8 +329,9 @@ ReminderPlanPreview buildReminderPreview({
   if (ledgerState == 'unplanned' && plan.state != 'unplanned' && !taskDone) {
     notes.add('这条提醒曾被记为过点：只有改截止 / 时刻或提醒方式才会重新计算。');
   }
-  if (config != null && config.mode == 'atDeadline') {
-    notes.add('截止时模式只在截止后三分钟内尝试（[截止, 截止+3 分钟)），系统可能错过。');
+  final windowEnd = plan.windowEndEpoch;
+  if (windowEnd != null) {
+    notes.add('截止时模式只在截止后三分钟内尝试。有效期在 ${_wallText(zone, windowEnd)} 结束，系统可能错过。');
   } else if (config != null && config.mode == 'offset') {
     notes.add('按${_leadLabel(config.offset)}的显式提前量。');
   } else if (config != null && config.mode == 'custom' && !suspended) {
@@ -315,9 +339,18 @@ ReminderPlanPreview buildReminderPreview({
   }
 
   final baseText = _basePointText(plan, zone);
-  final deferredText = config?.ringing == true
-      ? '闹钟按设定时间响铃'
-      : _deferredText(plan, settings, zone);
+  final deferredText = config?.ringing != true
+      ? _deferredText(plan, settings, zone)
+      : switch (kind) {
+          'scheduled' => '已提交响铃安排，实际可能延迟或漏响',
+          'pendingSchedule' => '尚未提交响铃安排',
+          'lateWithinWindow' => '有效期内可能补响',
+          'timeNeedsConfirmation' => '确认时间后才评估响铃',
+          'switchOff' => '总开关已关闭，本次不响铃',
+          'delivered' => '这次提醒已投递',
+          'publishUnconfirmed' || 'retryAttempted' => '响铃结果待确认',
+          _ => '本次不安排响铃',
+        };
 
   return ReminderPlanPreview(
     state: plan.state,
@@ -399,7 +432,15 @@ Future<Map<String, dynamic>?> loadTodoLedgerOf(
     final read = await store.loadState();
     if (TodoStore.isReadError(read.state)) return null;
     for (final task in read.tasks) {
-      if (task['id'] == todoId) return todoNormalizeLedger(task['ledger']);
+      if (task['id'] != todoId) continue;
+      final ledger = todoNormalizeLedger(task['ledger']);
+      if (ledger == null) return null;
+      final delivery = read.deliveries[todoId];
+      return {
+        ...ledger,
+        'retryAttempted': delivery?.retry == true,
+        'publishInFlight': TodoPublishGate.inFlight(delivery),
+      };
     }
   } on Object {
     return null;

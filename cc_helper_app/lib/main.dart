@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'settings/auto_backup_controller.dart';
 import 'bootstrap.dart';
+import 'startup_timing.dart';
 import 'chat/chat_controller.dart';
 import 'chat/voice_playback_service.dart';
 import 'notify/alert_orchestrator.dart';
@@ -56,15 +57,34 @@ Future<void> main() async {
 
   // 先处理上次中断的恢复，再加载主题，避免使用回滚前的设置。
   ReviewForeground.mark(true);
-  final boot = await bootstrapStorage();
-  final themeBoot = await bootstrapTheme();
+  final timing = StartupTiming();
+  final boot = await timing.time(
+    'storage',
+    () => bootstrapStorage(timing: timing),
+  );
+  if (boot.waitingForStorage) {
+    runApp(StorageWaitingPage(boot: boot));
+    // 目录失败时只允许重试，不能把缺少数据的会话交给后台或独立仓储。
+    final ready = Completer<void>();
+    void check() {
+      if (!boot.waitingForStorage && !ready.isCompleted) ready.complete();
+    }
+
+    boot.session.status.addListener(check);
+    check();
+    await ready.future;
+    boot.session.status.removeListener(check);
+  }
+  final themeBoot = await timing.time('theme', () => bootstrapTheme());
 
   // ⚠️ **批 6 / client-notify-b6**：通知能力初始化（建渠道 / 注册点击与动作回调 /
   //   读冷启动落点）+ 后台两路周期任务（每日定时点 / 周期兜底）。
   //   **失败不阻断启动**（通知不可用 → 提醒降级为应用内呈现）。
   final notifications = NotificationService.instance;
-  await notifications.init();
-  notifications.scheduleScan();
+  timing.afterFirstFrame(notifications.init, () {
+    notifications.scheduleScan();
+    startReminderEngine(session: boot.session);
+  });
   // 取消预排钩子（**物品变更 / 删除 / ack / handle** → 撤掉该物品的准点提醒）。
   installScheduledCancelHook((String itemId) async {
     final orchestrator = await buildAlertOrchestrator(
@@ -77,7 +97,6 @@ Future<void> main() async {
   // ⚠️ **批 9 / client-notify-s4**：todo 提醒引擎接线（§2.4 提醒重排钩子 +
   //   §3.4 应用启动对账 + §3.2 headless 回调句柄登记）。fire-and-forget，
   //   引擎故障不阻断启动（提醒状态如实可查，不假报已排）。
-  startReminderEngine(session: boot.session);
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final images = RecordImageStore(directory: getApplicationSupportDirectory);
     unawaited(RecordImageCleanup(boot.session.service, images).finish());
@@ -120,6 +139,43 @@ Future<void> main() async {
   );
 }
 
+/// 慢盘自动接续，目录不可用时可在原会话重试。
+class StorageWaitingPage extends StatelessWidget {
+  /// 复用引导创建的存储会话。
+  const StorageWaitingPage({super.key, required this.boot});
+
+  /// 当前引导状态。
+  final StorageBootstrap boot;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    home: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ValueListenableBuilder(
+            valueListenable: boot.session.status,
+            builder: (context, status, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (status.loading) const CircularProgressIndicator(),
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(boot.degradedReason ?? '正在启动…'),
+                ),
+                if (!status.loading && boot.waitingForStorage)
+                  FilledButton(
+                    onPressed: boot.session.reloadFromDisk,
+                    child: const Text('重试'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _BackupLifecycle extends ConsumerStatefulWidget {
   const _BackupLifecycle();
   @override
@@ -131,6 +187,9 @@ class _BackupLifecycleState extends ConsumerState<_BackupLifecycle> {
   late final StorageSession _session;
 
   void _storageChanged(StorageChangeScope scope) {
+    if (scope.involves(StorageChangeScope.scheduledTasks)) {
+      unawaited(registerLocalOutreach(_session.service.rawStore));
+    }
     if (scope.involves(StorageChangeScope.todo) ||
         scope.involves(StorageChangeScope.schedule) ||
         scope.involves(StorageChangeScope.scheduledTasks)) {
@@ -159,6 +218,7 @@ class _BackupLifecycleState extends ConsumerState<_BackupLifecycle> {
 
   void _check() {
     if (!mounted) return;
+    unawaited(_session.service.scheduleStore.finishHistoryCleanup());
     unawaited(
       ref
           .read(autoBackupControllerProvider.notifier)

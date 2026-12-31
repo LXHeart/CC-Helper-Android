@@ -10,6 +10,8 @@
 //     排队态带「排队中」文字，放弃态带「已放弃」文字。
 // ============================================================================
 
+import 'dart:collection';
+
 import '../outreach/conversation.dart';
 import '../agent/cards.dart';
 import '../agent/context_window.dart';
@@ -253,4 +255,43 @@ class ChatState {
       contextReport: contextReport ?? this.contextReport,
     );
   }
+}
+
+
+/// 连续更新同一气泡时，共享历史列表，每个快照只保存当次消息。
+/// 切换目标时才展开上一处变动，避免形成多层列表或修改旧状态。
+class MessageUpdate extends ListBase<ChatEntry> {
+  MessageUpdate._(this._history, this._index, this._entry);
+  final List<ChatEntry> _history;
+  final int _index;
+  final ChatEntry _entry;
+
+  /// 热路径直接复用上次位置。插入、删除或加载历史后重新定位。
+  static int indexOfId(List<ChatEntry> entries, String id) =>
+      entries is MessageUpdate && entries._entry.id == id
+          ? entries._index
+          : entries.indexWhere((entry) => entry.id == id);
+
+  /// 找不到目标时保留原快照。
+  static List<ChatEntry> apply(
+    List<ChatEntry> entries,
+    String id,
+    ChatEntry Function(ChatEntry) transform,
+  ) {
+    final index = indexOfId(entries, id);
+    if (index < 0) return entries;
+    final history = entries is MessageUpdate
+        ? (entries._index == index ? entries._history : entries.toList())
+        : entries;
+    return MessageUpdate._(history, index, transform(entries[index]));
+  }
+
+  @override
+  int get length => _history.length;
+  @override
+  ChatEntry operator [](int index) => index == _index ? _entry : _history[index];
+  @override
+  void operator []=(int index, ChatEntry value) => throw UnsupportedError('只读消息');
+  @override
+  set length(int value) => throw UnsupportedError('只读消息');
 }

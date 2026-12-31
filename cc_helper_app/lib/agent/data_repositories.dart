@@ -30,6 +30,7 @@ import 'commands/schedule_commands.dart';
 import 'commands/scheduled_task_commands.dart';
 import 'commands/todo_commands.dart';
 import 'domain_models.dart';
+import 'json_utils.dart' show fingerprint;
 
 /// 写盘失败（工具层统一捕获 → 失败卡片）。
 class ToolWriteException implements Exception {
@@ -213,19 +214,28 @@ abstract interface class BulkExpiryReminderRepository
   Future<List<String>> setReminderPauseForAll(String? ackAt);
 }
 
-/// 可在单次持久化提交中完成物品归类清空与分类删除的仓储。
-///
-/// 持久化实现用此能力落实 AD-041③ 的单一提交边界；不具备该能力的适配器
-/// 由 [ExpiryCommands] 通过逐项补偿提供兼容路径。
+/// 确认时锁定来源、去向和受影响的物品。列表排序变化不影响确认。
+String categoryDeletionScope({
+  required String categoryId,
+  required String name,
+  required String? moveToCategoryId,
+  required String? moveToName,
+  required Iterable<String> itemIds,
+}) => fingerprint([
+  categoryId,
+  name,
+  moveToCategoryId,
+  moveToName,
+  itemIds.toList()..sort(),
+]);
+
+/// 持久化时将物品迁移与分类删除作为一次提交。
 abstract interface class AtomicExpiryRepository {
-  /// 清空分类下所有物品的分类并删除该分类，成功时返回实际清空数。
-  ///
-  /// [moveToCategoryId] 非空时把物品**迁到该分类**（原型
-  /// `items-category-delete-confirm`：删分类前必须指定迁入目标），为空时
-  /// 按旧口径置空为「未分类」。
+  /// 非空分类必须指定另一分类。提交前复核确认范围，返回实际迁移件数。
   Future<CommandOutcome> deleteCategoryAtomic(
     String categoryId, {
     String? moveToCategoryId,
+    String? expectedScope,
   });
 }
 
@@ -408,4 +418,54 @@ class ToolServices {
   ///   `toolServicesProvider`）必接：那里把执行引擎的延迟工厂一并注入
   ///   （暂停 / 恢复 / 手动执行的语义在引擎里，命令层只转接）。
   final ScheduledTaskCommands? scheduledTaskCommands;
+}
+
+/// 持久仓储只构造命中日期的记录，同时从同一份数据判断账本是否为空。
+typedef LedgerSlice = ({bool hasAny, List<LedgerRecord> entries});
+
+/// 支持直接筛选日期的仓储。
+abstract interface class LedgerSliceReader {
+  /// 读取匹配记录，同时判断全库是否有账。
+  Future<LedgerSlice> readSlice({String? monthKey, Set<String>? dates});
+}
+
+/// 汇总与桌面组件共用的筛选入口。
+extension LedgerQueries on LedgerRepository {
+  /// 仅对不支持切片的仓储使用一次全量查询。
+  Future<LedgerSlice> selectDates({
+    String? monthKey,
+    Set<String>? dates,
+  }) async {
+    final source = this;
+    if (source is LedgerSliceReader) {
+      return (source as LedgerSliceReader).readSlice(
+        monthKey: monthKey,
+        dates: dates,
+      );
+    }
+    final all = await list();
+    return (
+      hasAny: all.isNotEmpty,
+      entries: all
+          .where(
+            (e) =>
+                (monthKey == null || e.dateKey.startsWith(monthKey)) &&
+                (dates == null || dates.contains(e.dateKey)),
+          )
+          .toList(),
+    );
+  }
+}
+
+/// 按指定的本地日历日期判断待办范围。
+bool todoInScope(TodoRecord record, String? scope, String today) {
+  final open = record.completedAt == null;
+  final due = record.dueDate;
+  return switch (scope) {
+    'today' => open && due == today,
+    'overdue' => open && due != null && due.compareTo(today) < 0,
+    'open' => open,
+    'done' => !open,
+    _ => true,
+  };
 }

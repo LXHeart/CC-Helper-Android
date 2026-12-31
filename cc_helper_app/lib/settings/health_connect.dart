@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 
 import '../core_logic/core/core.dart' show coreNow;
-import '../core_logic/sleep/sleep.dart'
-    show sleepDurationMinutes, sleepMaxMinutes, sleepMinMinutes, sleepParseTime;
+import '../core_logic/sleep/device_timing.dart';
+import '../core_logic/sleep/overlaps.dart';
+import '../core_logic/sleep/sleep.dart' show sleepMaxMinutes, sleepMinMinutes;
 import '../storage/envelope.dart' show SleepRecord;
 import '../storage/storage_service.dart' show SleepStore;
 
@@ -29,7 +30,7 @@ class HealthConnectPermissions {
   /// 是否已获准读取步数。
   final bool steps;
 
-  /// 睡眠和步数是否都已获准读取。
+  /// 睡眠和步数中至少有一项获准读取。
   bool get canRead => sleep || steps;
 }
 
@@ -56,6 +57,9 @@ class HealthConnectSleepSession {
     required this.deviceType,
     required this.manufacturer,
     required this.model,
+    this.startOffset,
+    this.endOffset,
+    this.modifiedMs = 0,
   });
 
   /// Health Connect 中的原始记录 id。
@@ -66,6 +70,12 @@ class HealthConnectSleepSession {
 
   /// 起床时间的毫秒时间戳。
   final int endMs;
+
+  /// 来源最后修改时间。旧通道缺省为 0。
+  final int modifiedMs;
+
+  /// 来源记录的 UTC 偏移秒数，缺失时按该瞬间的设备本地时区补齐。
+  final int? startOffset, endOffset;
 
   /// 提供这条记录的应用包名。
   final String source;
@@ -83,12 +93,19 @@ class HealthConnectSleepSession {
   String get localId =>
       id.isEmpty ? 'hc_${source}_${startMs}_$endMs' : 'hc_$id';
 
-  /// 当前时区下的本地入睡时间。
-  DateTime get startLocal =>
-      DateTime.fromMillisecondsSinceEpoch(startMs).toLocal();
-
-  /// 当前时区下的本地起床时间。
-  DateTime get endLocal => DateTime.fromMillisecondsSinceEpoch(endMs).toLocal();
+  /// 记录时的本地时间与实际经过的分钟数分别计算。
+  DeviceSleepTiming get timing => DeviceSleepTiming(
+    startMs: startMs,
+    endMs: endMs,
+    startOffset:
+        startOffset ??
+        DateTime.fromMillisecondsSinceEpoch(startMs).timeZoneOffset.inSeconds,
+    endOffset:
+        endOffset ??
+        DateTime.fromMillisecondsSinceEpoch(endMs).timeZoneOffset.inSeconds,
+    origin: source,
+    modifiedMs: modifiedMs,
+  );
 
   /// 用于界面展示的设备名称。
   String get deviceLabel {
@@ -132,9 +149,19 @@ class HealthConnectImportResult {
   /// 创建睡眠同步结果。
   const HealthConnectImportResult({
     required this.added,
-    required this.skipped,
+    this.duplicate = 0,
+    this.invalid = 0,
+    this.future = 0,
+    this.updated = 0,
+    this.conflict = 0,
+    this.excluded = 0,
+    this.overlapping = 0,
     this.excludedDeviceIds = const <String>{},
+    this.overlaps = const {},
   });
+
+  /// 未重复计入的设备分段 ID 与本机采用的主记录。
+  final Map<String, SleepRecord> overlaps;
 
   /// 健康页读取设备数据时也要隐藏这些记录。
   final Set<String> excludedDeviceIds;
@@ -142,8 +169,30 @@ class HealthConnectImportResult {
   /// 本次新增的睡眠记录数。
   final int added;
 
-  /// 已存在或未导入的原始分段数。
-  final int skipped;
+  /// 分段按原因互斥计数，跨来源时段重叠和同一记录重复分别统计。
+  final int duplicate,
+      invalid,
+      future,
+      conflict,
+      excluded,
+      overlapping,
+      updated;
+
+  /// 本次未写入的分段数。
+  int get skipped =>
+      duplicate + invalid + future + conflict + excluded + overlapping;
+
+  /// 按本次读取的原始分段计数，包含本机已隐藏的条目。
+  String get description => [
+    '读取 ${added + updated + skipped} 段，新增 $added 段，跳过 $skipped 段',
+    if (updated > 0) '按设备修正 $updated 段',
+    if (duplicate > 0) '重复 $duplicate 段',
+    if (invalid > 0) '时间或时长无效 $invalid 段',
+    if (future > 0) '尚未结束 $future 段',
+    if (conflict > 0) '设备与本机记录冲突 $conflict 段，已保留本机记录，请核对',
+    if (overlapping > 0) '时段重叠 $overlapping 段',
+    if (excluded > 0) '本机已隐藏 $excluded 段',
+  ].join('\n');
 }
 
 /// 面向用户的健康数据读取错误。
@@ -199,7 +248,7 @@ class HealthConnectService {
     );
   }
 
-  /// 未同时取得睡眠和步数权限时返回 null。
+  /// 仅睡眠或仅步数获准时返回该项的数据，另一项为空。两项均未获准时返回 null。
   Future<HealthConnectSnapshot?> read() async {
     final raw = await _invoke('read');
     if (raw['permissionRequired'] == true) return null;
@@ -219,8 +268,11 @@ class HealthConnectService {
         for (final row in sleep)
           HealthConnectSleepSession(
             id: row['id'] as String? ?? '',
+            modifiedMs: _integer(row['modifiedMs']),
             startMs: _integer(row['startMs']),
             endMs: _integer(row['endMs']),
+            startOffset: row['startOffset'] as int?,
+            endOffset: row['endOffset'] as int?,
             source: row['source'] as String? ?? '',
             deviceType: row['deviceType'] as String? ?? 'unknown',
             manufacturer: row['manufacturer'] as String?,
@@ -273,7 +325,7 @@ class HealthConnectService {
 /// 将设备睡眠写入现有睡眠记录。
 ///
 /// 记录 id 由 Health Connect 的记录 id 确定，重复同步不会生成重复记录。
-/// 手动记录不会被覆盖，过短、过长或与分钟时刻无法对齐的原始分段会跳过。
+/// 未编辑记录跟随同一来源的更新。保留本机编辑，拒绝过期版本和无效时长。
 Future<HealthConnectImportResult> importHealthConnectSleep(
   List<HealthConnectSleepSession> sessions,
   SleepStore store,
@@ -283,86 +335,160 @@ Future<HealthConnectImportResult> importHealthConnectSleep(
     throw const HealthConnectException('现有睡眠记录读不出来，本次未同步。');
   }
 
-  final existingTimes = initial.records
-      .map((r) => (r.date, r.bedtime, r.wakeTime))
-      .toSet();
-  final existingIds = initial.records.map((record) => record.id).toSet();
   final today = coreNow();
-  final todayKey = _healthDateKey(today);
   final createdAt = today.millisecondsSinceEpoch;
-  final candidates = <SleepRecord>[];
+  final candidates = <String, SleepRecord>{};
+  var invalid = 0, future = 0;
+  var excludedBefore = 0, repeated = 0;
   for (final session in sessions) {
-    final start = session.startLocal;
-    final end = session.endLocal;
-    if (!end.isAfter(start)) continue;
-    final dateKey = _healthDateKey(end);
-    if (dateKey.compareTo(todayKey) > 0) continue;
-
-    final bedtime = _healthTimeKey(start);
-    final wakeTime = _healthTimeKey(end);
-    final bedMinutes = sleepParseTime(bedtime);
-    final wakeMinutes = sleepParseTime(wakeTime);
-    if (bedMinutes == null || wakeMinutes == null) continue;
-    final minutes = sleepDurationMinutes(bedMinutes, wakeMinutes);
-    final actualMinutes = end.difference(start).inMinutes;
-    if (minutes < sleepMinMinutes || minutes > sleepMaxMinutes) continue;
-    if ((minutes - actualMinutes).abs() > 1) continue;
-
     final id = session.localId;
-    if (initial.excludedDeviceIds.contains(id) ||
-        existingIds.contains(id) ||
-        !existingTimes.add((dateKey, bedtime, wakeTime))) {
+    if (initial.excludedDeviceIds.contains(id)) {
+      excludedBefore++;
       continue;
     }
+    if (session.endMs <= session.startMs ||
+        session.startMs.abs() > 8640000000000000 ||
+        session.endMs.abs() > 8640000000000000) {
+      invalid++;
+      continue;
+    }
+    if (session.endMs > createdAt) {
+      future++;
+      continue;
+    }
+    final timing = session.timing;
+    if (!timing.valid ||
+        timing.minutes < sleepMinMinutes ||
+        timing.minutes > sleepMaxMinutes) {
+      invalid++;
+      continue;
+    }
+    if (candidates[id] case final previous?) {
+      repeated++;
+      if (timing.modifiedMs <= previous.deviceTiming!.modifiedMs) continue;
+    }
     final device = session.deviceLabel;
-    final note = device == '未知设备' ? 'Health Connect 同步' : '设备同步：$device';
-    candidates.add(
-      SleepRecord(
-        id: id,
-        date: dateKey,
-        bedtime: bedtime,
-        wakeTime: wakeTime,
-        minutes: minutes,
-        note: String.fromCharCodes(note.runes.take(50)),
-        source: 'health_connect',
-        createdAt: createdAt,
-      ),
-    );
-    existingIds.add(id);
-  }
-  if (candidates.isEmpty) {
-    return HealthConnectImportResult(
-      added: 0,
-      skipped: sessions.length,
-      excludedDeviceIds: initial.excludedDeviceIds,
+    final source = device == '未知设备' ? session.source : device;
+    final note = source.isEmpty ? 'Health Connect 同步' : '设备同步：$source';
+    candidates[id] = SleepRecord(
+      id: id,
+      date: _healthDateKey(timing.endWall),
+      bedtime: _healthTimeKey(timing.startWall),
+      wakeTime: _healthTimeKey(timing.endWall),
+      minutes: timing.minutes,
+      note: String.fromCharCodes(note.runes.take(50)),
+      source: 'health_connect',
+      createdAt: createdAt,
+      deviceTiming: timing,
     );
   }
 
-  var added = 0;
+  var overlaps = <String, SleepRecord>{};
+  var duplicate = 0, excludedNow = 0, overlapping = 0;
+  var added = 0, updated = 0, conflict = 0;
   var excludedIds = initial.excludedDeviceIds;
-  final result = await store.mutateWithExclusions((records, excluded) {
+  List<SleepRecord> select(List<SleepRecord> records, Set<String> excluded) {
     excludedIds = excluded;
-    final ids = records.map((record) => record.id).toSet();
-    final times = records.map((r) => (r.date, r.bedtime, r.wakeTime)).toSet();
-    final missing = candidates
-        .where(
-          (record) =>
-              !excluded.contains(record.id) &&
-              !ids.contains(record.id) &&
-              times.add((record.date, record.bedtime, record.wakeTime)),
-        )
-        .toList();
-    added = missing.length;
-    return missing.isEmpty ? records : [...records, ...missing];
-  });
-  if (result['ok'] != true) {
-    throw const HealthConnectException('设备睡眠没能写入，请重试。');
+    duplicate = excludedNow = conflict = updated = 0;
+    final existing = {for (final row in records) row.id: row};
+    final pending = <String, SleepRecord>{};
+    for (final row in candidates.values) {
+      if (excluded.contains(row.id)) {
+        excludedNow++;
+        continue;
+      }
+      final old = existing[row.id];
+      if (old == null) {
+        pending[row.id] = row;
+        continue;
+      }
+      final previous = old.deviceTiming;
+      final next = row.deviceTiming!;
+      final same =
+          old.date == row.date &&
+          old.bedtime == row.bedtime &&
+          old.wakeTime == row.wakeTime &&
+          old.minutes == row.minutes &&
+          (previous == null ||
+              (previous.startMs == next.startMs &&
+                  previous.endMs == next.endMs));
+      // 旧版没有保存编辑标记，仅在备注仍是同步时的默认值时升级。
+      final legacyEdit =
+          previous == null &&
+          old.note != 'Health Connect 同步' &&
+          old.note != row.note;
+      if (old.source != 'health_connect' ||
+          (previous != null && previous.origin != next.origin) ||
+          (!same &&
+              next.modifiedMs > 0 &&
+              previous?.modifiedMs == next.modifiedMs)) {
+        conflict++;
+      } else if (old.edited || legacyEdit) {
+        if (same) {
+          duplicate++;
+        } else {
+          conflict++;
+        }
+      } else if (previous != null &&
+          (next.modifiedMs < previous.modifiedMs ||
+              (same && previous.modifiedMs == next.modifiedMs))) {
+        duplicate++;
+      } else {
+        pending[row.id] = SleepRecord.fromMap({
+          ...row.toMap(),
+          'createdAt': old.createdAt,
+        });
+      }
+    }
+    overlaps =
+        sleepOverlaps<SleepRecord>(
+          [
+            ...records.where((r) => !pending.containsKey(r.id)),
+            ...pending.values,
+          ],
+          (r) => (
+            id: r.id,
+            date: r.date,
+            wake: r.wakeTime,
+            minutes: r.minutes,
+            device: r.source == 'health_connect' || r.id.startsWith('hc_'),
+          ),
+          newIds: pending.keys.toSet(),
+        )..removeWhere(
+          (id, _) => !candidates.containsKey(id) || excluded.contains(id),
+        );
+    final before = pending.length;
+    pending.removeWhere((id, _) => overlaps.containsKey(id));
+    overlapping = before - pending.length;
+    updated = pending.keys.where(existing.containsKey).length;
+    added = pending.length - updated;
+    return pending.isEmpty ? records : [...(existing..addAll(pending)).values];
   }
-  return HealthConnectImportResult(
+
+  HealthConnectImportResult summary() => HealthConnectImportResult(
     added: added,
-    skipped: sessions.length - added,
+    updated: updated,
+    conflict: conflict,
+    duplicate: duplicate + repeated,
+    excluded: excludedNow + excludedBefore,
+    invalid: invalid,
+    future: future,
+    overlapping: overlapping,
     excludedDeviceIds: excludedIds,
+    overlaps: overlaps,
   );
+  select(initial.records, excludedIds);
+  if (added + updated == 0) return summary();
+  final result = await store.mutateWithExclusions(select);
+  if (result['ok'] != true) {
+    if (result['reason'] == 'readFailed') {
+      throw const HealthConnectException('现有睡眠记录读不出来，本次未同步。');
+    }
+    throw HealthConnectException(
+      '读取 ${sessions.length} 段，新增 0 段，写入失败 ${added + updated} 段。请重试。',
+    );
+  }
+  return summary();
 }
 
 String _healthDateKey(DateTime date) {

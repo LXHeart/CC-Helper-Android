@@ -21,8 +21,9 @@ class BriefingCard extends StatelessWidget {
           final value = row.value ?? '';
           if (value.startsWith('暂无') ||
               value == '0 项日程' ||
-              row.desc == '暂无收支记录')
+              row.desc == '暂无收支记录') {
             return false;
+          }
           return value != '0 项完成' || row.desc != '还有 0 项待办';
         }).toList();
 
@@ -30,7 +31,6 @@ class BriefingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final rows = _visibleRows;
-    if (rows.isEmpty && card.fields.isEmpty) return const SizedBox.shrink();
     final singleColumn =
         rows.length == 1 || MediaQuery.textScalerOf(context).scale(16) > 21;
     final stamp = preview
@@ -71,6 +71,20 @@ class BriefingCard extends StatelessWidget {
               ],
             ),
           ),
+          if (preview)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('播报时会略过没有记录的模块。全部为空时，会提示暂无内容。'),
+            ),
+          if (rows.isEmpty && card.fields.isEmpty) const Text('所选模块暂无内容'),
+          for (final extra in card.fields.where((field) => field.pinned))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                '${extra.label} · ${extra.value}',
+                style: TextStyle(fontSize: 14, color: tokens.color('danger')),
+              ),
+            ),
           for (var i = 0; i < rows.length; i += singleColumn ? 1 : 2) ...[
             if (i > 0) const SizedBox(height: 7),
             IntrinsicHeight(
@@ -91,7 +105,7 @@ class BriefingCard extends StatelessWidget {
               ),
             ),
           ],
-          for (final extra in card.fields)
+          for (final extra in card.fields.where((field) => !field.pinned))
             if (!preview && extra.route == 'ledger')
               TextButton.icon(
                 onPressed: () => Navigator.of(context).pushNamed('/budget'),

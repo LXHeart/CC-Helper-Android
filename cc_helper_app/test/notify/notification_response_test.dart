@@ -61,7 +61,9 @@ void main() {
     test('dismissed 响应**不进**收件箱（不触发落点链）', () async {
       final inbox = NotificationInbox.instance..reset();
       final received = <NotificationResponse>[];
-      final sub = inbox.responses.listen(received.add);
+      final sub = inbox
+          .responsesFor(NotificationTarget.chat)
+          .listen(received.add);
       addTearDown(() {
         sub.cancel();
         inbox.reset();

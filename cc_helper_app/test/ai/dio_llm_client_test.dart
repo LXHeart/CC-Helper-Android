@@ -112,6 +112,17 @@ Map<String, Object?> _toolChunk(
 
 void main() {
   group('DioLlmClient', () {
+    test('CC-0068 未闭合大帧终止请求，同一原始输入可立即重试', () async {
+      final adapter = _FakeAdapter(bytes: utf8.encode('data:${'x' * (1 << 20)}'));
+      final request = _request();
+      final result = await _client(adapter).chat(request).toList();
+      expect(((result.single as Fail).error as BadResponse).tooLarge, isTrue);
+      expect(adapter.lastOptions!.cancelToken!.isCancelled, isTrue);
+      final retry = _FakeAdapter(bytes: _fixtureBytes());
+      final events = await _client(retry).chat(request).toList();
+      expect(events.last, isA<Done>());
+      expect(retry.lastOptions!.data, adapter.lastOptions!.data);
+    });
     test('未配 key：零请求，直接产出 NoKey 失败', () async {
       final adapter = _FakeAdapter(bytes: _fixtureBytes());
       final client = _client(adapter, key: null);

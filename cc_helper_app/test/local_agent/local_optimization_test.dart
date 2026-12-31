@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cc_helper_app/local_agent/planner.dart';
@@ -21,6 +22,36 @@ PersonalMemory _doc(int i, {int rev = 1, bool on = true, int? expires}) =>
 Float32List _unit() => Float32List(512)..[0] = 1;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('CC-0137 只展示本次冷校验进度，旧请求迟到的消息无效', () async {
+    const channel = MethodChannel('cc/local_models');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final started = Completer<int>();
+    final finish = Completer<Map<String, bool>>();
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      started.complete((call.arguments as Map)['ticket'] as int);
+      return finish.future;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final result = LocalRuntime().verify();
+    final ticket = await started.future;
+    Future<void> emit(int id, int percent) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall('phase', [id, 'digest', percent])),
+        (_) {},
+      );
+    }
+
+    await emit(ticket, 31);
+    expect(LocalRuntime.verification.value, 31);
+    await emit(ticket - 1, 57);
+    expect(LocalRuntime.verification.value, 31);
+    finish.complete({'vl': true});
+    expect(await result, {'vl': true});
+    await emit(ticket, 99);
+    expect(LocalRuntime.verification.value, isNull);
+  });
   test('50 条授权记录首次、复查和修改一次分别调用 51、1、2 次，撤权立即失效', () async {
     final cache = MemoryVectors();
     final docs = List.generate(50, _doc);

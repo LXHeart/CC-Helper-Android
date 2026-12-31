@@ -10,9 +10,7 @@
 //   · 名称 1–30 字；三组日期（生产+保质期 / 开封+开封后期限 / 直填到期日）
 //     **至少一组**，缺组**追问一次**（TOOL-AC-07）；
 //   · 录入时**已过期允许保存**并如实提示；
-//   · 分类删除**对齐 AD-037 UI 编排**（AD-039② 修订旧口径「有物品拒绝删除」）：
-//     默认分类拒绝；非默认分类先置空物品（物品保留、归「未分类」）再删类，
-//     结果卡披露保留数；
+//   · 默认分类不可删除，有物品时先指定另一分类，再确认迁移与删除。
 //   · `expiry.ack` 写 ackAt（物品**仍留在台账与统计**，文案不得说成「删除」，
 //     TOOL-AC-09）；`expiry.restore` 清 ackAt；
 //   · `expiry.handle` 写 handledAt（退出统计卡 / 提醒），**走确认门**且问句写清后果；
@@ -292,6 +290,8 @@ class ExpiryAddTool extends _ExpiryTool {
   List<String> get askableFields => <String>[
     'name',
     'productionDate',
+    'openDate',
+    'category',
     'directExpiryDate',
   ];
 
@@ -321,6 +321,16 @@ class ExpiryAddTool extends _ExpiryTool {
     );
     final directDate = _dateArg(args['directExpiryDate'], today);
 
+    for (final (key, label, date) in [
+      ('productionDate', '生产日期', productionDate),
+      ('openDate', '开封日期', openDate),
+      ('directExpiryDate', '到期日', directDate),
+    ]) {
+      final raw = args[key];
+      if (raw != null && raw.toString().trim().isNotEmpty && date == null) {
+        return _ask(key, '$label无效，请按 YYYY-MM-DD 重新填写。');
+      }
+    }
     if (productionDate != null && shelfValue == null) {
       return _ask('shelfLifeValue', '生产日期有了，保质期是多久？（比如 6 个月）');
     }
@@ -355,15 +365,17 @@ class ExpiryAddTool extends _ExpiryTool {
       return _fail('开封后期限要是 1 到 9999 之间的整数。');
     }
 
-    // 分类：没给就落「其他」。
+    // 仅使用现有分类，不能在保存物品时重建已删除的分类。
     final categories = await services.expiry.categories();
     final categoryArg = (asString(args['category']) ?? '').trim();
-    var category = <ExpiryCategory>[];
-    for (final item in categories) {
-      if (item.name == categoryArg) category = <ExpiryCategory>[item];
+    final category = categories
+        .where((c) => c.name == (categoryArg.isEmpty ? '其他' : categoryArg))
+        .firstOrNull;
+    if (category == null && categoryArg.isNotEmpty && categoryArg != '未分类') {
+      return _ask('category', '找不到「$categoryArg」，请重新选择分类。');
     }
-    final categoryId = category.isEmpty ? 'c_other' : category.first.id;
-    final categoryName = category.isEmpty ? '其他' : category.first.name;
+    final categoryId = category?.id ?? '';
+    final categoryName = category?.name ?? '未分类';
 
     final record = await services.expiry.add(
       ExpiryRecord(
@@ -1106,7 +1118,7 @@ class ExpiryHandleTool extends _ExpiryTool {
     : super(
         id: 'expiry.handle',
         description:
-            '把一件物品标记为已处理（终局归档，之后不再进统计和提醒）。'
+            '把一件物品标记为已处理，退出统计和提醒，可在物品详情恢复管理。'
             '会先问用户确认。',
         jsonSchema: _schema,
         isWrite: true,
@@ -1153,7 +1165,7 @@ class ExpiryHandleTool extends _ExpiryTool {
         confirmationId: confirmationId,
         question: '要把「${record.name}」标记为已处理吗？',
         scope: '标记后它会退出统计卡和提醒（物品本身仍留在台账里）。',
-        irreversible: '标记后不再出现在统计和提醒里。',
+        irreversible: '可从物品页的「已处理」列表打开详情，点「恢复管理」。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,
@@ -1185,7 +1197,7 @@ class ExpiryHandleTool extends _ExpiryTool {
           field('分类', saved.categoryName),
         ],
         disclosures: const <CardDisclosure>[
-          CardDisclosure(text: '它已经退出统计卡和提醒，物品本身还留在台账里。', tone: 'hint'),
+          CardDisclosure(text: '它已经退出统计卡和提醒。可从物品页的「已处理」列表打开详情，点「恢复管理」。', tone: 'hint'),
         ],
       ),
       data: <String, Object>{'module': 'expiry', 'id': saved.id},
@@ -1382,31 +1394,13 @@ class ExpiryCategoryRenameTool extends _ExpiryTool {
   );
 }
 
-/// `expiry.category.delete` —— 删除分类（**对齐 AD-037 UI 编排**，AD-039②）。
-///
-/// 编排与数据中心「分类管理」删除同源（module_list_page `_delete`）：
-///   ① **默认分类前置拒绝**「默认分类不可删除」——判据与 UI 同源
-///     （L1 分类记录的 `def` 标志，`coreCategoryIsDefault`）。挡板必须放在置空**之前**：
-///     否则会在默认分类上先置空物品、再被仓储拒绝（失败的操作还改了数据）；
-///   ② 非默认分类（过 ④ 确认门后）→ **先置空后删类**：该分类下**所有物品**（含已处理 /
-///     先别提醒——同样保留置空）`cat` 置空（物品保留、归「未分类」；
-///     逐条走既有 `update`，分类变更不动到期组 → 不触发提醒撤位），
-///     再删分类；结果卡披露「N 件物品已保留，归类改为未分类」；
-///   ③ 空分类直接删（确认卡文案如实说明「没有物品」）；
-///   ④ 删除前必经确认门（AD-007 / D-B8-04：只认 `ctx.confirmationId` 确认单；
-///     schema 不暴露 confirmed 参数——模型自填无效）；
-///   ⑤ **非事务**（与 UI 侧注释同口径登记）：置空是逐条 `update`，中途失败
-///     会留「部分已置空 + 分类还在」的中间态——数据仍一致（无悬空物品、
-///     分类未删，重试自愈）；异常原样抛给执行器（不假报成功），
-///     删类失败由仓储既有校验拒绝并透传原因。
+/// 对话和物品页共用迁移规则。确认卡锁定分类与物品范围。
 class ExpiryCategoryDeleteTool extends _ExpiryTool {
   /// 构造工具。
   const ExpiryCategoryDeleteTool()
     : super(
         id: 'expiry.category.delete',
-        description:
-            '删除一个物品分类。必须先经用户确认（确认卡）；默认分类不可删除；'
-            '非默认分类会先把分类下的物品改为未分类（物品保留），再删除分类。',
+        description: '删除物品分类，默认分类不可删除。非空分类须先由用户指定迁入分类，不可代选。迁移与删除必须经确认卡确认。',
         jsonSchema: _schema,
         isWrite: true,
         needsConfirm: true,
@@ -1415,17 +1409,17 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
   static const Map<String, Object> _schema = <String, Object>{
     'type': 'object',
     'properties': <String, Object>{
-      'name': <String, Object>{'type': 'string', 'description': '分类名。'},
+      'name': <String, Object>{'type': 'string', 'description': '要删除的分类名。'},
+      'moveTo': <String, Object>{
+        'type': 'string',
+        'description': '用户指定的另一已有分类名。',
+      },
     },
     'required': <String>['name'],
   };
 
-  /// 置空扫描上限（仓储 `list` 按 `limit` 截断 → 取大值保证**全量**置空；
-  /// 单类物品数远小于此值，读不全时删类会被仓储既有校验挡下）。
-  static const int _scanLimit = 100000;
-
   @override
-  List<String> get askableFields => <String>['name'];
+  List<String> get askableFields => <String>['name', 'moveTo'];
 
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
@@ -1434,60 +1428,65 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
     final categories = await services.expiry.categories();
     final confirmationId = ctx.confirmationId;
     final isConfirmed = confirmationId != null && confirmationId.isNotEmpty;
-    late final ExpiryCategory target;
     final boundId = isConfirmed ? asString(args['id']) : null;
-    if (boundId != null && boundId.isNotEmpty) {
-      // Executor-confirmed calls carry the id injected from the pending card;
-      // never resolve the mutable name selector again at execution time.
-      final boundMatches = categories
-          .where((item) => item.id == boundId)
-          .toList();
-      if (boundMatches.length != 1) return _confirmationExpired();
-      target = boundMatches.single;
-    } else {
-      // ToolExecutor rejects a category-delete confirmation whose registered
-      // PendingConfirmation has no target id. This unique-name path also keeps
-      // direct low-level tool use deterministic; it cannot bypass the executor
-      // confirmation gate used by the application.
-      final matches = categories.where((item) => item.name == name).toList();
-      if (matches.isEmpty) {
-        return isConfirmed
-            ? _confirmationExpired()
-            : _fail('没找到叫「$name」的分类。');
-      }
-      if (matches.length > 1) {
-        return _fail('存在多个同名分类，无法确定要删除哪一个。');
-      }
-      target = matches.single;
+    final matches = categories.where((item) => item.name == name).toList();
+    if (matches.length != 1) {
+      if (isConfirmed) return _confirmationExpired();
+      return _fail(
+        matches.isEmpty ? '没找到叫「$name」的分类。' : '存在多个同名分类，无法确定要删除哪一个。',
+      );
     }
-    final targetId = target.id;
-    // ① 默认分类前置挡板（判据 = L1 `coreCategoryIsDefault`，读分类记录的
-    //    `def` 标志——与仓储 removeCategory 用的同一份数据同源；不再对
-    //    reason 中文串做相等匹配，文案改动不再静默失效挡板。⚠️ 内存仓储
-    //    （单测 harness）未挂 L1 库 → 判 false → 不误挡（内存实现本就
-    //    没有默认分类概念；生产持久仓储必挂库）。
-    if (coreCategoryIsDefault(targetId)) {
-      return _fail('默认分类不可删除');
-    }
-    // ② 先数清该分类下物品（含已处理 / 先别提醒）——确认卡的披露文案要用。
+    final targetId = matches.single.id;
+    if (boundId != null && targetId != boundId) return _confirmationExpired();
+    if (coreCategoryIsDefault(targetId)) return _fail('默认分类不可删除');
     final inCategory = await services.expiry.list(
       categoryId: targetId,
       includeHandled: true,
-      limit: _scanLimit,
+      limit: null,
     );
-    // ②b 确认门（AD-007「删除/清空始终确认门」；D-B8-04：确认凭证 =
-    //    **确认单** `ctx.confirmationId`（系统登记），不是模型可自填参数
-    //    ——本工具 schema 只暴露 name，无 confirmed 可传（防御纵深）。
-    //    UI 路径同有确认弹层，对话路径此门前无任何确认（正确性审 F-01：
-    //    旧语义「非空拒删」是天然保险，AD-039② 改编排后破坏面放大）。
+    final count = inCategory.length;
+    ExpiryCategory? destination;
+    if (count > 0) {
+      final moveTo = asString(args['moveTo'])?.trim() ?? '';
+      final others = categories.where((c) => c.id != targetId).toList();
+      if (others.isEmpty) return _fail('没有可迁入的分类，请先新建一个分类再删除。');
+      final options = others.where((c) => c.name == moveTo).toList();
+      if (options.length != 1) {
+        if (isConfirmed) {
+          return _fail('确认已失效。「$name」下有 $count 件物品，请重新选择迁入分类。');
+        }
+        final question =
+            '「$name」下有 $count 件物品，要迁到哪个分类？可选：${others.map((c) => c.name).join('、')}。';
+        return ToolResult(
+          status: ToolStatus.needsInput,
+          card: CardPayload(
+            kind: CardKind.result,
+            module: CardModule.expiry,
+            summary: question,
+            statusLabel: statusLabelFor(ToolStatus.needsInput),
+            status: ToolStatus.needsInput,
+          ),
+          followUp: MissingFieldFollowUp(field: 'moveTo', question: question),
+        );
+      }
+      destination = options.single;
+    }
+    final scope = categoryDeletionScope(
+      categoryId: targetId,
+      name: name,
+      moveToCategoryId: destination?.id,
+      moveToName: destination?.name,
+      itemIds: inCategory.map((item) => item.id),
+    );
+    final issuedConfirmationId = 'expiry.category.delete:$targetId:$scope';
     if (!isConfirmed) {
-      final count = inCategory.length;
-      final issuedConfirmationId = 'expiry.category.delete:$targetId';
       final info = ConfirmInfo(
         confirmationId: issuedConfirmationId,
         question: '要删除分类「$name」吗？',
-        scope: count == 0 ? '分类下没有物品，将直接删除分类。' : '分类下 $count 件物品会保留，归类改为「未分类」。',
-        irreversible: '分类删除后需重新创建；物品本身保留、不受影响。',
+        scope: count == 0
+            ? '分类下没有物品，将直接删除分类。'
+            : '分类下的 $count 件物品会迁到「${destination!.name}」，物品本身不删除。',
+        irreversible: '分类删除后无法撤销，物品会保留。',
       );
       return ToolResult(
         status: ToolStatus.confirmPending,
@@ -1505,13 +1504,11 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
         },
       );
     }
-    // ③ 统一走领域命令：分类与物品归属在一个操作边界内提交。
-    //    持久化适配器实现 AtomicExpiryRepository 时由存储层提供真正事务
-    //    （物品置空与删分类同一次提交）；兼容适配器失败会恢复已改记录，
-    //    **失败一律只报失败**，绝不把部分成功报成成功。
-    //    AD-041③：失败文案不再出现「已将 N 件改为未分类」这类部分成功表述。
+    if (confirmationId != issuedConfirmationId) return _confirmationExpired();
     final outcome = await ExpiryCommands(services.expiry).deleteCategory(
       categoryId: targetId,
+      moveToCategoryId: destination?.id,
+      expectedScope: scope,
     );
     if (!outcome.ok) {
       return _fail(
@@ -1538,19 +1535,21 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         fields: <CardField>[field('分类', name)],
-        // ② AD-039②：置空数如实披露（空分类无披露行）。
-        //    ⚠️ AD-041③：披露的是**实际已提交**的置空条数（命令返回值），
-        //    不是确认前的预估扫描数——两者不一致时以提交结果为准。
         disclosures: clearedCount == null || clearedCount <= 0
             ? const <CardDisclosure>[]
             : <CardDisclosure>[
                 CardDisclosure(
-                  text: '$clearedCount 件物品已保留，归类改为未分类',
+                  text: '$clearedCount 件物品已迁到「${destination!.name}」',
                   tone: 'hint',
                 ),
               ],
       ),
-      data: <String, Object>{'module': 'expiry', 'categoryId': targetId},
+      data: <String, Object>{
+        'module': 'expiry',
+        'categoryId': targetId,
+        if (destination != null) 'moveToCategoryId': destination.id,
+        'movedCount': ?clearedCount,
+      },
     );
   }
 
@@ -1560,7 +1559,7 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
     card: failureCard(
       module: CardModule.expiry,
       summary: '确认已失效',
-      reason: '请从当前确认卡重新确认这项操作。',
+      reason: '分类或物品已变化，请重新发起删除。',
     ),
   );
 

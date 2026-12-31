@@ -102,7 +102,9 @@ String _envelopeWithLedger(List<Map<String, dynamic>> ledger) =>
       'dnd': false,
       'analytics': true,
       'continuousMode': true,
-      'categories': <dynamic>[],
+      'categories': <dynamic>[
+        {'id': 'dairy', 'name': '乳品', 'def': false},
+      ],
       'items': <dynamic>[],
       'weights': <dynamic>[],
       'ledgerEntries': ledger,

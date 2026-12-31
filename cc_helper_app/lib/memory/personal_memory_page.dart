@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core_logic/core/core.dart' show coreNow;
 import '../settings/settings_widgets.dart';
 import '../local_agent/local_assistant_page.dart';
 import '../data_center/data_center_widgets.dart'
@@ -14,6 +15,7 @@ import 'personal_memory_store.dart';
 import 'preference_controller.dart';
 import 'preference_store.dart';
 import 'user_preference.dart';
+import 'weekly_summary.dart' show addDaysKey, mondayKeyOf;
 import 'weekly_summary_controller.dart';
 import 'weekly_summary_store.dart';
 
@@ -140,10 +142,40 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         _ => overview ? '你手动记录' : '你手动保存',
       };
 
-  bool _matchesFilter(PersonalMemory item) => _filter == '重要经历'
-      ? item.sourceRef?.startsWith('experience:') == true ||
-            item.sourceRef == 'self:english-overtime'
-      : _filter == '全部' || item.enabled == (_filter == '使用中');
+  bool _matchesFilter(PersonalMemory item) {
+    final now = coreNow().millisecondsSinceEpoch;
+    final expired = memoryExpired(item.expiresAt, now);
+    final active = MemoryUse.values.any((use) => item.allows(use, now));
+    return switch (_filter) {
+      '使用中' => active,
+      '已停用' => !expired && !active,
+      '已过期' => expired,
+      '重要经历' =>
+        item.sourceRef?.startsWith('experience:') == true ||
+            item.sourceRef == 'self:english-overtime',
+      _ => true,
+    };
+  }
+
+  String _otherUses(PersonalMemory item, int now) => item.allowedUses
+      .where((use) => use != MemoryUse.conversation && item.allows(use, now))
+      .map((use) => use.label)
+      .join('、');
+
+  String _conversationOffMessage(PersonalMemory item) {
+    final others = _otherUses(item, coreNow().millisecondsSinceEpoch);
+    return others.isEmpty ? '普通对话用途已关闭。' : '普通对话用途已关闭。仍可用于$others，可在编辑中撤回。';
+  }
+
+  String _memoryUseLabel(PersonalMemory item) {
+    final now = coreNow().millisecondsSinceEpoch;
+    if (memoryExpired(item.expiresAt, now)) return '已过期，各项用途均已失效';
+    final others = _otherUses(item, now);
+    final conversation = item.allows(MemoryUse.conversation, now)
+        ? '已允许在相关对话中发送'
+        : '普通对话用途已关闭';
+    return others.isEmpty ? conversation : '$conversation。其他用途：$others';
+  }
 
   Widget _body(
     AppTokenSet tokens,
@@ -197,7 +229,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
       Wrap(
         spacing: 8,
         children: [
-          for (final label in ['全部', '使用中', '已停用', '重要经历'])
+          for (final label in ['全部', '使用中', '已停用', '已过期', '重要经历'])
             DataCenterChip(
               label: label,
               selected: label == _filter,
@@ -338,9 +370,10 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
 
   /// 事实区块：只列 `enabled = true` 的条目（设计 1.3.1）。
   Widget _aboutFactsSection(AppTokenSet tokens, PersonalMemoryRead value) {
+    final now = coreNow().millisecondsSinceEpoch;
     final enabled = <PersonalMemory>[
       for (final item in value.items)
-        if (item.enabled) item,
+        if (MemoryUse.values.any((use) => item.allows(use, now))) item,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +381,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         _sectionTitle(tokens, '事实'),
         const SizedBox(height: 8),
         Text(
-          '你说过、并且允许用于 AI 对话的事。停用的条目仍保留在「全部条目」里。',
+          '这里列出至少有一个用途仍生效的记忆。可在「编辑」中管理各项授权。',
           style: TextStyle(
             fontSize: AppFontScale.bodySmall.size,
             height: 1.5,
@@ -358,8 +391,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         const SizedBox(height: 16),
         if (enabled.isEmpty)
           Text(
-            '还没有已启用的个人记忆。'
-            '在「全部条目」里打开某条的「用于 AI 对话」后，它会出现在这里。',
+            '还没有授权使用的个人记忆。可在「全部条目」里管理。',
             style: TextStyle(color: tokens.color('sub')),
           )
         else
@@ -375,7 +407,8 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     title: item.title,
     content: item.content,
     meta:
-        '来源：${_sourceLabel(item, overview: true)} · 创建于 ${_date(item.createdAt)}',
+        '来源：${_sourceLabel(item, overview: true)} · 创建于 ${_date(item.createdAt)}'
+        ' · ${_memoryUseLabel(item)}',
     actions: Row(
       children: <Widget>[
         TextButton(
@@ -384,19 +417,23 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
           style: _linkStyle(tokens, 'blue-d'),
           child: const Text('编辑'),
         ),
-        TextButton(
-          key: ValueKey<String>('about-fact-disable-${item.id}'),
-          onPressed: _busy
-              ? null
-              : () => _run(
-                  () => ref
-                      .read(personalMemoryControllerProvider)
-                      .setEnabled(item, false),
-                  '已停用，这条记忆保留在本机。',
-                ),
-          style: _linkStyle(tokens, 'blue-d'),
-          child: const Text('停用'),
-        ),
+        if (item.allows(
+          MemoryUse.conversation,
+          coreNow().millisecondsSinceEpoch,
+        ))
+          TextButton(
+            key: ValueKey<String>('about-fact-disable-${item.id}'),
+            onPressed: _busy
+                ? null
+                : () => _run(
+                    () => ref
+                        .read(personalMemoryControllerProvider)
+                        .setEnabled(item, false),
+                    _conversationOffMessage(item),
+                  ),
+            style: _linkStyle(tokens, 'blue-d'),
+            child: const Text('关闭对话用途'),
+          ),
         TextButton(
           key: ValueKey<String>('about-fact-forget-${item.id}'),
           onPressed: _busy ? null : () => _forget(item),
@@ -583,6 +620,15 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     );
   }
 
+  String _weeklyTitle(String weekStart, String currentWeek) {
+    final period = weekStart == currentWeek
+        ? '本周'
+        : weekStart == addDaysKey(currentWeek, -7)
+        ? '上周'
+        : '最近一份摘要';
+    return '$period（$weekStart 起）';
+  }
+
   /// 本周摘要区块：只读呈现最新一条（设计 1.3.1），读失败如实标。
   Widget _aboutWeeklySection(
     AppTokenSet tokens,
@@ -618,6 +664,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             );
           }
           final latest = value.items.first;
+          final currentWeek = mondayKeyOf(coreNow().toLocal());
           return Container(
             key: ValueKey<String>('about-weekly-${latest.weekStart}'),
             width: double.infinity,
@@ -629,8 +676,9 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (latest.weekStart != currentWeek) const Text('本周摘要尚未生成'),
                 Text(
-                  '本周（${latest.weekStart} 起）',
+                  _weeklyTitle(latest.weekStart, currentWeek),
                   style: TextStyle(
                     fontSize: AppFontScale.body.size,
                     fontWeight: FontWeight.w600,
@@ -790,6 +838,8 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     final expiresAt = item.expiresAt;
     if (expired && expiresAt != null) {
       buffer.write(' · 过期于 ${_date(expiresAt)}');
+    } else if (item.status == PreferenceStatus.pending && expiresAt != null) {
+      buffer.write(' · 有效至 ${_date(expiresAt)}');
     }
     if (_isMediumConfidence(item.confidence)) {
       buffer.write(' · 可信度 ${_confidenceLabel(item.confidence)}');
@@ -1139,6 +1189,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               );
             }
             final latest = value.items.first;
+            final currentWeek = mondayKeyOf(coreNow().toLocal());
             return Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -1149,8 +1200,9 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  if (latest.weekStart != currentWeek) const Text('本周摘要尚未生成'),
                   Text(
-                    '本周（${latest.weekStart} 起）',
+                    _weeklyTitle(latest.weekStart, currentWeek),
                     style: TextStyle(
                       fontSize: AppFontScale.body.size,
                       fontWeight: FontWeight.w600,
@@ -1246,7 +1298,7 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '待保存预览 · 本周（${summary.weekStart} 起）',
+            '待保存预览 · ${_weeklyTitle(summary.weekStart, mondayKeyOf(coreNow()))}',
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               fontWeight: FontWeight.w600,
@@ -1340,17 +1392,27 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
         SettingsRow(
           title: '用于 AI 对话',
           icon: 'spark',
-          description: item.enabled ? '已允许发送相关内容；关闭可停用' : '仅保存在本机',
+          description: _memoryUseLabel(item),
           trailing: Switch(
             key: ValueKey('memory-enabled-${item.id}'),
-            value: item.enabled,
-            onChanged: _busy
+            value: item.allows(
+              MemoryUse.conversation,
+              coreNow().millisecondsSinceEpoch,
+            ),
+            onChanged:
+                _busy ||
+                    memoryExpired(
+                      item.expiresAt,
+                      coreNow().millisecondsSinceEpoch,
+                    )
                 ? null
                 : (enabled) => _run(
                     () => ref
                         .read(personalMemoryControllerProvider)
                         .setEnabled(item, enabled),
-                    enabled ? '已允许在相关对话中使用这条记忆。' : '已停用，这条记忆保留在本机。',
+                    enabled
+                        ? '已允许在相关对话中使用这条记忆。'
+                        : _conversationOffMessage(item),
                   ),
           ),
         ),
@@ -1551,11 +1613,13 @@ class _PersonalMemoryPageState extends ConsumerState<PersonalMemoryPage> {
     setState(() => _feedback = '个人记忆已保存。');
   }
 
-  String _date(int timestamp) {
-    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-    String two(int value) => value.toString().padLeft(2, '0');
-    return '${date.year}-${two(date.month)}-${two(date.day)} ${two(date.hour)}:${two(date.minute)}';
-  }
+  String _date(int timestamp) => _memoryDate(timestamp);
+}
+
+String _memoryDate(int timestamp) {
+  final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${date.year}-${two(date.month)}-${two(date.day)} ${two(date.hour)}:${two(date.minute)}';
 }
 
 class _MemoryEditor extends StatefulWidget {
@@ -1578,16 +1642,15 @@ class _MemoryEditorState extends State<_MemoryEditor> {
   late final Set<MemoryUse> _allowedUses = <MemoryUse>{
     ...?widget.item?.allowedUses,
   };
-  late int _expiryDays = _daysRemaining(widget.item?.expiresAt);
-  bool _expiryChanged = false;
+  late int _expiryDays = widget.item?.expiresAt == null ? 0 : -1;
   bool _privateConfirmed = false;
   bool _saving = false;
 
-  int _daysRemaining(int? expiresAt) {
-    if (expiresAt == null) return 0;
-    final remaining = expiresAt - DateTime.now().millisecondsSinceEpoch;
-    if (remaining <= 0) return -1;
-    return (remaining / Duration.millisecondsPerDay).ceil();
+  String _existingExpiryLabel(int expiresAt) {
+    final date = _memoryDate(expiresAt);
+    return memoryExpired(expiresAt, coreNow().millisecondsSinceEpoch)
+        ? '已过期（$date）'
+        : '保留原有效期（$date）';
   }
 
   String? _error;
@@ -1703,17 +1766,12 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               ),
             DropdownButtonFormField<int>(
               key: const Key('memory-expiry'),
-              initialValue: _expiryDays <= 0
-                  ? _expiryDays
-                  : (_expiryDays <= 30
-                        ? 30
-                        : _expiryDays <= 90
-                        ? 90
-                        : 365),
+              initialValue: _expiryDays,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: '有效期'),
               items: <DropdownMenuItem<int>>[
-                if (_daysRemaining(widget.item?.expiresAt) < 0)
-                  const DropdownMenuItem(value: -1, child: Text('保持已过期')),
+                if (widget.item?.expiresAt != null)
+                  const DropdownMenuItem(value: -1, child: Text('保留原有效期')),
                 const DropdownMenuItem(value: 0, child: Text('长期有效')),
                 const DropdownMenuItem(value: 30, child: Text('30 天')),
                 const DropdownMenuItem(value: 90, child: Text('90 天')),
@@ -1721,11 +1779,13 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               ],
               onChanged: _saving
                   ? null
-                  : (value) => setState(() {
-                      _expiryDays = value ?? 0;
-                      _expiryChanged = true;
-                    }),
+                  : (value) => setState(() => _expiryDays = value ?? 0),
             ),
+            if (widget.item?.expiresAt case final expiresAt?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_existingExpiryLabel(expiresAt)),
+              ),
             if (_error != null)
               Semantics(liveRegion: true, child: Text(_error!)),
           ],
@@ -1757,14 +1817,12 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         enabled: _enabled,
         privacy: _privacy,
         allowedUses: _allowedUses.toList(growable: false),
-        clearExpiry: _expiryChanged && _expiryDays == 0,
-        expiresAt: !_expiryChanged || _expiryDays < 0
+        clearExpiry: _expiryDays == 0,
+        expiresAt: _expiryDays < 0
             ? widget.item?.expiresAt
             : _expiryDays == 0
             ? null
-            : DateTime.now()
-                  .add(Duration(days: _expiryDays))
-                  .millisecondsSinceEpoch,
+            : coreNow().add(Duration(days: _expiryDays)).millisecondsSinceEpoch,
         confirmPrivate: _privacy == MemoryPrivacy.private && _privateConfirmed,
       );
       if (mounted) Navigator.pop(context, true);

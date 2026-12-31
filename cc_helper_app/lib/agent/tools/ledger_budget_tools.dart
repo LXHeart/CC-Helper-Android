@@ -40,6 +40,7 @@
 import '../../core_logic/ledger/budget.dart'
     show
         budgetIsMonthKey,
+        budgetCustomPeriodKey,
         budgetIsPeriod,
         budgetIsPeriodType,
         budgetIsWeeklyFirstDueDate,
@@ -129,6 +130,48 @@ abstract class _LedgerBudgetTool extends ToolSpec {
     ),
     followUp: MissingFieldFollowUp(field: field, question: question),
   );
+
+  /// 生成和查询分开处理。写入失败时，后续仍尝试读取已有快照。
+  Future<bool> _ensureBills(
+    LedgerBudgetCommands commands,
+    String month,
+    String today,
+  ) async {
+    try {
+      final outcome = await commands.ensureBillsForMonth(
+        monthKey: month,
+        todayIso: today,
+      );
+      return outcome.ok;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// 生成失败仍可展示读到的记录，但不能把已有数量当作全部。
+  ToolResult _billQuery({
+    required bool complete,
+    required CardPayload card,
+    required Map<String, Object> data,
+  }) {
+    if (complete) {
+      return ToolResult(status: ToolStatus.ok, card: card, data: data);
+    }
+    return ToolResult(
+      status: ToolStatus.failed,
+      card: card.copyWith(
+        status: ToolStatus.failed,
+        statusLabel: '查询不完整',
+        summary: '订阅账单生成失败，查询不完整',
+        failureReason: '仅展示已保存的记录，可能缺少到期账单。请稍后重新查询。',
+      ),
+      data: {
+        ...data,
+        'billsComplete': false,
+        'knownPendingBills': data['pendingBills']!,
+      }..remove('pendingBills'),
+    );
+  }
 
   /// 读快照（预算 + 订阅 + 账单；读失败 → 抛 [ToolReadException]）。
   Future<
@@ -428,7 +471,7 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
         id: 'ledger.budget.query',
         description:
             '查某个月的预算使用情况：预算金额、已支出、已用百分之几。'
-            '预算按自然月或自定义周期设定（自定义周期按周期起止算已支出）。'
+            '同月多段预算按日期列出。精确查自定义周期可传起止日期或周期键。'
             '只呈现事实，不评价消费；不填月份就是本月。',
         jsonSchema: _schema,
       );
@@ -437,6 +480,18 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
     'type': 'object',
     'properties': <String, Object>{
       'month': <String, Object>{'type': 'string', 'description': '月份 YYYY-MM。'},
+      'periodKey': <String, Object>{
+        'type': 'string',
+        'description': '自定义预算的周期键 YYYY-MM-DD..YYYY-MM-DD。',
+      },
+      'periodStart': <String, Object>{
+        'type': 'string',
+        'description': '精确查自定义周期的开始日期 YYYY-MM-DD，须与结束日期一起填写。',
+      },
+      'periodEnd': <String, Object>{
+        'type': 'string',
+        'description': '自定义周期的结束日期 YYYY-MM-DD。',
+      },
       'scope': <String, Object>{
         'type': 'string',
         'enum': <String>['current', 'last'],
@@ -449,59 +504,122 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final services = ctx.requireServices();
     final commands = commandsOf(ctx);
-    final month = monthOf(args, ctx);
+    final requested = asString(args['periodKey'])?.trim();
+    final byDates =
+        args.containsKey('periodStart') || args.containsKey('periodEnd');
+    final key = byDates
+        ? budgetCustomPeriodKey(
+            periodStart: asString(args['periodStart'])?.trim() ?? '',
+            periodEnd: asString(args['periodEnd'])?.trim() ?? '',
+          )
+        : requested;
+    final exact = key == null ? null : budgetRangeOfKey(key);
+    if (key != null &&
+        (exact == null || requested != null && requested != key)) {
+      return failOf(errBudgetPeriodInvalid, summary: '预算没查出来');
+    }
+    final month =
+        exact != null &&
+            !args.containsKey('month') &&
+            !args.containsKey('scope')
+        ? exact.start.substring(0, 7)
+        : monthOf(args, ctx);
     if (month == null) {
       return failOf(errBudgetMonthInvalid, summary: '预算没查出来');
     }
-    // ⚠️ 查询时按需生成当月待确认账单（幂等；生成本身不产生任何账目）。
-    if (month == ctx.todayIso().substring(0, 7)) {
-      await commands.ensureBillsForMonth(
-        monthKey: month,
-        todayIso: ctx.todayIso(),
-      );
+    if (exact != null &&
+        !budgetRangeContainsMonth(
+          periodStart: exact.start,
+          periodEnd: exact.end,
+          monthKey: month,
+        )) {
+      return failOf(errBudgetPeriodInvalid, summary: '所查月份与预算周期不相交');
     }
+    final today = ctx.todayIso();
+    final complete =
+        month != today.substring(0, 7) ||
+        await _ensureBills(commands, month, today);
     final snapshot = await snapshotOf(commands);
-    // 当期适用预算：周期区间与所查月份有交集。**同一天**至多一条生效——
-    // 写侧拒绝区间重叠，读侧也把区间重叠判损坏（store.loadState）。
-    MonthlyBudget? budget;
-    ({String start, String end})? budgetRange;
-    for (final candidate in snapshot.budgets) {
-      final range = periodRangeOf(candidate);
-      if (range == null) continue;
-      if (!budgetRangeContainsMonth(
+    final matches = snapshot.budgets.where((candidate) {
+      if (key != null) return candidate.monthKey == key;
+      final range = periodRangeOf(candidate)!;
+      return budgetRangeContainsMonth(
         periodStart: range.start,
         periodEnd: range.end,
         monthKey: month,
-      )) {
-        continue;
-      }
-      budget = candidate;
-      budgetRange = range;
-      if (range.start.compareTo(ctx.todayIso()) <= 0 &&
-          range.end.compareTo(ctx.todayIso()) >= 0) {
-        break;
-      }
-    }
-    // 未设预算 → 如实按所查月份呈现已支出（不拿别的周期凑数）。
-    final range = budgetRange ?? budgetRangeOfKey(month)!;
-    final spentCents = spentInRange(
-      await services.ledger.list(),
-      periodStart: range.start,
-      periodEnd: range.end,
-    );
+      );
+    }).toList()..sort((a, b) => a.monthKey.compareTo(b.monthKey));
+    final entries = await services.ledger.list();
     final pendingBills = snapshot.bills
         .where((PendingBill b) => b.dueMonth == month && b.isPending)
         .toList();
     final deferredBills = snapshot.bills
         .where((PendingBill b) => b.dueMonth == month && b.isDeferred)
         .toList();
-    if (budget == null) {
-      return ToolResult(
-        status: ToolStatus.ok,
+    if (matches.length > 1) {
+      final rows = <CardRow>[];
+      final periods = <Map<String, Object>>[];
+      for (final item in matches) {
+        final spent = spentInRange(
+          entries,
+          periodStart: item.periodStart,
+          periodEnd: item.periodEnd,
+        );
+        final used = budgetUsedPermille(
+          spentCents: spent,
+          budgetCents: item.amountCents,
+        )!;
+        rows.add(
+          CardRow(
+            title: '${item.periodStart} 至 ${item.periodEnd}',
+            desc:
+                '预算 ${formatMoney(item.amountCents)} · 已支出 ${formatMoney(spent)}',
+            value: '已用 ${budgetPermilleText(used)}',
+          ),
+        );
+        periods.add({
+          'periodKey': item.monthKey,
+          'periodType': item.periodType,
+          'periodStart': item.periodStart,
+          'periodEnd': item.periodEnd,
+          'budgetCents': item.amountCents,
+          'spentCents': spent,
+          'usedPermille': used,
+        });
+      }
+      return _billQuery(
+        complete: complete,
         card: CardPayload(
           kind: CardKind.query,
           module: CardModule.ledger,
-          summary: '$month 还没有设置预算',
+          summary: '$month 共 ${rows.length} 段预算',
+          statusLabel: statusLabelFor(ToolStatus.ok),
+          status: ToolStatus.ok,
+          rows: rows,
+        ),
+        data: {
+          'module': 'ledger',
+          'month': month,
+          'budgets': periods,
+          'pendingBills': pendingBills.length,
+          'deferredBills': deferredBills.length,
+        },
+      );
+    }
+    final budget = matches.firstOrNull;
+    final range = exact ?? budgetRangeOfKey(budget?.monthKey ?? month)!;
+    final spentCents = spentInRange(
+      entries,
+      periodStart: range.start,
+      periodEnd: range.end,
+    );
+    if (budget == null) {
+      return _billQuery(
+        complete: complete,
+        card: CardPayload(
+          kind: CardKind.query,
+          module: CardModule.ledger,
+          summary: '${key ?? month} 还没有设置预算',
           statusLabel: statusLabelFor(ToolStatus.ok),
           status: ToolStatus.ok,
           fields: <CardField>[
@@ -533,8 +651,8 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
     final periodLabel = custom
         ? '${budget.periodStart} 至 ${budget.periodEnd}'
         : month;
-    return ToolResult(
-      status: ToolStatus.ok,
+    return _billQuery(
+      complete: complete,
       card: CardPayload(
         kind: CardKind.query,
         module: CardModule.ledger,
@@ -556,6 +674,7 @@ class LedgerBudgetQueryTool extends _LedgerBudgetTool {
         'module': 'ledger',
         'month': month,
         'periodType': budget.periodType,
+        'periodKey': budget.monthKey,
         'periodStart': range.start,
         'periodEnd': range.end,
         'budgetCents': budget.amountCents,
@@ -842,13 +961,9 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
     final commands = commandsOf(ctx);
     final today = ctx.todayIso();
     // 只补齐所查月份已到期的账单，不自动入账。
-    if (month.compareTo(today.substring(0, 7)) <= 0) {
-      final ensured = await commands.ensureBillsForMonth(
-        monthKey: month,
-        todayIso: today,
-      );
-      if (!ensured.ok) return failOf(ensured.reason, summary: '账单核对失败，请重试');
-    }
+    final complete =
+        month.compareTo(today.substring(0, 7)) > 0 ||
+        await _ensureBills(commands, month, today);
     final snapshot = await snapshotOf(commands);
     final keyword = asString(args['keyword'])?.trim() ?? '';
     final byId = {
@@ -882,8 +997,8 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
         .where((s) => s.name.contains(keyword) || matchedIds.contains(s.id))
         .toList();
     if (subscriptions.isEmpty && pendingBills.isEmpty) {
-      return ToolResult(
-        status: ToolStatus.ok,
+      return _billQuery(
+        complete: complete,
         card: CardPayload(
           kind: CardKind.query,
           module: CardModule.ledger,
@@ -907,15 +1022,16 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
     final rows = <CardRow>[];
     for (final bill in pendingBills) {
       final subscription = byId[bill.subscriptionId]!;
+      final rule = subscription.ruleOn(bill.dueDateKey) ?? subscription;
       final name = bill.subscriptionName.isEmpty
-          ? subscription.name
+          ? rule.name
           : bill.subscriptionName;
       rows.add(
         CardRow(
           title: '待确认 · $name',
           // 本站也有「同名同额同周期同扣款日、只有锚不同」的两张账单：
           // 卡上同样只显示名称 / 扣款日 / 金额 → tag 必须带锚点（D1）。
-          tag: billDueDateTag(bill.dueDateKey, subscription.startMonthKey),
+          tag: billDueDateTag(bill.dueDateKey, bill.subscriptionStartMonth),
           value: formatMoney(bill.amountCents),
           payload: <String, Object>{
             'id': bill.id,
@@ -946,8 +1062,8 @@ class LedgerSubscriptionQueryTool extends _LedgerBudgetTool {
     for (final bill in pendingBills) {
       pendingTotal += bill.amountCents;
     }
-    return ToolResult(
-      status: ToolStatus.ok,
+    return _billQuery(
+      complete: complete,
       card: CardPayload(
         kind: CardKind.query,
         module: CardModule.ledger,
@@ -1009,6 +1125,7 @@ bool _matchesBill(
   String keyword,
 ) =>
     bill.subscriptionName.contains(keyword) ||
+    (subscription?.ruleOn(bill.dueDateKey)?.name.contains(keyword) ?? false) ||
     (subscription?.name.contains(keyword) ?? false);
 
 /// 待确认账单定位（`id` 优先；`keyword` 按订阅名找本月待确认账单）。
@@ -1017,11 +1134,8 @@ bool _matchesBill(
 /// （重复确认走幂等成功）；忽略只接受 `pending`。待确认优先于已确认。
 /// [originToolId] = 候选卡重放的目标工具（多候选时按原工具重放，不串台）。
 ///
-/// 返回 `(账单, 所属订阅, 卡)`：卡非 `null` 表示**已产出多候选 / 失败卡**
-/// （调用方应直接返回该卡）。第二个元素是账单所属订阅（同一快照里查），供成功
-/// 卡写出「首次扣款月」这条让用户核对锚点的事实；订阅已删（只剩已确认账单）时
-/// 为 `null`，此时不写该字段（不编一个锚点出来）。
-Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
+/// 返回账单或相应的候选、失败卡。账单展示使用自身留存的字段。
+Future<(PendingBill?, ToolResult?)> _resolveBill(
   LedgerBudgetCommands commands,
   Map<String, Object> args, {
   required String originToolId,
@@ -1031,7 +1145,6 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
   final outcome = await commands.read();
   if (!outcome.ok || outcome.data == null) {
     return (
-      null,
       null,
       ToolResult(
         status: ToolStatus.failed,
@@ -1060,11 +1173,10 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
   if (id != null && id.isNotEmpty) {
     for (final bill in bills) {
       if (bill.id == id) {
-        return (bill, subscriptionOf(bill.subscriptionId), null);
+        return (bill, null);
       }
     }
     return (
-      null,
       null,
       ToolResult(
         status: ToolStatus.failed,
@@ -1079,7 +1191,6 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
   final keyword = (asString(args['keyword']) ?? asString(args['name']))?.trim();
   if (keyword == null || keyword.isEmpty) {
     return (
-      null,
       null,
       ToolResult(
         status: ToolStatus.needsInput,
@@ -1111,7 +1222,6 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
   if (hits.isEmpty) {
     return (
       null,
-      null,
       ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -1123,19 +1233,20 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
     );
   }
   if (hits.length == 1) {
-    return (hits.first, subscriptionOf(hits.first.subscriptionId), null);
+    return (hits.first, null);
   }
   final rows = hits.map((PendingBill bill) {
     // ⚠️ 同名同额同周期同扣款日、只有首次扣款月不同的两条订阅（Q5 之后是合法
     //   并存态）在同月各生成一张金额与扣款日都相同的待确认账单 → 候选行必须
     //   带出首次扣款月，否则两行字面完全一样，用户无从判断该确认哪一笔（C10）。
-    final subscription = subscriptionOf(bill.subscriptionId);
+    final current = subscriptionOf(bill.subscriptionId);
+    final subscription = current?.ruleOn(bill.dueDateKey) ?? current;
     final name = bill.subscriptionName.isNotEmpty
         ? bill.subscriptionName
         : subscription?.name ?? bill.subscriptionId;
     return CardRow(
       title: '${bill.isConfirmed ? '已确认' : '待确认'} · $name',
-      tag: billDueDateTag(bill.dueDateKey, subscription?.startMonthKey ?? ''),
+      tag: billDueDateTag(bill.dueDateKey, bill.subscriptionStartMonth),
       value: formatMoney(bill.amountCents),
       payload: <String, Object>{
         'id': bill.id,
@@ -1145,7 +1256,6 @@ Future<(PendingBill?, Subscription?, ToolResult?)> _resolveBill(
     );
   }).toList();
   return (
-    null,
     null,
     ToolResult(
       status: ToolStatus.candidates,
@@ -1196,7 +1306,7 @@ class LedgerSubscriptionConfirmTool extends _LedgerBudgetTool {
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final services = ctx.requireServices();
     final commands = commandsOf(ctx);
-    final (bill, subscription, cardResult) = await _resolveBill(
+    final (bill, cardResult) = await _resolveBill(
       commands,
       args,
       originToolId: 'ledger.subscription.confirm',
@@ -1221,6 +1331,23 @@ class LedgerSubscriptionConfirmTool extends _LedgerBudgetTool {
       source: ctx.source,
     );
     if (!result.ok) {
+      final entryId = result.ledgerEntryId;
+      if (entryId != null) {
+        return ToolResult(
+          status: ToolStatus.failed,
+          card: failureCard(
+            module: CardModule.ledger,
+            summary: '支出已入账，账单待确认',
+            reason: billConfirmationInterrupted,
+            actions: [viewAction('ledger', entryId)],
+          ),
+          data: {
+            'module': 'ledger',
+            'billId': bill.id,
+            'ledgerEntryId': entryId,
+          },
+        );
+      }
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -1247,8 +1374,9 @@ class LedgerSubscriptionConfirmTool extends _LedgerBudgetTool {
           field('账单月份', confirmedBill.dueMonth),
           // 入账是不可逆的一步：同名同额同周期同扣款日、只有锚不同的两条订阅
           // 生成的账单在这三项上完全相同 → 成功卡也要带出锚点，用户才能核对
-          // 「记进来的是哪一条」（C12）。订阅已删（只剩已确认账单）时不写。
-          if (subscription != null) field('首次扣款月', subscription.startMonthKey),
+          // 「记进来的是哪一条」（C12）。缺快照的旧账单不显示首次扣款月。
+          if (confirmedBill.subscriptionStartMonth.isNotEmpty)
+            field('首次扣款月', confirmedBill.subscriptionStartMonth),
           if (result.ledgerEntryId != null) field('账目', result.ledgerEntryId!),
         ],
         actions: result.ledgerEntryId == null
@@ -1300,7 +1428,7 @@ class LedgerSubscriptionDismissTool extends _LedgerBudgetTool {
   @override
   Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
     final commands = commandsOf(ctx);
-    final (bill, subscription, cardResult) = await _resolveBill(
+    final (bill, cardResult) = await _resolveBill(
       commands,
       args,
       originToolId: 'ledger.subscription.dismiss',
@@ -1332,7 +1460,8 @@ class LedgerSubscriptionDismissTool extends _LedgerBudgetTool {
           field('扣款日', bill.dueDateKey),
           // 与确认入账成功卡同口径：忽略也不可撤销，成功卡要能对上「哪一条」
           // （同名同额同扣款日的两张账单在本卡上同样只差锚点，C12）。
-          if (subscription != null) field('首次扣款月', subscription.startMonthKey),
+          if (bill.subscriptionStartMonth.isNotEmpty)
+            field('首次扣款月', bill.subscriptionStartMonth),
         ],
       ),
       data: <String, Object>{'module': 'ledger', 'billId': bill.id},

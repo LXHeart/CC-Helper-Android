@@ -211,7 +211,9 @@ void main() {
     );
 
     final dailyToggle = find.byKey(const Key('habit-daily-toggle'));
-    await tester.scrollUntilVisible(dailyToggle, 180, scrollable: scrollable);
+    await tester.scrollUntilVisible(dailyToggle, -180, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(dailyToggle.hitTestable(), findsOneWidget);
     await tester.tap(dailyToggle);
     await _settle(tester);
     expect(find.text('今天已打卡。'), findsNothing);

@@ -50,6 +50,8 @@ ReminderPlanPreview preview({
   required int now,
   String? ledgerState,
   String? publishState,
+  bool retryAttempted = false,
+  bool publishInFlight = false,
   bool draft = false,
   bool reminderSwitchOn = true,
   bool taskDone = false,
@@ -66,6 +68,8 @@ ReminderPlanPreview preview({
     nowMs: now,
     ledgerState: ledgerState,
     publishState: publishState,
+    retryAttempted: retryAttempted,
+    publishInFlight: publishInFlight,
     draft: draft,
     reminderSwitchOn: reminderSwitchOn,
     taskDone: taskDone,
@@ -287,12 +291,29 @@ void main() {
       final p = preview(
         dueTime: '09:00',
         reminder: const ReminderConfigSpec(mode: 'offset', offset: '10m'),
-        now: local(2030, 6, 20, 12, 0),
+        now: local(2030, 6, 20, 8, 51),
         ledgerState: 'consumed',
         publishState: 'publishFailed',
       );
       expect(p.statusKind, 'publishUnconfirmed');
       expect(p.statusText, contains('补投一次'));
+    });
+
+    test('到期模式补投界限为三分钟，正在发布和已尝试都不再承诺补投', () {
+      check(int minute, {bool tried = false, bool pending = false}) => preview(
+        dueTime: '09:00',
+        reminder: const ReminderConfigSpec(mode: 'atDeadline'),
+        now: local(2030, 6, 20, 9, minute),
+        ledgerState: 'consumed',
+        publishState: 'publishFailed',
+        retryAttempted: tried,
+        publishInFlight: pending,
+      );
+      expect(check(2).statusText, contains('补投一次'));
+      expect(check(3).statusKind, 'retryExpired');
+      expect(check(30).statusKind, 'retryExpired');
+      expect(check(2, tried: true).statusKind, 'retryAttempted');
+      expect(check(2, pending: true).statusText, contains('正在确认'));
     });
 
     test('已跳过 / 已取消 → 各自真实原因（不假成功）', () {
@@ -303,7 +324,8 @@ void main() {
         ledgerState: 'skipped',
       );
       expect(skipped.statusKind, 'skipped');
-      expect(skipped.statusText, contains('超出本模式的有效窗'));
+      expect(skipped.statusText, contains('有效期在 2030-06-20 09:03 结束'));
+      expect(skipped.note, contains('有效期在 2030-06-20 09:03 结束'));
 
       final canceled = preview(
         dueTime: '09:00',
@@ -313,6 +335,64 @@ void main() {
       );
       expect(canceled.statusKind, 'canceled');
       expect(canceled.statusText, contains('不会再排'));
+    });
+
+    test('CC-0322 提前和自定义提醒过期时使用实际截止时间', () {
+      for (final (reminder, note) in [
+        (const ReminderConfigSpec(mode: 'offset', offset: '10m'), '提前 10 分钟'),
+        (
+          const ReminderConfigSpec(
+            mode: 'custom',
+            customDateKey: '2030-06-20',
+            customTime: '08:30',
+          ),
+          '按选定的实际日期与时刻',
+        ),
+      ]) {
+        final skipped = preview(
+          dueTime: '09:00',
+          reminder: reminder,
+          now: local(2030, 6, 20, 12, 0),
+          ledgerState: 'skipped',
+        );
+        expect(skipped.statusText, contains('有效期在 2030-06-20 09:00 结束'));
+        expect(skipped.note, contains(note));
+        expect(skipped.note, isNot(contains('截止后三分钟')));
+        final unplanned = preview(
+          dueTime: '09:00',
+          reminder: reminder,
+          now: local(2030, 6, 20, 12, 0),
+        );
+        expect(unplanned.statusKind, 'basePointPassed');
+        expect(unplanned.statusText, contains('不补发'));
+      }
+    });
+
+    test('CC-0323 响铃目标随总开关、计划状态和任务状态更新', () {
+      const ringing = ReminderConfigSpec(mode: 'atDeadline', ringing: true);
+      check({bool on = true, bool done = false, String? ledger}) => preview(
+        dueTime: '09:00',
+        reminder: ringing,
+        now: local(2030, 6, 20, 8, 0),
+        reminderSwitchOn: on,
+        taskDone: done,
+        ledgerState: ledger,
+      );
+      expect(
+        check(on: false, ledger: 'scheduled').deferredText,
+        '总开关已关闭，本次不响铃',
+      );
+      expect(check(ledger: 'scheduled').deferredText, contains('已提交响铃安排'));
+      expect(check().deferredText, '尚未提交响铃安排');
+      expect(check(done: true, ledger: 'scheduled').deferredText, '本次不安排响铃');
+      final ambiguous = preview(
+        dueTime: '01:30',
+        reminder: ringing,
+        now: local(2030, 11, 3, 0, 0),
+        inZone: _ambiguousZone,
+      );
+      expect(ambiguous.statusKind, 'timeNeedsConfirmation');
+      expect(ambiguous.deferredText, '确认时间后才评估响铃');
     });
 
     test('任务已完成 → canceled 一类（完成即撤提醒）', () {
@@ -406,7 +486,7 @@ void main() {
         now: local(2030, 6, 20, 9, 0),
       );
       expect(p.note, contains('只在截止后三分钟内尝试'));
-      expect(p.note, contains('[截止, 截止+3 分钟)'));
+      expect(p.note, contains('有效期在 2030-06-20 16:33 结束'));
       expect(p.basePointText, '2030-06-20 16:30', reason: '截止时模式基础点 = 截止时刻');
     });
 

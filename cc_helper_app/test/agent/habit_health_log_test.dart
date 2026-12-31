@@ -69,6 +69,47 @@ void main() {
     });
   }
 
+
+  for (final kind in ['water', 'exercise']) {
+    test('CC-0229 $kind 并发初始化原子复用，累计到同一条', () async {
+      final commands = services.habitsCommands!;
+      final created = await Future.wait([
+        for (var i = 0; i < 2; i++)
+          commands.ensureHealthHabit(kind: kind, name: kind),
+      ]);
+      expect(created.first.$1!.id, created.last.$1!.id);
+      final results = await Future.wait([
+        for (final item in created)
+          commands.checkInWithAmount(item.$1!.id, amount: 25, count: 1),
+      ]);
+      expect(results.every((r) => r.ok), isTrue);
+      final state = await commands.store.loadState();
+      expect(state.habits.single.kind, kind);
+      expect(state.checkins.single.habitId, state.habits.single.id);
+      expect(state.checkins.single.amount, 50);
+      expect(state.checkins.single.count, 2);
+    });
+  }
+
+  test('CC-0230 清除前数量变化、无确认、撤销时已有新打卡均不覆盖', () async {
+    final commands = services.habitsCommands!;
+    final (habit, _) = await commands.ensureHealthHabit(kind: 'water', name: '水');
+    final id = habit!.id;
+    await commands.checkInWithAmount(id, amount: 725);
+    final original = (await commands.store.loadState()).checkins.single;
+    expect((await commands.uncheckToday(id)).ok, isFalse);
+    expect((await commands.toggleDate(id, original.dateKey)).ok, isFalse);
+    await commands.checkInWithAmount(id, amount: 5);
+    expect((await commands.toggleDate(id, original.dateKey, confirmed: original)).ok, isFalse);
+    final current = (await commands.store.loadState()).checkins.single;
+    expect(current.amount, 730);
+    expect((await commands.toggleDate(id, current.dateKey, confirmed: current)).ok, isTrue);
+    expect(await commands.restoreCheckIn(current, canRestore: () => false), isFalse);
+    await commands.checkInWithAmount(id, amount: 15);
+    expect(await commands.restoreCheckIn(current, canRestore: () => true), isFalse);
+    expect((await commands.store.loadState()).checkins.single.amount, 15);
+  });
+
   group('habit.water_log', () {
     test('按杯记：3 杯 = 750 毫升；再记 1 杯 → 当天累计 1000 毫升', () async {
       final first = await run('habit.water_log', <String, Object>{'cups': 3});

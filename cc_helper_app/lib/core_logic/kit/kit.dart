@@ -20,6 +20,7 @@
 import 'dart:math' as math;
 
 import '../core/core.dart';
+import '../ledger/ledger.dart' show ledgerMaxFen;
 
 /// 目录项（**只放结构**，不放文案 —— 文案走 i18n）。
 class KitItem {
@@ -541,15 +542,11 @@ Map<String, dynamic>? kitDateDiff(Object? startStr, Object? endStr) {
   final b = kitParseYmd(endStr);
   if (a == null || b == null) return null;
   final days = kitDayIndex(b) - kitDayIndex(a);
-  // 整周有五个工作日。近代有时区跨国际日期变更线跳过整天，
-  // 对可能覆盖这些历史变更的区间沿用逐日计算。
-  final weeks = days > 0 && a.year >= 2012 ? days ~/ 7 : 0;
+  // 与自然日一致，按公历星期计数，不受本地时区跳日影响。
+  final weeks = days > 0 ? days ~/ 7 : 0;
   var workdays = weeks * 5;
-  var cur = DateTime(a.year, a.month, a.day + 1);
-  for (var i = weeks * 7; i < days; i++) {
-    final w = cur.weekday; // 1 = 周一 … 7 = 周日
-    if (w != 6 && w != 7) workdays++;
-    cur = DateTime(cur.year, cur.month, cur.day + 1);
+  for (var i = 0; i < days - weeks * 7; i++) {
+    if ((a.weekday + i) % 7 < 5) workdays++;
   }
   return <String, dynamic>{
     'days': days,
@@ -781,6 +778,12 @@ const int kitInvestMaxYears = 60;
 /// 定投年化收益率上限（%）。
 const int kitInvestMaxRate = 50;
 
+/// 每月投入上限沿用单笔支出的金额上限（元）。
+const double kitInvestMaxMonthly = ledgerMaxFen / 100;
+
+/// 表单与聊天共用的金额限制说明。
+const String kitInvestAmountError = '每月定投金额须在 0 到 $kitInvestMaxMonthly 元之间。';
+
 /// 取输入字段并按 JS `Number()` 语义数值化（**缺字段 → NaN**，照搬 `undefined`）。
 double _kitField(Map<String, dynamic>? o, String key) {
   if (o == null) return 0;
@@ -875,8 +878,13 @@ Map<String, dynamic>? kitInvestPlan(Map<String, dynamic>? o) {
   final y = _kitField(o, 'years');
   final r = _kitField(o, 'annualRate');
   final n = kitInvestMonths(y);
-  if (n == null || !m.isFinite || m < 0 ||
-      !r.isFinite || r < 0 || r > kitInvestMaxRate) {
+  if (n == null ||
+      !m.isFinite ||
+      m < 0 ||
+      m > kitInvestMaxMonthly ||
+      !r.isFinite ||
+      r < 0 ||
+      r > kitInvestMaxRate) {
     return null;
   }
   // ⚠️ **几何月率**（(1+r)^(1/12) − 1），不是 r/12 的线性近似。
@@ -911,16 +919,18 @@ Map<String, dynamic>? kitInvestTarget(Map<String, dynamic>? o) {
   final y = _kitField(o, 'years');
   final r = _kitField(o, 'annualRate');
   final n = kitInvestMonths(y);
-  if (n == null || !target.isFinite || target <= 0 ||
-      !r.isFinite || r < 0 || r > kitInvestMaxRate) {
+  if (n == null ||
+      !target.isFinite ||
+      target <= 0 ||
+      !r.isFinite ||
+      r < 0 ||
+      r > kitInvestMaxRate) {
     return null;
   }
   final i = math.pow(1 + r / 100, 1 / 12) - 1;
   final factor = i == 0 ? n.toDouble() : (math.pow(1 + i, n) - 1) / i;
-  if (factor <= 0) return null;
-  return <String, dynamic>{
-    'months': n,
-    'monthly': target / factor,
-    'target': target,
-  };
+  if (!factor.isFinite || factor <= 0) return null;
+  final monthly = target / factor;
+  if (!monthly.isFinite || monthly > kitInvestMaxMonthly) return null;
+  return <String, dynamic>{'months': n, 'monthly': monthly, 'target': target};
 }

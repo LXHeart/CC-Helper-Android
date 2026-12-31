@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:cc_helper_app/agent/commands/notes_commands.dart';
+
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/persisted_data.dart'
     show PersistedLedgerRepository, StorageSession;
@@ -57,6 +59,51 @@ void _useTallView(WidgetTester tester) {
 void main() {
   setUp(() => setDB(null));
   tearDown(() => setDB(null));
+
+  for (final replace in [false, true]) {
+    testWidgets('CC-0290 滑动删除后恢复正文和历史，替换备份时拒绝旧撤销 replace=$replace', (tester) async {
+      _useTallView(tester);
+      final session = await _buildSession(FakeRawStore());
+      final notes = NotesCommands(session.service.notesStore);
+      await notes.add(body: '初稿');
+      final id = (await notes.store.loadState()).notes.single.id;
+      await notes.update(id, body: '二稿');
+      await notes.update(id, body: '定稿');
+      await notes.add(body: '其他笔记');
+      final otherId = (await notes.store.loadState()).notes.last.id;
+      await notes.update(otherId, body: '保留的笔记');
+      await tester.pumpWidget(ProviderScope(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+        child: const MaterialApp(home: ModuleListPage(module: DataCenterModule.notes)),
+      ));
+      await _settle(tester);
+      await tester.drag(find.byKey(Key('dc-swipe-row-$id')), const Offset(-145, 0));
+      await _settle(tester);
+      await tester.tap(find.byKey(Key('dc-swipe-delete-$id')));
+      await _settle(tester);
+      await tester.tap(find.text('删除这条笔记'));
+      await _settle(tester);
+      expect((await notes.store.loadState()).history.single.noteId, otherId);
+      if (replace) {
+        final result = await session.service.restoreBackup({'schemaVersion':5, 'items': <dynamic>[]}, {});
+        expect(result.ok, isTrue, reason: result.reason);
+      } else {
+        await notes.update(otherId, body: '删除后再次修改');
+      }
+      await tester.tap(find.text('撤销'));
+      await _settle(tester);
+      final read = await notes.store.loadState();
+      if (replace) {
+        expect(read.notes.where((n) => n.id == id), isEmpty);
+        expect(read.history.where((h) => h.noteId == id), isEmpty);
+      } else {
+        expect(read.notes.singleWhere((n) => n.id == id).body, '定稿');
+        expect(read.history.where((h) => h.noteId == id).map((h) => h.body), ['二稿','初稿']);
+        expect(read.notes.singleWhere((n) => n.id == otherId).body, '删除后再次修改');
+        expect(read.history.where((h) => h.noteId == otherId).map((h) => h.body), ['保留的笔记','其他笔记']);
+      }
+    });
+  }
 
   testWidgets(
     'left swipe confirms the record name; system back cancels with no write',

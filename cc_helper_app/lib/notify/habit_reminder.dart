@@ -359,7 +359,11 @@ Future<CommandOutcome> checkInHabitFromNotification(
   HabitsStore? store,
 }) async {
   final resolved =
-      store ?? (await bootstrapStorage()).session.service.habitsStore;
+      store ??
+      (await bootstrapStorage()).backgroundSession?.service.habitsStore;
+  if (resolved == null) {
+    return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
+  }
   return HabitsCommands(resolved).checkIn(
     reminder.habitId,
     expectedDay: reminder.dateKey,

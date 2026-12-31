@@ -122,7 +122,29 @@ class _Fixture {
   }
 }
 
+class _CountedExpiry extends ExpiryRecord {
+  _CountedExpiry(int index)
+      : super(id: '$index', name: '样本', categoryId: 'food', categoryName: '食品');
+
+  int reads = 0;
+  @override
+  String get directExpiryDate {
+    reads++;
+    return '2026-12-${14 + int.parse(id) % 4}';
+  }
+}
+
 void main() {
+  test('CC-0058 一万件物品每个直接日期只读一次，按日期稳定排序', () {
+    final records = List.generate(10000, _CountedExpiry.new);
+    final result = expiryCheckCandidates(records: records, today: _today, aheadDays: 3);
+    expect(result.map((item) => item.id), [
+      for (var day = 0; day < 4; day++)
+        for (var i = day; i < 10000; i += 4) '$i',
+    ]);
+    expect(records.every((record) => record.reads == 1), isTrue);
+  });
+
   group('A · 提前天数解析（字符串闭集，默认 3）', () {
     test('闭集内字符串原样解析', () {
       expect(kDefaultExpiryCheckAheadDays, 3);

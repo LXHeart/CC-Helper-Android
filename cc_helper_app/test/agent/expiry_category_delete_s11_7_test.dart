@@ -1,27 +1,4 @@
-// ============================================================================
-// test/agent/expiry_category_delete_s11_7_test.dart —— expiry.category.delete
-// 对齐 AD-037 UI 编排（S11-7 · AD-039②）
-// ----------------------------------------------------------------------------
-// 依据：docs/android/history/decisions.md AD-039②（修订旧口径「有物品拒绝
-//       删除并报数量」）；编排参照 lib/data_center/module_list_page.dart
-//       `_delete`（默认先挡 → 置空物品（物品保留）→ 删分类）。
-//
-// 【覆盖】
-//   ⓪ 确认门（AD-007 / D-B8-04 / 正确性审 F-01）：无确认单 → confirmPending
-//     + 数据零改动 + 披露文案如实（数量/空类两态）；带确认单重入 → 执行；
-//   ① 默认分类 → 前置拒绝「默认分类不可删除」（挡在确认门与置空之前，物品不动；
-//     判据用结构化 def 字段，不再匹配中文 reason 串）；
-//   ② 空分类 → 确认后直接删（无披露行）；
-//   ③ 非空分类 → 确认后先置空（含已处理 / 先别提醒，物品保留归「未分类」）再删，
-//     结果卡披露「N 件物品已保留，归类改为未分类」；
-//   ④ 中途置空失败 → 如实抛错（不假报成功），失败文案**不含任何部分成功
-//     表述**，分类仍在、物品全部回到原分类（补偿分支回滚口径 · AD-041③）。
-//
-// 【判据同源说明】默认分类判据 = 仓储 removeCategory 用的同一 L1 函数
-//   `coreCanDeleteCategory`（读 L1 全局库）；单测里用 `setDB(...)` 挂一份
-//   形状一致的库来驱动判据（生产由 StorageService.load 挂真库）。
-// ============================================================================
-
+// CC-0248 非空分类先指定迁入目标，再确认删除，失败时保留原归属。
 import 'package:cc_helper_app/agent/commands/command_outcome.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
@@ -40,6 +17,20 @@ ToolContext _context(ToolServices services, {String? confirmationId}) {
     services: services,
     today: _kToday,
     confirmationId: confirmationId,
+  );
+}
+
+Future<ToolResult> _confirm(ToolServices services, String name) async {
+  const tool = ExpiryCategoryDeleteTool();
+  final args = <String, Object>{'name': name, 'moveTo': '食品'};
+  final pending = await tool.execute(args, _context(services));
+  expect(pending.status, ToolStatus.confirmPending);
+  return tool.execute(
+    {...args, 'id': pending.data!['id']!},
+    _context(
+      services,
+      confirmationId: (pending.followUp! as ConfirmFollowUp).confirmationId,
+    ),
   );
 }
 
@@ -78,7 +69,7 @@ class _MutateThenThrowRepo extends InMemoryExpiryRepository {
   @override
   Future<ExpiryRecord> update(ExpiryRecord record) async {
     final updated = await super.update(record);
-    if (!_thrown && record.categoryId.isEmpty) {
+    if (!_thrown && record.categoryId == 'c_food') {
       _thrown = true;
       throw const ToolWriteException('写入后抛错（测试注入）');
     }
@@ -98,7 +89,7 @@ class _RemoveAfterMutationFailureRepo extends InMemoryExpiryRepository {
 
   @override
   Future<ExpiryRecord> update(ExpiryRecord record) async {
-    if (record.categoryId.isNotEmpty) {
+    if (record.categoryId != 'c_food') {
       throw const ToolWriteException('回滚失败（测试注入）');
     }
     return super.update(record);
@@ -114,6 +105,7 @@ class _AtomicWithoutCountRepo extends InMemoryExpiryRepository
   Future<CommandOutcome> deleteCategoryAtomic(
     String categoryId, {
     String? moveToCategoryId,
+    String? expectedScope,
   }) async => CommandOutcome.okOf(<String, Object>{});
 }
 
@@ -125,28 +117,28 @@ class _FailOnNthUpdateRepo extends InMemoryExpiryRepository {
   final int failOn;
 
   int _calls = 0;
-  int _clearWrites = 0;
+  int _moveWrites = 0;
   int _rollbackWrites = 0;
   String? _failedRecordId;
 
-  /// 分别观察置空轮次与补偿回滚，避免把两类写入混为一谈。
-  int get clearWrites => _clearWrites;
+  /// 分别观察迁移轮次与补偿回滚，避免把两类写入混为一谈。
+  int get moveWrites => _moveWrites;
   int get rollbackWrites => _rollbackWrites;
 
   @override
   Future<ExpiryRecord> update(ExpiryRecord record) async {
     _calls += 1;
-    if (record.categoryId.isEmpty) {
-      _clearWrites += 1;
+    if (record.categoryId == 'c_food') {
+      _moveWrites += 1;
     } else if (record.id != _failedRecordId) {
       _rollbackWrites += 1;
     }
     if (_calls == failOn) {
       _failedRecordId = record.id;
-      throw const ToolWriteException('模拟第 2 件置空失败（测试注入）');
+      throw const ToolWriteException('模拟第 2 件迁移失败（测试注入）');
     }
-    if (record.categoryId.isNotEmpty && record.id == _failedRecordId) {
-      // 失败注入发生在写入前，该记录没有成功置空，不应被计入回滚写入。
+    if (record.categoryId != 'c_food' && record.id == _failedRecordId) {
+      // 失败注入发生在写入前，该记录没有成功迁移，不应被计入回滚写入。
       return super.update(record);
     }
     return super.update(record);
@@ -159,12 +151,65 @@ void main() {
     setDB(null);
   });
 
-  group('expiry.category.delete · AD-037 UI 编排对齐（AD-039②）', () {
+  group('expiry.category.delete · CC-0248', () {
+    test('CC-0248 没选目标、选自己、选不存在的分类均追问，旧确认卡也不能直接删', () async {
+      final services = await _seed(categoryName: '零食', itemCount: 2);
+      const tool = ExpiryCategoryDeleteTool();
+      for (final destination in [null, '零食', '不存在']) {
+        final result = await tool.execute({
+          'name': '零食',
+          'moveTo': ?destination,
+        }, _context(services));
+        expect(result.status, ToolStatus.needsInput);
+        expect((result.followUp as MissingFieldFollowUp).field, 'moveTo');
+        expect(result.card.summary, contains('2 件'));
+      }
+      final old = await tool.execute({
+        'name': '零食',
+      }, _context(services, confirmationId: 'expiry.category.delete:C1'));
+      expect(old.status, ToolStatus.failed);
+      expect(
+        (await services.expiry.list()).every((r) => r.categoryName == '零食'),
+        isTrue,
+      );
+    });
+
+    test('CC-0248 同名替换迁入分类或变更物品后，原确认卡失效', () async {
+      final services = await _seed(categoryName: '零食', itemCount: 2);
+      final repo = services.expiry;
+      final before = await repo.addCategory('点心');
+      const tool = ExpiryCategoryDeleteTool();
+      final args = <String, Object>{'name': '零食', 'moveTo': '点心'};
+      for (final replace in [true, false]) {
+        final pending = await tool.execute(args, _context(services));
+        if (replace) {
+          expect(await repo.removeCategory(before.id), isTrue);
+          await repo.addCategory('点心');
+        } else {
+          await repo.remove((await repo.list()).first.id);
+        }
+        final result = await tool.execute(
+          args,
+          _context(
+            services,
+            confirmationId:
+                (pending.followUp as ConfirmFollowUp).confirmationId,
+          ),
+        );
+        expect(result.status, ToolStatus.failed);
+        expect(result.card.summary, '确认已失效');
+        expect(
+          (await repo.list()).every((r) => r.categoryName == '零食'),
+          isTrue,
+        );
+      }
+    });
+
     test('⓪ 无确认单 → confirmPending（数据零改动，披露文案如实含数量）', () async {
       final services = await _seed(categoryName: '零食', itemCount: 2);
 
       final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '零食'},
+        <String, Object>{'name': '零食', 'moveTo': '食品'},
         _context(services),
       );
 
@@ -174,8 +219,8 @@ void main() {
       final followUp = result.followUp! as ConfirmFollowUp;
       expect(followUp.confirmationId, isNotEmpty);
       expect(followUp.question, '要删除分类「零食」吗？');
-      expect(followUp.scope, '分类下 2 件物品会保留，归类改为「未分类」。');
-      // 数据零改动：分类在、物品原样（未置空）。
+      expect(followUp.scope, '分类下的 2 件物品会迁到「食品」，物品本身不删除。');
+      // 数据零改动：分类在、物品原样（未迁移）。
       expect(
         (await services.expiry.categories()).any(
           (ExpiryCategory c) => c.name == '零食',
@@ -185,7 +230,7 @@ void main() {
       final items = await services.expiry.list(includeHandled: true);
       expect(items, hasLength(2));
       for (final item in items) {
-        expect(item.categoryId, isNotEmpty, reason: '确认门前不置空');
+        expect(item.categoryId, isNotEmpty, reason: '确认门前不迁移');
       }
     });
 
@@ -204,13 +249,13 @@ void main() {
     test('⓪c 带确认单重入 → 执行删除（确认单即凭证，无需其他参数）', () async {
       final services = await _seed(categoryName: '零食', itemCount: 1);
       final pending = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '零食'},
+        <String, Object>{'name': '零食', 'moveTo': '食品'},
         _context(services),
       );
       expect(pending.status, ToolStatus.confirmPending);
 
       final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '零食'},
+        <String, Object>{'name': '零食', 'moveTo': '食品'},
         _context(
           services,
           confirmationId: (pending.followUp! as ConfirmFollowUp).confirmationId,
@@ -227,7 +272,7 @@ void main() {
       );
     });
 
-    test('① 默认分类 → 前置拒绝「默认分类不可删除」，物品不被置空', () async {
+    test('① 默认分类 → 前置拒绝「默认分类不可删除」，物品不被迁移', () async {
       // 挂一份形状与生产一致的 L1 库：c_food 是默认分类（def: true）。
       // ⚠️ 内存仓储的种子分类恰好就是 c_food/食品（id 对齐 → 判据可命中）。
       setDB(<String, dynamic>{
@@ -262,7 +307,7 @@ void main() {
 
       expect(result.status, ToolStatus.failed);
       expect(result.card.failureReason, '默认分类不可删除');
-      // 与 UI 同源口径：分类还在、物品没有被置空（失败的操作不改数据）。
+      // 与 UI 同源口径：分类还在、物品没有被迁移（失败的操作不改数据）。
       expect(
         (await services.expiry.categories()).any(
           (ExpiryCategory c) => c.id == 'c_food',
@@ -270,7 +315,7 @@ void main() {
         isTrue,
       );
       final after = await services.expiry.find('E1');
-      expect(after!.categoryId, 'c_food', reason: '挡板在置空之前 → 物品原样');
+      expect(after!.categoryId, 'c_food', reason: '挡板在迁移之前 → 物品原样');
     });
 
     test('①b 非默认分类在同判据下不误挡（判据只拦 def）', () async {
@@ -299,10 +344,7 @@ void main() {
         kit: const TransitionalKitService(),
       );
 
-      final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '玩具'},
-        _context(services, confirmationId: 'test:C1'),
-      );
+      final result = await _confirm(services, '玩具');
 
       expect(result.status, ToolStatus.ok, reason: 'def:false → 非默认，不误挡');
       expect(
@@ -316,14 +358,11 @@ void main() {
     test('② 空分类 → 确认后直接删，无披露行', () async {
       final services = await _seed(categoryName: '文具', itemCount: 0);
 
-      final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '文具'},
-        _context(services, confirmationId: 'test:empty'),
-      );
+      final result = await _confirm(services, '文具');
 
       expect(result.status, ToolStatus.ok);
       expect(result.card.summary, '已删除分类 · 文具');
-      expect(result.card.disclosures, isEmpty, reason: '空分类无置空披露');
+      expect(result.card.disclosures, isEmpty, reason: '空分类无迁移披露');
       expect(
         (await services.expiry.categories()).any(
           (ExpiryCategory c) => c.name == '文具',
@@ -332,7 +371,7 @@ void main() {
       );
     });
 
-    test('③ 非空分类 → 确认后置空（含已处理 / 先别提醒，物品保留）后删 + 披露数量', () async {
+    test('③ 非空分类 → 确认后迁移（含已处理 / 先别提醒，物品保留）后删 + 披露数量', () async {
       final services = await _seed(
         categoryName: '零食',
         itemCount: 3,
@@ -342,15 +381,12 @@ void main() {
       final before = await services.expiry.list(includeHandled: true);
       expect(before, hasLength(3));
 
-      final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '零食'},
-        _context(services, confirmationId: 'test:nonempty'),
-      );
+      final result = await _confirm(services, '零食');
 
       expect(result.status, ToolStatus.ok);
       // 披露行：数量如实（3 件）。
       expect(
-        result.card.disclosures.any((d) => d.text == '3 件物品已保留，归类改为未分类'),
+        result.card.disclosures.any((d) => d.text == '3 件物品已迁到「食品」'),
         isTrue,
       );
       // 分类已删。
@@ -360,21 +396,21 @@ void main() {
         ),
         isFalse,
       );
-      // 物品全部保留、归「未分类」（含已处理 / 先别提醒——不丢不藏）。
+      // 物品全部保留、迁到「食品」（含已处理 / 先别提醒——不丢不藏）。
       final after = await services.expiry.list(includeHandled: true);
       expect(after, hasLength(3));
       for (final item in after) {
-        expect(item.categoryId, '', reason: 'cat 置空 = 未分类（UI 同口径）');
-        expect(item.categoryName, '未分类');
+        expect(item.categoryId, 'c_food');
+        expect(item.categoryName, '食品');
       }
-      // 「已处理 / 先别提醒」状态不被置空动作误清。
+      // 「已处理 / 先别提醒」状态不被迁移动作误清。
       final handled = after.firstWhere((ExpiryRecord r) => r.name == '物品2');
       expect(handled.handledAt, isNotNull);
       final acked = after.firstWhere((ExpiryRecord r) => r.name == '物品0');
       expect(acked.ackAt, isNotNull);
     });
 
-    test('④ 中途置空失败 → 如实抛错（不假报成功），分类仍在、物品归原样', () async {
+    test('④ 中途迁移失败 → 如实抛错（不假报成功），分类仍在、物品归原样', () async {
       final seeded = await _seed(categoryName: '图书', itemCount: 3);
       final target = (await seeded.expiry.categories()).firstWhere(
         (ExpiryCategory c) => c.name == '图书',
@@ -394,10 +430,7 @@ void main() {
 
       // 工具返回失败卡：AD-041③ 单一提交边界 → 失败即如实失败，**不得**再出现
       // 「已将 N 件物品改为未分类，但后续写入失败」这类部分成功文案。
-      final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '图书'},
-        _context(services, confirmationId: 'test:fail'),
-      );
+      final result = await _confirm(services, '图书');
       expect(result.status, ToolStatus.failed);
       final reason = result.card.failureReason!;
       expect(reason.contains('已将'), isFalse, reason: '不得披露部分成功');
@@ -417,17 +450,17 @@ void main() {
       expect(
         items.where((ExpiryRecord r) => r.categoryId.isEmpty),
         isEmpty,
-        reason: '补偿分支回滚后不留部分置空',
+        reason: '补偿分支回滚后不留部分迁移',
       );
       expect(
         items.where((ExpiryRecord r) => r.categoryId == target.id),
         hasLength(3),
         reason: '三件物品都回到原分类',
       );
-      // F-06：失败即停——置空尝试恰好 2 次（第 1 件成功、第 2 件抛错），
-      // 且补偿回滚恰好写回 1 次；回滚不计入置空轮次。
-      expect(failingRepo.clearWrites, 2, reason: '失败即停，无第二轮置空');
-      expect(failingRepo.rollbackWrites, 1, reason: '仅回滚已成功置空的第 1 件');
+      // F-06：失败即停——迁移尝试恰好 2 次（第 1 件成功、第 2 件抛错），
+      // 且补偿回滚恰好写回 1 次；回滚不计入迁移轮次。
+      expect(failingRepo.moveWrites, 2, reason: '失败即停，无第二轮迁移');
+      expect(failingRepo.rollbackWrites, 1, reason: '仅回滚已成功迁移的第 1 件');
     });
 
     test('④b 兼容分支：写入生效后抛错仍恢复物品；删除侧部分失败如实报告未完整回滚', () async {
@@ -443,10 +476,7 @@ void main() {
         weight: seeded.weight,
         kit: seeded.kit,
       );
-      final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '照片'},
-        _context(services, confirmationId: 'test:write-after-throw'),
-      );
+      final result = await _confirm(services, '照片');
       expect(result.status, ToolStatus.failed);
       expect(result.card.failureReason, '分类删除失败，已回滚本次改动。');
       expect((await repo.categories()).any((c) => c.name == '照片'), isTrue);
@@ -464,15 +494,12 @@ void main() {
         weight: seededRemove.weight,
         kit: seededRemove.kit,
       );
-      final removeResult = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '归档'},
-        _context(removeServices, confirmationId: 'test:remove-partial'),
-      );
+      final removeResult = await _confirm(removeServices, '归档');
       expect(removeResult.status, ToolStatus.failed);
       expect(removeResult.card.failureReason, '分类删除失败，回滚未完整完成，请检查数据。');
       // removeCategory 已发生不可逆的部分变更；文案必须如实反映限制，不能宣称已回滚。
       expect((await removeRepo.categories()).any((c) => c.name == '归档'), isFalse);
-      expect((await removeRepo.list(includeHandled: true)).single.categoryId, isEmpty);
+      expect((await removeRepo.list(includeHandled: true)).single.categoryId, 'c_food');
     });
 
     test('④c 缺少 clearedCount 时不披露确认前预估件数', () async {
@@ -488,10 +515,7 @@ void main() {
         weight: seeded.weight,
         kit: seeded.kit,
       );
-      final result = await const ExpiryCategoryDeleteTool().execute(
-        <String, Object>{'name': '无数量'},
-        _context(services, confirmationId: 'test:missing-count'),
-      );
+      final result = await _confirm(services, '无数量');
       expect(result.status, ToolStatus.ok);
       expect(result.card.disclosures, isEmpty);
       final rendered = result.card.disclosures.map((d) => d.text).join(' ');
@@ -499,11 +523,11 @@ void main() {
       expect(rendered.contains('实际'), isFalse);
     });
 
-    test('②b 工具 description 已对齐新编排（确认门 + 未分类，不再写「拒绝删除并报数量」）', () {
+    test('②b 工具 description 已对齐新编排（确认门 + 迁入分类，不再写「拒绝删除并报数量」）', () {
       final description = const ExpiryCategoryDeleteTool().description;
       expect(description.contains('确认'), isTrue, reason: 'AD-007：描述明示必经确认');
       expect(description.contains('默认分类不可删除'), isTrue);
-      expect(description.contains('未分类'), isTrue);
+      expect(description.contains('迁入分类'), isTrue);
       expect(description.contains('拒绝删除并报数量'), isFalse);
     });
 

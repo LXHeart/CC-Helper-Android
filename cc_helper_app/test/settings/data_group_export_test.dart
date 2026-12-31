@@ -96,6 +96,30 @@ Future<void> _pumpSettings(WidgetTester tester, StorageSession session) async {
 }
 
 void main() {
+  for (final (code, hint) in [
+    ('fileCancelled', '已取消保存'),
+    ('pickerUnavailable', '无法打开系统文件选择器'),
+    ('writeFailed', '检查存储空间'),
+    ('ok', '并存成文件'),
+  ]) {
+    testWidgets('CC-0054 选择系统文件保存 $code', (tester) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_safChannel, (call) async {
+            if (code != 'ok') throw PlatformException(code: code);
+            return true;
+          });
+      await _pumpSettings(tester, await _buildSession(_seededStore()));
+      await tester.tap(find.text('导出数据'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存为文件'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(hint), findsOneWidget);
+      expect(
+        find.textContaining('已导出数据'),
+        code == 'ok' ? findsOneWidget : findsNothing,
+      );
+    });
+  }
   setUp(() {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -241,7 +265,7 @@ void main() {
   });
 
   group('S4 取消选通道 → 什么都不改', () {
-    testWidgets('关掉通道选择 → 不复制、不报成功', (tester) async {
+    testWidgets('CC-0055 关掉通道选择时不读盘、不复制、不报成功', (tester) async {
       var clipboardCalls = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (
@@ -251,15 +275,17 @@ void main() {
             return null;
           });
 
-      final session = await _buildSession(_seededStore());
+      final store = _seededStore();
+      final session = await _buildSession(store);
       await _pumpSettings(tester, session);
-
+      store.readLog.clear();
       await tester.tap(find.text('导出数据'));
       await tester.pumpAndSettle();
       // 点遮罩关闭 sheet（= 取消）。
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
+      expect(store.readLog, isEmpty);
       expect(clipboardCalls, 0, reason: '取消 → **没复制**');
       expect(find.textContaining('已导出数据'), findsNothing);
       expect(find.textContaining('已取消导出'), findsOneWidget);

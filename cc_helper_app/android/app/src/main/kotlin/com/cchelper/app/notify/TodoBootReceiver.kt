@@ -3,6 +3,7 @@ package com.cchelper.app.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import org.json.JSONObject
 
 /**
@@ -22,6 +23,7 @@ import org.json.JSONObject
  */
 class TodoBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val receivedAt = SystemClock.elapsedRealtime()
         val action = intent.action ?: return
         val payload = when (action) {
             Intent.ACTION_BOOT_COMPLETED -> JSONObject().put("source", "boot")
@@ -41,6 +43,7 @@ class TodoBootReceiver : BroadcastReceiver() {
         // startHeadless also calls onDone when no callback has been registered.
         TodoAlarmNative.startHeadless(
             context.applicationContext,
+            receivedAt,
             payload.toString(),
         ) { pending.finish() }
     }

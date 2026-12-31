@@ -217,12 +217,19 @@ List<PersonalMemory> resolveHits(
   List<MemoryHit> hits,
   List<PersonalMemory> items,
   int now,
-) => [
-  for (final h in hits)
-    for (final item in items)
-      if (item.id == h.id &&
-          item.revision == h.revision &&
-          item.updatedAt == h.updated &&
-          searchable(item, now))
-        item,
-].take(3).toList();
+) {
+  if (hits.isEmpty) return [];
+  final byId = {for (final item in items) item.id: item};
+  final results = <PersonalMemory>[];
+  for (final hit in hits) {
+    final item = byId[hit.id];
+    if (item != null &&
+        item.revision == hit.revision &&
+        item.updatedAt == hit.updated &&
+        searchable(item, now)) {
+      results.add(item);
+      if (results.length == 3) break;
+    }
+  }
+  return results;
+}

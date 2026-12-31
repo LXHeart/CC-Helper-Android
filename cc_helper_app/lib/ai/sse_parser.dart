@@ -52,8 +52,23 @@ class _TextSink implements Sink<String> {
   void close() {}
 }
 
+/// 上游响应超限。丢弃此次解析器，调用方关闭传输。
+class SseLimitExceeded implements Exception {
+  /// 不包含服务器正文。
+  const SseLimitExceeded();
+}
+
 /// SSE 增量解析器。每次喂入字节或文本后可取走已闭合的帧，流尾调用 [flush]。
 class SseParser {
+  /// 按解码后的 UTF-16 码元限制缓存，包含注释、字段和行尾（单帧中 CRLF 计一次）。
+  SseParser({this.maxFrameUnits = 1 << 20, this.maxResponseUnits = 8 << 20});
+
+  /// 单帧上限。
+  final int maxFrameUnits;
+  /// 整次响应上限。
+  final int maxResponseUnits;
+  int _responseUnits = 0;
+  int _frameUnits = 0;
   final _pending = StringBuffer();
   bool _pendingCr = false;
   final _data = <String>[];
@@ -73,12 +88,18 @@ class SseParser {
 
   /// 增量解码 UTF-8，保留跨块的多字节字符。
   void addBytes(List<int> bytes) {
-    if (bytes.isNotEmpty) _decoder.add(bytes);
+    // 即使传输层一次交付整个大包，也不分配与整包等大的解码字符串。
+    const block = 64 * 1024;
+    for (var offset = 0; offset < bytes.length; offset += block) {
+      _decoder.addSlice(bytes, offset, (offset + block).clamp(0, bytes.length), false);
+    }
   }
 
   /// 仅扫描新到的字符。半行等遇到行尾时再拼接一次。
   void addText(String text) {
     if (text.isEmpty) return;
+    _responseUnits += text.length;
+    if (_responseUnits > maxResponseUnits) throw const SseLimitExceeded();
     var start = 0;
     if (_pendingCr) {
       _pendingCr = false;
@@ -86,6 +107,7 @@ class SseParser {
       if (text.codeUnitAt(0) == _lf) start++;
     }
     for (var i = start; i < text.length; i++) {
+      if (++_frameUnits > maxFrameUnits) throw const SseLimitExceeded();
       final unit = text.codeUnitAt(i);
       if (unit != _lf && unit != _cr) continue;
       _pending.write(text.substring(start, i));
@@ -155,6 +177,7 @@ class SseParser {
 
   /// 闭合一帧（空行触发）。
   void _dispatch() {
+    _frameUnits = 0;
     final eventName = _event;
     _event = null;
     if (_data.isEmpty) return;

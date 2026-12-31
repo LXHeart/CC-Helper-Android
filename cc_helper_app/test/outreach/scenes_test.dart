@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show ProcessInfo;
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/agent/commands/todo_commands.dart';
@@ -7,6 +8,7 @@ import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/core_logic/scheduled_task/scheduled_task.dart';
 import 'package:cc_helper_app/memory/memory_policy.dart';
 import 'package:cc_helper_app/notify/proactive_review.dart';
+import 'package:cc_helper_app/notify/outreach_runtime.dart';
 import 'package:cc_helper_app/notify/review_evidence.dart';
 import 'package:cc_helper_app/notify/review_experiences.dart';
 import 'package:cc_helper_app/notify/scheduled_task_engine.dart';
@@ -24,13 +26,15 @@ import 'package:cc_helper_app/storage/outreach_state.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:cc_helper_app/storage/storage_session.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_secure_secret_store.dart';
+import '../support/fake_raw_store.dart';
 
 void main() {
   late StorageService db;
-  late MemoryRawStore raw;
+  late FakeRawStore raw;
   late DateTime time;
   late LocalConversation cc;
   late OutreachState state;
@@ -40,7 +44,7 @@ void main() {
   DateTime clock() => time;
   setUp(() async {
     time = DateTime(2027, 1, 8, 12, 10);
-    raw = MemoryRawStore();
+    raw = FakeRawStore();
     final queue = SerialWriteQueue();
     db = StorageService(
       rawStore: raw,
@@ -99,6 +103,7 @@ void main() {
     String title = '评审会',
     String day = '2027-01-08',
     String note = '',
+    bool reminder = true,
   }) async {
     final r = await db.scheduleStore.mutate(
       (rows) => [
@@ -115,7 +120,7 @@ void main() {
           linkedTodoId: link,
           createdAt: 1,
           updatedAt: 1,
-          reminder: const {'mode': 'atDeadline'},
+          reminder: reminder ? const {'mode': 'atDeadline'} : null,
         ),
       ],
     );
@@ -156,6 +161,75 @@ void main() {
     permit: permit,
     ordinary: ordinary,
   );
+
+  for (final permission in ['notifications', 'calendar', 'enabled']) {
+    test('CC-0288 $permission 撤权不依赖待办或日程来源', () async {
+      await tap(await say('今天下午四点半问我面试结果'), '确认约好');
+      final explicitReminder = (await db.scheduledTaskStore.loadState())
+          .tasks
+          .single
+          .toMap();
+      await registration();
+      await scan();
+      final notice = posted.single;
+      await state.edit((box) => box[permission] = false);
+      raw.failReadKeys.addAll([StorageKeys.todo, StorageKeys.schedule]);
+      raw.readLog.clear();
+      await scan();
+      expect(cancelled, [notice.id]);
+      expect(raw.readLog, isNot(contains(StorageKeys.todo)));
+      expect(raw.readLog, isNot(contains(StorageKeys.schedule)));
+      expect((await state.read())['retired'], contains(notice.id));
+      expect(
+        (await db.scheduledTaskStore.loadState()).tasks.single.toMap(),
+        explicitReminder,
+      );
+    });
+  }
+  test('CC-0307 日程写失败时原时段不参与分析，恢复后由同步自动擦除', () async {
+    final study = ScheduleEvent(
+      id: 'study',
+      title: '英语学习',
+      note: '',
+      source: 'confirmedStudy',
+      startDate: '2027-01-06',
+      endDate: '2027-01-06',
+      startTime: '20:00',
+      endTime: '20:30',
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    expect((await db.scheduleStore.mutate((_) => [study]))['ok'], true);
+    expect(
+      (await db.scheduleStore.mutate(
+        (events) => [
+          events.single.copyWith(startTime: '21:00', endTime: '21:30'),
+        ],
+      ))['ok'],
+      true,
+    );
+    expect((await PlanView.read(db, time)).evidence, hasLength(1));
+    await state.edit(
+      (box) => box.addAll({
+        'history': false,
+        OutreachState.historyCleanupPending: true,
+      }),
+    );
+    raw.failWriteKeys.add(StorageKeys.schedule);
+    await syncSuggestions(db);
+    final waiting = await db.scheduleStore.loadState();
+    expect(waiting.events.single.originalStart, '2027-01-06 20:00');
+    expect((await PlanView.read(db, time)).evidence, isEmpty);
+    expect((await state.read())[OutreachState.historyCleanupPending], isTrue);
+    raw.failWriteKeys.clear();
+    await syncSuggestions(db);
+    expect(
+      (await db.scheduleStore.loadState()).events.single.originalStart,
+      isNull,
+    );
+    expect((await state.read())[OutreachState.historyCleanupPending], isNull);
+  });
+
   test('通知标识在有符号整数回绕时仍是十六位十六进制', () {
     for (var i = 0; i < 1500; i++) {
       expect(stamp(i), matches(RegExp(r'^[0-9a-f]{16}$')));
@@ -368,6 +442,93 @@ void main() {
       expect(await cc.open(key: notice.id), isNull);
     });
   }
+  test('CC-0309 同段 300 场分组，稀疏无冲突，撤权不回显', () async {
+    for (final dense in [true, false]) {
+      final events = [
+        for (var i = 0; i < 300; i++)
+          ScheduleEvent(
+            id: 'id$i',
+            title: '会议$i',
+            startDate: '2027-01-08',
+            endDate: '2027-01-08',
+            startTime: clockText(800 + (dense ? 0 : i * 2)),
+            endTime: clockText(dense ? 860 : 801 + i * 2),
+            source: 'manual',
+            createdAt: 1,
+            updatedAt: 1,
+          ),
+      ];
+      final v = await PlanView.read(db, time, current: events);
+      final timer = Stopwatch()..start();
+      final found = v.conflicts;
+      debugPrint(
+        'CC-0309 dense=$dense ${timer.elapsedMicroseconds}us maxRss=${ProcessInfo.maxRss}',
+      );
+      expect(found, hasLength(dense ? 1 : 0));
+      if (dense) {
+        expect(
+          found.single.members.map((e) => e.id).toSet(),
+          events.map((e) => e.id).toSet(),
+        );
+        expect(found.single.overlap, 60);
+      }
+    }
+    await state.edit((b) => b['calendar'] = false);
+    expect((await PlanView.read(db, time)).conflicts, isEmpty);
+  });
+  test('CC-0309 多场冲突按页查看，撤权后不能翻页', () async {
+    for (var i = 0; i < 12; i++) {
+      await event('m$i', '14:00', '15:00', title: '会议$i', note: '本人必须参加，需要协调');
+    }
+    await scan();
+    final answer = (await cc.open(key: posted.single.id))!;
+    final page = await tap(answer, '查看安排');
+    expect(page.text.split('\n'), hasLength(11));
+    final next = await tap(page, '下一页');
+    expect(next.text.split('\n'), hasLength(3));
+    await state.edit((b) => b['calendar'] = false);
+    expect((await tap(next, '上一页')).text, contains('失效'));
+  });
+  test('CC-0309 固定场次错开和相邻，重要场次在混排中保留提醒资格', () async {
+    const note = '本人必须参加，需要协调';
+    await event('a', '14:00', '14:40', note: note);
+    await event('b', '14:20', '15:00', note: note);
+    await event('c', '14:30', '15:30', reminder: false);
+    await event('d', '14:40', '15:00');
+    await event('adjacent', '15:30', '16:00', note: note);
+    final view = await PlanView.read(db, time);
+    final groups = {
+      for (final c in view.conflicts)
+        c.members.map((e) => e.id).join(''): (c.overlap, c.notificationEnabled),
+    };
+    expect(groups, {'ab': (20, true), 'abc': (10, false), 'bcd': (20, false)});
+    final notices = await cc.notices.candidates(view, forNotification: true);
+    expect(notices.where((s) => s.push).single.important, isTrue);
+  });
+
+  test('CC-0309 可分别调整各场计划，早场进入 15 分钟内仍保留另一场提醒', () async {
+    final first = await task('第一项');
+    final second = await task('第二项');
+    await event('early', '12:15', '14:30');
+    await event('fixed', '14:00', '14:40');
+    await event('first', '14:00', '14:30', link: first, title: '第一项');
+    await event('second', '14:25', '14:55', link: second, title: '第二项');
+    final view = await PlanView.read(db, time);
+    final plans = {
+      for (final c in view.conflicts)
+        if (c.plan != null) c.plan!.id: c,
+    };
+    expect(plans.keys, unorderedEquals(['first', 'second']));
+    expect(plans['first']!.id, isNot(plans['second']!.id));
+    expect(plans['first']!.reminderMinutes, [12 * 60 + 15, 14 * 60]);
+    expect(
+      (await cc.notices.candidates(
+        view,
+        forNotification: true,
+      )).where((s) => s.push).map((s) => s.id),
+      containsAll(plans.values.map((c) => c.id)),
+    );
+  });
   test('CC-0289 同名周会分开判断，同来源重复读取只计算一次', () async {
     await event('部门1', '14:00', '15:00');
     await event('部门2', '14:00', '15:00');
@@ -427,6 +588,181 @@ void main() {
       isFalse,
     );
   });
+  Future<void> recentNotices({
+    String status = 'submitted',
+    bool legacy = false,
+  }) => state.edit((box) {
+    box['noticeDay'] = '2027-01-07';
+    box['normal'] = 2;
+    final attempts = <Map<String, Object>>[];
+    final dates = <String, String>{};
+    final groups = <String, String>{};
+    for (final d in [6, 7]) {
+      for (final hour in [10, 15]) {
+        final at = DateTime(2027, 1, d, hour);
+        final id = 'notice-$d-$hour';
+        dates[id] = dayOf(at);
+        groups[id] = id;
+        attempts.add({
+          'id': id,
+          'at': at.millisecondsSinceEpoch,
+          'status': status,
+        });
+      }
+    }
+    box['sent'] = {for (final id in dates.keys) id: 'preview'};
+    box['sentDays'] = dates;
+    box['groups'] = groups;
+    if (!legacy) box['noticeAttempts'] = attempts;
+  });
+
+  test('CC-0294 停用一个月后重建扫描器，清理投递账并保留明确跟进', () async {
+    await recentNotices();
+    await state.edit((box) => box['notifications'] = false);
+    await scan();
+    expect((await state.read())['retired'], isNotEmpty);
+    time = DateTime(2027, 2, 8, 12);
+    await tap(await say('今天下午四点半问我面试结果'), '确认约好');
+    final before = (await db.scheduledTaskStore.loadState()).tasks.single;
+    await scan();
+    final box = await OutreachState(raw, now: clock).read();
+    for (final key in [
+      'sent',
+      'sentDays',
+      'retired',
+      'groups',
+      'noticeAttempts',
+    ]) {
+      expect(box[key], isEmpty, reason: key);
+    }
+    expect(
+      (await db.scheduledTaskStore.loadState()).tasks.single.id,
+      before.id,
+    );
+    expect(posted, isEmpty);
+  });
+
+  for (final legacy in [false, true]) {
+    test('CC-0293 连续两天密集投递后普通建议先留在应用内，临近截止可发 legacy=$legacy', () async {
+      await registration();
+      await recentNotices(legacy: legacy);
+      await scan();
+      expect(posted, isEmpty);
+      expect((await state.read())['normal'], 0);
+      final view = await PlanView.read(db, time, forNotices: true);
+      expect(
+        (await cc.notices.candidates(view)).single.detail,
+        contains('投影仪'),
+      );
+      time = DateTime(2027, 1, 8, 15, 30);
+      await scan();
+      expect(posted.single.important, isFalse);
+      expect((await state.read())['normal'], 1);
+    });
+  }
+
+  Future<void> lastWritingSlot() async {
+    final id = await task('写材料');
+    await event('meeting', '14:00', '17:00');
+    await event('plan', '14:30', '15:00', link: id, title: '写材料');
+    await recentNotices();
+  }
+
+  test('CC-0293 AD2 密集历史下仍能在最后一个完整空档前提醒，只扣普通次数', () async {
+    await lastWritingSlot();
+    time = DateTime(2027, 1, 8, 13, 25);
+    await scan();
+    await scan();
+    expect(posted, hasLength(1));
+    expect(posted.single.important, isFalse);
+    expect(posted.single.until, 13 * 60 + 30);
+    final box = await state.read();
+    expect(box['normal'], 1);
+    expect(box['extra'], 0);
+    final offer = await cc.open(key: posted.single.id);
+    expect((await tap(offer!, '看看空档')).text, contains('13:30–14:00'));
+    time = DateTime(2027, 1, 8, 13, 30);
+    expect(await cc.open(key: posted.single.id), isNull);
+    await scan();
+    expect(cancelled, contains(posted.single.id));
+    expect(posted, hasLength(1));
+    expect(
+      (await cc.notices.candidates(await PlanView.read(db, time))).single.push,
+      isFalse,
+    );
+  });
+
+  test('CC-0293 以最晚可用空档为准，仍有半小时以上时暂缓', () async {
+    await lastWritingSlot();
+    await db.personalMemoryStore.save(
+      title: '写材料时间',
+      content: '上午',
+      allowedUses: [MemoryUse.scheduleSuggestion],
+    );
+    time = DateTime(2027, 1, 8, 12, 59);
+    final view = await PlanView.read(db, time, forNotices: true);
+    final conflict = view.conflicts.single;
+    final move = view.propose(conflict.plan!, conflictId: conflict.id)!;
+    expect(move.start, 13 * 60);
+    expect(move.latestStart, 13 * 60 + 30);
+    await scan();
+    expect(posted, isEmpty);
+    time = DateTime(2027, 1, 8, 13);
+    await scan();
+    expect(posted.single.until, 13 * 60 + 30);
+  });
+
+  test('CC-0293 最后空档不能借用重要通知额度', () async {
+    await lastWritingSlot();
+    time = DateTime(2027, 1, 8, 13, 25);
+    await state.edit(
+      (box) => box.addAll({'noticeDay': dayOf(time), 'normal': 2, 'extra': 0}),
+    );
+    await scan();
+    expect(posted, isEmpty);
+    expect((await state.read())['extra'], 0);
+  });
+
+  test('CC-0293 安静历史或未成功提交时，同一普通建议照常发出', () async {
+    await registration();
+    await recentNotices(status: 'unknown');
+    await state.edit((box) {
+      box['noticeAttempts'][0]['status'] = 'failed';
+      box['noticeAttempts'][1]['status'] = 'claimed';
+    });
+    await scan();
+    expect(posted.single.important, isFalse);
+  });
+
+  test('CC-0293 越界的历史时间戳不打断提醒扫描，也不计入密集历史', () async {
+    await registration();
+    await recentNotices();
+    await state.edit((box) {
+      box['noticeAttempts'][0]['at'] = 9000000000000000;
+    });
+    await scan();
+    expect(posted.single.important, isFalse);
+  });
+
+  test('CC-0293 同一天合并的两个事项只算一次打扰', () async {
+    await registration();
+    await recentNotices(legacy: true);
+    await state.edit((box) {
+      box['groups']['notice-7-15'] = 'notice-7-10';
+    });
+    await scan();
+    expect(posted.single.important, isFalse);
+  });
+
+  test('CC-0293 密集历史不拦截紧迫的重要协调通知', () async {
+    final id = await registration(suffix: '，本人必须到场协调');
+    await state.edit((box) => box['items'][id]['critical'] = true);
+    await recentNotices();
+    time = DateTime(2027, 1, 8, 15, 10);
+    await scan();
+    expect(posted.single.important, isTrue);
+  });
+
   test('AO12 AP7 两项重要提醒合并，只扣一次额外额度，撤权后旧入口失效', () async {
     final a = await registration(suffix: '，本人必须到场协调');
     final b = await task(
@@ -631,10 +967,71 @@ void main() {
     expect(back.actions.keys, ['确认调整', '先不用']);
     expect((await db.scheduleStore.loadState()).events.last.startTime, '14:30');
   });
+  test('CC-0287 记忆损坏时暂停依赖偏好的改期，登记通知及落点仍可用', () async {
+    await conflict();
+    await registration();
+    await db.personalMemoryStore.save(
+      title: '写材料时间',
+      content: '下午',
+      allowedUses: [MemoryUse.scheduleSuggestion],
+    );
+    final healthy = await PlanView.read(db, time, forNotices: true);
+    final before = await cc.notices.candidates(healthy);
+    expect(before.where((s) => s.push), hasLength(2));
+    expect(healthy.memories.single.content, '下午');
+    final conflictId = before.singleWhere((s) => s.conflict != null).id;
+    raw.seed(StorageKeys.personalMemory, '{');
+    await scan();
+    await scan();
+    expect(posted.single.preview, contains('登记'));
+    expect((await state.read())['normal'], 1);
+    expect(await cc.notices.resolve(conflictId, requireSent: false), isNull);
+    expect((await cc.open(key: posted.single.id))!.text, contains('登记'));
+    expect(
+      (await LocalConversation(db, now: clock).open())!.text,
+      contains('登记'),
+    );
+    await expectLater(
+      PlanView.read(db, time, withMemory: true),
+      throwsStateError,
+    );
+  });
+
+  test('CC-0295 系统异常保留认领和频控，重开不重复投递', () async {
+    await registration();
+    await expectLater(
+      cc.notices.scan(
+        prefs: MemorySettingsPrefs(),
+        available: () async => true,
+        cancel: (_) async {},
+        post: (item, _) async {
+          final box = jsonDecode(raw.disk[OutreachState.key]! as String) as Map;
+          expect(box['noticeAttempts'].last['status'], 'claimed');
+          throw StateError('模拟回执丢失');
+        },
+      ),
+      throwsStateError,
+    );
+    await scan();
+    final box = await state.read();
+    expect(box['noticeAttempts'].single['status'], 'unknown');
+    expect(box['noticeAttempts'].single['id'], box['sent'].keys.single);
+    expect(jsonEncode(box['noticeAttempts']), isNot(contains('投影仪')));
+    expect(box['normal'], 1);
+    expect(posted, isEmpty);
+  });
+
   test('AO1 AO9 AP1 同一新增说明同时扫描和重启，通知一次，明确失败释放', () async {
     await registration();
     await scan(fail: true);
+    final failed = await state.read();
+    expect(failed['noticeAttempts'].single['status'], 'failed');
+    expect(failed['normal'], 0);
+    expect(failed['sent'], isEmpty);
     await Future.wait([scan(), scan()]);
+    final attempts = (await state.read())['noticeAttempts'] as List;
+    expect(attempts.map((item) => item['status']), ['failed', 'submitted']);
+    expect(attempts.last['id'], posted.single.id);
     await scan();
     expect(posted.single.preview, contains('投影仪'));
     expect((await state.read())['normal'], 1);

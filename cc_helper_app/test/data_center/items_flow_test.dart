@@ -30,6 +30,7 @@ import 'package:cc_helper_app/data_center/module_detail_page.dart';
 import 'package:cc_helper_app/data_center/module_form_page.dart';
 import 'package:cc_helper_app/data_center/module_list_page.dart';
 import 'package:cc_helper_app/records/record_image_store.dart';
+import 'package:cc_helper_app/records/record_image_cleanup.dart';
 import 'package:cc_helper_app/records/record_images.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
@@ -261,8 +262,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(addImage);
-      await tester.pump();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // 等真实文件复制及选择器缓存清理完成，避免繁忙机器上固定延迟先结束。
+      final elapsed = Stopwatch()..start();
+      while (tester
+                  .widget<RecordImagePicker>(find.byType(RecordImagePicker))
+                  .images
+                  .length <
+              3 &&
+          elapsed.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
     });
     await _settle(tester);
     final imageOrder = tester
@@ -456,6 +466,88 @@ void main() {
     await _settle(tester);
     expect(find.text('牛奶'), findsOneWidget);
     expect(find.text('这个条件下没有记录'), findsNothing);
+  });
+
+  testWidgets('CC-0247 删除已选分类后，旧表单保留输入并可重选', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    final session = await _buildSession(store);
+    final container = ProviderContainer(overrides: [storageSessionProvider.overrideWithValue(session)]);
+    addTearDown(container.dispose);
+    final repo = container.read(expiryRepositoryProvider);
+    await repo.add(_record('item', '饮料', '2026-12-31'));
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(theme: buildTheme(AppTokens.light), home: const ModuleFormPage(module: DataCenterModule.expiry, id: 'item')),
+    ));
+    await _settle(tester);
+    final picker = find.byKey(const Key('module-form-choice-categoryId'));
+    await tester.enterText(find.byKey(const Key('module-form-input-name')), '保留输入');
+    await tester.tap(picker);
+    await _settle(tester);
+    await tester.tap(find.text('零食').last);
+    await _settle(tester);
+    expect(await repo.removeCategory('c_snack'), isTrue);
+    await tester.tap(find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
+    expect(find.textContaining('请重新选择分类'), findsOneWidget);
+    expect(find.text('保留输入'), findsOneWidget);
+    expect((await repo.find('item'))!.name, '饮料');
+    await tester.tap(picker);
+    await _settle(tester);
+    expect(find.text('零食'), findsNothing);
+    await tester.tap(find.text('食品').last);
+    await _settle(tester);
+    await tester.tap(find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
+    expect((await repo.find('item'))!.name, '保留输入');
+    expect((await repo.categories()).map((e) => e.id), ['c_food']);
+  });
+
+  testWidgets('CC-0278 编辑物品移除图片，日程读取失败时保留候选及原图', (tester) async {
+    final temp = Directory.systemTemp.createTempSync('cc-items-shared');
+    addTearDown(() => temp.deleteSync(recursive:true));
+    const image = 'ri_shared.png';
+    final file = File('${temp.path}/record_images/$image')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(base64Decode(_png1x1));
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope()));
+    final session = await _buildSession(store);
+    final container = ProviderContainer(overrides: [
+      storageSessionProvider.overrideWithValue(session),
+      recordImageDirectoryProvider.overrideWithValue(() async => temp),
+    ]);
+    addTearDown(container.dispose);
+    final repo = container.read(expiryRepositoryProvider);
+    await repo.add(_record('item', '饮料', '2026-12-31', images: [image]));
+    final add = await container.read(scheduleCommandsProvider).add(
+      title:'共享', startDate:'2026-12-31', images: [image],
+    );
+    expect(add.ok, isTrue);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(theme: buildTheme(AppTokens.light), home: const ModuleFormPage(module: DataCenterModule.expiry, id: 'item')),
+    ));
+    await _settle(tester);
+    final remove = find.byKey(const Key('record-image-remove-0'));
+    await tester.ensureVisible(remove);
+    await _settle(tester);
+    await tester.tap(remove);
+    await _settle(tester);
+    store.failReadKeys.add(StorageKeys.schedule);
+    await tester.tap(find.byKey(const Key('dc-form-save')));
+    await _settle(tester);
+    await session.service.queue.drain();
+    expect((await repo.find('item'))!.images, isEmpty);
+    expect(store.disk['record-image-cleanup'], contains(image));
+    expect(file.existsSync(), isTrue);
+    store.failReadKeys.clear();
+    final retry = RecordImageCleanup(session.service, container.read(recordImageStoreProvider));
+    expect(await retry.finish(), isTrue);
+    expect(store.disk.containsKey('record-image-cleanup'), isFalse);
+    expect((await session.service.scheduleStore.loadState()).events.single.images.single, image);
+    expect(file.readAsBytesSync(), base64Decode(_png1x1));
   });
 
   testWidgets('items-detail：显示到期依据与三张图，缺一张仍可读日期', (tester) async {

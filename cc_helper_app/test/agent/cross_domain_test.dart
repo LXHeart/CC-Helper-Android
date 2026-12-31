@@ -221,7 +221,63 @@ void main() {
       expect((await engine.undo(suggestion.id)).ok, isFalse);
     });
 
-    test('联动写入失败后重新确认，只关联原待办，撤销不会误删同名待办', () async {
+    test('CC-0178 两个引擎重叠确认同一联动只生成一个待办', () async {
+      final session = await _session(FakeRawStore());
+      addTearDown(() => setDB(null));
+      final services = buildPersistedToolServices(session: session);
+      await services.expiry.add(_item(id: 'milk', name: '牛奶', directExpiryDate: _day(1)));
+      final links = PersistedCrossDomainLinkRepository(session: session);
+      final engine = _engine(services, links);
+      final id = (await engine.scanExpirySuggestions()).single.id;
+      final results = await Future.wait([
+        engine.confirm(id),
+        _engine(services, PersistedCrossDomainLinkRepository(session: session)).confirm(id),
+      ]);
+      final target = (await services.todo.list()).single.id;
+      expect(results.where((r) => r.ok).single.targetTodoId, target);
+      expect(results.where((r) => !r.ok).single.message, contains('不用重复确认'));
+      expect((await links.find(id))!.targetTodoId, target);
+    });
+
+    for (final field in ['title', 'dueISO', 'note', 'done']) {
+      test('CC-0180 修改 $field 后取消撤销保留待办，确认期间再改也不会删除', () async {
+        final session = await _session(FakeRawStore());
+        addTearDown(() => setDB(null));
+        final services = buildPersistedToolServices(session: session);
+        await services.expiry.add(_item(id: 'milk', name: '牛奶', directExpiryDate: _day(1)));
+        final links = PersistedCrossDomainLinkRepository(session: session);
+        final engine = _engine(services, links);
+        final id = (await engine.scanExpirySuggestions()).single.id;
+        final target = (await engine.confirm(id)).targetTodoId!;
+        final commands = services.todoCommands!;
+        final change = field == 'done' ? await commands.complete(target)
+            : await commands.edit(target, {field: field == 'dueISO' ? _day(3) : '已修改'});
+        expect(change.ok, isTrue);
+        final before = await commands.store.load();
+        var prompts = 0;
+        expect((await engine.undo(id, confirmChanged: (lines) async {
+          prompts++;
+          expect(lines, hasLength(1));
+          return false;
+        })).ok, isFalse);
+        expect(prompts, 1);
+        expect(await commands.store.load(), before);
+        expect((await links.find(id))!.status, CrossDomainLinkStatus.confirmed);
+        final raced = await engine.undo(id, confirmChanged: (lines) async {
+          if (field == 'done') {
+            expect((await commands.uncomplete(target)).ok, isTrue);
+          }
+          expect((await commands.edit(target, {'note': '再次修改'})).ok, isTrue);
+          return true;
+        });
+        expect(raced.ok, isFalse);
+        expect((await commands.store.load()).single['note'], '再次修改');
+        expect((await engine.undo(id, confirmChanged: (_) async => true)).ok, isTrue);
+        expect(await commands.store.load(), isEmpty);
+      });
+    }
+
+    test('CC-0178 联动写入失败后重新确认，只关联原待办，撤销不会误删同名待办', () async {
       final raw = FakeRawStore();
       final session = await _session(raw);
       addTearDown(() => setDB(null));
@@ -427,6 +483,27 @@ void main() {
       expect(briefing.items.last.title, '联动提醒');
       expect(briefing.items.last.detail, BriefingCopy.readFailed);
       expect(briefing.items.last.state, BriefingBlockState.failed);
+    });
+
+    test('习惯读取失败仍展示逾期待办，只为成功项记录联动', () async {
+      final raw = FakeRawStore();
+      final session = await _session(raw);
+      addTearDown(() => setDB(null));
+      final services = buildPersistedToolServices(session: session);
+      await services.todo.add(
+        TodoRecord(id: '', title: '交水电费', dueDate: _day(-1)),
+      );
+      raw.failReadKeys.add(StorageKeys.habits);
+      final links = MemoryCrossDomainLinkStore();
+      final engine = _engine(services, links);
+      final extras = await engine.briefingExtras(_day(0));
+      expect(extras.first.pinned, isTrue);
+      expect(extras.first.detail, contains('交水电费'));
+      expect(extras.last.title, '习惯打卡');
+      expect(extras.last.detail, BriefingCopy.readFailed);
+      expect(extras.last.state, BriefingBlockState.failed);
+      await engine.recordBriefingLinks(_day(0), extras);
+      expect((await links.list()).single.rule, CrossDomainRule.overdueBriefing);
     });
 
     test('recordBriefingLinks 记 noted 记录，重复记不翻倍', () async {

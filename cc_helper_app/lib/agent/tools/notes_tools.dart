@@ -87,9 +87,11 @@ abstract class _NotesTool extends ToolSpec {
       case errNoteBodyEmpty:
         return '正文不能是空的。';
       case errNoteBodyTooLong:
-        return '正文最多 5000 字（追加后整篇也算），这条没有写入。';
+        return '正文最多 $kNoteBodyMaxCodePoints 字（追加后整篇也算），这条没有写入。';
       case errNoteTitleTooLong:
-        return '标题最多 50 个字，这条没有写入。';
+        return '标题最多 $kNoteTitleMaxCodePoints 个字，这条没有写入。';
+      case errNoteTagDuplicate:
+        return '已经有同名标签，请换一个名称。';
       case errNoteTagInvalid:
         return '标签要是 1 到 10 个字，不能有换行，也不能重名。';
       case errNoteTooManyTags:

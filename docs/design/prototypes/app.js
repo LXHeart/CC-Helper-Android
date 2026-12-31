@@ -330,7 +330,7 @@ function buildBriefingCard() {
 
   const b3 = el('div', 'bblock');
   b3.appendChild(el('div', 'bt', '待办'));
-  if (state.briefingFail) {
+  if (state.briefingFail || sim.readFail.has('todo')) {
     b3.appendChild(el('div', 'bfail', '读取失败'));
     b3.appendChild(el('div', 'bsub', '待办数据暂不可用，其余数据正常'));
   } else {
@@ -1381,7 +1381,7 @@ function setScenario(s){sim.scene=s;state.scenario=s==='nokey'?'nokey':(s==='off
  if(s==='B9-ACTION'){gotoChat();appendAgent('',[buildResultCard(cardWeight135())]);}
  if(s==='B9-LOCAL'||s==='offline'){showView('view-dc');}
  if(s==='normal'||s==='nokey'||s==='offline'||s==='notify'){if(s==='nokey')buildNokeyGuide();else buildInitialFlow();if(s==='notify')openSystem('notifications');else gotoChat();}
- applyTheme();refreshSettingsValues();updateVoiceState();diagnostics('当前 '+s+'；对话首页保持不变，深链仅是演示入口。');}
+ applyScenario(state.scenario);applyTheme();diagnostics('当前 '+s+'；对话首页保持不变，深链仅是演示入口。');}
 function dateDemoCard(kind){return buildResultCard({mod:'kit',sum:'农历查询（合成示例）',fields:[{k:'公历',v:addDay(TODAY,1)},{k:'农历',v:'合成占位，不是真实历法'},{k:'干支',v:'合成字段'},{k:'生肖',v:'合成字段'},{k:'节气',v:'合成字段'},{k:'星座',v:'合成字段'}],disclose:'完整卡字段示意，不是工具计算结果。'});}
 /* ==================== 设置与演示控制面板 ==================== */
 function refreshSettingsValues(){const key=$('#set-keymask');if(key)key.textContent=sim.key?'已配置（合成模拟）':'未配置';const u=$('#set-unit-val');if(u)u.textContent={kg:'公斤（kg）',jin:'斤',lb:'磅（lb)'}[state.unit];const t=$('#set-threshold-val');if(t)t.textContent=state.threshold+' 天';const h=$('#set-height-val');if(h)h.textContent=state.heightCm+' cm';const th=$('#set-theme-val');if(th)th.textContent=THEME_LABELS[state.theme];const g=$('#set-todo-default-val');if(g)g.textContent=modeLabels[sim.globalMode]||'产品默认';const s=$('#set-todo-sound-val');if(s)s.textContent=sim.globalSound==='sound'?'有声（系统限制）':'静默';const p=$('#set-permission-val');if(p)p.textContent=sim.permission?'已允许（模拟）':'未允许（模拟）';const x=$('#set-exact-val');if(x)x.textContent=sim.exact?'可用（模拟，不保证准点）':'未允许（模拟）';}
@@ -1448,7 +1448,7 @@ function runTool(kind){
  if(kind==='old'){seedNotices();const n=sim.notifications[0],t=findRecord('todo',n.todoId);t.generation++;diagnostics('注入旧generation；该提醒动作不得修改当前待办。');openSystem('notifications');return;}
 }
 function wireNav(){
- $('.back-btn').addEventListener('click',()=>showView('view-chat'));
+ $$('.back-btn').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.back)));
  $('#dc-list-back').addEventListener('click',()=>state.navFrom.list==='dc'?showView('view-dc'):state.navFrom.list==='chat'?gotoChat():showView('view-dc'));
  $('#dc-add').addEventListener('click',()=>openForm(currentMod));
  $('#dc-detail-back').addEventListener('click',()=>{if(currentDetail?.from==='chat')gotoChat();else if(currentDetail?.from==='system')openSystem(systemKind,'view-chat');else openList(currentDetail?.m||currentMod);});

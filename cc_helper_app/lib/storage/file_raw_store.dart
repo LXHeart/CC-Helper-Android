@@ -26,6 +26,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'envelope.dart' show StorageKeys;
 import 'raw_store.dart';
 import 'settings_backup.dart';
 
@@ -255,16 +256,49 @@ class FileRawStore implements RawStore {
   /// 构造文件实现。
   ///
   /// [directory] 应用文档目录（由 `path_provider` 给出）。
-  FileRawStore(this.directory);
+  FileRawStore(Directory directory) : _directory = directory, _resolve = null;
+
+  /// 仅在装载或显式重试时解析目录，不能由普通业务操作自行切换。
+  FileRawStore.deferred(this._resolve);
+
+  final Future<Directory> Function()? _resolve;
+  Directory? _directory;
+
+  /// 目录就绪后始终绑定同一路径。
+  bool get directoryReady => _directory != null;
+
+  /// 由存储装载在写队列内调用，失败后可再次尝试。
+  Future<void> openDirectory() async {
+    _directory ??= await _resolve!();
+  }
 
   /// 应用文档目录。
-  final Directory directory;
+  Directory get directory =>
+      _directory ?? (throw const FileSystemException('文档目录不可用'));
 
   // 同一 isolate 内的并发写即使时钟读数相同，也使用不同的临时路径。
   static int _tempSequence = 0;
 
   /// 键 → 文件路径。
   File fileFor(String key) => File('${directory.path}/$key.json');
+
+  File _revisionFile(String key) => File('${directory.path}/.$key.rev');
+
+  /// 在业务事务内复核版本。旧库首次读取时补标记，失败则调用方重读正文。
+  Future<String?> reminderRevision(String key) async {
+    try {
+      if (!await fileFor(key).exists()) return null;
+      final marker = _revisionFile(key);
+      if (!await marker.exists()) {
+        await marker.writeAsString('initial-${DateTime.now().microsecondsSinceEpoch}');
+      }
+      final revision = await marker.readAsString();
+      if (revision.isNotEmpty) return revision;
+    } on Object {
+      // 无法证明版本未变。
+    }
+    return null;
+  }
 
   /// 列出当前**已存在**的键（**缺席的唯一证明来源**）。
   List<String> listKeys() {
@@ -282,6 +316,7 @@ class FileRawStore implements RawStore {
 
   @override
   Future<RawRead> read(String key) async {
+    if (!directoryReady) return const RawRead(RawReadState.ioError);
     if (key == SettingsBackup.key) return SettingsBackup.read();
     final file = fileFor(key);
     try {
@@ -290,7 +325,10 @@ class FileRawStore implements RawStore {
         final absent = !listKeys().contains(key);
         return RawRead(absent ? RawReadState.absent : RawReadState.ioError);
       }
-      final raw = await file.readAsString();
+      // 大文件走分块 UTF-8 解码，避免在完整文本之外再分配等长的字节数组。
+      final raw = await file.length() < _chunkSize
+          ? await file.readAsString()
+          : await file.openRead().transform(utf8.decoder).join();
       return RawRead(RawReadState.present, raw);
     } catch (_) {
       // ⚠️ 读取异常**不得**伪装成 absent（IF-project-05）。
@@ -301,6 +339,7 @@ class FileRawStore implements RawStore {
   /// 每笔事务独占目录至回调结束。取锁失败不能改走另一套互斥协议。
   @override
   Future<T> transaction<T>(Future<T> Function() action) async {
+    if (!directoryReady) throw RawStoreTransactionException('ioError');
     final lock = _DirectoryLock.instance;
     if (lock == null) return _markerTransaction(action);
     final waiting = Stopwatch()..start();
@@ -410,8 +449,34 @@ class FileRawStore implements RawStore {
     }
   }
 
+  static const int _chunkSize = 256 * 1024;
+
+  static Future<void> _writeText(File temp, String text) async {
+    if (text.length <= _chunkSize) {
+      await temp.writeAsString(text, flush: true);
+      return;
+    }
+    final output = await temp.open(mode: FileMode.write);
+    try {
+      for (var start = 0; start < text.length;) {
+        var end = start + _chunkSize;
+        if (end >= text.length) {
+          end = text.length;
+        } else if ((text.codeUnitAt(end - 1) & 0xfc00) == 0xd800) {
+          end--; // 不在 UTF-16 代理对中间断开。
+        }
+        await output.writeString(text.substring(start, end));
+        start = end;
+      }
+      await output.flush();
+    } finally {
+      await output.close();
+    }
+  }
+
   @override
   Future<bool> write(String key, Object value) async {
+    if (!directoryReady) return false;
     if (key == SettingsBackup.key) return SettingsBackup.write(value);
     final file = fileFor(key);
     File? temp;
@@ -437,7 +502,11 @@ class FileRawStore implements RawStore {
         '$target.${pid}_${Isolate.current.hashCode}_'
         '${DateTime.now().microsecondsSinceEpoch}_${_tempSequence++}.tmp',
       );
-      await temp.writeAsString(text, flush: true);
+      await _writeText(temp, text);
+      // 在同一目录事务内先失效旧版本再原子替换。标记仅含写入序号等，无业务数据。
+      if (key == StorageKeys.todo || key == StorageKeys.schedule) {
+        await _revisionFile(key).writeAsString(temp.path.split('/').last);
+      }
       await temp.rename(file.path);
       return true;
     } catch (_) {
@@ -455,6 +524,7 @@ class FileRawStore implements RawStore {
   /// legacy 清理假定没有仍在写旧式同名 temp 的旧版本写者并行运行。
   @override
   Future<bool> remove(String key) async {
+    if (!directoryReady) return false;
     final file = fileFor(key);
     try {
       if (file.existsSync()) {

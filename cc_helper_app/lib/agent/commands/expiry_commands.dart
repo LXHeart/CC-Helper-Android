@@ -17,7 +17,7 @@ class ExpiryCommands {
   /// 保质期仓储。
   final ExpiryRepository repository;
 
-  /// 清空物品归属并删除分类。
+  /// 迁移物品并删除原分类。
   ///
   /// 实现 [AtomicExpiryRepository] 的持久仓储会在单次提交中完成操作。
   /// 其他适配器使用兼容回滚路径；回滚不完整时返回单独原因码，调用方不得
@@ -28,11 +28,12 @@ class ExpiryCommands {
   Future<CommandOutcome> deleteCategory({
     required String categoryId,
     String? moveToCategoryId,
+    String? expectedScope,
   }) async {
     if (categoryId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
-    if (moveToCategoryId != null && moveToCategoryId == categoryId) {
+    if (moveToCategoryId == '' || moveToCategoryId == categoryId) {
       // 迁到自身 = 没迁（删完就没有这个分类了）→ 不猜，直接拒绝。
       return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
     }
@@ -43,6 +44,7 @@ class ExpiryCommands {
             .deleteCategoryAtomic(
               categoryId,
               moveToCategoryId: moveToCategoryId,
+              expectedScope: expectedScope,
             );
       } on ToolReadException {
         rethrow;
@@ -60,7 +62,7 @@ class ExpiryCommands {
     }
     final category = matches.single;
     // 迁入目标必须是**另一个存在的分类**：不存在就报找不到并零改动。
-    var targetName = '';
+    String? targetName;
     if (moveToCategoryId != null) {
       final targets = categories
           .where((item) => item.id == moveToCategoryId)
@@ -73,8 +75,22 @@ class ExpiryCommands {
     final items = await repository.list(
       categoryId: categoryId,
       includeHandled: true,
-      limit: 100000,
+      limit: null,
     );
+    if (items.isNotEmpty && moveToCategoryId == null) {
+      return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
+    }
+    if (expectedScope != null &&
+        expectedScope !=
+            categoryDeletionScope(
+              categoryId: categoryId,
+              name: category.name,
+              moveToCategoryId: moveToCategoryId,
+              moveToName: targetName,
+              itemIds: items.map((item) => item.id),
+            )) {
+      return CommandOutcome.failOf('category_changed');
+    }
     final originalById = <String, ExpiryRecord>{
       for (final item in items) item.id: item,
     };
@@ -85,8 +101,8 @@ class ExpiryCommands {
         changed.add(item);
         await repository.update(
           item.copyWith(
-            categoryId: moveToCategoryId ?? '',
-            categoryName: moveToCategoryId == null ? '未分类' : targetName,
+            categoryId: moveToCategoryId!,
+            categoryName: targetName!,
           ),
         );
       }

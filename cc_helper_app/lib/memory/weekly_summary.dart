@@ -147,8 +147,8 @@ String mondayKeyOf(DateTime day) {
   final monday = DateTime(
     day.year,
     day.month,
-    day.day,
-  ).subtract(Duration(days: day.weekday - DateTime.monday));
+    day.day - day.weekday + DateTime.monday,
+  );
   String two(int value) => value.toString().padLeft(2, '0');
   return '${monday.year}-${two(monday.month)}-${two(monday.day)}';
 }
@@ -159,8 +159,8 @@ String addDaysKey(String weekStart, int days) {
   final start = DateTime(
     int.parse(parts[0]),
     int.parse(parts[1]),
-    int.parse(parts[2]),
-  ).add(Duration(days: days));
+    int.parse(parts[2]) + days,
+  );
   String two(int value) => value.toString().padLeft(2, '0');
   return '${start.year}-${two(start.month)}-${two(start.day)}';
 }

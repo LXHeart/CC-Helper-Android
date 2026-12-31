@@ -2,8 +2,15 @@
 // DataOps 恢复时也要逐行校验。纯数据模型和解析放在 storage 层共享，
 // 仅依赖 Dart，避免存储层反向依赖 agent。
 
-/// 仓储保留上限。仓储不挤掉待确认记录，导出超限则整包拒绝。
+/// 已决历史保留上限。待确认建议不占历史名额。
 const int kCrossDomainLinkMaxRecords = 200;
+
+/// 运行、导出和恢复共用同一计数口径。
+bool exceedsLinkHistoryLimit(Iterable<CrossDomainLink> links) =>
+    links
+        .where((item) => item.status != CrossDomainLinkStatus.suggested)
+        .length >
+    kCrossDomainLinkMaxRecords;
 
 /// 联动规则（**三条**；键值稳定，进联动记录与开关）。
 enum CrossDomainRule {
@@ -213,7 +220,7 @@ const Set<String> kCrossDomainLinkFields = <String>{
 };
 
 /// 按盘上顺序解析整表。重复 id、坏行或会被 fromJson 静默改写的时间均拒绝。
-/// 仓储可能保留超过上限的待确认记录，条数限制由导出方单独判断。
+
 Map<String, CrossDomainLink>? parseCrossDomainLinksStrict(Object? raw) {
   if (raw is! List) return null;
   final links = <String, CrossDomainLink>{};

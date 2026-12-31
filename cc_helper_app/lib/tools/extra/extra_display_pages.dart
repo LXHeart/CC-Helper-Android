@@ -20,7 +20,7 @@ class _BarrageState extends _FormState<ExtraBarragePage> {
     _slider('字号：${_fontSize.round()}', _fontSize, 48, 180, 22, (value) => setState(() => _fontSize = value)),
     _slider('滚动速度：每轮 ${_seconds.round()} 秒（越小越快）', _seconds, 3, 20, 17, (value) => setState(() => _seconds = value)),
     _choice('主题配色', _scheme, const {'plain': '随应用主题', 'blue': '蓝底白字', 'warm': '暖色醒目'}, (value) => setState(() => _scheme = value)),
-    const Text('全屏时自动将竖屏画布旋转为横向大字，不修改系统方向。轻点屏幕可显示或隐藏返回按钮；多行文案按单行滚动。'),
+    const Text('全屏时自动将竖屏画布旋转为横向大字，不修改系统方向。轻点屏幕可显示或隐藏返回按钮；多行文案按单行滚动。关闭动态效果时可滑动查看全文。'),
     _button('全屏展示', () {
       final value = text('barrage');
       if (value.isEmpty || value.length > 500) {
@@ -28,34 +28,56 @@ class _BarrageState extends _FormState<ExtraBarragePage> {
         return;
       }
       unawaited(Navigator.of(context).push<void>(MaterialPageRoute<void>(
-        builder: (_) => _BarrageDisplay(text: value.replaceAll(RegExp(r'\s+'), ' '), fontSize: _fontSize, seconds: _seconds.round(), scheme: _scheme),
+        builder: (_) => BarrageDisplay(text: value.replaceAll(RegExp(r'\s+'), ' '), fontSize: _fontSize, seconds: _seconds.round(), scheme: _scheme),
       )).then((_) {}));
     }, id: 'fullscreen', primary: true),
     ...output,
   ]);
 }
 
-class _BarrageDisplay extends StatefulWidget {
-  const _BarrageDisplay({required this.text, required this.fontSize, required this.seconds, required this.scheme});
+/// 全屏滚动或手动查阅已经校验的手持弹幕。
+class BarrageDisplay extends StatefulWidget {
+  /// 创建指定文案、字大小、轮播周期和配色的全屏预览。
+  const BarrageDisplay({super.key, required this.text, required this.fontSize, required this.seconds, required this.scheme, this.onLayout});
+
+  /// 真机性能测试统计实际排版次数，常规调用无需传入。
+  final VoidCallback? onLayout;
+
+  /// 已校验并压成一行的正文。
   final String text;
+
+  /// 文案字号。
   final double fontSize;
+
+  /// 一轮滚动耗时，单位为秒。
   final int seconds;
+
+  /// 配色选项。
   final String scheme;
 
   @override
-  State<_BarrageDisplay> createState() => _BarrageDisplayState();
+  State<BarrageDisplay> createState() => _BarrageDisplayState();
 }
 
-class _BarrageDisplayState extends State<_BarrageDisplay> with SingleTickerProviderStateMixin {
+class _BarrageDisplayState extends State<BarrageDisplay> with SingleTickerProviderStateMixin {
   late final AnimationController _animation = AnimationController(vsync: this, duration: Duration(seconds: widget.seconds));
   bool _showBack = true;
+  TextPainter? _layout;
+
+  TextPainter _measure(TextSpan span) {
+    if (_layout?.text != span) {
+      _layout?.dispose();
+      _layout = TextPainter(text: span, textDirection: TextDirection.ltr)..layout();
+      widget.onLayout?.call();
+    }
+    return _layout!;
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
       _animation.stop();
-      _animation.value = 0.5;
     } else if (!_animation.isAnimating) {
       unawaited(_animation.repeat());
     }
@@ -63,6 +85,7 @@ class _BarrageDisplayState extends State<_BarrageDisplay> with SingleTickerProvi
 
   @override
   void dispose() {
+    _layout?.dispose();
     _animation.dispose();
     super.dispose();
   }
@@ -72,6 +95,12 @@ class _BarrageDisplayState extends State<_BarrageDisplay> with SingleTickerProvi
     final t = _tokens(context);
     final background = t.color(switch (widget.scheme) { 'blue' => 'blue', 'warm' => 'warn-bg', _ => 'bg' });
     final foreground = t.color(switch (widget.scheme) { 'blue' => 'chart-text', 'warm' => 'warn', _ => 'text' });
+    final style = TextStyle(
+      fontSize: widget.fontSize,
+      fontWeight: FontWeight.w700,
+      color: foreground,
+    );
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
       backgroundColor: background,
       body: GestureDetector(
@@ -83,16 +112,29 @@ class _BarrageDisplayState extends State<_BarrageDisplay> with SingleTickerProvi
           children: [
             LayoutBuilder(builder: (context, constraints) => RotatedBox(
               quarterTurns: constraints.maxWidth < constraints.maxHeight ? 1 : 0,
-              child: AnimatedBuilder(
-                animation: _animation,
-                builder: (_, _) => Semantics(
-                  label: widget.text,
-                  child: CustomPaint(
-                    painter: _BarragePainter(widget.text, widget.fontSize, _animation.value, foreground),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
+              child: reduced
+                  ? SafeArea(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          key: const ValueKey('barrage-static'),
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Text(widget.text, style: style, softWrap: false),
+                        ),
+                      ),
+                    )
+                  : RepaintBoundary(
+                      child: Semantics(
+                        label: widget.text,
+                        child: CustomPaint(
+                          key: const ValueKey('barrage-scrolling'),
+                          painter: _BarragePainter(
+                            _measure(TextSpan(text: widget.text, style: style)),
+                            _animation,
+                          ),
+                        ),
+                      ),
+                    ),
             )),
             if (_showBack)
               SafeArea(
@@ -117,24 +159,25 @@ class _BarrageDisplayState extends State<_BarrageDisplay> with SingleTickerProvi
 }
 
 class _BarragePainter extends CustomPainter {
-  const _BarragePainter(this.text, this.fontSize, this.progress, this.color);
-  final String text;
-  final double fontSize;
-  final double progress;
-  final Color color;
+  _BarragePainter(this.layout, this.progress) : super(repaint: progress);
+
+  final TextPainter layout;
+  final Animation<double> progress;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final painter = TextPainter(text: TextSpan(text: text, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: color)), textDirection: TextDirection.ltr)..layout();
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    painter.paint(canvas, Offset(size.width - (size.width + painter.width) * progress, (size.height - painter.height) / 2));
+    layout.paint(canvas, Offset(
+      size.width - (size.width + layout.width) * progress.value,
+      (size.height - layout.height) / 2,
+    ));
     canvas.restore();
-    painter.dispose();
   }
 
   @override
-  bool shouldRepaint(_BarragePainter oldDelegate) => oldDelegate.text != text || oldDelegate.fontSize != fontSize || oldDelegate.progress != progress || oldDelegate.color != color;
+  bool shouldRepaint(_BarragePainter oldDelegate) =>
+      oldDelegate.layout != layout || oldDelegate.progress != progress;
 }
 
 /// 双游标、单位切换与校准系数可调的屏幕尺子。

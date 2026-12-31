@@ -73,7 +73,8 @@ class BriefingConfig {
        enabled = Set.unmodifiable(
          (enabled ?? period.defaults).where(briefingLabels.containsKey),
        ) {
-    if (this.enabled.isEmpty ||
+    if (version < 0 ||
+        this.enabled.isEmpty ||
         !RegExp(r'^[0-9]{2}:[0-9]{2}$').hasMatch(this.time) ||
         parseHhMmToMinute(this.time) == null ||
         !period.ranges.contains(this.range)) {
@@ -161,7 +162,16 @@ typedef BriefingUndo = ({String id, BriefingConfig before, int version});
 
 /// 两份设置和最近一次可撤销修改一起保存。
 class BriefingPreferences {
-  BriefingPreferences._(this.configs, this.undo);
+  BriefingPreferences._(this.configs, this.undo, this._invalid);
+
+  // 保留未处理的损坏字段。修改另一个时段时不能顺便覆盖用户的原始配置。
+  final Map<String, Object?> _invalid;
+
+  /// 该时段暂停播报，等待用户单独重置。
+  bool needsReset(BriefingPeriod period) => _invalid.containsKey(period.name);
+
+  /// 只有撤销记录不可读时，两个时段仍可正常使用。
+  bool get invalidUndo => _invalid.containsKey('undo');
 
   /// 按时段取配置。
   final Map<BriefingPeriod, BriefingConfig> configs;
@@ -193,6 +203,7 @@ class BriefingPreferences {
 
   String _encode() => jsonEncode({
     for (final c in configs.values) c.period.name: c._encode(),
+    ..._invalid,
     if (undo case final item?)
       'undo': {
         'period': item.before.period.name,
@@ -218,31 +229,90 @@ class BriefingPreferencesController extends AsyncNotifier<BriefingPreferences> {
   @override
   Future<BriefingPreferences> build() async {
     final prefs = await ref.watch(settingsPrefsProvider.future);
-    final raw = prefs.getString(_key);
-    final data = raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
-    final legacy = prefs.getBool(SettingsPrefKeys.briefingEnabled) ?? true;
-    final configs = {
-      for (final period in BriefingPeriod.values)
-        period: data == null
-            ? BriefingConfig(period, active: legacy)
-            : BriefingConfig._read(
-                period,
-                data[period.name] as Map<String, dynamic>,
-              ),
-    };
+    var legacy = false;
+    final configs = <BriefingPeriod, BriefingConfig>{};
+    final invalid = <String, Object?>{};
+    Map<String, dynamic>? data;
+    try {
+      final raw = prefs.getString(_key);
+      if (raw == null) {
+        legacy = prefs.getBool(SettingsPrefKeys.briefingEnabled) ?? true;
+      } else {
+        data = jsonDecode(raw) as Map<String, dynamic>;
+      }
+    } on TypeError {
+      // 偏好值不是预期类型，仍应允许按时段重置。
+      data = {};
+    } on FormatException {
+      // 外层已无法分段，两个时段都暂停，允许分别重置。
+      data = {};
+    }
+    for (final period in BriefingPeriod.values) {
+      if (data == null) {
+        configs[period] = BriefingConfig(period, active: legacy);
+        continue;
+      }
+      final saved = data[period.name];
+      try {
+        configs[period] = BriefingConfig._read(
+          period,
+          saved as Map<String, dynamic>,
+        );
+      } on Object {
+        invalid[period.name] = saved;
+        configs[period] = BriefingConfig(period, active: false);
+      }
+    }
     BriefingUndo? undo;
-    if (data?['undo'] case final Map<String, dynamic> saved) {
-      final period = BriefingPeriod.values.byName(saved['period'] as String);
-      undo = (
-        id: saved['id'] as String,
-        version: saved['version'] as int,
-        before: BriefingConfig._read(
+    if (data?.containsKey('undo') == true) {
+      try {
+        final saved = data!['undo'] as Map<String, dynamic>;
+        final period = BriefingPeriod.values.byName(saved['period'] as String);
+        final before = BriefingConfig._read(
           period,
           saved['before'] as Map<String, dynamic>,
-        ),
-      );
+        );
+        final id = saved['id'] as String;
+        if (id.isEmpty || saved['version'] != before.version + 1) {
+          throw const FormatException('撤销记录无效');
+        }
+        undo = (id: id, version: saved['version'] as int, before: before);
+      } on Object {
+        invalid['undo'] = data?['undo'];
+      }
     }
-    return BriefingPreferences._(Map.unmodifiable(configs), undo);
+    return BriefingPreferences._(Map.unmodifiable(configs), undo, invalid);
+  }
+
+  /// 仅重置当前损坏时段，保持停用，等待用户核对时间和内容后开启。
+  Future<String?> resetPeriod(BriefingPeriod period) async {
+    final previous = state.requireValue;
+    if (!previous.needsReset(period)) return null;
+    final reset = BriefingConfig(
+      period,
+      active: false,
+      version: DateTime.now().microsecondsSinceEpoch,
+    );
+    return _persist(
+      BriefingPreferences._(
+        Map.unmodifiable({...previous.configs, period: reset}),
+        previous.undo?.before.period == period ? null : previous.undo,
+        {...previous._invalid}..remove(period.name),
+      ),
+    );
+  }
+
+  /// 不改动任何时段。
+  Future<String?> discardInvalidUndo() async {
+    final previous = state.requireValue;
+    if (!previous.invalidUndo) return null;
+    return _persist(
+      BriefingPreferences._(
+        previous.configs,
+        null,
+        {...previous._invalid}..remove('undo'),
+      ),
+    );
   }
 
   /// 返回失败原因，成功返回 null。对话修改附上回执消息标识。
@@ -253,6 +323,9 @@ class BriefingPreferencesController extends AsyncNotifier<BriefingPreferences> {
   }) async {
     if (_saving) return '正在保存，请稍后再试。';
     final previous = state.requireValue;
+    if (previous.needsReset(draft.period)) {
+      return '${draft.period.label}设置已损坏，请先在设置中重置这一时段。';
+    }
     final before = previous.configs[draft.period]!;
     if (before.version != draft.version ||
         (undoId != null && previous.undo?.id != undoId)) {
@@ -267,7 +340,15 @@ class BriefingPreferencesController extends AsyncNotifier<BriefingPreferences> {
     final next = BriefingPreferences._(
       Map.unmodifiable({...previous.configs, draft.period: updated}),
       undo,
+      receipt == null
+          ? previous._invalid
+          : ({...previous._invalid}..remove('undo')),
     );
+    return _persist(next);
+  }
+
+  Future<String?> _persist(BriefingPreferences next) async {
+    if (_saving) return '正在保存，请稍后再试。';
     _saving = true;
     const failure = '保存失败，请重试。';
     try {

@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../island/island_page.dart';
 import '../agent/commands/command_outcome.dart';
+import '../agent/commands/schedule_commands.dart' show PlanScheduleEntry;
+import '../agent/schedule_rules.dart' show scheduleMinuteOfDay;
+import '../settings/settings_widgets.dart' show showStrongConfirm;
 import '../agent/commands/scheduled_task_commands.dart'
     show scheduledTaskOnceAwaitingScan;
 import '../agent/date_utils.dart';
@@ -635,7 +638,11 @@ class _TodayPageState extends ConsumerState<_TodayContent>
             if (timeline.blocks.isNotEmpty)
               _timelineCard(tokens, <Widget>[
                 for (final block in timeline.blocks)
-                  _timelineRow(block, _conflictNotes(timeline, block), tokens),
+                  _timelineRow(block, [
+                    if (_planTodo(block, todoById, eventById) case final todo?)
+                      '${block.module == DataCenterModule.todo ? '预估处理时段' : '处理计划'} ${_timeRangeLabel(block)} · 截止 ${todo.dueDate ?? '未定'} ${todo.dueTime ?? ''}',
+                    ..._conflictNotes(timeline, block),
+                  ], tokens),
               ]),
             if (timeline.unplaced.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
@@ -771,7 +778,17 @@ class _TodayPageState extends ConsumerState<_TodayContent>
         '缓冲 $bufferMinutes 分钟）';
   }
 
-  /// 备选时段卡：点一个只改这一项；「保留原样」只关这张卡。
+  TodoRecord? _planTodo(
+    TodayTimeBlock block,
+    Map<String, TodoRecord> todos,
+    Map<String, ScheduleEvent> events,
+  ) {
+    if (block.module == DataCenterModule.todo) return todos[block.id];
+    final event = events[block.id];
+    return event?.source == 'plan' ? todos[event?.linkedTodoId] : null;
+  }
+
+  /// 备选时段卡：待办只调处理计划，重复日程提交前确认整组范围。
   ///
   /// 目标的备选空档排除目标自身、时长取该项自己的时长（倒推块被 00:00
   /// 裁剪过时也按原时长找），缓冲沿用时间轴口径（B3 默认 0 分钟）。
@@ -784,10 +801,18 @@ class _TodayPageState extends ConsumerState<_TodayContent>
   ) {
     final target = _movableTarget(conflict, todoById, eventById);
     if (target == null) return null;
+    final todo = _planTodo(target.block, todoById, eventById);
+    final due = todo?.dueDate == _dateKey
+        ? scheduleMinuteOfDay(todo?.dueTime)
+        : null;
+    final windowEnd = due != null && due < kTodayWindowEndMinute
+        ? due
+        : kTodayWindowEndMinute;
     final slots = todayAlternativeSlots(
       target.block,
       timeline.blocks,
       durationMinutes: target.durationMinutes,
+      windowEndMinute: windowEnd,
       bufferMinutes: timeline.bufferMinutes,
     );
     final pending = _movingBlockKey != null;
@@ -803,7 +828,9 @@ class _TodayPageState extends ConsumerState<_TodayContent>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '把「${target.block.title}」挪到：',
+            todo == null
+                ? '把「${target.block.title}」挪到：'
+                : '调整「${target.block.title}」的处理计划，截止和待办提醒不变',
             style: TextStyle(
               fontSize: AppFontScale.bodySmall.size,
               fontWeight: FontWeight.w600,
@@ -813,9 +840,11 @@ class _TodayPageState extends ConsumerState<_TodayContent>
           const SizedBox(height: AppSpacing.sp2),
           if (slots.isEmpty)
             Text(
-              '今天 ${_minuteLabel(kTodayWindowStartMinute)}–'
-              '${_minuteLabel(kTodayWindowEndMinute)} 没有 '
-              '${target.durationMinutes} 分钟以上的空档。',
+              windowEnd <= kTodayWindowStartMinute
+                  ? '截止时刻不晚于 ${_minuteLabel(kTodayWindowStartMinute)}，没有可用空档。'
+                  : '今天 ${_minuteLabel(kTodayWindowStartMinute)}–'
+                        '${_minuteLabel(windowEnd)} 没有 '
+                        '${target.durationMinutes} 分钟以上的空档。',
               style: TextStyle(
                 fontSize: AppFontScale.micro.size,
                 height: 1.45,
@@ -883,7 +912,7 @@ class _TodayPageState extends ConsumerState<_TodayContent>
   ///
   /// · 待办：`estimatedMinutes`（倒推块被 00:00 裁剪过时仍按原时长找空档）；
   /// · 日程：有结束时刻 → 块几何时长；只有开始时刻 → `estimatedMinutes`；
-  /// · 跨天日程（结束日与开始日不同）→ null：块只是当日残段，改开始时刻会
+  /// · 跨天日程（含预估时长跨午夜）→ null：块只是当日残段，改开始时刻会
   ///   连带改动另一天的部分，这里不替用户做这个决定（点开详情改）。
   int? _blockDuration(
     TodayTimeBlock block,
@@ -899,16 +928,20 @@ class _TodayPageState extends ConsumerState<_TodayContent>
     final endDate = event.endDate?.trim() ?? '';
     if (endDate.isNotEmpty && endDate != event.startDate) return null;
     final endTime = event.endTime?.trim() ?? '';
-    if (endTime.isNotEmpty) return block.durationMinutes;
-    return event.estimatedMinutes;
+    // 重复日程跨午夜时，时间轴上只是一段，不能用它覆盖整组时长。
+    if (endTime.isNotEmpty) {
+      if (endTime.compareTo(event.startTime ?? '') < 0) return null;
+      return block.durationMinutes;
+    }
+    // 预估时长也可能跨午夜。只有当天时间块与整场起点、时长都一致才可移动。
+    if (block.startMinute != scheduleMinuteOfDay(event.startTime) ||
+        block.durationMinutes != event.estimatedMinutes) {
+      return null;
+    }
+    return block.durationMinutes;
   }
 
-  /// 一键接受备选：**只改这一项**。
-  ///
-  /// 日程走 `schedule.update`、待办走 `todo.update` 的命令层入口
-  /// （`ScheduleCommands.update` / `TodoCommands.edit`，UI 不直接碰存储）；
-  /// 待办时间块是 `[dueTime − estimatedMinutes, dueTime)`，所以新截止时刻 =
-  /// 备选空档的终点。
+  /// 已有计划只改关联日程。首次安排时复用每日规划的关联关系，不写待办。
   Future<void> _acceptAlternative(
     ({TodayTimeBlock block, int durationMinutes, ScheduleEvent? event}) target,
     TodayFreeSlot slot,
@@ -931,14 +964,21 @@ class _TodayPageState extends ConsumerState<_TodayContent>
     try {
       final CommandOutcome outcome;
       if (event != null) {
-        // ⚠️ 命令层要求「结束时刻必须配结束日」（重复日程除外，见下）：
-        //    同日单场日程补上 startDate（只把同一天写实，不猜别的日期）。
-        // ⚠️ M1：重复日程（repeat 非空且非 none）**不补写 endDate**——重复
-        //    事件忽略 endDate（工单 §9.3），把系列起始日写成 endDate 是用户
-        //    没给过的数据，后续按 endDate 实现系列终点时会误判。命令层对
-        //    重复日程放开「有 endTime、无 endDate」校验。
         final repeat = event.repeat?.trim() ?? '';
         final recurring = repeat.isNotEmpty && repeat != 'none';
+        if (recurring) {
+          final confirmed = await showStrongConfirm(
+            context,
+            title: '调整整组重复日程？',
+            scopeLines: [
+              '暂不支持只改本场。确认后，「${event.title}」从 ${event.startDate} 起的所有场次都将改为 ${_slotLabel(slot, target.durationMinutes)}，包括过去的场次。',
+              '只检查了今天的空档。之后按开始时间设置的提醒也会随之调整。',
+            ],
+            confirmLabel: '确认调整整组',
+            destructive: false,
+          );
+          if (!mounted || !confirmed) return;
+        }
         final canFillEndDate =
             hasEndTime && !recurring && (event.endDate?.trim() ?? '').isEmpty;
         final endDate = canFillEndDate ? event.startDate : null;
@@ -946,22 +986,42 @@ class _TodayPageState extends ConsumerState<_TodayContent>
             .read(scheduleCommandsProvider)
             .update(
               event.id,
+              expectedEvent: event,
               startTime: startTime,
               endTime: hasEndTime ? endTime : null,
               endDate: endDate,
             );
       } else {
-        outcome = await ref.read(todoCommandsProvider).edit(block.id, {
-          'dueTime': endTime,
-        });
+        final clock = ref.read(scheduleClockProvider);
+        outcome = await ref
+            .read(scheduleCommandsProvider)
+            .addPlanBatch(
+              dateKey: _dateKey,
+              today: () => todayIso(clock()),
+              todos: ref.read(todoCommandsProvider).store,
+              fromTimeline: true,
+              windowStart: kTodayWindowStartMinute,
+              windowEnd: kTodayWindowEndMinute,
+              entries: [
+                PlanScheduleEntry(
+                  todoId: block.id,
+                  title: block.title,
+                  start: startMinute,
+                  end: endMinute,
+                ),
+              ],
+            );
       }
       if (!mounted) return;
       if (!outcome.ok) {
-        _snack(
-          event != null
-              ? scheduleReasonText(outcome.reason)
-              : todoReasonText(outcome.reason),
-        );
+        _snack(switch (outcome.reason) {
+          'plan_conflict' ||
+          'plan_expired' ||
+          'ritual_item_changed' => '日期、待办或日程已变化，请刷新后重新选择空档。',
+          _ => scheduleReasonText(outcome.reason),
+        });
+        ref.invalidate(scheduleListProvider);
+        ref.invalidate(todoListProvider);
         return;
       }
       _snack(
@@ -1035,8 +1095,8 @@ class _TodayPageState extends ConsumerState<_TodayContent>
     try {
       final commands = ref.read(habitsCommandsProvider);
       final result = item.checked
-          ? await commands.uncheckToday(item.id)
-          : await commands.checkIn(item.id);
+          ? await commands.uncheckToday(item.id, expectedDay: _dateKey)
+          : await commands.checkIn(item.id, expectedDay: _dateKey);
       if (!mounted) return;
       ref.invalidate(habitsListProvider);
       await ref.read(habitsListProvider.future);
@@ -1902,12 +1962,13 @@ class _TodayPageState extends ConsumerState<_TodayContent>
 
 /// Source availability is kept separate from an honestly empty result.
 class _ScheduleSource {
-  bool get visible => loading || error != null || items.isNotEmpty;
   const _ScheduleSource({
     this.items = const <TodayItem>[],
     this.loading = false,
     this.error,
   });
+
+  bool get visible => loading || error != null || items.isNotEmpty;
 
   static _ScheduleSource from<T>(
     AsyncValue<DataCenterRead<T>> source,

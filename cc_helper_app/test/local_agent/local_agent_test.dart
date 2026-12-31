@@ -43,6 +43,21 @@ class _LostReply extends ToolExecutor {
 }
 
 void main() {
+  test('CC-0314 日期空缺、格式错误、晚于今天和今天', () {
+    Map<String, Object> args(String date) => LocalForm(
+      LocalAction.expense, text: '餐饮', date: date, amount: '12',
+    ).arguments('2026-12-30');
+    for (final (input, expected) in [
+      ('', '请选择记账日期'),
+      ('2026-02-29', '有效日期'),
+      ('2026-12-31', '不能晚于今天'),
+    ]) {
+      expect(() => args(input), throwsA(isA<FormatException>().having(
+        (error) => error.message, '提示', contains(expected))));
+    }
+    expect(args('2026-12-30')['date'], '2026-12-30');
+  });
+
   final registry = buildDefaultToolRegistry();
   final now = DateTime.now();
   final day = ToolContext(now: now).todayIso();

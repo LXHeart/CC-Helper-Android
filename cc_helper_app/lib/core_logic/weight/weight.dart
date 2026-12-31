@@ -210,6 +210,21 @@ double _pow10(int d) {
   return r;
 }
 
+/// 两个录入入口共享数值精度。数值型的对话参数不会保留末尾的零。
+Map<String, dynamic> weightNormalizeEntry(Object? value, String unit) {
+  final parsed = weightParseNumber(value);
+  if (parsed['ok'] != true) return parsed;
+  final number = parsed['value'] as double;
+  if (!number.isFinite || number > 10000) {
+    return {'ok': false, 'code': weightErr['RANGE']};
+  }
+  return weightNormalizeInput(number.toString(), unit);
+}
+
+/// 提示最终落库的体重，表单和对话共用。
+String weightRoundingLabel(int grams) =>
+    '按 0.1 公斤的精度四舍五入成了 ${(grams / 1000).toStringAsFixed(1)} 公斤。';
+
 /// **录入归一化**：输入文本 + 单位 → 可落盘的整数克。
 Map<String, dynamic> weightNormalizeInput(Object? text, String unit) {
   if (!weightUnits.contains(unit)) {

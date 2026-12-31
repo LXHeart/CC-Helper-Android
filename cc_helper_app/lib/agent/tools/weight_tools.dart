@@ -19,7 +19,7 @@
 // ============================================================================
 
 import '../../core_logic/weight/weight.dart'
-    show weightDelta, weightMa7, weightNormalizeInput;
+    show weightDelta, weightMa7, weightNormalizeEntry, weightRoundingLabel;
 import '../../core_logic/weight/weight_settings_rules.dart'
     show weightValidateHeightCm, weightValidateTargetKg;
 import '../card_helpers.dart';
@@ -49,7 +49,7 @@ const Map<String, double> kWeightUnitFactors = <String, double>{
 
 /// 数值 + 单位 → 归一化整数克（**复用 core_logic 权威换算**，B02-4）。
 ///
-/// 走 L1 的 [weightNormalizeInput]（与金样本同源）：
+/// 走 L1 的 [weightNormalizeEntry]（与金样本同源）：
 ///   · 斤 / 磅按 B1.3 换算**取到克**（148 磅 → 67132 g，不再是旧实现的
 ///     「一律四舍五入到 0.1kg」→ 67100 g）；
 ///   · 「四舍五入到 0.1kg」**只在输入超过 1 位小数时**发生（B1.5），
@@ -58,7 +58,7 @@ const Map<String, double> kWeightUnitFactors = <String, double>{
 /// 返回 null = 单位不在 kg/jin/lb 内（调用方此前已校验单位，防御性分支）。
 Map<String, dynamic>? normalizeWeightGrams(double value, String unit) {
   if (!kWeightUnitFactors.containsKey(unit)) return null;
-  return weightNormalizeInput(_trimNumber(value), unit);
+  return weightNormalizeEntry(value, unit);
 }
 
 /// 单位的中文标签。
@@ -341,7 +341,7 @@ class WeightAddTool extends _WeightTool {
     if (rounded) {
       disclosures.add(
         CardDisclosure(
-          text: '按 0.1 公斤的精度四舍五入成了 ${kg.toStringAsFixed(1)} 公斤。',
+          text: weightRoundingLabel(entry.grams),
           tone: 'hint',
         ),
       );
@@ -555,6 +555,7 @@ class WeightUpdateTool extends _WeightTool {
     final unit = unitArg != null && kWeightUnitFactors.containsKey(unitArg)
         ? unitArg
         : record.unit;
+    var rounded = false;
     final value = asDouble(args['value']);
     if (value != null) {
       // ⚠️ B02-4：与 weight.add 同走 core_logic 权威归一化（斤/磅取到克，
@@ -575,6 +576,7 @@ class WeightUpdateTool extends _WeightTool {
           ),
         );
       }
+      rounded = normalized['rounded'] == true;
       updated = updated.copyWith(grams: grams, unit: unit);
     }
     final dateArg = asString(args['date']);
@@ -616,6 +618,9 @@ class WeightUpdateTool extends _WeightTool {
         statusLabel: statusLabelFor(ToolStatus.ok),
         status: ToolStatus.ok,
         edited: true,
+        disclosures: [
+          if (rounded) CardDisclosure(text: weightRoundingLabel(saved.grams), tone: 'hint'),
+        ],
         fields: <CardField>[
           numberField('体重', '${kg.toStringAsFixed(1)} 公斤'),
           field('单位', weightUnitLabel(saved.unit)),

@@ -195,6 +195,18 @@ void main() {
       expect(text, contains('利息'));
     });
 
+    test('CC-0197 聊天定投的超大金额不产生成功卡', () async {
+      final result = await run('kit.finance', <String, Object>{
+        'type': 'compound',
+        'monthly': 1e308,
+        'years': 1.0,
+        'rate': 5.0,
+      });
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.failureReason, contains('每月定投金额'));
+      expect(result.card.fields, isEmpty);
+    });
+
     test('复利定投：期末总额大于本金合计', () async {
       final result = await run('kit.finance', <String, Object>{
         'type': 'compound',

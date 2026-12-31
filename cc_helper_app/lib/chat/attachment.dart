@@ -33,8 +33,7 @@ class AttachmentKind {
 
 /// 附件操作的错误码。
 ///
-/// 前 8 个与原生 `AttachmentNative.kt` 的错误码**同名同义**（契约「原生设计」）；
-/// `timeout` / `unavailable` / `malformed` / `failed` 四个只在 Dart 侧产生。
+/// 选择或处理超时均返回 `timeout`，原生提前一秒释放在途请求，Dart 在两分钟时兜底。
 class AttachmentErrorCode {
   const AttachmentErrorCode._();
 

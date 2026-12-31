@@ -15,6 +15,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/app_tokens.dart';
+import '../../local_agent/runtime.dart';
 
 /// 进行中指示（消息流末尾）。
 class ProcessingIndicator extends StatefulWidget {
@@ -33,13 +34,17 @@ class _ProcessingIndicatorState extends State<ProcessingIndicator> {
   @override
   void initState() {
     super.initState();
+    LocalRuntime.verification.addListener(_verificationChanged);
     _timer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
       if (mounted) setState(() => _index = (_index + 1) % _messages.length);
     });
   }
 
+  void _verificationChanged() => setState(() {});
+
   @override
   void dispose() {
+    LocalRuntime.verification.removeListener(_verificationChanged);
     _timer?.cancel();
     super.dispose();
   }
@@ -47,7 +52,8 @@ class _ProcessingIndicatorState extends State<ProcessingIndicator> {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
-    final message = _messages[_index];
+    final percent = LocalRuntime.verification.value;
+    final message = percent == null ? _messages[_index] : '正在校验本机模型 $percent%';
     return Semantics(
       liveRegion: true,
       label: message,

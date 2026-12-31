@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'speech.dart';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'retrieval.dart';
 
@@ -16,11 +17,34 @@ class LocalRuntime {
 
   static int _serial = 0;
   static final _streams = <int, StreamController<List<int>>>{};
-  static void Function(double)? _progress;
+  static final _phases = <int, void Function(String, int)>{};
+
+  /// 文件校验只在本次请求期间显示，不跨取消或重试。
+  static final verification = ValueNotifier<int?>(null);
+
+  Future<T> _tracked<T>(
+    Future<T> Function(int ticket) operation, {
+    void Function(String, int)? onPhase,
+  }) async {
+    _listen();
+    final ticket = ++_serial;
+    _phases[ticket] = onPhase ?? (phase, percent) {
+      verification.value = phase == 'digest' ? percent : null;
+    };
+    try {
+      return await operation(ticket);
+    } finally {
+      _phases.remove(ticket);
+      if (onPhase == null) verification.value = null;
+    }
+  }
 
   static void _listen() {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'progress') _progress?.call(call.arguments as double);
+      if (call.method == 'phase') {
+        final args = call.arguments as List;
+        _phases[args[0]]?.call(args[1] as String, args[2] as int);
+      }
       if (call.method == 'piece') {
         final args = call.arguments as List;
         _streams[args.first]?.add(args.last as Uint8List);
@@ -41,12 +65,13 @@ class LocalRuntime {
         .transform(const Utf8Decoder(allowMalformed: true))
         .listen(onText);
     try {
-      final bytes = await _channel.invokeMethod<Uint8List>('chat', {
+      final bytes = await _tracked((ticket) => _channel.invokeMethod<Uint8List>('chat', {
+        'ticket': ticket,
         'key': 'vl',
         'request': request,
         'prompt': prompt,
         'images': images,
-      });
+      }));
       if (bytes == null || bytes.isEmpty) throw const FormatException();
       return utf8.decode(bytes, allowMalformed: true).trim();
     } finally {
@@ -58,7 +83,8 @@ class LocalRuntime {
 
   /// 使用已校验的本机语音模型转写 PCM 录音。
   Future<String> recognize(Uint8List audio) async {
-    final path = await _channel.invokeMethod<String>('asr', {'key': 'asr'});
+    final path = await _tracked((ticket) =>
+        _channel.invokeMethod<String>('asr', {'key': 'asr', 'ticket': ticket}));
     if (path == null) throw const FormatException();
     return transcribeWav(path, audio);
   }
@@ -66,6 +92,14 @@ class LocalRuntime {
   /// 查询模型在本机的安装状态。
   Future<Map<String, bool>> status() async =>
       await _channel.invokeMapMethod<String, bool>('status') ?? {};
+
+  /// 由原生工作线程逐个核验待校验的文件，已校验且未变动的文件直接复用结论。
+  Future<Map<String, bool>> verify({bool force = false}) async =>
+      await _tracked<Map<String, bool>?>((ticket) => _channel.invokeMapMethod<String, bool>('verify', {
+        'ticket': ticket,
+        'force': force,
+      })) ??
+      {};
 
   /// 各模型大小、未完成的下载和手机剩余空间，单位为字节。
   Future<Map<String, int>> storage() async =>
@@ -76,15 +110,11 @@ class LocalRuntime {
       _channel.invokeMethod('discard', {'key': key});
 
   /// 仅在用户点击后下载固定版本并自检。
-  Future<void> install(String key, {void Function(double)? progress}) async {
+  Future<void> install(String key, {void Function(String, int)? onPhase}) async {
     if (key == 'bge') _tokenizer = null;
-    _listen();
-    _progress = progress;
-    try {
-      await _channel.invokeMethod<void>('install', {'key': key});
-    } finally {
-      _progress = null;
-    }
+    await _tracked((ticket) => _channel.invokeMethod<void>('install', {
+      'key': key, 'ticket': ticket,
+    }), onPhase: onPhase);
   }
 
   /// 删除模型，不改业务数据。
@@ -113,9 +143,10 @@ class LocalRuntime {
   }
 
   Future<WordPiece> _loadTokenizer() async {
-    final vocab = await _channel.invokeListMethod<String>('vocab', {
+    final vocab = await _tracked((ticket) => _channel.invokeListMethod<String>('vocab', {
       'key': 'bge',
-    });
+      'ticket': ticket,
+    }));
     if (vocab == null || vocab.length != 21128) throw const FormatException();
     return WordPiece(vocab);
   }
@@ -142,11 +173,12 @@ class LocalRuntime {
 
   /// 只返回已完整解码的分类代号。
   Future<String> classify(String prompt, String grammar) async =>
-      await _channel.invokeMethod<String>('plan', {
+      await _tracked<String?>((ticket) => _channel.invokeMethod<String>('plan', {
+        'ticket': ticket,
         'key': 'vl',
         'prompt': prompt,
         'grammar': grammar,
-      }) ??
+      })) ??
       '';
 }
 
@@ -155,7 +187,7 @@ String localFailure(Object error) => switch (error) {
   PlatformException(code: 'abi') => '无法加载本地模型组件，目前仅支持 ARM64 安卓设备。',
   PlatformException(code: 'wifi') => '请连接 Wi-Fi 后重新安装。',
   PlatformException(code: 'space') => '可用空间不足，请清理空间后重试。',
-  PlatformException(code: 'integrity') => '文件校验失败，未启用这个模型。',
+  PlatformException(code: 'integrity') => '文件校验失败，请到本地模型页修复或重新安装。',
   PlatformException(code: 'hot') => '设备温度较高，已暂停本机模型。',
   PlatformException(code: 'download') => '下载或自检失败，未安装。请检查网络后重试。',
   PlatformException(code: 'delete') => '文件未完全删除，请重试。',

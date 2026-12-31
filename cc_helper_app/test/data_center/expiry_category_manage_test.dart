@@ -2,20 +2,21 @@
 // test/data_center/expiry_category_manage_test.dart —— 批 11 S11-5 分类管理回归
 // ----------------------------------------------------------------------------
 // 依据：docs/development/handoffs/2026-11-28-batch11/DISPATCH.md §S11-5
-//       + AD-037（物品分类管理入口实装；删分类不删物、归类置空）
+//       + AD-037（物品分类管理入口实装；删分类不删物）
 //
 // 【覆盖】
 //   · **新增**：管理弹层新增分类 → 筛选 chips 与表单分类选项同步出现；
 //   · **命名边界**：空输入禁用确认；>10 字 / 重名 → 仓储文案就地透传；
 //     首尾空白 trim 后落库；
 //   · **改名**：chips、仓储分类名、物品展示名（读取时派生）同步；
-//   · **删分类不删物**：先清物（cat 置空 → 「未分类」）后删类；已处理件
+//   · **删分类不删物**：先选迁入分类再确认删除；已处理件
 //     同样保留；强确认连带说明带件数；取消零变更；删除当前筛选中的分类
 //     → 关闭弹层后筛选回「全部分类」；
 //   · **默认分类不可删**（既有 L1 口径，拒绝文案原样透传）；
 //   · **表单归类联动**：编辑物品换分类保存 → 落库 categoryId / categoryName。
 // ============================================================================
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cc_helper_app/agent/persisted_data.dart' show StorageSession;
@@ -23,6 +24,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart'
     show storageSessionProvider;
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/data_center/data_center_models.dart';
+import 'package:cc_helper_app/data_center/data_center_record_deletion.dart';
 import 'package:cc_helper_app/data_center/data_center_widgets.dart'
     show DataCenterAppBar, DataCenterChip;
 import 'package:cc_helper_app/data_center/module_form_page.dart';
@@ -124,6 +126,104 @@ void main() {
   setUp(() {
     // ⚠️ `core.getDB()` 是模块级状态 → 每个用例重置。
     setDB(null);
+  });
+
+  testWidgets('CC-0048 删除前读失败可重试，重读不存在时返回 missing', (tester) async {
+    final store = FakeRawStore();
+    final session = await _buildSession(store);
+    store.writeLog.clear();
+    var attempts = 0;
+    RecordDeleteOutcome? outcome;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          expiryListProvider.overrideWith((ref) async {
+            if (++attempts == 1) {
+              return const DataCenterRead<ExpiryListData>.failed('读取失败');
+            }
+            return const DataCenterRead<ExpiryListData>.data(
+              ExpiryListData(records: [], threshold: 7),
+            );
+          }),
+        ],
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, child) => TextButton(
+              onPressed: () async {
+                outcome = await confirmAndDeleteDataCenterRecord(
+                  context: context,
+                  ref: ref,
+                  module: DataCenterModule.expiry,
+                  id: 'absent',
+                );
+              },
+              child: const Text('删除'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('删除'));
+    await _settle(tester);
+    expect(outcome?.kind, RecordDeleteOutcomeKind.failed);
+    expect(outcome?.message, contains('重试'));
+    await tester.tap(find.text('删除'));
+    await _settle(tester);
+    expect(outcome?.kind, RecordDeleteOutcomeKind.missing);
+    expect(attempts, 2);
+    expect(store.writeLog, isEmpty);
+  });
+
+  testWidgets('CC-0060/0251 分类独立重试，混合台账无匹配时可清除搜索', (tester) async {
+    final store = FakeRawStore();
+    store.seed(StorageKeys.main, jsonEncode(_mainEnvelope(items: [
+      _item(id: 'a', name: '面包', cat: 'c_food'),
+      _item(id: 'b', name: '牛奶', cat: 'c_food', handledAtMs: '1'),
+    ])));
+    final session = await _buildSession(store);
+    final source = ProviderContainer(
+      overrides: [storageSessionProvider.overrideWithValue(session)],
+    );
+    addTearDown(source.dispose);
+    final categories = await source.read(expiryCategoriesProvider.future);
+    final records = await source.read(expiryListProvider.future);
+    var attempts = 0;
+    var listReads = 0;
+    store.writeLog.clear();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          expiryListProvider.overrideWith((ref) async {
+            listReads++;
+            return records;
+          }),
+          expiryCategoriesProvider.overrideWith((ref) async =>
+            ++attempts == 1 ? const DataCenterRead.failed('分类读取失败') : categories),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const ModuleListPage(module: DataCenterModule.expiry),
+        ),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.text('分类读取失败，点击重试'));
+    await _settle(tester);
+    expect(attempts, 2);
+    expect(listReads, 1);
+    expect(find.text('管理分类'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dc-search-toggle')));
+    await _settle(tester);
+    await tester.enterText(find.byType(TextField).first, '无匹配');
+    await _settle(tester);
+    expect(find.text('这个条件下没有记录'), findsOneWidget);
+    expect(find.text('所有物品都已处理'), findsNothing);
+    await tester.tap(find.text('清除筛选'));
+    await _settle(tester);
+    expect(find.text('面包'), findsOneWidget);
+    expect(store.writeLog, isEmpty);
   });
 
   group('S11-5 · 分类管理（新增 / 命名边界 / 表单联动）', () {
@@ -620,8 +720,8 @@ void main() {
     });
   });
 
-  group('S11-5 · 删分类不删物（AD-037：物品保留、归类置空）', () {
-    testWidgets('先清物后删类：确认连带说明带件数；取消零变更；已处理件同样保留；'
+  group('S11-5 · 删分类不删物（CC-0248：物品迁入指定分类）', () {
+    testWidgets('先迁移后删类：确认连带说明带件数；取消零变更；已处理件同样保留；'
         '筛选停在已删分类 → 关闭弹层回「全部分类」', (tester) async {
       final store = FakeRawStore();
       store.seed(
@@ -889,6 +989,46 @@ void main() {
   });
 
   group('S11-5 · 表单归类联动（编辑物品换分类落库）', () {
+    testWidgets('CC-0246 在编辑提交前排入删除，表单保留输入并提示物品已不在', (tester) async {
+      final store = FakeRawStore()
+        ..seed(
+          StorageKeys.main,
+          jsonEncode(
+            _mainEnvelope(
+              items: [_item(id: 'it_2', name: '薯片', cat: 'c_snack')],
+            ),
+          ),
+        );
+      final session = await _buildSession(store);
+      final container = ProviderContainer(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ModuleFormPage(module: DataCenterModule.expiry, id: 'it_2'),
+          ),
+        ),
+      );
+      await _settle(tester);
+      await tester.enterText(find.byType(TextField).first, '薯片新名称');
+      final release = Completer<void>();
+      final queue = session.service.queue.submit(() => release.future);
+      final repo = container.read(expiryRepositoryProvider);
+      final removed = repo.remove('it_2');
+      await tester.tap(find.byKey(const Key('dc-form-save')));
+      await tester.pump();
+      release.complete();
+      await queue;
+      expect(await removed, isTrue);
+      await _settle(tester);
+      expect(find.textContaining('物品已经不在'), findsOneWidget);
+      expect(find.text('薯片新名称'), findsOneWidget);
+      expect(await repo.find('it_2'), isNull);
+    });
+
     testWidgets('编辑物品选另一分类保存 → categoryId / categoryName 落库', (tester) async {
       final store = FakeRawStore();
       store.seed(
@@ -927,8 +1067,10 @@ void main() {
 
       // 保存（编辑态日期已预填；同模式 → 不弹隐藏组确认）。
       // ⚠️ dc-form 双保存入口 → 用底部主钮的 key 定位，语义不变。
+      store.readLog.clear();
       await tester.tap(find.byKey(const Key('dc-form-save')));
       await _settle(tester);
+      expect(store.readLog, isNot(contains('record-image-cleanup')));
 
       final record = await container
           .read(expiryRepositoryProvider)

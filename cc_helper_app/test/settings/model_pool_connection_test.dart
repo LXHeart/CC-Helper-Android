@@ -64,6 +64,10 @@ class _Server {
         onRequest: (options, handler) async {
           requests.add(options);
           final data = await replies.removeAt(0);
+          if (data is DioException) {
+            handler.reject(data);
+            return;
+          }
           handler.resolve(
             Response<Object?>(
               requestOptions: options,
@@ -140,6 +144,36 @@ List<CheckboxListTile> _tiles(WidgetTester tester) =>
     tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
 
 void main() {
+  testWidgets('CC-0040 离线、拒绝、协议错误和空清单分别提示，不回显响应', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    final request = RequestOptions(path: _root);
+    for (final (reply, hint) in [
+      (
+        DioException.connectionError(requestOptions: request, reason: 'hidden'),
+        '检查网络',
+      ),
+      (
+        DioException.badResponse(
+          statusCode: 403,
+          requestOptions: request,
+          response: Response<Object?>(
+            requestOptions: request,
+            statusCode: 403,
+            data: 'hidden',
+          ),
+        ),
+        '读取权限',
+      ),
+      ({'data': 'hidden'}, '列表格式不正确'),
+      ({'data': []}, '没有可用模型'),
+    ]) {
+      server.replies.add(reply);
+      await _tap(tester, '重新获取模型');
+      expect(find.textContaining(hint), findsOneWidget);
+      expect(find.textContaining('hidden'), findsNothing);
+    }
+  });
+
   testWidgets('可以直接停用旧模型，重新启用前仍须测试通过', (tester) async {
     final server = await _open(tester, AiProtocol.chatCompletions);
     expect(_tiles(tester).first.value, isTrue);
@@ -368,7 +402,7 @@ void main() {
     await _tap(tester, '测试连接');
     await _tap(tester, '测试连接');
     await _tap(tester, '重新获取模型');
-    expect(find.textContaining('获取模型失败'), findsOneWidget);
+    expect(find.textContaining('模型列表格式不正确'), findsOneWidget);
     expect(_tiles(tester).map((tile) => tile.value), [true, true]);
     expect(find.text('已通过'), findsNWidgets(2));
     await _tap(tester, '重新获取模型');

@@ -181,7 +181,7 @@ Future<void> _seedExpiryItemOn(_HooksRig rig, DateTime day) async {
         ExpiryRecord(
           id: 'ex1',
           name: '牛奶',
-          categoryId: 'cat_food',
+          categoryId: 'c_food',
           categoryName: '食品',
           directExpiryDate: _isoDate(day),
         ),

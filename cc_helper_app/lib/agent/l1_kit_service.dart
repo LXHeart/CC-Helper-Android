@@ -175,15 +175,14 @@ class L1KitService implements KitService {
 
   @override
   KitOutcome dateDiff({required String from, required String to}) {
-    final diff = kitDateDiff(from, to);
-    if (diff == null) {
+    final days = kitDaysFromToday(from, to);
+    if (days == null) {
       return const KitOutcome(
         ok: false,
         value: '',
         error: '日期要写成 YYYY-MM-DD 才算得出间隔。',
       );
     }
-    final days = diff['days']! as int;
     final weeks = days ~/ 7;
     final restDays = days - weeks * 7;
     final today = kitYmd(coreToday());
@@ -427,6 +426,13 @@ class L1KitService implements KitService {
         ok: false,
         value: '',
         error: '定投要三个数：每月投入（元）、年限（年）、年化收益率（%）。',
+      );
+    }
+    if (monthly < 0 || monthly > kitInvestMaxMonthly) {
+      return const KitOutcome(
+        ok: false,
+        value: '',
+        error: kitInvestAmountError,
       );
     }
     final plan = kitInvestPlan(<String, dynamic>{

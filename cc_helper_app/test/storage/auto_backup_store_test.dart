@@ -1,15 +1,30 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:cc_helper_app/core_logic/core/core.dart'
-    show coreExportPayload, setDB;
+    show coreExportPayload, getDB, setDB;
 import 'package:cc_helper_app/storage/auto_backup_store.dart';
 import 'package:cc_helper_app/storage/file_raw_store.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/raw_store.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter/foundation.dart' show debugPrintSynchronously;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _SlowBackup extends FileRawStore {
+  _SlowBackup(super.directory);
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<bool> write(String key, Object value) async {
+    started.complete();
+    await release.future;
+    return super.write(key, value);
+  }
+}
 
 class _UnreadableBackup extends FileRawStore {
   _UnreadableBackup(super.directory);
@@ -30,15 +45,28 @@ class _PruneFailure extends FileRawStore {
   }
 }
 
+class _LostDeleteReceipt extends FileRawStore {
+  _LostDeleteReceipt(super.directory);
+
+  @override
+  Future<bool> remove(String key) async {
+    await super.remove(key);
+    throw const FileSystemException('删除完成后回执丢失');
+  }
+}
+
 void main() {
   SharedPreferences.setMockInitialValues({});
   late Directory documents;
   late Directory backups;
   late SerialWriteQueue queue;
+  late SerialWriteQueue backupQueue;
   late AutoBackupStore store;
 
-  AutoBackupStore openStore() =>
-      AutoBackupStore(queue: queue, documentsDirectory: () async => documents);
+  AutoBackupStore openStore() => AutoBackupStore(
+    backupQueue: backupQueue,
+    documentsDirectory: () async => documents,
+  );
 
   DateTime time(int day) => DateTime(2026, 1, day, 3, 4, 5);
 
@@ -47,7 +75,7 @@ void main() {
   );
 
   Future<void> save(int day, {int? keep}) async {
-    final json = '{"day":$day}';
+    final json = '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-0$day"}';
     final result = keep == null
         ? await store.write(json, now: time(day))
         : await store.write(json, now: time(day), keep: keep);
@@ -59,12 +87,85 @@ void main() {
     documents = await Directory.systemTemp.createTemp('cc_auto_backup_');
     backups = Directory('${documents.path}/auto_backups');
     queue = SerialWriteQueue();
+    backupQueue = SerialWriteQueue();
     store = openStore();
   });
 
   tearDown(() async {
     await queue.drain();
+    await backupQueue.drain();
     await documents.delete(recursive: true);
+  });
+
+  test('CC-0291 损坏旧文件后清理只轮转有效包，拒绝坏写入仍显示原状态', () async {
+    await save(1);
+    await save(2);
+    await save(3);
+    expect((await store.list()).count, 3);
+    await package(3).writeAsString('{');
+    final failed = await store.write('{}', now: time(4));
+    expect(failed.ok, isFalse);
+    expect(failed.invalidCount, 1);
+    expect(failed.lastBackupAt, time(2));
+    await save(4, keep: 2);
+    expect((await store.list()).timestamps, [time(4), time(2)]);
+    expect(await package(3).readAsString(), '{');
+    expect(await package(1).exists(), isFalse);
+  });
+
+  test('CC-0018 备份写入阻塞时，业务仍可独立提交，备份保留旧快照', () async {
+    setDB(null);
+    addTearDown(() => setDB(null));
+    final raw = FileRawStore(documents);
+    final service = StorageService(
+      rawStore: raw,
+      queue: queue,
+      todoStore: TodoStore(rawStore: raw, queue: queue),
+    );
+    expect((await service.load()).writable, isTrue);
+    final watch = Stopwatch()..start();
+    final snapshot = await service.exportBackup(time(2).millisecondsSinceEpoch);
+    final snapshotTime = watch.elapsedMicroseconds;
+    final before = getDB()!['threshold'] as int;
+    final files = _SlowBackup(backups);
+    final slow = AutoBackupStore(openFiles: () async => files);
+    final writing = slow.write(snapshot.json!, now: time(2));
+    await files.started.future;
+    try {
+      watch.reset();
+      final saved = await service
+          .commit(() {
+            final db = getDB()!;
+            db['threshold'] = before + 1;
+            return service.save(db, quiet: true);
+          })
+          .timeout(const Duration(seconds: 3));
+      expect(saved, isTrue);
+      expect(getDB()!['threshold'], before + 1);
+      expect(files.release.isCompleted, isFalse);
+      debugPrintSynchronously(
+        'CC-0018 snapshotUs=$snapshotTime userCommitUs=${watch.elapsedMicroseconds} threshold=$before->${before + 1}',
+      );
+    } finally {
+      files.release.complete();
+    }
+    expect((await writing).ok, isTrue);
+    final result = jsonDecode(await package(2).readAsString()) as Map;
+    expect(result['threshold'], before);
+    expect(result['exportedAt'], time(2).toUtc().toIso8601String());
+  });
+
+  test('CC-0297 删除已生效但回执丢失时按实际份数结算', () async {
+    await save(1);
+    await save(2);
+    await save(3);
+    final retry = AutoBackupStore(
+      openFiles: () async => _LostDeleteReceipt(backups),
+    );
+    final result = await retry.prune(2);
+    expect(result.ok, isTrue);
+    expect(result.timestamps, [time(3), time(2)]);
+    expect((await store.list()).timestamps, result.timestamps);
   });
 
   test('首次查询不创建目录，空目录与目录读取失败分态', () async {
@@ -89,7 +190,7 @@ void main() {
   });
 
   test('文件名精确到本地秒，原文逐字写入，重建实例仅凭目录推导时间和份数', () async {
-    const text = '{"notes": ["备份测试"]}\n';
+    const text = '{"schemaVersion":5,"items":[]}\n';
     final saved = await store.write(
       text,
       now: DateTime(2026, 1, 2, 3, 4, 5, 678),
@@ -125,7 +226,10 @@ void main() {
       time(2),
     ]);
     for (final day in [2, 3, 4, 5]) {
-      expect(await package(day).readAsString(), '{"day":$day}');
+      expect(
+        await package(day).readAsString(),
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-0$day"}',
+      );
     }
   });
 
@@ -149,7 +253,11 @@ void main() {
       await save(day, keep: 8);
     }
     await save(9, keep: 2);
-    final invalid = await store.write('{}', now: time(10), keep: 1);
+    final invalid = await store.write(
+      '{"schemaVersion":5,"items":[]}',
+      now: time(10),
+      keep: 1,
+    );
     expect(invalid.ok, isFalse);
     expect(invalid.reason, 'autoBackupInvalidKeep');
     expect((await store.list()).timestamps, [time(9), time(8)]);
@@ -161,12 +269,22 @@ void main() {
     await save(2, keep: 2);
     // 用同名目录挡住 FileRawStore 的最终 rename，真正走到写盘失败分支。
     await Directory(package(3).path).create();
-    final failed = await store.write('{}', now: time(3), keep: 2);
+    final failed = await store.write(
+      '{"schemaVersion":5,"items":[]}',
+      now: time(3),
+      keep: 2,
+    );
     expect(failed.ok, isFalse);
     expect(failed.reason, 'autoBackupWriteFailed');
     expect((await openStore().list()).timestamps, [time(2), time(1)]);
-    expect(await package(1).readAsString(), '{"day":1}');
-    expect(await package(2).readAsString(), '{"day":2}');
+    expect(
+      await package(1).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
+    expect(
+      await package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-02"}',
+    );
     expect(await backups.list().where((e) => e is File).length, 2);
   });
 
@@ -174,22 +292,35 @@ void main() {
     await save(1, keep: 2);
     await save(2, keep: 2);
     final failing = AutoBackupStore(
-      queue: queue,
       openFiles: () async => _UnreadableBackup(backups),
     );
-    final result = await failing.write('{}', now: time(3), keep: 2);
+    final result = await failing.write(
+      '{"schemaVersion":5,"items":[]}',
+      now: time(3),
+      keep: 2,
+    );
     expect(result.reason, 'autoBackupWriteFailed');
     expect(await package(3).exists(), isFalse);
-    expect(await package(1).readAsString(), '{"day":1}');
-    expect(await package(2).readAsString(), '{"day":2}');
+    expect(
+      await package(1).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-01"}',
+    );
+    expect(
+      await package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-02"}',
+    );
   });
 
   test('新包已落盘但删除最旧包失败，重扫真实目录，下次成功滚动收敛', () async {
     await save(1, keep: 2);
     await save(2, keep: 2);
     final files = _PruneFailure(backups);
-    final failing = AutoBackupStore(queue: queue, openFiles: () async => files);
-    final result = await failing.write('{"day":3}', now: time(3), keep: 2);
+    final failing = AutoBackupStore(openFiles: () async => files);
+    final result = await failing.write(
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+      now: time(3),
+      keep: 2,
+    );
     expect(result.ok, isFalse);
     expect(result.reason, 'autoBackupPruneFailed');
     expect(files.attempts, ['cc-helper-backup-20260101-030405']);
@@ -198,24 +329,45 @@ void main() {
     expect(result.count, await backups.list().length);
     expect((await openStore().list()).timestamps, result.timestamps);
     for (final day in [1, 2, 3]) {
-      expect(await package(day).readAsString(), '{"day":$day}');
+      expect(
+        await package(day).readAsString(),
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-0$day"}',
+      );
     }
     await save(4, keep: 2);
     expect((await openStore().list()).timestamps, [time(4), time(3)]);
     expect(await backups.list().length, 2);
-    expect(await package(3).readAsString(), '{"day":3}');
+    expect(
+      await package(3).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-03"}',
+    );
   });
 
   test('同秒并发不会覆盖首份，回拨到保留窗口之前不假报已保存', () async {
     final writes = await Future.wait([
-      store.write('{"first":true}', now: time(2), keep: 2),
-      openStore().write('{}', now: time(2), keep: 2),
+      store.write(
+        '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-04"}',
+        now: time(2),
+        keep: 2,
+      ),
+      openStore().write(
+        '{"schemaVersion":5,"items":[]}',
+        now: time(2),
+        keep: 2,
+      ),
     ]);
     expect(writes.first.ok, isTrue);
     expect(writes.last.reason, 'autoBackupNameConflict');
-    expect(await package(2).readAsString(), '{"first":true}');
+    expect(
+      await package(2).readAsString(),
+      '{"schemaVersion":5,"items":[],"exportedAt":"2026-01-04"}',
+    );
     await save(3, keep: 2);
-    final old = await store.write('{}', now: time(1), keep: 2);
+    final old = await store.write(
+      '{"schemaVersion":5,"items":[]}',
+      now: time(1),
+      keep: 2,
+    );
     expect(old.ok, isFalse);
     expect(old.reason, 'autoBackupInvalidTime');
     expect((await store.list()).timestamps, [time(3), time(2)]);
@@ -256,7 +408,10 @@ void main() {
         .create();
     await Link(backups.path).create(attachments.path);
     expect((await store.list()).reason, 'autoBackupReadFailed');
-    expect((await store.write('{}', now: time(1))).ok, isFalse);
+    expect(
+      (await store.write('{"schemaVersion":5,"items":[]}', now: time(1))).ok,
+      isFalse,
+    );
     expect(await attachments.list().isEmpty, isTrue);
   });
 
@@ -295,7 +450,8 @@ void main() {
     final core = jsonDecode(coreExportPayload()) as Map<String, dynamic>;
     expect(core.keys.toSet(), coreKeys);
     expect(payload.length, 25);
-    expect(payload.keys.toSet(), <String>{'settings',
+    expect(payload.keys.toSet(), <String>{
+      'settings',
       ...coreKeys,
       'todo',
       'personalMemory',

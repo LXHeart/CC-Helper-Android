@@ -64,6 +64,22 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
     /** 本 provider 标题行的线性图标（方向 C：标题行带线性图标，§5.2 重画）。 */
     abstract val titleIconRes: Int
 
+    override fun onEnabled(context: Context) {
+        val pending = goAsync()
+        val app = context.applicationContext
+        fun recompute() {
+            WidgetProjectionNative.startHeadless(app) { pending.finish() }
+        }
+        val channel = WidgetProjectionNative.mainChannelSink ?: return recompute()
+        channel.invokeMethod("widgetAdded", null, object : io.flutter.plugin.common.MethodChannel.Result {
+            override fun success(result: Any?) {
+                if (result == true) pending.finish() else recompute()
+            }
+            override fun notImplemented() = recompute()
+            override fun error(code: String, message: String?, details: Any?) = recompute()
+        })
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -132,8 +148,8 @@ abstract class CcWidgetProvider : AppWidgetProvider() {
         context: Context,
         manager: AppWidgetManager,
         ids: IntArray,
+        projection: JSONObject? = WidgetProjectionNative.readProjection(context),
     ) {
-        val projection = WidgetProjectionNative.readProjection(context)
         for (id in ids) {
             val views = buildViews(context, projection, rowCapacity(manager, id), id)
             manager.updateAppWidget(id, views)

@@ -64,7 +64,9 @@ class _TodoDeepLinkScopeState extends State<TodoDeepLinkScope> {
   @override
   void initState() {
     super.initState();
-    _subscription = NotificationInbox.instance.responses.listen(_onResponse);
+    _subscription = NotificationInbox.instance
+        .responsesFor(NotificationTarget.navigation)
+        .listen(_onResponse);
   }
 
   @override
@@ -104,9 +106,7 @@ class _TodoDeepLinkScopeState extends State<TodoDeepLinkScope> {
 void openDailyPlanPage() {
   final navigator = todoDeepLinkNavigatorKey.currentState;
   if (navigator == null) return;
-  navigator.push(
-    IslandRoute<void>(builder: (_) => const DailyPlanPage()),
-  );
+  navigator.push(IslandRoute<void>(builder: (_) => const DailyPlanPage()));
 }
 
 /// 打开该待办的**本地详情**（对象已删 → 详情页诚实失效态，PRO-AC-59）。

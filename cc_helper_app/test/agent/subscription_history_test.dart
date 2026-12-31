@@ -4,6 +4,7 @@ import 'package:cc_helper_app/agent/in_memory_data.dart';
 import 'package:cc_helper_app/agent/ledger_budget_briefing.dart';
 import 'package:cc_helper_app/agent/tool_registry.dart';
 import 'package:cc_helper_app/agent/tools/ledger_budget_tools.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,99 @@ void main() {
     );
     expect(result.ok, isTrue, reason: result.reason);
   }
+
+  test('CC-0266 多次漏扫后改价、分类和日期，重启倒序补账仍按各期规则出账', () async {
+    final now = coreNow;
+    addTearDown(() => coreNow = now);
+    coreNow = () => DateTime(2026, 12, 1);
+    await add();
+    final id = (await commands.store.loadState()).subscriptions.single.id;
+    coreNow = () => DateTime(2026, 12, 5);
+    expect(
+      (await commands.updateSubscription(id, amountCents: 2000)).ok,
+      isTrue,
+    );
+    expect(
+      (await commands.updateSubscription(id, amountCents: 2500)).ok,
+      isTrue,
+    );
+    coreNow = () => DateTime(2027, 1, 9);
+    expect(
+      (await commands.updateSubscription(id, categoryId: 'food')).ok,
+      isTrue,
+    );
+    coreNow = () => DateTime(2027, 2, 8);
+    expect((await commands.updateSubscription(id, dayOfMonth: 20)).ok, isTrue);
+    await commands.setSubscriptionActive(id, active: false);
+    await commands.setSubscriptionActive(id, active: true);
+    final snapshot = await commands.store.loadState();
+    expect(snapshot.bills, isEmpty);
+    expect(snapshot.subscriptions.single.history, hasLength(3));
+    final restored = LedgerBudgetCommands(
+      LedgerBudgetStore(
+        rawStore: FakeRawStore()
+          ..seed(StorageKeys.ledgerBudget, snapshot.envelope!),
+      ),
+    );
+    for (final month in [
+      '2027-03',
+      '2027-02',
+      '2027-01',
+      '2026-12',
+      '2027-02',
+    ]) {
+      final scan = await restored.ensureBillsForMonth(
+        monthKey: month,
+        todayIso: '2027-03-31',
+      );
+      expect(scan.ok, isTrue, reason: scan.reason);
+    }
+    final after = await restored.store.loadState();
+    expect(
+      after.bills.map((b) => (b.dueDateKey, b.amountCents, b.categoryId)),
+      [
+        ('2027-03-20', 2500, 'food'),
+        ('2027-02-05', 2500, 'food'),
+        ('2027-01-05', 2500, 'otherExpense'),
+        ('2026-12-05', 1200, 'otherExpense'),
+      ],
+    );
+    expect(after.bills.every((b) => b.isPending), isTrue);
+  });
+
+  test('CC-0266 周订阅在编辑当天仍用旧规则，次日开始按新规则，确认入账沿用原分类', () async {
+    final now = coreNow;
+    addTearDown(() => coreNow = now);
+    coreNow = () => DateTime(2026, 12, 8);
+    await commands.addSubscription(
+      name: '周卡',
+      amountCents: 1200,
+      period: 'weekly',
+      startMonthKey: '',
+      dayOfMonth: 0,
+      firstDueDate: '2026-12-01',
+    );
+    final id = (await commands.store.loadState()).subscriptions.single.id;
+    final updated = await commands.updateSubscription(
+      id,
+      categoryId: 'food',
+      amountCents: 1500,
+      firstDueDate: '2026-12-09',
+    );
+    expect(updated.ok, isTrue);
+    await query.execute({'month': '2026-12'}, ctx);
+    final bills = (await commands.store.loadState()).bills;
+    expect(bills.map((b) => (b.dueDateKey, b.amountCents)), [
+      ('2026-12-01', 1200),
+      ('2026-12-08', 1200),
+      ('2026-12-09', 1500),
+      ('2026-12-16', 1500),
+      ('2026-12-23', 1500),
+      ('2026-12-30', 1500),
+    ]);
+    await confirm.execute({'id': bills[1].id}, ctx);
+    expect((await services.ledger.list()).single.categoryId, 'otherExpense');
+  });
 
   for (final months in [
     ['2027-01', '2026-12'],
@@ -132,6 +226,26 @@ void main() {
     expect(raw.writeLog, isEmpty);
     expect((await query.execute({}, ctx)).data!['pendingBills'], 1);
     expect((await commands.store.loadState()).bills.single.monthKey, '2027-01');
+  });
+
+  test('CC-0271 重复确认保留手动调整，删除支出后不再返回旧 ID 或自动补记', () async {
+    await add();
+    final before = await query.execute({'month': '2026-12'}, ctx);
+    final id = before.card.rows.first.payload['id']!;
+    final first = await confirm.execute({'id': id}, ctx);
+    final ledger = services.ledger;
+    final original = (await ledger.list()).single;
+    expect(first.data!['ledgerEntryId'], original.id);
+    await ledger.update(original.copyWith(amountCents: 2610));
+    final repeated = await confirm.execute({'id': id}, ctx);
+    expect(repeated.data!['alreadyConfirmed'], isTrue);
+    expect((await ledger.list()).single.amountCents, 2610);
+    expect(await ledger.remove(original.id), isTrue);
+    final missing = await confirm.execute({'id': id}, ctx);
+    expect(missing.status, ToolStatus.failed);
+    expect(missing.data?['ledgerEntryId'], isNull);
+    expect(missing.card.actions, isEmpty);
+    expect(await ledger.list(), isEmpty);
   });
 
   test('CC-0274 改名后按旧显示名查找、确认，用原账单 ID 重试不重复入账', () async {

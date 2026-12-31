@@ -54,6 +54,9 @@ class BriefingChange {
       throw const FormatException('一次可以调整一份简报。请说明要调整早报还是晚报。');
     }
     final period = periods.single;
+    if (prefs.needsReset(period)) {
+      throw FormatException('${period.label}设置已损坏，请先在设置中重置这一时段。');
+    }
     final before = prefs.configs[period]!;
     var order = before.order;
     var enabled = before.enabled.toSet();

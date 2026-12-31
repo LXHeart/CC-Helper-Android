@@ -10,6 +10,7 @@ import 'package:cc_helper_app/memory/user_preference.dart';
 import 'package:cc_helper_app/memory/weekly_summary.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/maintenance_gate.dart';
+import 'package:cc_helper_app/storage/outreach_state.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,34 @@ void main() {
   Matcher fails(String code) => throwsA(
     isA<PersonalMemoryException>().having((error) => error.code, 'code', code),
   );
+
+  test('CC-0257 主动建议不可读时只允许独立手写记忆绕过来源清理', () async {
+    final manual = await memories.save(title: '地址', content: '本机输入');
+    final linked = await memories.save(
+      title: '学习',
+      content: '加班曾影响晚间英语学习',
+      source: 'conversation',
+      sourceRef: 'self:english-overtime',
+      experienceSource: 'm1',
+    );
+    raw.failReadKeys.add(OutreachState.key);
+    raw.readLog.clear();
+    await memories.forget(manual);
+    expect(raw.readLog, isNot(contains(OutreachState.key)));
+    await expectLater(memories.forget(linked), fails('readFailed'));
+    expect((await memories.loadState()).items.single.id, linked.id);
+    raw.failReadKeys.clear();
+    final state = OutreachState(raw);
+    expect(OutreachState.experiences(await state.read()), contains(linked.id));
+    raw.failWriteKeys.add(OutreachState.key);
+    await expectLater(memories.forget(linked), fails('saveFailed'));
+    expect((await memories.loadState()).items.single.id, linked.id);
+    expect(OutreachState.experiences(await state.read()), contains(linked.id));
+    raw.failWriteKeys.clear();
+    await memories.forget(linked);
+    expect((await memories.loadState()).items, isEmpty);
+    expect(OutreachState.experiences(await state.read()), isEmpty);
+  });
 
   test('到期后允许更正和停用，只有显式选择新期限才会恢复授权', () async {
     var now = 1000;
