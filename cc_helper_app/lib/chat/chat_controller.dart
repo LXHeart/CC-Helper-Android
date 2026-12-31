@@ -703,6 +703,40 @@ class ChatController extends Notifier<ChatState> {
     );
   }
 
+  // 只对能完整解释原句的单项目标省去模型复述。
+  bool _singleCardRequest(String words, ToolCallRequest call) {
+    final text = words.replaceAll(RegExp(r'[ 。！!]'), '');
+    if (RegExp('再|然后|顺便|并|还要|以及|同时|比较|对比|分析|总结|分别|另外|告诉|和|、|，|,|？|[?]')
+        .hasMatch(text)) {
+      return false;
+    }
+    if (call.toolId == 'notes.query') {
+      final keyword = call.args['keyword'];
+      return keyword is String &&
+          keyword.isNotEmpty &&
+          call.args.length == 1 &&
+          text.replaceFirst(
+                RegExp(r'^(?:请|麻烦你)?(?:帮我)?(?:找一下|查一下|搜索)(?:笔记里)?'),
+                '',
+              ) ==
+              keyword;
+    }
+    if (call.toolId != 'todo.add') return false;
+    final task = ReminderRequest.fromPendingTodo(call.args);
+    if (task == null) return false;
+    final rest = text.replaceFirst(
+      RegExp(
+        r'^(?:请|麻烦你)?(?:帮我)?把(?:今天|明天|后天)(?:上午|下午|晚上|早上)?[零一二两三四五六七八九十0-9]+点(?:半)?',
+      ),
+      '',
+    );
+    return rest != text &&
+        RegExp(
+          '^${RegExp.escape(task.title)}(?:加到|加入|放到)待办(?:里面|里)?去?'
+          r'$',
+        ).hasMatch(rest);
+  }
+
   void _continuePendingTodo(String userId) {
     final entries = ref
         .read(confirmationRegistryProvider)
@@ -713,6 +747,7 @@ class ChatController extends Notifier<ChatState> {
     final card = _cardEntryByConfirmation[pending.confirmationId];
     final task = ReminderRequest.fromPendingTodo(pending.args);
     if (card == null || task == null) return;
+    _modelTurns[userId]?.editable.complete();
     modelCalls.timing(userId)?.mark(TurnStage.ready);
     _draft = _Draft(
       card.entryId,
@@ -1455,6 +1490,14 @@ class ChatController extends Notifier<ChatState> {
           }
         }
         if (!pending.completed.isCompleted) pending.completed.complete(target);
+        // 交付语音提交结果后才等待，下一条保持可放弃的排队状态。
+        final previous = _remoteTurns[pending.id];
+        if (previous != null && _modelTurns[pending.id]?.useTools == true) {
+          await Future.any([
+            previous.future,
+            _modelTurns[pending.id]!.editable.future,
+          ]);
+        }
       }
     } finally {
       if (_isCurrentLifecycle(generation)) _drainingSends = false;
@@ -1844,7 +1887,9 @@ class ChatController extends Notifier<ChatState> {
     _entryIdByMessage[message] = id;
     final settled = _remoteTurns[id] = Completer<void>();
     _queue.enqueue(message);
-    if (models.contains('vl')) await settled.future;
+    if (models.contains('vl')) {
+      await Future.any([settled.future, turn.editable.future]);
+    }
   }
 
   /// 规则路候选检测（设计 1.3.6 · 工单 §4 步骤 12）。
@@ -2314,6 +2359,15 @@ class ChatController extends Notifier<ChatState> {
     _cancelledTurns.add(entryId);
     _submittedPools.remove(entryId);
     if (_draft?.userId == entryId) _draft = null;
+    if (entry.status == ChatStatus.streaming) {
+      for (final p
+          in ref
+              .read(confirmationRegistryProvider)
+              .pending
+              .where((p) => p.messageId == entryId)) {
+        _cancelConfirmation(p.confirmationId);
+      }
+    }
     if (_deviceTurn == entryId) {
       _cancelSpecial();
       unawaited(ref.read(localRuntimeProvider).cancel());
@@ -3250,7 +3304,8 @@ class ChatController extends Notifier<ChatState> {
           }
         }
         state = state.copyWith(processing: false);
-        if (blocked != null ||
+        if (_modelTurns[id]?.issuedTodo == true ||
+            blocked != null ||
             error is OutboundBlocked ||
             _focusedReplies.containsKey(id) ||
             attachmentFailure != null ||
@@ -3318,6 +3373,7 @@ class ChatController extends Notifier<ChatState> {
         if (_arrangementRequest.hasMatch(message.content)) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
+        if (_modelTurns[id]?.useTools == true) return;
         if (text.trim().isNotEmpty) modelCalls.timing(id)?.mark(TurnStage.text);
         _update(agentId, (entry) => entry.copyWith(text: entry.text + text));
       case QueueTextDone(:final message, text: final rawReply):
@@ -3337,9 +3393,7 @@ class ChatController extends Notifier<ChatState> {
           _showReceipt(_find(id)!, rawReply, _lifecycleGeneration);
           return;
         }
-        if (turn?.useTools == true && _find(id)?.attachments.isEmpty == true) {
-          _continuePendingTodo(id);
-        }
+
         final request = _find(id)?.text ?? '';
         final toolExecuted = _turnsWithToolExecution.remove(id);
         final onlyEmpty = _emptyArrangementTurns.remove(id) && !toolExecuted;
@@ -3460,10 +3514,25 @@ class ChatController extends Notifier<ChatState> {
       if (ref.read(toolRegistryProvider).byId(call.toolId)?.isWrite != true) {
         continue;
       }
+      if (turn.issuedTodo && call.toolId == 'todo.add') {
+        turn.constraintNotice = '这条消息已生成待办卡，请核对最新卡片。';
+        return null;
+      }
+      final words = entry == null ? '' : _wordsOf(entry);
+      final constraints = {...call.args};
+      if (call.toolId == 'expiry.delete' && constraints['id'] != null) {
+        final items = await ref.read(toolServicesProvider).expiry.list();
+        if (_turnCancelled(id, generation: generation)) return null;
+        _checkTurn(id, turn);
+        final named = items.where((item) => words.contains(item.name));
+        if (named.length == 1 && named.single.id == constraints['id']) {
+          constraints.remove('id');
+        }
+      }
       final reason = ActionConstraints.check(
-        entry == null ? '' : _wordsOf(entry),
+        words,
         call.toolId,
-        call.args,
+        constraints,
         DateTime.now(),
       );
       if (reason != null) {
@@ -3491,7 +3560,27 @@ class ChatController extends Notifier<ChatState> {
     if (split.remaining.isEmpty) return null;
     _activeToolRounds[id] = false;
     try {
-      return await ref
+      final single =
+          calls.length == 1 &&
+          entry != null &&
+          entry.attachments.isEmpty &&
+          !request.messages
+              .skip(
+                request.messages.lastIndexWhere((m) => m.role == 'user') + 1,
+              )
+              .any((m) => m.role == 'tool');
+      final call = split.remaining.first;
+      final simple = single && _singleCardRequest(entry.text, call);
+      if (!single &&
+          _draft?.userId == id &&
+          split.remaining.any(
+            (c) =>
+                ref.read(toolRegistryProvider).byId(c.toolId)?.isWrite == true,
+          )) {
+        _draft = null;
+      }
+      var answered = false;
+      final next = await ref
           .read(agentLoopProvider)
           .runToolRound(
             messageId: id,
@@ -3561,11 +3650,33 @@ class ChatController extends Notifier<ChatState> {
                   result.status == ToolStatus.cancelled) {
                 _turnsWithToolExecution.add(id);
               }
-              turn.recordResult(result);
-              _onToolResult(result, userId: id);
+              final spec = ref
+                  .read(toolRegistryProvider)
+                  .byId(result.toolId ?? '');
+              turn.recordResult(result, write: spec?.isWrite == true);
+              if (result.toolId == 'todo.add' &&
+                  result.status == ToolStatus.confirmPending) {
+                turn.issuedTodo = true;
+              }
+              final pending =
+                  call.toolId == 'todo.add' &&
+                  result.status == ToolStatus.confirmPending;
+              answered =
+                  simple &&
+                  (pending ||
+                      call.toolId == 'notes.query' &&
+                          result.status == ToolStatus.ok);
+              _onToolResult(result, userId: id, bindTodo: single && pending);
             },
             notesAuthorized: _notesAuthorizedTurns.contains(id),
           );
+      if (answered) {
+        turn.constraintNotice = call.toolId == 'todo.add'
+            ? '请核对待办，确认后才会保存。'
+            : '已在本机查询，请查看结果卡。';
+        return null;
+      }
+      return next;
     } on _TurnCancelled {
       return null;
     } on OutboundViolation {
@@ -3676,15 +3787,34 @@ class ChatController extends Notifier<ChatState> {
     ToolResult result, {
     String? confirmationId,
     String? userId,
+    String? replaceCardId,
+    bool bindTodo = false,
   }) {
     modelCalls.timing(userId)?.mark(TurnStage.card);
     final card = result.card;
     final followUp = result.followUp;
     // 同一轮连续出卡时，只有最后一张物品查询卡可以续查。
-    if (_draft?.query?.$1 == 'expiry.query') _draft = null;
+    if (_draft?.query?.$1 == 'expiry.query' && _draft?.userId == userId) {
+      _draft = null;
+    }
     if (result.status == ToolStatus.confirmPending &&
         followUp is ConfirmFollowUp) {
-      final entryId = _nextId();
+      final token = followUp.confirmationId;
+      final entryId =
+          replaceCardId ??
+          _cardEntryByConfirmation[token]?.entryId ??
+          _nextId();
+      _cardEntryByConfirmation[token] = (
+        entryId: entryId,
+        toolId: result.toolId ?? '',
+      );
+      if (bindTodo && userId != null) _continuePendingTodo(userId);
+      if (_find(entryId) != null) {
+        final edited = card.copyWith(edited: true);
+        _update(entryId, (e) => e.copyWith(card: edited));
+        _persistCardUpdate(entryId, edited);
+        return;
+      }
       _append(
         ChatEntry(
           id: entryId,
@@ -3703,10 +3833,6 @@ class ChatController extends Notifier<ChatState> {
         entry.createdAt,
         card: card.historySnapshot(),
       );
-      _cardEntryByConfirmation[followUp.confirmationId] = (
-        entryId: entryId,
-        toolId: result.toolId ?? '',
-      );
       return;
     }
     // 原地迁移：优先按确认单身份精确定位；绝不按 toolId 命中第一张同类卡。
@@ -3720,21 +3846,6 @@ class ChatController extends Notifier<ChatState> {
       // 显式确认单但卡片已取消/消费：丢弃迟到结果，绝不污染其他同类卡。
       return;
     }
-    // 兼容未携带 confirmationId 的普通结果：只有存在唯一同工具待确认卡时才迁移；
-    // 多张同类卡时宁可新增结果卡，也不猜测目标。
-    final toolId = result.toolId;
-    final matches = toolId == null || toolId.isEmpty
-        ? <MapEntry<String, ({String entryId, String toolId})>>[]
-        : _cardEntryByConfirmation.entries
-              .where((entry) => entry.value.toolId == toolId)
-              .toList();
-    if (matches.length == 1) {
-      final target = matches.single;
-      _cardEntryByConfirmation.remove(target.key);
-      _update(target.value.entryId, (item) => item.copyWith(card: card));
-      _persistCardUpdate(target.value.entryId, card);
-      return;
-    }
     final entryId = _nextId();
     _append(
       ChatEntry(
@@ -3746,7 +3857,11 @@ class ChatController extends Notifier<ChatState> {
         card: card,
       ),
     );
-    if (userId != null && followUp is ExpiryPageFollowUp) {
+    if (userId != null &&
+        followUp is ExpiryPageFollowUp &&
+        _draft == null &&
+        state.entries.where((e) => e.role == ChatRole.user).lastOrNull?.id ==
+            userId) {
       _draft = _Draft(
         entryId,
         userId,
@@ -3789,6 +3904,16 @@ class ChatController extends Notifier<ChatState> {
       case 'copy':
         final text = action.payload['text']?.toString() ?? '';
         unawaited(Clipboard.setData(ClipboardData(text: text)));
+        return;
+      case 'confirm_edit':
+        final id = action.payload['confirmationId'];
+        if (id is! String ||
+            _currentDraft()?.pendingId != id ||
+            _draft?.task == null) {
+          _appendAgentReply('请核对此卡。为避免改错，复杂或已过期的待办请取消后重新添加。', private: true);
+          return;
+        }
+        _appendAgentReply('可以直接说「改成下午五点」「标题改成取件」或「提前十分钟」。', private: true);
         return;
       case 'confirm_accept':
         final confirmationId =
@@ -3996,6 +4121,15 @@ class ChatController extends Notifier<ChatState> {
       final registry = ref.read(confirmationRegistryProvider);
       final pending = registry.byId(confirmationId);
       if (pending == null) return false;
+      if (pending.toolId == 'todo.add' &&
+          state.entries
+              .skipWhile((e) => e.id != pending.messageId)
+              .skip(1)
+              .any(
+                (e) => e.role == ChatRole.user && e.status == ChatStatus.queued,
+              )) {
+        return false;
+      }
       final timing = modelCalls.timing(pending.messageId);
       timing?.mark(TurnStage.confirm);
       final args = Map<String, Object>.of(pending.args);

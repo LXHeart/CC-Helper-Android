@@ -110,10 +110,21 @@ CardPayload confirmCard({
     actions: <CardAction>[
       CardAction(
         id: 'confirm_accept',
-        label: confirm.destructive ? '确认执行' : '确认',
+        label: confirm.destructive
+            ? '确认执行'
+            : confirm.confirmationId.startsWith('todo.add:')
+            ? '确认添加'
+            : '确认',
         destructive: confirm.destructive,
         payload: <String, Object>{'confirmationId': confirm.confirmationId},
       ),
+      if (!confirm.destructive &&
+          confirm.confirmationId.startsWith('todo.add:'))
+        CardAction(
+          id: 'confirm_edit',
+          label: '修改内容',
+          payload: {'confirmationId': confirm.confirmationId},
+        ),
       // ⚠️ **D-B8-03**：取消动作**必须**带 confirmationId —— 控制器按 payload
       //   里的确认单 id 消费登记并把卡片迁移为「已取消」；payload 为空 → 取到
       //   空串 → 静默无效（取消按钮点了没反应）。与 confirm_accept 同款写法。

@@ -1052,7 +1052,19 @@ class _ChatPageState extends ConsumerState<ChatPage>
               : _buildHistoryHeader(state, tokens);
         }
         final slot = index - 1;
-        if (slot >= items.length) return const ProcessingIndicator();
+        if (slot >= items.length) {
+          final queued = state.entries.where(
+            (e) => e.role == ChatRole.user && e.status == ChatStatus.queued,
+          );
+          return ProcessingIndicator(
+            message:
+                queued.firstOrNull?.voiceStatus == VoiceMessageStatus.processing
+                ? '正在识别语音…'
+                : queued.isNotEmpty
+                ? '等上一条处理完…'
+                : '正在思考…',
+          );
+        }
         final item = items[slot];
         final label = item.dividerLabel;
         if (label != null) {

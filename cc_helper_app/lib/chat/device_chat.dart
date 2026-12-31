@@ -476,6 +476,7 @@ extension _DeviceChat on ChatController {
     Map<String, Object> args,
     bool Function() active, {
     int index = 0,
+    String? replaceCardId,
   }) async {
     if (!active()) return null;
     final key = index == 0 ? entry.id : '${entry.id}/$index';
@@ -489,7 +490,9 @@ extension _DeviceChat on ChatController {
             scope: ExecutionScope.message(key),
           ),
         );
-    if (active()) _onToolResult(result, userId: entry.id);
+    if (active()) {
+      _onToolResult(result, userId: entry.id, replaceCardId: replaceCardId);
+    }
     return result.status;
   }
 
@@ -505,6 +508,7 @@ extension _DeviceChat on ChatController {
     final previous = replacing == null
         ? null
         : _deviceRef.read(confirmationRegistryProvider).byId(replacing);
+    final replaceCardId = _cardEntryByConfirmation[replacing]?.entryId;
     // 校验闹钟权限会异步返回，先让旧卡失效，避免校验期间从旧卡保存另一份。
     if (replacing != null) {
       if (previous == null || _confirmationInFlight.contains(replacing)) {
@@ -535,11 +539,13 @@ extension _DeviceChat on ChatController {
         reply('「${request.title}」要安排在哪一天？');
         return;
       }
-      final result = await _deviceExecute(entry, 'todo.add', {
-        'title': request.title,
-        'dueDate': ?date,
-        'reminderMode': 'off',
-      }, active);
+      final result = await _deviceExecute(
+        entry,
+        'todo.add',
+        {'title': request.title, 'dueDate': ?date, 'reminderMode': 'off'},
+        active,
+        replaceCardId: replaceCardId,
+      );
       if (active() && result == ToolStatus.confirmPending) {
         reply(
           '${date ?? "未指定日期"} · ${request.title}，不设提醒。确认后加入待办。',
@@ -611,12 +617,13 @@ extension _DeviceChat on ChatController {
       );
       return;
     }
-    final status = await _deviceExecute(entry, 'todo.add', {
-      'title': request.title,
-      'dueDate': day,
-      'dueTime': time,
-      ...reminder,
-    }, active);
+    final status = await _deviceExecute(
+      entry,
+      'todo.add',
+      {'title': request.title, 'dueDate': day, 'dueTime': time, ...reminder},
+      active,
+      replaceCardId: replaceCardId,
+    );
     if (active() && status == ToolStatus.failed && request.alarm) {
       _draft = _Draft(_deviceHistory.last.id, entry.id, task: request);
       return;

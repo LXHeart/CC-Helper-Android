@@ -132,6 +132,21 @@ class ActionConstraints {
         tool.startsWith('schedule.') ||
         tool.startsWith('alarm.')) {
       final times = _clock.allMatches(text).toList();
+      if (tool == 'todo.add') {
+        final days = RegExp(r'大后天|今天|明天|后天|[0-9]{4}-[0-9]{2}-[0-9]{2}')
+            .allMatches(text)
+            .toList();
+        if (days.length == 1) {
+          final today = now.toIso8601String().substring(0, 10);
+          final wanted = resolveDateArg(days.single[0], today);
+          final given = resolveDateArg(args['dueDate']?.toString(), today);
+          if (wanted is! DateArgResolved ||
+              given is! DateArgResolved ||
+              wanted.iso != given.iso) {
+            return _check;
+          }
+        }
+      }
       final time = args['dueTime'] ?? args['startTime'] ?? args['time'];
       if (times.length == 1 && (time != null || tool.endsWith('.add'))) {
         String normalize(String value) =>

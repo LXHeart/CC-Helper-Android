@@ -6,11 +6,9 @@
 //
 // 【口径】
 //   · agent 侧小指示泡（高 20dp、三圆点、底 `--surface`）；
-//   · 文字在「正在思考 / 正在回答 / 整理一下」间轮换，读屏同步当前文案；
+//   · 按处理状态展示进度，读屏同步当前文案；
 //   · **输入区不放 spinner**（避免双状态源）。
 // ============================================================================
-
-import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -20,24 +18,20 @@ import '../../local_agent/runtime.dart';
 /// 进行中指示（消息流末尾）。
 class ProcessingIndicator extends StatefulWidget {
   /// 构造进行中指示。
-  const ProcessingIndicator({super.key});
+  const ProcessingIndicator({super.key, this.message = '正在思考…'});
+
+  /// 当前实际阶段。
+  final String message;
 
   @override
   State<ProcessingIndicator> createState() => _ProcessingIndicatorState();
 }
 
 class _ProcessingIndicatorState extends State<ProcessingIndicator> {
-  static const _messages = <String>['正在思考…', '正在回答…', '整理一下…'];
-  Timer? _timer;
-  int _index = 0;
-
   @override
   void initState() {
     super.initState();
     LocalRuntime.verification.addListener(_verificationChanged);
-    _timer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
-      if (mounted) setState(() => _index = (_index + 1) % _messages.length);
-    });
   }
 
   void _verificationChanged() => setState(() {});
@@ -45,7 +39,7 @@ class _ProcessingIndicatorState extends State<ProcessingIndicator> {
   @override
   void dispose() {
     LocalRuntime.verification.removeListener(_verificationChanged);
-    _timer?.cancel();
+
     super.dispose();
   }
 
@@ -53,7 +47,7 @@ class _ProcessingIndicatorState extends State<ProcessingIndicator> {
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final percent = LocalRuntime.verification.value;
-    final message = percent == null ? _messages[_index] : '正在校验本机模型 $percent%';
+    final message = percent == null ? widget.message : '正在校验本机模型 $percent%';
     return Semantics(
       liveRegion: true,
       label: message,

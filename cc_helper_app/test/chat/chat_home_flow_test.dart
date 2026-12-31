@@ -87,9 +87,15 @@ void main() {
     final todo = InMemoryTodoRepository();
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
-        toolCallEvents('t1', 'todo.add', <String, Object>{'title': '给花浇水'}),
+        toolCallEvents('t1', 'todo.add', <String, Object>{
+          'title': '给花浇水',
+          'dueDate': '明天',
+        }),
         <LlmEvent>[const TextDelta('请确认'), const Done()],
-        toolCallEvents('t2', 'todo.add', <String, Object>{'title': '给花浇水'}),
+        toolCallEvents('t2', 'todo.add', <String, Object>{
+          'title': '给花浇水',
+          'dueDate': '明天',
+        }),
         <LlmEvent>[const TextDelta('请确认'), const Done()],
       ],
     );

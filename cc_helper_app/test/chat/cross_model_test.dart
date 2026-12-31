@@ -319,6 +319,121 @@ void main() {
       greaterThanOrEqualTo(timing[TurnStage.text]!),
     );
   });
+  test('模型改错日期时不出待办确认', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('t', 'todo.add', {
+          'title': '领取物品',
+          'dueDate': '后天',
+          'dueTime': '16:00',
+        }),
+      ],
+    );
+    await send('麻烦你把明天下午四点领取物品加到待办里面去');
+    expect(c.read(confirmationRegistryProvider).pending, isEmpty);
+  });
+  for (final tool in ['todo.add', 'todo.query']) {
+    test('只追问或查询不能报已添加 $tool', () async {
+      await prepare(
+        replies: [fixture.sseToolCall('t', tool, {}), fixture.sseText('已添加待办')],
+      );
+      final entries = await send('麻烦你把领取物品加到待办里面去');
+      expect(entries.map((e) => e.text).join(), contains('未确认成功'));
+    });
+  }
+  test('单项检索不再请求总结', () async {
+    await prepare();
+    final result = await send('找一下充电器');
+    expect(requests, hasLength(1));
+    expect(result.any((e) => e.card != null), isTrue);
+  });
+  for (final moment in ['before', 'card', 'late']) {
+    for (final words in ['算了，改成五点', '提前十分钟用闹钟提醒', '算了']) {
+      test('单卡 $moment 接续 $words', () async {
+        await prepare(
+          replies: [
+            fixture.sseToolCall('t', 'todo.add', {
+              'title': '领取物品',
+              'dueDate': '明天',
+              'dueTime': '16:00',
+              'reminderMode': 'atDeadline',
+            }),
+          ],
+        );
+        String? old, cardId;
+        final sub = c.listen(chatControllerProvider, (_, state) {
+          final card = state.entries
+              .where((e) => e.card?.confirm != null)
+              .firstOrNull;
+          if (card == null || old != null) return;
+          old = card.card!.confirm!.confirmationId;
+          cardId = card.id;
+          if (moment == 'card') scheduleMicrotask(() => chat.send(words));
+        });
+        final done = send('麻烦你把明天下午四点领取物品加到待办里面去');
+        if (moment == 'before') chat.send(words);
+        await done;
+        if (moment == 'late') await send(words);
+        await fixture.settle();
+        sub.close();
+        final cards = c
+            .read(chatControllerProvider)
+            .entries
+            .where((e) => e.card != null);
+        expect(cards.single.id, cardId);
+        expect(await chat.confirmAndRun(old!), isFalse);
+        expect(requests, hasLength(1));
+        final pending = c.read(confirmationRegistryProvider).pending;
+        if (words == '算了') {
+          expect(pending, isEmpty);
+          return;
+        }
+        final p = pending.single;
+        expect(p.args['dueTime'], words.contains('五点') ? '17:00' : '16:00');
+        if (words.contains('闹钟')) {
+          expect(p.args['reminderChannel'], 'alarm');
+          expect(p.args['reminderOffset'], '10m');
+        }
+        final saved = await Future.wait([
+          chat.confirmAndRun(p.confirmationId),
+          chat.confirmAndRun(p.confirmationId),
+        ]);
+        expect(saved.where((ok) => ok), hasLength(1));
+        expect(
+          (await c.read(toolServicesProvider).todo.list()).single.dueTime,
+          p.args['dueTime'],
+        );
+      });
+    }
+  }
+
+  test('只读续轮结束后仍可改唯一待办', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('t', 'todo.add', {
+          'title': '领取物品',
+          'dueDate': '明天',
+          'dueTime': '16:00',
+          'reminderMode': 'atDeadline',
+        }),
+        fixture.sseToolCall('q', 'schedule.query', {'scope': 'upcoming'}),
+        fixture.sseText('请核对'),
+      ],
+    );
+    final entries = await send('麻烦你把明天下午四点领取物品加到待办里面去，再查一下未来七天的行程');
+    expect(
+      entries.any(
+        (e) => e.card?.summary == '没有符合条件的日程' && e.card?.status.name == 'ok',
+      ),
+      isTrue,
+    );
+    await send('改成五点');
+    expect(requests, hasLength(3));
+    expect(
+      c.read(confirmationRegistryProvider).pending.single.args['dueTime'],
+      '17:00',
+    );
+  });
   test('扣住续轮可独立观察首卡和结束', () async {
     hold = Completer<void>();
     await prepare(
@@ -329,10 +444,15 @@ void main() {
           'dueTime': '16:00',
           'reminderMode': 'atDeadline',
         }),
-        fixture.sseText('请核对'),
+        fixture.sseToolCall('again', 'todo.add', {
+          'title': '领取物品',
+          'dueDate': '明天',
+          'dueTime': '16:00',
+          'reminderMode': 'atDeadline',
+        }),
       ],
     );
-    final done = send('麻烦你把明天下午四点领取物品加到待办里面去');
+    final done = send('麻烦你把明天下午四点领取物品加到待办里面去，再查一下本周安排');
     for (var i = 0; i < 200 && requests.length < 2; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
@@ -341,12 +461,25 @@ void main() {
     )!;
     expect(requests, hasLength(2));
     expect(timing.requests, 2);
-    expect(timing[TurnStage.ready], isNull);
+    expect(timing[TurnStage.ready], isNotNull);
     expect(timing[TurnStage.card], isNotNull);
     expect(timing[TurnStage.end], isNull);
+    final registry = c.read(confirmationRegistryProvider);
+    final old = registry.pending.single.confirmationId;
+    chat.send('改成五点');
+    for (
+      var i = 0;
+      i < 100 && registry.pending.firstOrNull?.args['dueTime'] != '17:00';
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(registry.pending.single.args['dueTime'], '17:00');
+    expect(await chat.confirmAndRun(old), isFalse);
     hold!.complete();
     hold = null;
     await done;
+    expect(registry.pending.single.args['dueTime'], '17:00');
     expect(timing[TurnStage.ready], isNotNull);
     expect(
       timing[TurnStage.end],
@@ -739,7 +872,7 @@ void main() {
       ],
     );
     final initial = await send('麻烦你把明天下午四点领取物品加到待办里面去');
-    expect(requests, hasLength(2));
+    expect(requests, hasLength(1));
     expect(initial.any((e) => e.text.contains('没有待办写入')), isFalse);
     final registry = c.read(confirmationRegistryProvider);
     final old = registry.pending.single.confirmationId;
@@ -749,7 +882,7 @@ void main() {
     expect(entries.last.text, contains('16:50 闹钟响铃'));
     expect(registry.pending.single.args['reminderChannel'], 'alarm');
     expect(await chat.confirmAndRun(old), isFalse);
-    expect(requests, hasLength(2));
+    expect(requests, hasLength(1));
   });
 
   for (final words in [
@@ -787,7 +920,7 @@ void main() {
 
   test('工具首轮和结果回填都发给工具模型，文字模型零请求', () async {
     await prepare();
-    await send('找一下充电器');
+    await send('找一下充电器，再比较两条记录');
     expect(requests, hasLength(2));
     for (final request in requests) {
       expect(request.path, '/b/chat/completions');
@@ -800,7 +933,10 @@ void main() {
       rows.singleWhere((r) => r['role'] == 'tool')['tool_call_id'],
       'first',
     );
-    expect(rows.singleWhere((r) => r['role'] == 'user')['content'], '找一下充电器');
+    expect(
+      rows.singleWhere((r) => r['role'] == 'user')['content'],
+      '找一下充电器，再比较两条记录',
+    );
   });
 
   for (final (words, target) in [

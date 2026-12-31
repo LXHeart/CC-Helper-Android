@@ -100,7 +100,11 @@ class _ModelTurn {
     r'(没有|无权|未获|缺少|没有获得|不具备|未开|未授).{0,24}权限|权限(不足|未开|未授|受限)',
   );
   bool _hasCard = false, _pending = false, _failed = false;
-  void recordResult(ToolResult result) {
+  final editable = Completer<void>();
+  bool issuedTodo = false;
+  bool _saved = false;
+  void recordResult(ToolResult result, {required bool write}) {
+    _saved |= write && result.status == ToolStatus.ok;
     _hasCard = true;
     _pending |= result.status == ToolStatus.confirmPending;
     _failed |= result.status == ToolStatus.failed;
@@ -109,6 +113,12 @@ class _ModelTurn {
   String? constraintNotice;
   String checkedReply(String reply) {
     if (constraintNotice != null) return constraintNotice!;
+    if (useTools &&
+        RegExp('已(?:经)?(?:帮你|为你)?(?:成功)?(?:保存|添加|设置|创建|记录|记账|删除|修改|更新|完成)')
+            .hasMatch(reply)) {
+      if (_pending) return '请核对待确认卡，确认后才会保存。';
+      if (!_saved || _failed) return '本次操作未确认成功，请核对结果后再处理。';
+    }
     if (capability != AiCapability.tools ||
         _failed ||
         !_denial.hasMatch(reply)) {

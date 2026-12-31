@@ -281,7 +281,10 @@ class Harness {
     final entry = consentCardEntry();
     if (entry == null) fail('没有找到出网说明卡');
     controller.onCardAction(
-      entry.card!.actions.singleWhere((action) => action.id == (allow ? 'notes_egress_allow' : 'notes_egress_deny')),
+      entry.card!.actions.singleWhere(
+        (action) =>
+            action.id == (allow ? 'notes_egress_allow' : 'notes_egress_deny'),
+      ),
     );
   }
 
@@ -327,7 +330,7 @@ void main() {
     await harness.seedNote(kSentinelTitle1, kSentinelBody1);
     await harness.seedNote('SENF2-充电器清单', kSentinelBody2);
 
-    harness.controller.send('找一下充电器');
+    harness.controller.send('找一下充电器，再比较匹配数量');
     await settle();
 
     // 本地卡展示命中条目（含哨兵标题 → 本机可见）。
@@ -773,7 +776,6 @@ void main() {
     final harness = await Harness.build(
       responses: <List<int>?>[
         sseToolCall('c1', 'notes.query', <String, Object>{'keyword': '充电器'}),
-        sseText('本机找到 1 条充电器相关笔记，在卡片上。'),
         sseText('你的体检是 2026-12-15（SENJ1）。'),
       ],
     );
@@ -796,10 +798,10 @@ void main() {
     // 第二步：明确请求（首次说明 → 允许 → 仅命中内容出站）。
     harness.controller.send('根据笔记总结：我下次体检是哪天？');
     await settle();
-    expect(harness.adapter.bodies.length, 2, reason: '说明卡在途时不发请求');
+    expect(harness.adapter.bodies.length, 1, reason: '单项查询直接结束，说明卡在途时不发请求');
     harness.answerConsent(allow: true);
     await settle();
-    body = harness.adapter.bodyJson(2);
+    body = harness.adapter.bodyJson(1);
     expect(body.contains('SENJ1'), isTrue, reason: '明确请求仅发命中内容');
     expect(body.contains('SENX1'), isFalse, reason: '无关笔记不发');
     expect(body.contains('SENB1'), isFalse, reason: '检索类内容不因授权扩大而顺带出站');

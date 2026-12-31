@@ -380,16 +380,32 @@ class TodoAddTool extends _TodoTool {
       final confirmationId =
           'todo.add:${ctx.messageId ?? 'chat'}:${title.trim()}';
       final dueText = todoDueDisplay(dueDate, dueTime);
+      final due = DateTime.tryParse('$dueDate $dueTime');
+      final minutes = switch (reminder['offset']) {
+        '10m' => 10,
+        '1h' => 60,
+        '1d' => 1440,
+        '7d' => 10080,
+        _ => 0,
+      };
+      final when = due == null || reminder['mode'] != 'offset'
+          ? null
+          : due
+                .subtract(Duration(minutes: minutes))
+                .toString()
+                .substring(0, 16);
       final reminderText = reminder['mode'] == 'off'
           ? '不设提醒'
           : '提醒方式为${todoReminderLabel(reminder)}';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
+        destructive: false,
         question: '要加一条待办「${title.trim()}」吗？',
         scope:
             '到期：$dueText。'
             '${repeatArg == "none" ? "" : "${todoRepeatLabel(repeatArg)}重复。"}'
-            '$reminderText。'
+            '$reminderText'
+            '${when == null ? "" : "（$when）"}。'
             '确认后才会加入待办，取消不会写入。',
         irreversible: '确认后会按上面的日期和提醒安排。',
       );
