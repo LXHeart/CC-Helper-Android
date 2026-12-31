@@ -396,11 +396,32 @@ String ruleLedgerWithTrailingUnit(
   return m.group(0)!;
 }
 
+// 听写会把整数部分转成数字，保留中文角位。如 32块五、45块六毛。
+final _mixedCurrency = RegExp(
+  r'(?<![0-9.])(\d+)\s*[元块]\s*([零〇一二两三四五六七八九])(?:毛|角)?(?=$|[，,。；;、！!\s]|然后|还有|和)',
+);
+
+String _mixedValue(Match m) => '${m[1]}.${coreCnToNum(m[2])}';
+
+/// 只在解析金额时统一口语角位，保留原始转写。
+String normalizeMixedCurrency(String input) =>
+    input.replaceAllMapped(_mixedCurrency, (m) => '${_mixedValue(m)}元');
+
 /// 兜底抽金额（**中文口语**：「二十三块五」= 23.5 元）。
 Map<String, dynamic> ruleLedgerFallbackAmount(Object? text) {
   final t = ruleLedgerStripDateParts(text);
   if (t.trim().isEmpty) {
     return <String, dynamic>{'fen': 0, 'seen': false, 'code': '', 'text': ''};
+  }
+  final mixed = _mixedCurrency.firstMatch(t);
+  if (mixed != null) {
+    final p = ledgerParseAmount(_mixedValue(mixed));
+    return <String, dynamic>{
+      'fen': p['ok'] == true ? p['fen'] : 0,
+      'seen': true,
+      'code': p['ok'] == true ? '' : p['err'],
+      'text': mixed[0]!,
+    };
   }
   final unitCls = ledgerAmountUnit.join();
   if (unitCls.isNotEmpty) {

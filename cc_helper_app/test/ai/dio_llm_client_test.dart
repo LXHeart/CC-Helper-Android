@@ -29,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart' hide Timeout;
 /// 假适配器（按字节流回包，或直接抛 dio 异常）。
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter({
+    this.chunks,
     this.bytes,
     this.statusCode = 200,
     this.error,
@@ -36,6 +37,7 @@ class _FakeAdapter implements HttpClientAdapter {
   });
 
   final List<int>? bytes;
+  final Stream<Uint8List>? chunks;
   final int statusCode;
   final DioException? error;
   final bool oneByteChunks;
@@ -52,6 +54,7 @@ class _FakeAdapter implements HttpClientAdapter {
     lastOptions = options;
     final failure = error;
     if (failure != null) throw failure;
+    if (chunks != null) return ResponseBody(chunks!, statusCode);
     if (oneByteChunks) {
       return ResponseBody(
         Stream<Uint8List>.fromIterable([
@@ -533,6 +536,130 @@ void main() {
         dio: Dio()..httpClientAdapter = adapter,
       );
       expect(await client.chat(_request()).single, isA<Fail>());
+    });
+
+    for (final finish in ['stop', 'tool_calls']) {
+      for (final sentinel in [true, false]) {
+        test('结束后单独返回用量 $finish，带结束哨兵 $sentinel', () async {
+          final adapter = _FakeAdapter(
+            oneByteChunks: true,
+            bytes: _sseBytes([
+              if (finish == 'tool_calls')
+                _toolChunk([
+                  {
+                    'index': 0,
+                    'id': 'id',
+                    'function': {'name': 'demo'},
+                  },
+                ], finishReason: finish)
+              else
+                {
+                  'choices': [
+                    {
+                      'delta': {'content': 'ok'},
+                      'finish_reason': finish,
+                    },
+                  ],
+                },
+              {
+                'choices': [],
+                'usage': {
+                  'input_tokens': 12,
+                  'output_tokens': 7,
+                  'cost_cny': 0.01,
+                },
+              },
+              {
+                'choices': [
+                  {
+                    'delta': {'content': '不应追加'},
+                  },
+                ],
+              },
+            ], withDone: sentinel),
+          );
+          final events = await _client(adapter).chat(_request()).toList();
+          expect(events.whereType<Done>().single.tokens, 19);
+          expect(events.whereType<Done>().single.costCny, 0.01);
+          expect(
+            events.whereType<TextDelta>().map((e) => e.text),
+            isNot(contains('不应追加')),
+          );
+          expect(events.whereType<Fail>(), isEmpty);
+        });
+      }
+    }
+    for (final (usage, expected) in [
+      ({'total_tokens': 19}, 19),
+      ({'input_tokens': 12, 'output_tokens': 7}, 19),
+      ({'prompt_tokens': 0, 'completion_tokens': 0}, 0),
+      ({'input_tokens': 12}, null),
+      ({'input_tokens': -1, 'output_tokens': 7}, null),
+    ]) {
+      test('用量汇总 $usage', () async {
+        final events = await _client(
+          _FakeAdapter(
+            bytes: _sseBytes([
+              {
+                'choices': [
+                  {'finish_reason': 'stop'},
+                ],
+                'usage': usage,
+              },
+            ]),
+          ),
+        ).chat(_request()).toList();
+        expect(events.whereType<Done>().single.tokens, expected);
+      });
+    }
+
+    for (final (usage, expected) in [
+      ({'cost': 0.02, 'currency': 'CNY'}, 0.02),
+      ({'cost': 0.01, 'currency': 'USD'}, null),
+      ({'cost': 1}, null),
+      ({'cost_cny': -1}, null),
+      ({'cost_cny': 0}, 0.0),
+    ]) {
+      test('人民币费用只取明确的非负回执 $usage', () async {
+        final events = await _client(
+          _FakeAdapter(
+            bytes: _sseBytes([
+              {
+                'choices': [
+                  {'finish_reason': 'stop'},
+                ],
+                'usage': usage,
+              },
+            ]),
+          ),
+        ).chat(_request()).toList();
+        expect(events.whereType<Done>().single.costCny, expected);
+      });
+    }
+
+    test('只返回结束原因且不关闭连接时，及时完成并释放流', () async {
+      final chunks = StreamController<Uint8List>();
+      addTearDown(chunks.close);
+      chunks.add(
+        Uint8List.fromList(
+          _sseBytes([
+            {
+              'choices': [
+                {'finish_reason': 'stop'},
+              ],
+            },
+          ], withDone: false),
+        ),
+      );
+      final events = await _client(_FakeAdapter(chunks: chunks.stream))
+          .chat(_request())
+          .toList()
+          .timeout(const Duration(seconds: 6));
+      expect(events.whereType<Done>().single.tokens, isNull);
+      expect(events.whereType<Fail>(), isEmpty);
+      // Dio 在取消令牌的 whenComplete 中释放底层连接。
+      await Future<void>.delayed(Duration.zero);
+      expect(chunks.hasListener, isFalse);
     });
 
     test('流式请求禁止重定向，记录服务端返回的总用量', () async {

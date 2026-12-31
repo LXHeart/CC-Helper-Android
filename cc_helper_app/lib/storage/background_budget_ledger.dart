@@ -3,12 +3,33 @@ import 'dart:convert';
 import '../core_logic/memory/background_budget.dart';
 import 'raw_store.dart';
 
+/// 仅供本机查看的后台请求明细，按请求号区分同一时段的多次开场。
+typedef BackgroundCall = ({
+  String operationId,
+  String capability,
+  String? model,
+  String? source,
+  DateTime? started,
+  int? elapsedMs,
+  int? tokens,
+  double? cost,
+  bool local,
+  bool pending,
+  bool failed,
+});
+
 /// 金额内部按万亿分之一元计。缺少任一历史费率时，不再给出可用金额。
 class BackgroundUsage {
   BackgroundUsage._();
 
   /// 当日已调用及待核实的次数。
   int today = 0;
+
+  /// 本月本机推理次数，计入每日上限，不占云端额度。
+  int localCalls = 0;
+
+  /// 本月后台请求明细，旧记录没有开始时刻和耗时。
+  final List<BackgroundCall> calls = [];
 
   /// Only a fixed source category, never a prompt or record identifier.
   String? lastReviewSource;
@@ -67,6 +88,8 @@ class BackgroundUsage {
 
   bool _allows(BackgroundBudgetConfig config, _Entry entry) {
     if (today >= config.dailyThoughtLimit) return false;
+    if (entry.local) return true;
+    if (config.unit == BackgroundBudgetUnit.calls) return false;
     if (config.unit == BackgroundBudgetUnit.tokens) {
       return entry.tokens <= remainingTokens(config.monthlyTokenLimit!);
     }
@@ -92,8 +115,11 @@ class _Entry {
     this.pending,
     this.source,
     this.capability,
-    this.model,
-  );
+    this.model, {
+    this.started,
+    this.elapsedMs,
+    this.failed = false,
+  });
 
   factory _Entry.decode(Map<String, dynamic> row) {
     final entry = _Entry(
@@ -104,11 +130,17 @@ class _Entry {
       (row['outputPrice'] as num?)?.toDouble(),
       row['pending'] as bool,
       _sources.contains(row['source']) ? row['source'] as String? : null,
-      row['capability'] as String?,
+      const {'review', 'opener'}.contains(row['capability'])
+          ? row['capability'] as String?
+          : null,
       _safeModel(row['model'] as String?),
+      started: row['started'] as int?,
+      elapsedMs: row['elapsed'] as int?,
+      failed: row['failed'] == true,
     );
     final day = entry.day;
-    if (!row.containsKey('inputPrice') ||
+    if (entry.local && entry.tokens != 0 ||
+        !row.containsKey('inputPrice') ||
         !row.containsKey('outputPrice') ||
         !validTokenCount(entry.input) ||
         !validTokenCount(entry.output) ||
@@ -139,15 +171,23 @@ class _Entry {
   final double? inputPrice;
   final double? outputPrice;
   final bool pending;
+  final int? started;
+  final int? elapsedMs;
+  final bool failed;
+  bool get local => model == 'local::vl';
   int get tokens => input + output;
-  BigInt? get charge =>
-      backgroundCharge(input, output, inputPrice, outputPrice);
+  BigInt? get charge => local
+      ? BigInt.zero
+      : backgroundCharge(input, output, inputPrice, outputPrice);
 
   Map<String, Object?> toJson() => {
     'day': day,
     'input': input,
     'output': output,
     'pending': pending,
+    if (started != null) 'started': started,
+    if (elapsedMs != null) 'elapsed': elapsedMs,
+    if (failed) 'failed': true,
     if (source != null) 'source': source,
     if (capability != null) 'capability': capability,
     if (model != null) 'model': model,
@@ -194,13 +234,30 @@ class BackgroundBudgetLedger {
   BackgroundUsage _sum(Map<String, _Entry> rows, DateTime date) {
     final usage = BackgroundUsage._();
     final day = _day(date);
-    for (final row in rows.values) {
+    for (final pair in rows.entries) {
+      final row = pair.value;
       if (row.day ~/ 100 != day ~/ 100) continue;
       if (row.day == day) usage.today++;
+      if (row.local) usage.localCalls++;
       if (row.capability != null) {
+        usage.calls.add((
+          operationId: 'review-${int.tryParse(pair.key) ?? 'unknown'}',
+          capability: row.capability!,
+          model: row.model,
+          source: row.source,
+          started: row.started == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(row.started!),
+          elapsedMs: row.elapsedMs,
+          tokens: row.local ? null : row.tokens,
+          cost: BackgroundUsage._yuan(row.charge),
+          local: row.local,
+          pending: row.pending,
+          failed: row.failed,
+        ));
         usage.lastCapability = row.capability;
         usage.lastModel = row.model;
-        usage.lastTokens = row.tokens;
+        usage.lastTokens = row.local ? null : row.tokens;
         usage.lastPending = row.pending;
       }
       if (row.source != null) {
@@ -210,7 +267,7 @@ class BackgroundBudgetLedger {
       }
       final charge = row.charge;
       if (row.pending) {
-        usage.pending++;
+        if (!row.local) usage.pending++;
         usage.reservedTokens += row.tokens;
         usage._reserved = charge == null || usage._reserved == null
             ? null
@@ -240,6 +297,7 @@ class BackgroundBudgetLedger {
     required int input,
     required int maxOutput,
   }) async {
+    final local = model == 'local::vl';
     if (capability != null &&
             !const {'review', 'opener'}.contains(capability) ||
         source != null && !_Entry._sources.contains(source) ||
@@ -247,27 +305,35 @@ class BackgroundBudgetLedger {
         requestId <= 0 ||
         !validTokenCount(input) ||
         !validTokenCount(maxOutput) ||
-        input + maxOutput == 0) {
+        !local && input + maxOutput == 0) {
       return false;
     }
     try {
       return await _store.transaction(() async {
         final config = await _readBudget();
         if (!config.usableFor(assignment, endpoint)) return false;
+        if (local &&
+            (capability == null ||
+                source != null ||
+                assignment != model &&
+                    !(jsonDecode(assignment) as List).contains(model))) {
+          return false;
+        }
         final rows = await _read();
         final id = requestId.toString();
         if (rows.containsKey(id)) return false;
         final now = this.now();
         final entry = _Entry(
           _day(now),
-          input,
-          maxOutput,
-          config.inputPricePerMillion,
-          config.outputPricePerMillion,
+          local ? 0 : input,
+          local ? 0 : maxOutput,
+          local ? null : config.inputPricePerMillion,
+          local ? null : config.outputPricePerMillion,
           true,
           source,
           capability,
           _Entry._safeModel(model),
+          started: now.millisecondsSinceEpoch,
         );
         if (!_sum(rows, now)._allows(config, entry)) return false;
         // 保留上月及本月的明细。更早的未结请求仍可按原费率核对。
@@ -289,14 +355,26 @@ class BackgroundBudgetLedger {
     int requestId, {
     required int input,
     required int output,
+    Duration? elapsed,
+    bool failed = false,
   }) {
     if (!validTokenCount(input) || !validTokenCount(output)) {
       return Future.value(false);
     }
-    return _finish(requestId, (input, output));
+    return _finish(
+      requestId,
+      (input, output),
+      elapsed: elapsed,
+      failed: failed,
+    );
   }
 
-  Future<bool> _finish(int requestId, (int, int)? actual) async {
+  Future<bool> _finish(
+    int requestId,
+    (int, int)? actual, {
+    Duration? elapsed,
+    bool failed = false,
+  }) async {
     try {
       return await _store.transaction(() async {
         final rows = await _read();
@@ -308,14 +386,17 @@ class BackgroundBudgetLedger {
         } else {
           rows[id] = _Entry(
             row.day,
-            actual.$1,
-            actual.$2,
+            row.local ? 0 : actual.$1,
+            row.local ? 0 : actual.$2,
             row.inputPrice,
             row.outputPrice,
             false,
             row.source,
             row.capability,
             row.model,
+            started: row.started,
+            elapsedMs: elapsed?.inMilliseconds,
+            failed: failed,
           );
         }
         return _write(rows);

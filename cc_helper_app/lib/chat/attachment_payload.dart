@@ -7,7 +7,7 @@
 // 【输出】[AttachmentPayload]
 //   · image：压缩后的 JPEG data URL，参与整条消息的 8 MiB 预算；
 //   · pdf：逐页（最多 8 页，截页有说明）→ images，同样参与整条消息预算；
-//   · text / docx：读 UTF-8 文本 → `text`（截断到 12000 字符并注明已截断；
+//   · text / docx：读 UTF-8 文本 → `text`（默认完整读取，超限时提示分段；
 //     文件正文的定界与指令隔离由发送层统一处理）。
 //   `images` 一律是 `data:image/jpeg;base64,…` 形式的 data URL。
 //
@@ -39,7 +39,7 @@ class AttachmentPayload {
     required this.notes,
   });
 
-  /// 文本类附件的正文（已截断并注明；不含文件名 header）；图片 / PDF 为空串。
+  /// 文本类附件的正文（不含文件名 header）；图片 / PDF 为空串。
   final String text;
 
   /// 图片 data URL：图片本身，或 PDF 的各页。
@@ -125,9 +125,7 @@ class AttachmentPayloadLoader {
         if (read.failure != null) {
           return AttachmentLoadResult.failed(read.failure!);
         }
-        imageSlots.add(
-          _ImageSlot(bytes: read.bytes!, owner: attachment.name),
-        );
+        imageSlots.add(_ImageSlot(bytes: read.bytes!, owner: attachment.name));
         continue;
       }
       if (attachment.isPdf()) {
@@ -171,10 +169,9 @@ class AttachmentPayloadLoader {
     if (imageSlots.isNotEmpty) {
       final sources = <Uint8List>[for (final slot in imageSlots) slot.bytes];
       List<Uint8List> fittedBytes;
-      if (attachmentDataUrlsFitBudget(
-        <int>[for (final bytes in sources) bytes.length],
-        budgetBytes: imageBudgetBytes,
-      )) {
+      if (attachmentDataUrlsFitBudget(<int>[
+        for (final bytes in sources) bytes.length,
+      ], budgetBytes: imageBudgetBytes)) {
         // 合计已在预算内：原样使用，不解码也不启 Isolate。
         fittedBytes = sources;
       } else {
@@ -205,24 +202,56 @@ class AttachmentPayloadLoader {
         }
         fittedBytes = fitted.images!;
       }
-      images = <String>[
-        for (final bytes in fittedBytes) _jpegDataUrl(bytes),
-      ];
+      images = <String>[for (final bytes in fittedBytes) _jpegDataUrl(bytes)];
     }
 
     return AttachmentLoadResult.loaded(
+      AttachmentPayload(text: texts.join('\n\n'), images: images, notes: notes),
+    );
+  }
+
+  /// 明确指定段落时，禁止把其他附件同时送出。
+  Future<AttachmentLoadResult> loadSection(
+    List<ChatAttachment> attachments,
+    int section,
+  ) async {
+    if (attachments.length != 1 ||
+        !const {
+          AttachmentKind.text,
+          AttachmentKind.docx,
+        }.contains(attachments.single.kind)) {
+      return const AttachmentLoadResult.failed(
+        AttachmentFailure(
+          code: AttachmentErrorCode.failed,
+          message: '分段读取时请只附上一个文本文件或 DOCX。',
+        ),
+      );
+    }
+    final file = attachments.single;
+    final rejection = reviewAttachment(file);
+    if (rejection != null) return AttachmentLoadResult.failed(rejection);
+    final result = await _loadText(
+      file,
+      kAttachmentTextLimit,
+      section: section,
+    );
+    if (result.failure case final failure?) {
+      return AttachmentLoadResult.failed(failure);
+    }
+    return AttachmentLoadResult.loaded(
       AttachmentPayload(
-        text: texts.join('\n\n'),
-        images: images,
-        notes: notes,
+        text: result.text!,
+        images: const [],
+        notes: [result.range!],
       ),
     );
   }
 
   Future<_TextRead> _loadText(
     ChatAttachment attachment,
-    int textLimit,
-  ) async {
+    int textLimit, {
+    int? section,
+  }) async {
     final path = attachment.path;
     final file = path == null || path.isEmpty ? null : File(path);
     if (file == null) return _missingText();
@@ -241,25 +270,49 @@ class AttachmentPayloadLoader {
         ),
       );
     }
-    // 只保留前缀和一个额外码元用于判断截断；继续计数以显示准确的原文长度。
-    final prefix = StringBuffer();
+    final buffer = StringBuffer();
     var total = 0;
     try {
-      await for (final chunk in file.openRead().transform(const Utf8Decoder(allowMalformed: true))) {
-        total += chunk.length;
-        final remaining = textLimit + 1 - prefix.length;
-        if (remaining > 0) {
-          prefix.write(chunk.length > remaining ? chunk.substring(0, remaining) : chunk);
+      await for (final chunk in file.openRead().transform(
+        const Utf8Decoder(allowMalformed: true),
+      )) {
+        if (section == null) {
+          if (buffer.length + chunk.length > textLimit) {
+            return const _TextRead.failure(
+              AttachmentFailure(
+                code: AttachmentErrorCode.tooLarge,
+                message: '文件超过本次模型的上下文上限，未发送。$kAttachmentSectionHint',
+              ),
+            );
+          }
+          buffer.write(chunk);
+          continue;
+        }
+        for (final rune in chunk.runes) {
+          if (section == 0 && total % kAttachmentSectionSize == 0) {
+            buffer.clear();
+          }
+          if (section == 0 || total ~/ kAttachmentSectionSize + 1 == section) {
+            buffer.writeCharCode(rune);
+          }
+          total++;
         }
       }
     } on FileSystemException {
       return _missingText();
     }
-    final clip = AttachmentTextClip(
-      text: clipAttachmentText(prefix.toString(), limit: textLimit).text,
-      originalLength: total,
-    );
-    if (clip.text.trim().isEmpty) {
+    final count =
+        (total + kAttachmentSectionSize - 1) ~/ kAttachmentSectionSize;
+    if (section != null && section > count) {
+      return _TextRead.failure(
+        AttachmentFailure(
+          code: AttachmentErrorCode.failed,
+          message: '附件共 $count 段，未找到第 $section 段，未发送。',
+        ),
+      );
+    }
+    final text = buffer.toString();
+    if (text.trim().isEmpty) {
       return const _TextRead.failure(
         AttachmentFailure(
           code: AttachmentErrorCode.failed,
@@ -267,13 +320,12 @@ class AttachmentPayloadLoader {
         ),
       );
     }
-    final body = StringBuffer(clip.text);
-    if (clip.isTruncated()) {
-      body
-        ..write('\n')
-        ..write(attachmentTextTruncatedNote(clip));
-    }
-    return _TextRead.text(body.toString());
+    return _TextRead.text(
+      text,
+      section == null
+          ? null
+          : '仅附用户指定的第 ${section == 0 ? count : section} 段（共 $count 段，每段最多 $kAttachmentSectionSize 字），未提供其他段落。',
+    );
   }
 
   Future<_BytesRead> _readArtifact(String? path, String owner) async {
@@ -349,9 +401,13 @@ class _ImageSlot {
 }
 
 class _TextRead {
-  const _TextRead.text(String this.text) : failure = null;
+  const _TextRead.text(String this.text, this.range) : failure = null;
 
-  const _TextRead.failure(AttachmentFailure this.failure) : text = null;
+  const _TextRead.failure(AttachmentFailure this.failure)
+    : text = null,
+      range = null;
+
+  final String? range;
 
   final String? text;
   final AttachmentFailure? failure;

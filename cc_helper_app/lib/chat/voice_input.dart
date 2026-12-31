@@ -55,6 +55,13 @@ extension VoiceRoutingStatus on VoiceRouting {
   bool get streaming =>
       captions || pool.localFor(AiCapability.asr) == 'zipformer';
 
+  /// 字幕与定稿可以独立分配。未启用字幕时仅 Zipformer 需要边录边解码。
+  String? get streamModel => captions
+      ? pool.localFor(AiCapability.captions)
+      : streaming
+      ? 'zipformer'
+      : null;
+
   /// 语音识别尚未分配或本机模型不可用时的处理建议。
   String get missingMessage => pool.localFor(AiCapability.asr) == null
       ? '请在设置的 AI 能力中选择语音识别模型。'
@@ -144,6 +151,7 @@ class VoiceInputController extends ChangeNotifier {
     this.routing,
     this.useCloud,
     this.canUpload,
+    this.localOnly,
     this.canPolish,
     this.localPolisher,
     this.localRecognition,
@@ -168,9 +176,25 @@ class VoiceInputController extends ChangeNotifier {
   };
 
   bool _unchanged(AiCapability cap) {
-    if (_disposed) return false;
-    if (identical(_destination, _currentDestination) &&
-        _route == routing?.call()) {
+    if (_disposed || _cancelled) return false;
+    const caps = [AiCapability.asr, AiCapability.captions, AiCapability.polish];
+    final old = _destination, next = _currentDestination;
+    final route = _route, live = routing?.call();
+    final sameDestination =
+        identical(old, next) ||
+        (old is ModelPoolConfig &&
+            next is ModelPoolConfig &&
+            old.sameTargets(next, caps));
+    if (sameDestination &&
+        (route == live ||
+            (route != null &&
+                live != null &&
+                route.asr == live.asr &&
+                route.missingAsr == live.missingAsr &&
+                route.captions == live.captions &&
+                route.polish == live.polish &&
+                route.localPolish == live.localPolish &&
+                route.pool.sameTargets(live.pool, caps)))) {
       return true;
     }
     _record(cap, ModelCallStatus.blocked);
@@ -183,15 +207,65 @@ class VoiceInputController extends ChangeNotifier {
     return false;
   }
 
+  late String _operationId;
+  final _timerWatch = Stopwatch();
+  Duration _step = Duration.zero;
+  final _warnings = <String>[];
+
+  /// 本次录音中未能使用的辅助模型。
+  String get warning => _warnings.join(' ');
+
   void _record(AiCapability capability, ModelCallStatus status) {
     final route = _route;
     if (route != null) {
-      modelCalls.record(route.pool, capability, status);
+      final elapsed = _timerWatch.elapsed;
+      modelCalls.record(
+        route.pool,
+        capability,
+        status,
+        operationId: _operationId,
+        elapsed: status.attempted ? elapsed - _step : null,
+      );
+      _step = elapsed;
     }
   }
 
   /// 单独注入识别和润色服务时也会在上传前复核权限。
   final bool Function()? useCloud;
+
+  /// 显式的本机限制，无需依赖语音识别猜测。
+  final bool Function()? localOnly;
+  bool _private = false;
+  bool _cancelled = false;
+  Completer<void>? _cancelUpload;
+
+  void _stopUpload() {
+    final upload = _cancelUpload;
+    if (upload != null && !upload.isCompleted) upload.complete();
+  }
+
+  bool get _restricted => _private || (localOnly?.call() ?? false);
+
+  /// 正在等待的请求只能收紧权限，不能因开关复位而重新开放。
+  void restrictToDevice() {
+    _private = true;
+    if (_stopping) unawaited(cancel());
+  }
+
+  void _selectStream(VoiceRouting? route) {
+    final input = recorder;
+    if (input is RecordVoiceRecorder) {
+      input.selectTranscription(route?.streamModel);
+    }
+  }
+
+  /// 按下时提前加载实际选择的字幕模型。
+  void prepareTranscription() {
+    if (_disposed || _busy || _stopping) return;
+    _selectStream(routing?.call());
+    recorder.prepareTranscription();
+  }
+
   bool _cloud = false;
   bool _polishAllowed = false;
 
@@ -286,6 +360,14 @@ class VoiceInputController extends ChangeNotifier {
 
     _pressed = true;
     _busy = true;
+    _cancelled = false;
+    _private = localOnly?.call() ?? false;
+    _warnings.clear();
+    _operationId = 'private-m${DateTime.now().microsecondsSinceEpoch}';
+    _timerWatch
+      ..reset()
+      ..start();
+    _step = Duration.zero;
     _lastTranscriptTooLong = false;
     try {
       _route = routing?.call();
@@ -294,6 +376,17 @@ class VoiceInputController extends ChangeNotifier {
           _route?.asr ??
           ((canUpload?.call() ?? true) && (useCloud?.call() ?? false));
       _polishAllowed = _route?.polish ?? _mayPolish;
+      if (_cloud && _restricted) {
+        _record(AiCapability.asr, ModelCallStatus.blocked);
+        _emit(
+          const VoiceInputState(
+            phase: VoiceInputPhase.failed,
+            message: '本次仅在本机处理，无法使用云端识别。请改选本机模型。',
+          ),
+        );
+        _pressed = false;
+        return;
+      }
       if (_route?.missingAsr == true) {
         _record(AiCapability.asr, ModelCallStatus.unavailable);
         _emit(
@@ -306,8 +399,10 @@ class VoiceInputController extends ChangeNotifier {
         return;
       }
       var granted = await recorder.hasPermission();
+      if (_cancelled || _disposed) return;
       if (!granted) {
         granted = await recorder.requestPermission();
+        if (_cancelled || _disposed) return;
       }
       if (!granted) {
         _pressed = false;
@@ -325,6 +420,8 @@ class VoiceInputController extends ChangeNotifier {
         final id = ++_recordingId;
         _captionRefusedCloud = false;
         if (!_unchanged(AiCapability.asr)) return;
+        _selectStream(_route);
+        _step = _timerWatch.elapsed;
         await recorder.start(
           onTranscript: (_route?.streaming ?? !_cloud)
               ? (text) {
@@ -399,6 +496,8 @@ class VoiceInputController extends ChangeNotifier {
     _submissionCompletion = completion;
     _submittedImmediately = onSubmitted != null;
     final submission = VoiceSubmission(
+      operationId: _operationId,
+      localOnly: _restricted,
       duration: duration,
       result: completion.future,
     );
@@ -426,9 +525,29 @@ class VoiceInputController extends ChangeNotifier {
   /// ⚠️ **不发识别请求**、**不落库**、**不入流**；只如实提示「已取消」。
   Future<void> cancel() async {
     _pressed = false;
+    _cancelled = true;
+    _stopUpload();
+    if (_stopping) {
+      // 不重复调用 stop()。在途原生解码返回后，所有后续步骤均检查取消标记。
+      _recordingId++;
+      unawaited(_polishSubscription?.cancel());
+      final pending = _polishCompletion;
+      if (pending != null && !pending.isCompleted) pending.complete(null);
+      final submission = _submissionCompletion;
+      if (submission != null && !submission.isCompleted) {
+        submission.complete(
+          const VoiceSubmissionResult.failure(ChatCopy.voiceCancelled),
+        );
+        _emit(
+          const VoiceInputState(
+            phase: VoiceInputPhase.idle,
+            message: ChatCopy.voiceCancelled,
+          ),
+        );
+      }
+      return;
+    }
     if (_state.phase != VoiceInputPhase.recording) return;
-    // ⚠️ 已在收尾（stop 在途）→ **不重复动录音器**（否则与 stop 抢同一个句柄）。
-    if (_stopping) return;
     _stopping = true;
     _clearTranscript();
     _timer?.cancel();
@@ -456,6 +575,7 @@ class VoiceInputController extends ChangeNotifier {
     try {
       audio = await recorder.stop();
     } on Object {
+      if (_disposed || _cancelled) return;
       _emit(
         const VoiceInputState(
           phase: VoiceInputPhase.failed,
@@ -464,7 +584,7 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     }
-    if (_disposed) {
+    if (_disposed || _cancelled) {
       audio.fillRange(0, audio.length, 0);
       return;
     }
@@ -490,6 +610,10 @@ class VoiceInputController extends ChangeNotifier {
       if (completed != null && refusesCloud(completed)) {
         _captionRefusedCloud = true;
       }
+      final missingCaption =
+          _route?.pool.assignmentFor(AiCapability.captions) != null &&
+          (_route?.captions != true || completed == null);
+      if (missingCaption) _warnings.add('实时字幕不可用。');
       if (_route?.captions == true) {
         _record(
           AiCapability.captions,
@@ -500,25 +624,40 @@ class VoiceInputController extends ChangeNotifier {
       }
       final streamingFinal = _route == null
           ? localRecognition == null
-          : _route!.pool.localFor(AiCapability.asr) == 'zipformer';
+          : _route!.pool.localFor(AiCapability.asr) == 'zipformer' &&
+                _route!.streamModel == 'zipformer';
+      if (!streamingFinal) _step = _timerWatch.elapsed;
       if (_cloud) {
         _emit(const VoiceInputState(phase: VoiceInputPhase.recognizing));
         if (!_unchanged(AiCapability.asr)) return;
         if (!(canUpload?.call() ?? true) || !(useCloud?.call() ?? true)) {
           throw AsrError.noKey;
         }
-        if (_captionRefusedCloud) {
+        if (_captionRefusedCloud || _restricted || missingCaption) {
           _record(AiCapability.asr, ModelCallStatus.blocked);
           _emit(
-            const VoiceInputState(
+            VoiceInputState(
               phase: VoiceInputPhase.failed,
-              message: '听到不使用云端的要求，录音未上传。请改选本机识别模型。',
+              message: missingCaption
+                  ? '字幕不可用，录音未上传。请检查字幕模型或改选本机识别。'
+                  : '听到不使用云端的要求，录音未上传。请改选本机识别模型。',
             ),
           );
           return;
         }
+        final upload = _cancelUpload = Completer<void>();
         final result = await asrClient.recognize(
-          AsrRequest(audio: audio, format: 'wav'),
+          AsrRequest(
+            audio: audio,
+            format: 'wav',
+            cancelled: upload.future,
+            canSend: () =>
+                !_disposed &&
+                !_cancelled &&
+                !_restricted &&
+                !_captionRefusedCloud &&
+                (canUpload?.call() ?? true),
+          ),
         );
         transcript = result.text;
       } else if (streamingFinal) {
@@ -531,7 +670,12 @@ class VoiceInputController extends ChangeNotifier {
       }
       if (!_unchanged(AiCapability.asr)) return;
       if (!_cloud && transcript.isEmpty) {
-        _record(AiCapability.asr, ModelCallStatus.failed);
+        _record(
+          AiCapability.asr,
+          streamingFinal && _route?.captions == true
+              ? ModelCallStatus.skipped
+              : ModelCallStatus.failed,
+        );
         _emit(
           const VoiceInputState(
             phase: VoiceInputPhase.failed,
@@ -540,7 +684,12 @@ class VoiceInputController extends ChangeNotifier {
         );
         return;
       }
-      _record(AiCapability.asr, ModelCallStatus.success);
+      _record(
+        AiCapability.asr,
+        streamingFinal && _route?.captions == true
+            ? ModelCallStatus.reused
+            : ModelCallStatus.success,
+      );
     } on AsrError catch (error) {
       if (!_unchanged(AiCapability.asr)) return;
       _record(AiCapability.asr, ModelCallStatus.failed);
@@ -552,6 +701,7 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     } on Object {
+      if (_disposed || _cancelled) return;
       _record(AiCapability.asr, ModelCallStatus.failed);
       _emit(
         const VoiceInputState(
@@ -561,10 +711,11 @@ class VoiceInputController extends ChangeNotifier {
       );
       return;
     } finally {
+      _cancelUpload = null;
       // Do not clear until an in-flight ASR has consumed the exact request bytes.
       audio.fillRange(0, audio.length, 0);
     }
-    if (_disposed) return;
+    if (_disposed || _cancelled) return;
     final source = cleanVoiceText(transcript);
     if (source.isEmpty) {
       _emit(
@@ -615,7 +766,7 @@ class VoiceInputController extends ChangeNotifier {
     );
     // Recognition and polishing produce exactly one delivery. Never call back
     // after disposal because the consumer may own already-disposed controllers.
-    if (_disposed) return;
+    if (_disposed || _cancelled) return;
     final completion = _submissionCompletion;
     if (completion != null && !completion.isCompleted) {
       completion.complete(
@@ -626,13 +777,17 @@ class VoiceInputController extends ChangeNotifier {
   }
 
   Future<String?> _polishOrFallback(String source) async {
-    if (refusesCloud(source)) {
+    if (_cancelled || _disposed) return null;
+    if (refusesCloud(source) || (_restricted && _polishAllowed)) {
       _record(AiCapability.polish, ModelCallStatus.blocked);
       return source;
     }
     final remote = _polishAllowed && _mayPolish;
     final activePolisher = remote ? polisher : localPolisher?.call();
     if (activePolisher == null) {
+      if (_route?.pool.assignmentFor(AiCapability.polish) != null) {
+        _warnings.add('润色模型不可用，已保留原转写。');
+      }
       _record(
         AiCapability.polish,
         _route?.pool.assignmentFor(AiCapability.polish) == null
@@ -649,34 +804,40 @@ class VoiceInputController extends ChangeNotifier {
     _polishCompletion = completion;
     var latest = '';
     try {
-      _polishSubscription = activePolisher
-          .polish(source)
-          .listen(
-            (value) => latest = value,
-            onError: (Object _) {
-              if (!completion.isCompleted) completion.complete(null);
-            },
-            onDone: () {
-              if (completion.isCompleted) return;
-              final candidate = latest.trim();
-              completion.complete(
-                candidate.isNotEmpty &&
-                        validatePolishedText(
-                          original: source,
-                          polished: candidate,
-                        )
-                    ? candidate
-                    : null,
-              );
-            },
-            cancelOnError: true,
+      _step = _timerWatch.elapsed;
+      final stream = activePolisher is LlmVoicePolisher
+          ? activePolisher.polishFor(source, _operationId)
+          : activePolisher.polish(source);
+      _polishSubscription = stream.listen(
+        (value) => latest = value,
+        onError: (Object _) {
+          if (!completion.isCompleted) completion.complete(null);
+        },
+        onDone: () {
+          if (completion.isCompleted) return;
+          final candidate = latest.trim();
+          completion.complete(
+            candidate.isNotEmpty &&
+                    validatePolishedText(original: source, polished: candidate)
+                ? candidate
+                : null,
           );
+        },
+        cancelOnError: true,
+      );
       final candidate = await completion.future;
-      if (_disposed) return null;
+      if (_disposed || _cancelled) return null;
+      if (remote && candidate == null) {
+        modelCalls.rejectResult(AiCapability.polish, _operationId);
+      }
       if (!remote) {
         _record(
           AiCapability.polish,
-          candidate == null ? ModelCallStatus.failed : ModelCallStatus.success,
+          candidate != null
+              ? ModelCallStatus.success
+              : latest.isNotEmpty
+              ? ModelCallStatus.rejected
+              : ModelCallStatus.failed,
         );
       }
       if (candidate != null &&
@@ -694,6 +855,7 @@ class VoiceInputController extends ChangeNotifier {
       _polishSubscription = null;
       if (identical(_polishCompletion, completion)) _polishCompletion = null;
     }
+    if (_route != null) _warnings.add('润色失败或结果未通过校验，已保留原转写。');
     return source;
   }
 
@@ -733,6 +895,7 @@ class VoiceInputController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _stopUpload();
     _pressed = false;
     _timer?.cancel();
     _timer = null;

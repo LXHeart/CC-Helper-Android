@@ -151,7 +151,7 @@ class DioLlmClient implements LlmClient {
       await controller.close();
       return;
     }
-    if (canSend?.call() == false) {
+    if (cancelled() || canSend?.call() == false) {
       controller.add(const Fail(OutboundBlocked()));
       await controller.close();
       return;
@@ -203,17 +203,31 @@ class DioLlmClient implements LlmClient {
         return;
       }
 
-      await for (final chunk in body.stream) {
-        parser.addBytes(chunk);
-        for (final frame in parser.takeFrames()) {
-          for (final event in _mapFrame(frame, tracker)) {
-            controller.add(event);
-            if (event is Done) done = true;
-            if (event is Fail) failed = true;
+      // 允许结束帧之后单独返回用量。网关只发心跳或保持长连接时也能及时结束。
+      final chunks = StreamIterator(body.stream);
+      final tail = Stopwatch();
+      try {
+        while (!done && !failed) {
+          final remaining = const Duration(seconds: 2) - tail.elapsed;
+          if (remaining <= Duration.zero) break;
+          final next = chunks.moveNext();
+          final received = tail.isRunning
+              ? await next.timeout(remaining, onTimeout: () => false)
+              : await next;
+          if (!received) break;
+          parser.addBytes(chunks.current);
+          for (final frame in parser.takeFrames()) {
+            for (final event in _mapFrame(frame, tracker)) {
+              controller.add(event);
+              if (event is Done) done = true;
+              if (event is Fail) failed = true;
+            }
+            if (done || failed) break;
           }
-          if (done || failed) break;
+          if (tracker.finished && !tail.isRunning) tail.start();
         }
-        if (done || failed) break;
+      } finally {
+        unawaited(chunks.cancel());
       }
       if (!done && !failed) {
         parser.flush();
@@ -227,6 +241,11 @@ class DioLlmClient implements LlmClient {
         }
       }
 
+      // 部分网关在 finish_reason 后直接关闭连接，不另发 [DONE]。
+      if (!done && !failed && tracker.finished && !cancelled()) {
+        controller.add(Done(tokens: tracker.tokens, costCny: tracker.costCny));
+        done = true;
+      }
       if (done || failed) {
         // 已到正常终态或失败态，直接收流，不再叠加「中断」。
         await controller.close();
@@ -305,7 +324,7 @@ class DioLlmClient implements LlmClient {
         for (final event in events) {
           controller.add(event);
         }
-        controller.add(Done(tokens: _usage(body)));
+        controller.add(Done(tokens: _usage(body), costCny: _costCny(body)));
       }
       await controller.close();
     } on DioException catch (error) {
@@ -731,18 +750,42 @@ class DioLlmClient implements LlmClient {
     return body;
   }
 
+  double? _costCny(Map<Object?, Object?> body) {
+    final usage = body['usage'] ?? body['usageMetadata'];
+    if (usage is! Map) return null;
+    final value =
+        usage['cost_cny'] ??
+        (usage['currency'] == 'CNY' ? usage['cost'] : null);
+    return value is num && value.isFinite && value >= 0
+        ? value.toDouble()
+        : null;
+  }
+
   int? _usage(Map<Object?, Object?> body) {
     final usage = body['usage'] ?? body['usageMetadata'];
     if (usage is! Map) return null;
     final total = usage['total_tokens'] ?? usage['totalTokenCount'];
-    return total is int && total >= 0 ? total : null;
+    if (total is int && total >= 0) return total;
+    final input =
+        usage['input_tokens'] ??
+        usage['prompt_tokens'] ??
+        usage['promptTokenCount'];
+    final output =
+        usage['output_tokens'] ??
+        usage['completion_tokens'] ??
+        usage['candidatesTokenCount'];
+    if (input is! int || input < 0 || output is! int || output < 0) return null;
+    final sum = input + output;
+    return sum >= 0 ? sum : null;
   }
 
   /// 把一条 SSE 帧映射成 0..n 个 [LlmEvent]。
   List<LlmEvent> _mapFrame(SseFrame frame, _ToolCallTracker tracker) {
     final data = frame.data.trim();
     if (data.isEmpty) return const <LlmEvent>[];
-    if (data == kSseDone) return [Done(tokens: tracker.tokens)];
+    if (data == kSseDone) {
+      return [Done(tokens: tracker.tokens, costCny: tracker.costCny)];
+    }
 
     Object? decoded;
     try {
@@ -754,9 +797,15 @@ class DioLlmClient implements LlmClient {
     if (decoded is! Map<String, Object?>) {
       return const <LlmEvent>[Fail(LlmError.badResponse)];
     }
-    tracker.tokens = _usage(decoded) ?? tracker.tokens;
+    final tokens = _usage(decoded);
+    final cost = _costCny(decoded);
+    tracker.tokens = tokens ?? tracker.tokens;
+    tracker.costCny = cost ?? tracker.costCny;
+    // 结束原因只终止内容生成。随后仍可接收用量，但不得再执行工具或追加正文。
+    if (tracker.finished) return const [];
     final choices = decoded['choices'];
-    if (choices is List && choices.isEmpty && tracker.tokens != null) {
+    if ((choices == null || choices is List && choices.isEmpty) &&
+        (tokens != null || cost != null)) {
       return const [];
     }
     if (choices is! List<Object?> || choices.isEmpty) {
@@ -830,13 +879,12 @@ class DioLlmClient implements LlmClient {
       final callId = tracker.lastCallId;
       if (callId != null) {
         events.add(ToolCallEnd(callId: callId));
-        // MiniMax M2.7 可用 finish_reason 结束 SSE，不再追加 [DONE]。
-        events.add(Done(tokens: tracker.tokens));
+        tracker.finished = true;
       } else {
         events.add(const Fail(LlmError.badResponse));
       }
     } else if (finishReason == 'stop') {
-      events.add(Done(tokens: tracker.tokens));
+      tracker.finished = true;
     }
     return events;
   }
@@ -871,7 +919,9 @@ LlmError mapDioError(DioException error) {
 ///   · 也可能把名字**拆成多片**（分片拼接）；
 ///   · 也可能**整名重复下发**（重复分片按「重复」忽略，不叠加成 `kit.kit.lunar`）。
 class _ToolCallTracker {
+  bool finished = false;
   int? tokens;
+  double? costCny;
   final Map<int, String> _callIds = <int, String>{};
 
   /// 累计函数名（`index` → 累计后的完整名字）。

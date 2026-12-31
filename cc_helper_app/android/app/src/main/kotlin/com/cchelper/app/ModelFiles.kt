@@ -19,6 +19,21 @@ internal class ModelFiles {
     private data class Verdict(val modified: Long, val valid: Boolean)
     private val checked = mutableMapOf<Artifact, Verdict>()
 
+    // Adopt only the exact V16 cache directory. Normal SHA-256 verification still
+    // runs before decoding and never trusts a successful rename as validation.
+    @Synchronized fun migrateZipformer(cache: File, root: File, files: List<Artifact>) {
+        val old = File(cache, "zipformer-zh-int8-2025-04-01")
+        val dest = File(root, "zipformer")
+        if (!old.isDirectory || dest.exists() || File(root, "zipformer.tmp").exists()) return
+        if (old.list()?.toSet() != files.map { it.name }.toSet()) return
+        if (old.canonicalFile != File(cache.canonicalFile, old.name)) return
+        if (files.any { file ->
+            val path = File(old, file.name)
+            !path.isFile || path.length() != file.bytes || path.canonicalFile != File(old.canonicalFile, file.name)
+        }) return
+        old.renameTo(dest)
+    }
+
     @Synchronized fun forget(files: List<Artifact>) = files.forEach { checked.remove(it) }
 
     // Only used after the already hashed and tested staging directory was atomically renamed.

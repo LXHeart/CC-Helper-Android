@@ -13,6 +13,9 @@
 
 namespace {
 std::atomic<int64_t> generation{0};
+// A timed-out headless review must not invalidate a queued foreground request.
+std::atomic<int64_t> cancelledReview{0};
+thread_local int64_t activeReview = 0;
 int threads = 2;
 void require(bool ok) {
     if (!ok) throw std::runtime_error("inference");
@@ -121,11 +124,12 @@ std::vector<float> embed(const char* path, std::vector<int64_t> ids) {
     return encoder->encode(ids);
 }
 bool stopped(void* ticket) {
-    return generation.load() != *static_cast<int64_t*>(ticket);
+    return generation.load() != *static_cast<int64_t*>(ticket) ||
+           (activeReview && cancelledReview.load() >= activeReview);
 }
 std::string plan(const char* path, const std::string& prompt, const char* grammar, int64_t ticket,
         const std::string& projector = {}, const std::vector<std::string>& images = {},
-        std::function<void(const char*, int)> emit = {}) {
+        std::function<void(const char*, int)> emit = {}, int outputLimit = 512) {
     require(!stopped(&ticket));
     if (!model) {
         unload();
@@ -170,7 +174,7 @@ std::string plan(const char* path, const std::string& prompt, const char* gramma
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(64, 1.08f, 0, 0));
     }
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
-    const int limit = grammar ? 32 : 512;
+    const int limit = grammar ? 32 : outputLimit;
     llama_pos past = 0;
     if (images.empty()) {
         std::vector<llama_token> tokens(4096 - limit);
@@ -259,6 +263,23 @@ static std::string readBytes(JNIEnv* env, jbyteArray bytes) {
     std::string result(env->GetArrayLength(bytes), '\0');
     env->GetByteArrayRegion(bytes, 0, result.size(), reinterpret_cast<jbyte*>(result.data()));
     return result;
+}
+JNI_METHOD(void) Java_com_cchelper_app_ReviewNative_cancel(JNIEnv*, jobject, jlong ticket) {
+    auto old = cancelledReview.load();
+    while (old < ticket && !cancelledReview.compare_exchange_weak(old, ticket)) {}
+}
+JNI_METHOD(jbyteArray) Java_com_cchelper_app_ReviewNative_run(JNIEnv* env, jobject, jstring path,
+        jbyteArray prompt, jint limit, jlong id, jlong ticket) {
+    struct Reset { ~Reset() { activeReview = 0; } } reset;
+    try {
+        require(ticket > 0 && limit > 0 && limit <= 256);
+        activeReview = ticket;
+        auto output = plan(stringOf(env, path).c_str(), readBytes(env, prompt), nullptr, id,
+            {}, {}, {}, limit);
+        auto bytes = env->NewByteArray(output.size());
+        if (bytes) env->SetByteArrayRegion(bytes, 0, output.size(), reinterpret_cast<const jbyte*>(output.data()));
+        return bytes;
+    } catch (...) { return nullptr; }
 }
 JNI_METHOD(jbyteArray) Java_com_cchelper_app_LocalNative_chat(JNIEnv* env, jobject self, jstring path,
         jstring projector, jbyteArray prompt, jobjectArray images, jlong id) {

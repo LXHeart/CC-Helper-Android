@@ -43,11 +43,12 @@ class NotesIntentVerdict {
 
 /// 意图门（**保守白名单**；不确定 → 不发内容）。
 ///
-/// ⚠️ 只认两类明确表述（其余一律不授权）：
+/// ⚠️ 只认以下明确表述（其余一律不授权）：
 ///   ① 「根据 / 基于 / 按着 / 结合 / 参考（我的）笔记 + **生成类动词**」
 ///      （回答 / 总结 / 概括 / 归纳 / 改写 / 整理 / 生成 / 写 / 续写 /
 ///      说说 / 讲 / 分析……检索与存取动词不在内 → 「根据笔记找一下」不授权）；
 ///   ② 「笔记里记了 / 写了 / 说了 …」（用户明确指向笔记内容来回答）。
+///   ③ 「总结我的笔记中关于…」（先说任务再限定笔记范围）。
 abstract final class NotesIntentGate {
   /// 生成类动词（紧跟「（我的）笔记」之后才构成授权；**检索 / 存取类不算**）。
   static const String _generationVerbs =
@@ -55,7 +56,7 @@ abstract final class NotesIntentGate {
 
   /// 形态①：引导语 + 「笔记」+ 生成类动词（词间只允许有限连接成分，不跨词）。
   static final RegExp _explicitLead = RegExp(
-    '(?:根据|依照|按照|基于|结合|参考|凭借|依托)(?:一下)?'
+    '(?:根据|依照|按[照着]?|基于|结合|参考|凭借|依托)(?:一下)?'
     '(?:我的|本机的|这台设备上的)?'
     '笔记(?:的内容|的全部内容|内容|里(?:面)?)?'
     '(?:来|去|给我|帮我)?(?:$_generationVerbs)',
@@ -66,16 +67,22 @@ abstract final class NotesIntentGate {
     '(?:我的|本机的)?笔记里(?:面)?(?:记|写|说)(?:了|的|着|过)',
   );
 
+  static final RegExp _summaryFirst = RegExp(
+    '^(?:请|麻烦)?(?:你)?(?:帮我|给我)?(?:总结|概括|归纳|整理|梳理)(?:一下)?'
+    '(?:我的|本机的|这台设备上的)笔记(?:中|里(?:面)?|的内容)?(?:关于|有关)?',
+  );
+
   /// 判定一句话是否构成「明确按笔记回答」授权；授权时给出问题文本。
   static NotesIntentVerdict detect(String raw) {
     final text = raw.trim();
     if (text.isEmpty ||
         RegExp(
-          '(?:不(?:要|用|许|能|必|想)?|别|禁止|拒绝).{0,12}笔记|笔记.{0,6}(?:不要|别|禁止)(?:发|传|用|读)',
+          '(?:不(?:要|用|许|能|必|想)?|别|禁止|拒绝|勿|严禁).{0,24}笔记|笔记.{0,24}(?:不要|别|禁止|不许|不得|勿|拒绝).{0,6}(?:发|传|用|读|共享|提供|总结)',
         ).hasMatch(text)) {
       return NotesIntentVerdict.denied;
     }
-    final lead = _explicitLead.firstMatch(text);
+    final lead =
+        _explicitLead.firstMatch(text) ?? _summaryFirst.firstMatch(text);
     if (lead != null) {
       return NotesIntentVerdict(
         authorized: true,

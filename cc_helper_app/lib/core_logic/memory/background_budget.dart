@@ -8,6 +8,9 @@ enum BackgroundBudgetUnit {
 
   /// 输入与输出合计用量。
   tokens,
+
+  /// 纯本机推理仅受每日次数限制。
+  calls,
 }
 
 /// 用整数计算每百万 Token 的价格，避免小额请求多次累加时丢失精度。
@@ -300,6 +303,13 @@ class BackgroundBudgetConfig {
 
   /// 所选单位必须有有效上限。
   bool get hasLimit => switch (unit) {
+    BackgroundBudgetUnit.calls =>
+      (modelAssignment == 'local::vl' ||
+              !enabled && modelAssignment == 'unassigned') &&
+          monthlyLimit == null &&
+          monthlyTokenLimit == null &&
+          inputPricePerMillion == null &&
+          outputPricePerMillion == null,
     BackgroundBudgetUnit.currency =>
       validBudgetAmount(monthlyLimit) &&
           monthlyLimit! > 0 &&

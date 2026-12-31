@@ -21,6 +21,7 @@ class _ScriptedPool extends ModelPoolNotifier {
 
   @override
   ModelPoolConfig build() => ModelPoolConfig(
+    rulePreferences: true,
     providers: [
       PoolProvider(
         id: endpoint.providerId,
@@ -48,5 +49,5 @@ class _ScriptedPool extends ModelPoolNotifier {
       ])
         cap: '${endpoint.providerId}::${endpoint.model}',
     },
-  );
+  ).withPermission(AiCapability.preference, true);
 }

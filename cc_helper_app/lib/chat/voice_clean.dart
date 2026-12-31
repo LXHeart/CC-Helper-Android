@@ -238,6 +238,8 @@ List<String> _numericStrings(String text) => <String>[
 
 List<String> _chineseNumerals(String text) => <String>[
   for (final match in _chineseNumberPattern.allMatches(text)) match[0]!,
+  for (final match in RegExp(r'[元块]\s*[零〇一二两三四五六七八九](?:毛|角)?').allMatches(text))
+    match[0]!,
 ];
 
 List<String> _actionOccurrences(String text) {

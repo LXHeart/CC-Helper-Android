@@ -135,6 +135,40 @@ void _expectOverlayTextStyle(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('窄屏下本次仅本机按钮可用，提交后关闭且云端零调用', (tester) async {
+    _useDprOne(tester);
+    tester.view.physicalSize = const Size(320, 720);
+    final llm = ScriptedLlmClient();
+    await tester.pumpWidget(
+      _host(
+        themeMode: ThemeMode.light,
+        llm: llm,
+        overrides: [modelPoolProvider.overrideWith(AttachmentModelPool.new)],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byKey(const Key('chat-only-local'));
+    expect(
+      tester
+          .getRect(button)
+          .overlaps(tester.getRect(find.byKey(const Key('island-capsule')))),
+      isFalse,
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('仅本机'), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(button));
+    expect(container.read(privateModeProvider), isTrue);
+    container.read(chatControllerProvider.notifier).send('本地消息');
+    await tester.pumpAndSettle();
+    expect(container.read(privateModeProvider), isFalse);
+    expect(llm.callCount, 0);
+    expect(
+      container.read(chatControllerProvider).entries.last.text,
+      contains('没有发送'),
+    );
+  });
+
   testWidgets('录音面板在输入区上方，输入命中位置保持不变', (tester) async {
     _useDprOne(tester);
     tester.view.padding = const FakeViewPadding(top: 44, bottom: 24);

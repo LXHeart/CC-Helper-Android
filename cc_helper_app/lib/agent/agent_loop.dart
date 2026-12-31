@@ -206,6 +206,7 @@ class AgentLoop {
       model: request.model,
       capability: request.capability,
       pinnedPool: request.pinnedPool,
+      operationId: request.operationId,
       beforeDispatch: request.beforeDispatch,
       messages: messages,
       tools: request.tools,

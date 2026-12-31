@@ -15,7 +15,18 @@ enum VoiceMessageStatus {
 /// A recording is submitted synchronously, before stopping/recognizing it.
 class VoiceSubmission {
   /// Captures duration and deferred transcript without retaining audio here.
-  VoiceSubmission({required this.duration, required this.result});
+  VoiceSubmission({
+    required this.duration,
+    required this.result,
+    this.operationId,
+    this.localOnly = false,
+  });
+
+  /// 录音开始后启用的限制不能被松手后的设置重置解除。
+  final bool localOnly;
+
+  /// 仅用于关联本次语音与后续聊天。
+  final String? operationId;
 
   /// Recorded duration, capped by the recording controller.
   final Duration duration;

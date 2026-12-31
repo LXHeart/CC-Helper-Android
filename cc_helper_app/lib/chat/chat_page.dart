@@ -24,6 +24,8 @@
 import 'dart:async';
 
 import '../local_agent/local_assistant_page.dart' show LocalActionEditor;
+import '../local_agent/routing.dart' show privateModeProvider;
+import '../widgets/line_icons.dart';
 import '../agent/tool_registry.dart' show ToolResult;
 import '../memory/personal_memory_page.dart' show LocalAssistantEntry;
 
@@ -633,6 +635,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
     ).overLimit;
     final safeTop = MediaQuery.paddingOf(context).top;
     final islandTop = safeTop + 8;
+    final onlyLocal = ref.watch(privateModeProvider);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _statusBarStyle(context),
       child: Stack(
@@ -698,6 +701,74 @@ class _ChatPageState extends ConsumerState<ChatPage>
                     if (!mounted) return;
                     setState(() => _pendingAttachments = attachments);
                   },
+                ),
+                Positioned(
+                  top: islandTop,
+                  right: 0,
+                  child: Semantics(
+                    toggled: onlyLocal,
+                    label: '本次仅本机',
+                    button: true,
+                    child: Tooltip(
+                      message: '本次仅本机，禁止发送录音、问题和资料给云端',
+                      child: InkWell(
+                        key: const Key('chat-only-local'),
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          ref
+                              .read(privateModeProvider.notifier)
+                              .setEnabled(!onlyLocal);
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  onlyLocal
+                                      ? '下一条按已选模型处理。'
+                                      : '本次仅本机。录音、问题和资料均不上传，提交后开关自动关闭。',
+                                ),
+                              ),
+                            );
+                        },
+                        child: Container(
+                          width: 44,
+                          height: 46,
+                          decoration: onlyLocal
+                              ? BoxDecoration(
+                                  color: tokens.color('blue-bg'),
+                                  shape: BoxShape.circle,
+                                )
+                              : null,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              LineIcon(
+                                onlyLocal ? 'lock' : 'shield',
+                                size: 18,
+                                color: tokens.color(
+                                  onlyLocal ? 'blue-d' : 'sub',
+                                ),
+                              ),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    onlyLocal ? '仅本机' : '隐私',
+                                    style: TextStyle(
+                                      fontSize: AppFontScale.micro.size,
+                                      color: tokens.color(
+                                        onlyLocal ? 'blue-d' : 'sub',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 if (showBanner)
                   Positioned(

@@ -33,6 +33,8 @@ void main() {
     int threshold = kDefaultCompressionThreshold,
     bool old = false,
     bool sameDocument = false,
+    bool failFirst = false,
+    Map<AiCapability, String> routes = const {},
   }) async {
     dir = await Directory.systemTemp.createTemp('cc-test-artifacts-');
     addTearDown(() => dir.delete(recursive: true));
@@ -43,6 +45,11 @@ void main() {
       final body =
           jsonDecode(await utf8.decoder.bind(r).join()) as Map<String, Object?>;
       requests.add((path: r.uri.path, body: body));
+      if (failFirst && requests.length == 1) {
+        r.response.statusCode = HttpStatus.internalServerError;
+        await r.response.close();
+        return;
+      }
       r.response.headers.contentType = ContentType('text', 'event-stream');
       r.response.add(switch (body['model']) {
         'receipt' => fixture.sseText('测试商店|13.25|2025-01-02|购物'),
@@ -125,8 +132,9 @@ void main() {
               AiCapability.vision: 'a::vision',
               AiCapability.receipt: 'b::receipt',
               AiCapability.document: sameDocument ? 'a::notes' : 'b::document',
+              ...routes,
             },
-          ).encode();
+          ).withPermission(AiCapability.preference, true).encode();
     final prefs = MemorySettingsPrefs({kModelPoolPref: raw});
     consent = MemoryNotesEgressConsentStore();
     await consent.markExplained(
@@ -189,6 +197,233 @@ void main() {
       }
     }
     fail('处理未结束，未获得稳定的对话终态');
+  }
+
+  for (final words in [
+    '不要把这份资料发到网上',
+    '仅在手机上处理',
+    '请不要用云端',
+    '禁止将此文件发送给第三方',
+    '这份资料不出网',
+    '只允许本地处理',
+    '这份材料请勿发送到网络',
+    '这段文字切勿离开本机',
+    '这段语音不要传给服务器',
+    '请不要用云服务处理这份文档',
+    '请仅在我的手机上处理',
+  ]) {
+    test('明确拒绝外发，文档模型零请求 $words', () async {
+      await prepare();
+      final entries = await send(words, attachment: await file('PRIVATE_FILE'));
+      expect(entries.last.text, contains('没有发送'));
+      expect(requests, isEmpty);
+      expect(store.readLog, isEmpty);
+    });
+  }
+
+  test('失败消息选择仅本机重试，缓存请求及后续普通重试均不得外发', () async {
+    await prepare(failFirst: true);
+    final entries = await send('缓存重试测试');
+    final user = entries.singleWhere((e) => e.role == ChatRole.user);
+    expect(user.status, ChatStatus.failed);
+    expect(requests, hasLength(1));
+    c.read(privateModeProvider.notifier).setEnabled(true);
+    for (var i = 0; i < 2; i++) {
+      chat.retry(user.id);
+      await fixture.settle();
+      expect(c.read(privateModeProvider), isFalse);
+      expect(
+        c
+            .read(chatControllerProvider)
+            .entries
+            .firstWhere((e) => e.id == user.id)
+            .reason,
+        contains('本机'),
+      );
+      expect(requests, hasLength(1));
+    }
+  });
+
+  test('仅本机锁定当前消息及附件，自动复位后不会随下一条问题回放', () async {
+    await prepare();
+    c.read(privateModeProvider.notifier).setEnabled(true);
+    await send('PRIVATE_WORDS', attachment: await file('PRIVATE_FILE'));
+    expect(c.read(privateModeProvider), isFalse);
+    expect(requests, isEmpty);
+    expect(store.readLog, isEmpty);
+    await send('下一条', attachment: await file('NEXT_FILE'));
+    final wire = jsonEncode(requests.single.body);
+    expect(wire, contains('NEXT_FILE'));
+    expect(wire, isNot(contains('PRIVATE')));
+  });
+
+  for (final words in [
+    '找一下充电器',
+    '帮我算一下圆的面积',
+    '帮我查一下如何提高睡眠质量',
+    '请解释一下为什么今天消费更谨慎',
+    '帮我记一下',
+    '帮我算一下 2 加 3',
+    '查一下上海天气',
+    '今天消费为什么比以前更谨慎？',
+  ]) {
+    test('普通问答或本机意图不可切换到云端工具 $words', () async {
+      await prepare(
+        routes: {
+          AiCapability.text: 'local::vl',
+          AiCapability.intent: 'local::vl',
+        },
+      );
+      await send(words);
+      expect(requests, isEmpty);
+      expect(store.readLog, isEmpty);
+    });
+  }
+
+  for (final words in [
+    '请总结我的笔记中关于出差的安排',
+    '请根据我的笔记总结出差的安排',
+    '请按笔记回答出差的安排',
+    '我的笔记里记了什么出差计划',
+  ]) {
+    test('明确按笔记作答使用笔记模型 $words', () async {
+      await prepare();
+      await send(words);
+      expect(requests.single.body['model'], 'notes');
+      expect(jsonEncode(requests.single.body), contains(words));
+    });
+  }
+
+  for (final words in ['请精简公告：周一营业。', '帮我复盘面试，我回答：添加了缓存。']) {
+    test('本机专用任务与云端文档分配冲突，不发送正文或历史 $words', () async {
+      await prepare(
+        routes: {
+          AiCapability.interview: 'local::vl',
+          AiCapability.announcement: 'local::vl',
+        },
+      );
+      await send('请阅读这份材料', attachment: await file('FIRST_FILE'));
+      final entries = await send(words, attachment: await file('SECOND_FILE'));
+      expect(entries.last.text, contains('分开'));
+      expect(requests, hasLength(1));
+      expect(jsonEncode(requests.single.body), isNot(contains('SECOND_FILE')));
+    });
+  }
+
+  test('公告模型与 PDF 及图片分配一致，只发送新材料，不带历史或工具', () async {
+    await prepare(
+      routes: {
+        AiCapability.announcement: 'b::scan',
+        AiCapability.vision: 'b::scan',
+      },
+    );
+    final image = await file('PAGE_MARKER', image: true);
+    final pdf = ChatAttachment(
+      kind: AttachmentKind.pdf,
+      name: 'scan.pdf',
+      bytes: image.bytes,
+      totalPages: 1,
+      pages: [AttachmentPage(path: image.path!, width: 1, height: 1)],
+    );
+    await send('上一轮问题', attachment: pdf);
+    await send('请精简公告', attachment: pdf, second: image);
+    final body = requests.last.body;
+    expect(requests, hasLength(2));
+    expect(body['model'], 'scan');
+    expect(body, isNot(contains('tools')));
+    final wire = jsonEncode(body);
+    expect(wire, contains('精简稿'));
+    expect(wire, isNot(contains('上一轮问题')));
+    expect(
+      base64Encode(utf8.encode('PAGE_MARKER')).allMatches(wire),
+      hasLength(2),
+    );
+  });
+
+  for (final docx in [true, false]) {
+    test('模型窗口足够，文本和 DOCX 保留末尾 docx=$docx', () async {
+      await prepare(window: 128000, threshold: 100000);
+      final data = await file('HEADMARKER${'x' * 15000}TAILMARKER');
+      await send(
+        '请分析这份文件的末尾',
+        attachment: docx
+            ? data.copyWith(name: 'file.docx', kind: AttachmentKind.docx)
+            : data,
+      );
+      final wire = jsonEncode(requests.single.body);
+      expect(wire, contains('HEADMARKER'));
+      expect(wire, contains('TAILMARKER'));
+      expect(wire, contains('请分析这份文件的末尾'));
+    });
+  }
+
+  test('用户主动选择末段，仅该段进入模型请求', () async {
+    await prepare();
+    await send(
+      '分析日期，只读附件最后一段',
+      attachment: await file('HEAD${'中' * 1600}TAIL'),
+    );
+    final wire = jsonEncode(requests.single.body);
+    expect(wire, isNot(contains('HEAD')));
+    expect(wire, contains('TAIL'));
+    expect(wire, contains('共 3 段'));
+  });
+
+  for (final cancel in [true, false]) {
+    test('笔记说明卡等待中改无关模型，取消整次请求=$cancel', () async {
+      await prepare(sameDocument: true);
+      await consent.resetAll();
+      final commands = c.read(toolServicesProvider).notesCommands!;
+      expect(
+        (await commands.add(title: null, body: fixture.kSentinelJ1)).ok,
+        isTrue,
+      );
+      chat.send('请总结我的笔记中关于体检日期的安排', attachments: [await file('NOTE_FILE')]);
+      await fixture.settle();
+      final card = c.read(chatControllerProvider).entries.last.card!;
+      expect(
+        card.disclosures.map((d) => d.text).join(),
+        contains('仍会发送本次问题和附件'),
+      );
+      final current = c.read(modelPoolProvider);
+      expect(
+        await c
+            .read(modelPoolProvider.notifier)
+            .save(
+              current.copyWith(
+                assignments: {
+                  ...current.assignments,
+                  AiCapability.opener: 'local::vl',
+                },
+              ),
+            ),
+        isTrue,
+      );
+      chat.onCardAction(
+        card.actions.singleWhere(
+          (a) =>
+              a.id == (cancel ? 'notes_egress_cancel' : 'notes_egress_allow'),
+        ),
+      );
+      for (
+        var i = 0;
+        i < 100 && c.read(chatControllerProvider).processing;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await fixture.settle();
+      expect(c.read(chatControllerProvider).processing, isFalse);
+      if (cancel) {
+        expect(requests, isEmpty);
+        expect(store.readLog, isEmpty);
+        expect(await consent.explainedCount(), 0);
+      } else {
+        expect(requests.single.body['model'], 'notes');
+        expect(jsonEncode(requests.single.body), contains('NOTE_FILE'));
+        expect(jsonEncode(requests.single.body), contains('SENJ1'));
+      }
+    });
   }
 
   test('冷启动后只发送同目标历史，其他服务、同服务其他模型与未知来源只留在本机', () async {
@@ -300,13 +535,21 @@ void main() {
     expect(entries.last.text, contains('13.25'));
   });
 
-  test('只讨论概念不会把普通文字发给另一家工具供应商', () async {
-    await prepare();
-    await send('为什么良好的习惯有助于控制体重？');
-    expect(requests.single.path, '/a/chat/completions');
-    expect(requests.single.body['model'], 'chat');
-    expect(requests.single.body, isNot(contains('tools')));
-  });
+  for (final question in [
+    '为什么良好的习惯有助于控制体重？',
+    '今天消费为什么比以前更谨慎？',
+    '帮我算一下 2 加 3',
+    '帮我查一下如何提高睡眠质量',
+    '帮我找一下天气预报',
+  ]) {
+    test('普通问题只交给文字模型 $question', () async {
+      await prepare();
+      await send(question);
+      expect(requests.single.path, '/a/chat/completions');
+      expect(requests.single.body['model'], 'chat');
+      expect(requests.single.body, isNot(contains('tools')));
+    });
+  }
 
   test('工具首轮和结果回填都发给工具模型，文字模型零请求', () async {
     await prepare();
@@ -346,12 +589,8 @@ void main() {
       final rows = (body['messages']! as List<Object?>)
           .cast<Map<String, Object?>>();
       expect(rows.singleWhere((m) => m['role'] == 'user')['content'], words);
-      if (target == 'extract') {
-        expect(body['tools'], hasLength(1));
-        expect(jsonEncode(body['tools']), contains('preference.candidate'));
-      } else {
-        expect(body, isNot(contains('tools')));
-      }
+      expect(body, isNot(contains('tools')));
+      if (target == 'extract') expect(rows.first['content'], contains('JSON'));
     });
   }
 

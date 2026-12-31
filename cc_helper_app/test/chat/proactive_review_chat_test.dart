@@ -5,6 +5,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/memory/memory_policy.dart';
 import 'package:cc_helper_app/notify/notification_service.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
@@ -183,7 +184,7 @@ void main() {
         version: config.reviewVersion!,
         prepare: (_, _) async =>
             (prompt, limit) async => (
-              text: shift || wish || invitation ? 'ASK' : _question,
+              text: shift || wish || invitation || progress ? 'ASK' : _question,
               input: 50,
               output: 20,
             ),
@@ -248,7 +249,7 @@ void main() {
     final controller = container.read(chatControllerProvider.notifier);
     await controller.initHistory();
     container.read(connectivityProvider.notifier).reportKeyConfigured();
-    final state = () => container.read(chatControllerProvider);
+    ChatState state() => container.read(chatControllerProvider);
     final db = container.read(storageSessionProvider).service;
     await db.personalMemoryStore.save(
       title: '队列',
@@ -309,7 +310,7 @@ void main() {
     final controller = container.read(chatControllerProvider.notifier);
     await controller.initHistory();
     container.read(connectivityProvider.notifier).reportKeyConfigured();
-    final state = () => container.read(chatControllerProvider);
+    ChatState state() => container.read(chatControllerProvider);
     controller.send('我的小鹭工具上线了，太开心了！');
     await flush();
     expect(state().entries.last.text, contains('恭喜'));
@@ -468,7 +469,7 @@ void main() {
     final controller = container.read(chatControllerProvider.notifier);
     await controller.initHistory();
     await controller.deliverReviewIfNeeded();
-    final state = () => container.read(chatControllerProvider);
+    ChatState state() => container.read(chatControllerProvider);
     expect(state().entries.last.text, progressReviewQuestion);
     container.read(connectivityProvider.notifier).reportKeyConfigured();
     controller.send('为什么问');
@@ -496,7 +497,7 @@ void main() {
       final controller = container.read(chatControllerProvider.notifier);
       await controller.initHistory();
       await controller.deliverReviewIfNeeded();
-      final state = () => container.read(chatControllerProvider);
+      ChatState state() => container.read(chatControllerProvider);
       expect(state().entries.last.text, wishQuestion);
       container.read(connectivityProvider.notifier).reportKeyConfigured();
 

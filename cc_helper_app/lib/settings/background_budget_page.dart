@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../storage/background_budget_ledger.dart';
 import '../tokens/app_tokens.dart';
 import 'background_budget.dart';
 import 'strict_ui_preferences.dart';
@@ -75,6 +76,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
   BackgroundBudgetEstimate? _estimate;
 
   BackgroundBudgetConfig get _config => widget.config;
+  bool get _local => widget.model?.localOnly == true;
   bool get _sameModel =>
       _config.matchesModel(widget.model?.assignment, widget.model?.endpoint);
   bool get _money => _estimate?.hasReliablePrice == true && !_preferTokens;
@@ -183,12 +185,16 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
     final model = widget.model;
     if (_estimate == null || model == null) return;
     final amount = _money ? _price(_limit) : null;
-    final tokens = _money ? null : int.tryParse(_limit.text.trim(), radix: 10);
+    final tokens = _money || _local
+        ? null
+        : int.tryParse(_limit.text.trim(), radix: 10);
     final next = BackgroundBudgetConfig(
       enabled: true,
       modelAssignment: model.assignment,
       endpointId: model.endpoint,
-      unit: _money
+      unit: _local
+          ? BackgroundBudgetUnit.calls
+          : _money
           ? BackgroundBudgetUnit.currency
           : BackgroundBudgetUnit.tokens,
       monthlyLimit: amount,
@@ -227,17 +233,22 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       children: [
         _section('后台使用的模型', [
           Text(widget.model?.label ?? '请在「AI 能力」为后台思考或主动聊天选择可用的模型。'),
-          if (_config.hasLimit)
+          if (_config.unit == BackgroundBudgetUnit.calls)
+            Text('上次确认的本机上限为每天 ${_config.dailyThoughtLimit} 次')
+          else if (_config.hasLimit)
             Text(
               '${_config.enabled ? '已确认' : '上次设置'}的每月上限为 ${_limitLabel(_config)}',
             ),
           if (stale) const Text('后台模型或服务地址已更换。原预算已暂停，请核对新价格并重新确认。'),
-          const Text('估算只在本机完成，不读取个人内容或调用模型。是否允许后台调用模型和使用兴趣标签，请在下方单独选择。'),
+          if (widget.model?.hasLocal == true)
+            const Text('本机推理只计次数，不消耗云端额度。本机模型不可用时跳过，不会自动改用云端。')
+          else
+            const Text('估算只在本机完成，不读取个人内容或调用模型。是否允许后台调用模型和使用兴趣标签，请在下方单独选择。'),
           if (_config.hasLimit) _usage(),
         ]),
         if (widget.model != null) ...[
-          _section('估算依据', [
-            const Text('以下是每次回顾的预计用量，可自行修改。没有可靠的人民币单价时，请留空。'),
+          _section(_local ? '本机调用限制' : '估算依据', [
+            if (!_local) const Text('以下是每次云端回顾的预计用量，可自行修改。没有可靠的人民币单价时，请留空。'),
             DropdownButtonFormField<int>(
               initialValue: _daily,
               decoration: const InputDecoration(labelText: '每天最多思考'),
@@ -256,18 +267,20 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
                       _calculate();
                     }),
             ),
-            _field('每次输入 Token', _input),
-            _field('每次输出 Token', _output),
-            if (widget.model!.multiple)
-              const Text('两项功能选用了不同模型，按合计 Token 限制用量，避免混用单价。')
-            else ...[
-              _field('输入价格 / 百万 Token', _inputPrice, decimal: true),
-              _field('输出价格 / 百万 Token', _outputPrice, decimal: true),
+            if (!_local) ...[
+              _field('每次输入 Token', _input),
+              _field('每次输出 Token', _output),
+              if (widget.model!.multiple)
+                const Text('两项功能选用了不同模型，按合计 Token 限制用量，避免混用单价。')
+              else ...[
+                _field('输入价格 / 百万 Token', _inputPrice, decimal: true),
+                _field('输出价格 / 百万 Token', _outputPrice, decimal: true),
+              ],
+              OutlinedButton(
+                onPressed: _saving ? null : () => setState(_calculate),
+                child: const Text('重新估算'),
+              ),
             ],
-            OutlinedButton(
-              onPressed: _saving ? null : () => setState(_calculate),
-              child: const Text('重新估算'),
-            ),
           ]),
           if (_estimate case final estimate?) _suggestion(estimate),
         ],
@@ -306,66 +319,131 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
           };
           final last = usage.lastCapability == 'opener' ? '主动聊天' : '后台思考';
           final summary =
-              "${usage.lastCapability == null ? '' : '最近一次$last · ${usage.lastModel ?? '模型标识已隐藏'} · ${usage.lastPending ? '预留' : '用量'} ${usage.lastTokens} Token。\n'}"
+              "${usage.lastCapability == null
+                  ? ''
+                  : usage.lastModel == 'local::vl'
+                  ? '最近一次$last · 本机 Qwen3-VL-2B。\n'
+                  : '最近一次$last · ${usage.lastModel ?? '模型标识已隐藏'} · ${usage.lastPending ? '预留' : '用量'} ${usage.lastTokens} Token。\n'}"
               "${source == null ? '' : '本月最近一次进展问候使用了$source片段，${usage.lastReviewPending ? "预留" : "用量"} ${usage.lastReviewTokens} Token。\n'}"
               '今日已用或预留 ${usage.today}/${_config.dailyThoughtLimit} 次'
-              '，本月 ${usage.pending} 笔待核实。\n';
+              '，本月本机 ${usage.localCalls} 次，云端 ${usage.pending} 笔待核实。\n';
+          Widget details(String value) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(value),
+              if (usage.calls.isNotEmpty)
+                TextButton(
+                  onPressed: () => _showCalls(usage.calls.reversed.toList()),
+                  child: const Text('查看本月后台调用记录'),
+                ),
+            ],
+          );
+          if (_config.unit == BackgroundBudgetUnit.calls) {
+            return details(summary.trim());
+          }
           if (_config.unit == BackgroundBudgetUnit.tokens) {
-            return Text(
+            return details(
               '$summary本月已用 ${usage.usedTokens}，预留 ${usage.reservedTokens}，'
               '剩余 ${usage.remainingTokens(_config.monthlyTokenLimit!)} Token',
             );
           }
           final left = usage.remainingYuan(_config.monthlyLimit!);
-          if (left == null) return const Text('本月有用量无法核价，已暂停按金额回顾');
-          return Text(
+          if (left == null) return details('$summary本月有用量无法核价，已暂停按金额回顾');
+          return details(
             '$summary本月估算已用 ${_amount(usage.usedYuan!)} 元，'
             '预留 ${_amount(usage.reservedYuan!)} 元，剩余 ${_amount(left)} 元',
           );
         },
       );
 
+  void _showCalls(List<BackgroundCall> calls) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView.builder(
+          itemCount: calls.length,
+          itemBuilder: (context, index) {
+            final call = calls[index];
+            final status = call.failed
+                ? '失败'
+                : call.pending
+                ? '待核实'
+                : '已完成';
+            final capability = call.capability == 'opener' ? '主动聊天' : '后台思考';
+            final source = switch (call.source) {
+              'reviewNotes' => '手工笔记片段',
+              'reviewHistory' => '对话片段',
+              'reviewSummary' => '近期进展摘要',
+              _ => '周期回顾',
+            };
+            return ListTile(
+              title: Text('$capability · $status'),
+              subtitle: Text(
+                [
+                  if (call.started != null)
+                    call.started.toString().split('.').first,
+                  '${call.operationId} · $source',
+                  call.local ? '本机 Qwen3-VL-2B · 不计费' : call.model ?? '模型标识已隐藏',
+                  if (call.elapsedMs != null) '${call.elapsedMs} 毫秒',
+                  if (!call.local)
+                    '${call.pending ? '预留' : '用量'} ${call.tokens} Token · ${call.cost == null ? '费用未知' : '估算 ${_amount(call.cost!)} 元'}',
+                ].join('\n'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _suggestion(BackgroundBudgetEstimate estimate) {
     final previous = _config.monthlyLimit;
     final difference = previous != null && estimate.monthlyCost != null
         ? estimate.monthlyCost! - previous
         : null;
-    return _section('本月建议', [
-      Text(
-        '${estimate.daysInMonth} 天，每天最多 $_daily 次，整月最多 ${estimate.monthlyThoughts} 次',
-      ),
-      if (estimate.hasReliablePrice) ...[
+    return _section(_local ? '回顾与开场' : '本月建议', [
+      if (!_local) ...[
         Text(
-          '估算每次 ${_amount(estimate.costFor(1)!)} 元，整月 ${_amount(estimate.monthlyCost!)} 元',
+          '${estimate.daysInMonth} 天，每天最多 $_daily 次，整月最多 ${estimate.monthlyThoughts} 次',
         ),
-        Text(
-          '剩余 ${estimate.remainingDays} 个完整日，估算 ${_amount(estimate.remainingCost!)} 元',
-        ),
-        if (difference != null && difference.abs() >= 0.000001)
+        if (estimate.hasReliablePrice) ...[
           Text(
-            '整月估算比原上限${difference > 0 ? '高' : '低'} ${_amount(difference.abs())} 元，原上限未变。',
+            '估算每次 ${_amount(estimate.costFor(1)!)} 元，整月 ${_amount(estimate.monthlyCost!)} 元',
           ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('按 Token 限制用量'),
-          value: _preferTokens,
-          onChanged: _saving
-              ? null
-              : (v) => setState(() {
-                  _preferTokens = v;
-                  _error = null;
-                  _suggestLimit();
-                }),
+          Text(
+            '剩余 ${estimate.remainingDays} 个完整日，估算 ${_amount(estimate.remainingCost!)} 元',
+          ),
+          if (difference != null && difference.abs() >= 0.000001)
+            Text(
+              '整月估算比原上限${difference > 0 ? '高' : '低'} ${_amount(difference.abs())} 元，原上限未变。',
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('按 Token 限制用量'),
+            value: _preferTokens,
+            onChanged: _saving
+                ? null
+                : (v) => setState(() {
+                    _preferTokens = v;
+                    _error = null;
+                    _suggestLimit();
+                  }),
+          ),
+        ] else
+          const Text('缺少可靠单价，仅估算 Token 用量。'),
+        if (!_money)
+          Text(
+            '整月估算 ${estimate.monthlyTokens} Token，'
+            '剩余 ${estimate.remainingDays} 个完整日约 ${estimate.remainingTokens} Token',
+          ),
+        const Text('建议值可修改。即使没有发消息，已发出的模型请求也可能计费。'),
+        _field(
+          _money ? '确认的每月金额上限' : '确认的每月 Token 上限',
+          _limit,
+          decimal: _money,
         ),
-      ] else
-        const Text('缺少可靠单价，仅估算 Token 用量。'),
-      if (!_money)
-        Text(
-          '整月估算 ${estimate.monthlyTokens} Token，'
-          '剩余 ${estimate.remainingDays} 个完整日约 ${estimate.remainingTokens} Token',
-        ),
-      const Text('建议值可修改。即使没有发消息，已发出的模型请求也可能计费。'),
-      _field(_money ? '确认的每月金额上限' : '确认的每月 Token 上限', _limit, decimal: _money),
+      ],
       DropdownButtonFormField<ReviewMode>(
         initialValue: _mode,
         isExpanded: true,

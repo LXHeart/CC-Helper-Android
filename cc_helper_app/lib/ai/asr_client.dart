@@ -22,7 +22,18 @@ import 'dart:typed_data';
 /// ASR 请求。
 class AsrRequest {
   /// 构造 ASR 请求。
-  const AsrRequest({required this.audio, required this.format});
+  const AsrRequest({
+    required this.audio,
+    required this.format,
+    this.canSend,
+    this.cancelled,
+  });
+
+  /// 仅在取消时完成，用于中断仍在传输的录音。
+  final Future<void>? cancelled;
+
+  /// 临近上传时再次确认本次录音未取消、仍允许发送。
+  final bool Function()? canSend;
 
   /// 带容器的音频字节。
   final Uint8List audio;

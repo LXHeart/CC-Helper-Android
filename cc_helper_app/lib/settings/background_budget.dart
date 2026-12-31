@@ -18,6 +18,8 @@ typedef BudgetModel = ({
   String endpoint,
   String label,
   bool multiple,
+  bool hasLocal,
+  bool localOnly,
   bool canOpen,
 });
 
@@ -26,8 +28,15 @@ BudgetModel? budgetModel(ModelPoolConfig pool, {String? epoch}) {
   final targets = <List<String>>[];
   final labels = <String>[];
   final assignments = <String>{};
+  final cloud = <String>{};
   for (final cap in [AiCapability.review, AiCapability.opener]) {
     if (pool.assignmentFor(cap) == null) continue;
+    if (pool.localFor(cap) == 'vl') {
+      targets.add([cap.name, 'local::vl']);
+      labels.add('${cap.label} · 本机 Qwen3-VL-2B');
+      assignments.add('local::vl');
+      continue;
+    }
     final provider = pool.providerFor(cap);
     final model = pool.modelFor(cap);
     if (provider == null || model == null || model.trim().isEmpty) return null;
@@ -49,6 +58,7 @@ BudgetModel? budgetModel(ModelPoolConfig pool, {String? epoch}) {
     ]);
     labels.add('${cap.label} · $model · ${provider.name}（${uri.origin}）');
     assignments.add(assignment);
+    cloud.add(assignment);
   }
   if (targets.isEmpty) return null;
   return (
@@ -57,8 +67,10 @@ BudgetModel? budgetModel(ModelPoolConfig pool, {String? epoch}) {
         : jsonEncode(assignments.toList()),
     endpoint: fnv1a64Hex(jsonEncode([epoch, targets])),
     label: labels.join('\n'),
-    multiple: assignments.length > 1,
-    canOpen: pool.providerFor(AiCapability.opener) != null,
+    multiple: cloud.length > 1,
+    hasLocal: assignments.contains('local::vl'),
+    localOnly: cloud.isEmpty,
+    canOpen: pool.assignmentFor(AiCapability.opener) != null,
   );
 }
 
@@ -109,6 +121,8 @@ bool isCurrentBudgetModel(SettingsPrefs prefs, BackgroundBudgetConfig config) {
     epoch: prefs.getString(kReviewDestinationEpoch),
   );
   if (model == null ||
+      model.hasLocal && prefs.getBool('local_enabled_vl') == false ||
+      !model.localOnly && config.unit == BackgroundBudgetUnit.calls ||
       model.multiple && config.unit != BackgroundBudgetUnit.tokens) {
     return false;
   }

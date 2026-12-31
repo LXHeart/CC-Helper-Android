@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../ai/dio_asr_client.dart' show kAsrLanguage, kAsrResponseFormat;
+import '../ai/dio_llm_client.dart';
+import '../ai/llm_client.dart';
 import '../ai/voice_recorder.dart' show pcmToWav;
 import 'model_pool.dart';
 
@@ -279,4 +282,184 @@ class ModelPoolService {
         AiProtocol.chatCompletions ||
         AiProtocol.responses => {'Authorization': 'Bearer $key'},
       };
+}
+
+/// 在用户确认后，用固定样本测试当前应用实际会采用的请求格式。
+extension ModelDiagnostics on ModelPoolService {
+  /// 探测只返回能力状态，不保存响应正文。超时、拒绝访问与限流保持未知。
+  Future<({Set<ModelFeature> verified, Set<ModelFeature> unsupported})> detect({
+    required PoolProvider provider,
+    required String model,
+    required String key,
+    required CancelToken cancelToken,
+  }) => _bounded(cancelToken, (token) async {
+    final verified = <ModelFeature>{};
+    final unsupported = <ModelFeature>{};
+    void mark(ModelFeature feature, bool passed) {
+      (passed ? verified : unsupported).add(feature);
+    }
+
+    void check() {
+      if (token.isCancelled) throw token.cancelError!;
+    }
+
+    check();
+    final client = DioLlmClient(
+      baseUrl: provider.baseUrl.replaceFirst(RegExp(r'/+$'), ''),
+      protocol: provider.protocol.name,
+      model: model,
+      dio: _dio,
+      keyProvider: () => token.isCancelled ? null : key,
+      canSend: () => !token.isCancelled,
+      receiveTimeout: const Duration(seconds: 12),
+    );
+    const prompt = 'Reply with OK.';
+    try {
+      final reply = await client.reviewOnce(prompt, 64, cancelToken: token);
+      final text = reply.text?.trim().isNotEmpty == true;
+      mark(ModelFeature.text, text);
+      mark(
+        ModelFeature.usage,
+        text && reply.input != null && reply.output != null,
+      );
+    } on DioException catch (e) {
+      if (const {401, 403, 429}.contains(e.response?.statusCode)) rethrow;
+      check();
+    } on Object {
+      check();
+    }
+    for (final feature in [
+      ModelFeature.streaming,
+      ModelFeature.vision,
+      ModelFeature.tools,
+    ]) {
+      if (!provider.allows(feature)) continue;
+      check();
+      final vision = feature == ModelFeature.vision;
+      final tools = feature == ModelFeature.tools;
+      final request = LlmRequest(
+        model: model,
+        messages: [
+          ChatMessage(
+            role: 'user',
+            content: vision
+                ? 'Which solid color is shown? Answer with one English color word.'
+                : tools
+                ? 'Call cc_probe once with value 7.'
+                : prompt,
+            images: vision ? const [_fixtureImage] : const [],
+          ),
+        ],
+        tools: tools ? const [_fixtureTool] : const [],
+      );
+      final ok = await _probeChat(client, request, feature, token);
+      if (ok != null) mark(feature, ok);
+    }
+    check();
+    if (provider.allows(ModelFeature.asr)) {
+      try {
+        mark(
+          ModelFeature.asr,
+          await testAsrModel(
+            baseUrl: provider.baseUrl,
+            adapter: provider.asrAdapter,
+            key: key,
+            model: model,
+            cancelToken: token,
+          ),
+        );
+      } on DioException catch (e) {
+        if (const {400, 404, 405, 415, 422}.contains(e.response?.statusCode)) {
+          mark(ModelFeature.asr, false);
+        }
+      }
+    }
+    check();
+    return (verified: verified, unsupported: unsupported);
+  });
+
+  // 64×64 纯蓝 PNG。问题中不透露正确答案。
+  static const _fixtureImage =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAb0lEQVR4nO3PAQkAAAyEwO9feoshgnABdNvJ8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ2oPcf88OIhvJ6vAAAAAElFTkSuQmCC';
+  static const _fixtureTool = ToolSchema(
+    id: 'cc_probe',
+    description: 'Return the number.',
+    jsonSchema: {
+      'type': 'object',
+      'properties': {
+        'value': {'type': 'integer'},
+      },
+      'required': ['value'],
+    },
+  );
+
+  Future<bool?> _probeChat(
+    DioLlmClient client,
+    LlmRequest request,
+    ModelFeature feature,
+    CancelToken token,
+  ) async {
+    final stream = StreamIterator(client.chat(request));
+    unawaited(token.whenCancel.then((_) => stream.cancel()));
+    final text = StringBuffer();
+    final args = StringBuffer();
+    String? id;
+    String? name;
+    var ended = false;
+    try {
+      while (await stream.moveNext()) {
+        switch (stream.current) {
+          case TextDelta(text: final delta):
+            if (text.length + delta.length > 4096) return false;
+            text.write(delta);
+          case ToolCallStart(:final callId, :final toolId):
+            if (id != null) return false;
+            id = callId;
+            name = toolId;
+          case ToolCallName(:final callId, :final toolId):
+            if (callId != id) return false;
+            name = toolId;
+          case ToolCallArgsDelta(:final callId, :final argsDelta):
+            if (callId != id || args.length + argsDelta.length > 256) {
+              return false;
+            }
+            args.write(argsDelta);
+          case ToolCallEnd(:final callId):
+            ended = id == callId;
+          case Fail(:final error):
+            return error is BadResponse ||
+                    error is HttpOther &&
+                        const {
+                          400,
+                          404,
+                          405,
+                          415,
+                          422,
+                        }.contains(error.statusCode)
+                ? false
+                : null;
+          case Done():
+            if (feature == ModelFeature.tools) {
+              if (!ended || name != _fixtureTool.id) return false;
+              try {
+                return switch (jsonDecode(args.toString())) {
+                  {'value': 7} => true,
+                  _ => false,
+                };
+              } on FormatException {
+                return false;
+              }
+            }
+            if (id != null) return false;
+            final answer = text.toString().trim().toLowerCase();
+            return feature == ModelFeature.vision
+                ? RegExp(r'^blue[.!]?$').hasMatch(answer)
+                : answer.isNotEmpty;
+        }
+      }
+      return null;
+    } finally {
+      unawaited(stream.cancel());
+    }
+  }
 }

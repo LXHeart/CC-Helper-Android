@@ -6,14 +6,14 @@
 // 【职责】原生已经判过类型与大小，这里是 Dart 侧的**复核**（防原生 / 缓存产物
 //   被替换后的不一致），以及发给模型前的**限幅**：
 //   ① 白名单复核（按 kind 与显示名扩展名）+ 源文件大小上限 20MB；
-//   ② 文本截断到 12000 字符并注明已截断；
+//   ② 文本按当次模型的上下文预算检查，超限则拒绝或按用户指令分段；
 //   ③ PDF 页数上限 8；
 //   ④ 图片 data URL 总量上限 8MiB，超出时整包压缩，仍超限则提示失败。
 //
 // 【口径】
 //   · 扩展名取显示名最后一个小数点之后（转小写）。显示名**没有**扩展名时，原生
 //     是按 MIME 前缀判的类型 → Dart 侧无从复核扩展名，只认 kind 合法；
-//   · 「字符」按 UTF-16 码元计（中文 1 字 = 1 码元），截断处不切断代理对；
+//   · 分段按 Unicode 码点计，避免切断代理对；
 //   · 「8MiB」按 data URL **字符串**的长度计（base64 之后实际传输的量；
 //     data URL 是 ASCII，1 字符 = 1 字节）。
 //
@@ -27,8 +27,23 @@ import 'prompts.dart';
 /// 源文件大小上限（20MB；与原生 `MAX_SOURCE_BYTES` 一致）。
 const int kAttachmentMaxSourceBytes = 20 * 1024 * 1024;
 
-/// 文本类附件送给模型的最大长度（UTF-16 码元）。
-const int kAttachmentTextLimit = 12000;
+/// 读取器的安全上界。调用层另按所选模型的上下文计算实际预算。
+const int kAttachmentTextLimit = kAttachmentMaxSourceBytes;
+
+/// 用户按段读取时，每一段最多包含的 Unicode 码点数。
+const int kAttachmentSectionSize = 800;
+
+/// 超出模型窗口时提示用户如何选段。
+const String kAttachmentSectionHint =
+    '可单独附上这份文件，在问题末尾加「只读附件第1段」或「只读附件最后一段」，每段 $kAttachmentSectionSize 字。';
+
+/// 仅认用户原话末尾的明确选段指令。0 表示最后一段。
+int? attachmentSection(String words) {
+  final match = RegExp(
+    r'(?:^|[ ，,。；;])只读附件(?:第([1-9][0-9]{0,5})|最后一)段[。！!？?]*$',
+  ).firstMatch(words.trim());
+  return match == null ? null : int.parse(match[1] ?? '0');
+}
 
 /// PDF 最多附带的页数（与原生 `MAX_PDF_PAGES` 一致）。
 const int kAttachmentPdfPageLimit = 8;
@@ -100,46 +115,6 @@ AttachmentFailure? reviewAttachment(ChatAttachment attachment) {
     return attachmentFailureOf(AttachmentErrorCode.unsupportedType);
   }
   return null;
-}
-
-/// 文本截断的结果：保留的正文 + 原文长度。
-class AttachmentTextClip {
-  /// 构造截断结果。
-  const AttachmentTextClip({required this.text, required this.originalLength});
-
-  /// 保留的正文（不超过上限）。
-  final String text;
-
-  /// 原文长度（UTF-16 码元）。
-  final int originalLength;
-
-  /// 是否发生了截断。
-  bool isTruncated() => text.length < originalLength;
-}
-
-/// 把文本截断到 [limit] 个字符（UTF-16 码元）；截断处不切断代理对。
-AttachmentTextClip clipAttachmentText(
-  String text, {
-  int limit = kAttachmentTextLimit,
-}) {
-  if (text.length <= limit) {
-    return AttachmentTextClip(text: text, originalLength: text.length);
-  }
-  var end = limit;
-  // 第 limit 个码元若是高位代理（emoji 等），把它让出去，别切成半个字符。
-  final last = text.codeUnitAt(end - 1);
-  if (last >= 0xD800 && last <= 0xDBFF) end -= 1;
-  return AttachmentTextClip(
-    text: text.substring(0, end),
-    originalLength: text.length,
-  );
-}
-
-/// 截断说明（接在正文末尾；模板见 `ChatCopy.attachmentTextTruncatedNote`）。
-String attachmentTextTruncatedNote(AttachmentTextClip clip) {
-  return ChatCopy.attachmentTextTruncatedNote
-      .replaceAll('{total}', '${clip.originalLength}')
-      .replaceAll('{kept}', '${clip.text.length}');
 }
 
 /// Display-only attachment name header (not used for model context).

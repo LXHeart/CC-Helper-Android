@@ -195,10 +195,6 @@ class ChatCopy {
   /// Text attachment header (kept for attachment rules and display-only references).
   static const String attachmentTextHeader = '【附件：{name}】';
 
-  /// 文本被截断时接在正文末尾的说明（`{total}` = 原文字数，`{kept}` = 保留字数）。
-  static const String attachmentTextTruncatedNote =
-      '（内容过长，已截断：原文共 {total} 字，这里只保留前 {kept} 字。）';
-
   /// PDF 页数超过上限、后面的页没有附上时的说明。
   static const String attachmentPagesDroppedNote =
       '（这份 PDF 共 {total} 页，只附上了前 {kept} 页。）';

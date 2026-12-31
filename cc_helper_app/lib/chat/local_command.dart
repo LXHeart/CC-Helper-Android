@@ -1,7 +1,8 @@
 import '../agent/latest_ledger_query.dart';
 import '../core_logic/core/core.dart' show coreCnToNum;
 import '../core_logic/rule/chat_rule_engine.dart';
-import '../core_logic/rule/rule_ledger.dart' show ruleLedgerFallbackAmount;
+import '../core_logic/rule/rule_ledger.dart'
+    show normalizeMixedCurrency, ruleLedgerFallbackAmount;
 import 'local_weekday_reply.dart';
 import 'nav_intent.dart';
 import 'reminder_request.dart';
@@ -53,7 +54,7 @@ abstract final class LocalCommand {
 
   /// 只接受带货币单位的金额，避免把日期、时刻当成钱。
   static ({int? index, String amount})? correction(String text) {
-    final m = _money.firstMatch(text);
+    final m = _money.firstMatch(normalizeMixedCurrency(text));
     if (m == null) return null;
     if (!RegExp(r'^\d').hasMatch(m[2]!) && !_chineseAmount.hasMatch(m[2]!)) {
       return null;
@@ -237,16 +238,14 @@ abstract final class LocalCommand {
   /// null 表示不是此类语句，空列表表示多个金额没有全部匹配，禁止部分写入。
   static List<LocalRow>? expenses(String rawText, ChatRuleEngine engine) {
     // Only normalize complete currency words, never dates or the original transcript.
-    final text = rawText.replaceAllMapped(
-      RegExp(r'[零〇一二两三四五六七八九十百千]+(?=\s*[元块])'),
-      (m) {
-        final raw = m[0]!;
-        if (!_chineseAmount.hasMatch(raw)) {
-          return raw;
-        }
-        return coreCnToNum(raw)?.toString() ?? raw;
-      },
-    );
+    final text = normalizeMixedCurrency(rawText)
+        .replaceAllMapped(RegExp(r'[零〇一二两三四五六七八九十百千]+(?=\s*[元块])'), (m) {
+          final raw = m[0]!;
+          if (!_chineseAmount.hasMatch(raw)) {
+            return raw;
+          }
+          return coreCnToNum(raw)?.toString() ?? raw;
+        });
     final count = _amounts.allMatches(text).length;
     if (count == 0) return null;
     final rows = <LocalRow>[];

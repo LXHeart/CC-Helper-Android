@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cc_helper_app/ai/llm_client.dart';
+import 'package:cc_helper_app/settings/model_calls.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -183,7 +184,6 @@ void main() {
       AiCapability.tools,
       AiCapability.pdf,
       AiCapability.receipt,
-      AiCapability.preference,
       AiCapability.semantic,
     ]) {
       expect(pool.supports(cap, 'a::same'), isFalse);
@@ -193,7 +193,8 @@ void main() {
     expect(pool.supports(AiCapability.captions, 'local::asr'), isFalse);
     expect(pool.supports(AiCapability.semantic, 'local::bge'), isTrue);
     expect(pool.supports(AiCapability.intent, 'local::bge'), isFalse);
-    expect(pool.supports(AiCapability.review, 'local::vl'), isFalse);
+    expect(pool.supports(AiCapability.review, 'local::vl'), isTrue);
+    expect(pool.supports(AiCapability.preference, 'a::same'), isTrue);
   });
 
   test('取到密钥后再次检查资料授权，授权已撤销时终止请求', () async {
@@ -227,6 +228,44 @@ void main() {
         .single;
     expect(checks, 1);
     expect((result as Fail).error, isA<OutboundBlocked>());
+  });
+
+  test('读取密钥时取消，既不启动发送也不把取消计入调用次数', () async {
+    final prefs = MemorySettingsPrefs({kModelPoolPref: original.encode()});
+    final secrets = _PendingSecret();
+    final c = ProviderContainer(
+      overrides: [
+        settingsPrefsProvider.overrideWith((_) async => prefs),
+        secureSecretStoreProvider.overrideWithValue(secrets),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c.read(settingsPrefsProvider.future);
+    var sends = 0;
+    final sub = c
+        .read(poolLlmClientProvider)
+        .chat(
+          LlmRequest(
+            model: '',
+            operationId: 'cancel-pending',
+            capability: AiCapability.text,
+            beforeDispatch: () async {
+              sends++;
+            },
+            messages: const [ChatMessage(role: 'user', content: 'fixture')],
+          ),
+        )
+        .listen((_) => fail('取消不应产生回复'));
+    await secrets.started.future;
+    await sub.cancel();
+    secrets.release.complete('fixture');
+    await Future<void>.delayed(Duration.zero);
+    expect(sends, 0);
+    final call = modelCalls.value
+        .where((c) => c.operationId == 'cancel-pending')
+        .single;
+    expect(call.status, ModelCallStatus.skipped);
+    expect(call.status.attempted, isFalse);
   });
 
   test('读取密钥期间修改地址、恢复原配置，旧请求仍在出站前拦截', () async {

@@ -17,12 +17,13 @@ import '../settings/settings_widgets.dart';
 import '../storage/change_signal.dart';
 import 'confirmed_action.dart';
 import 'planner.dart';
+import 'special_inference.dart';
 import 'retrieval.dart';
 import 'runtime.dart';
 import 'routing.dart';
 import '../settings/settings_store.dart';
 
-/// 独立本机入口。不会构造聊天消息，也不向云端续发。
+/// 关键词检索和操作只在本机完成。分类遵循用户指定的模型和资料许可。
 class LocalAssistantPage extends ConsumerStatefulWidget {
   /// 复用记忆页的来源编辑器。
   const LocalAssistantPage({
@@ -46,6 +47,7 @@ enum _Mode { recall, tools, memory, models }
 class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     with WidgetsBindingObserver {
   final _runtime = LocalRuntime();
+  final _special = SpecialInference();
   final _vectors = MemoryVectors();
   Timer? _cacheExpiry;
   StorageChangeSignal? _signal;
@@ -66,6 +68,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   Map<String, bool> _models = {};
   int _epoch = 0;
   bool _busy = false;
+  bool _confirming = false;
   String? _installing;
   double _progress = 0;
   String _phase = 'download';
@@ -83,11 +86,49 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   bool _enabled(String key) =>
       enabled(ref.read(settingsPrefsProvider).value, key);
 
-  Future<bool> _unassign(String key) async {
+  Future<bool> _unassign(String key, {bool deleting = false}) async {
+    final ticket = _epoch;
     final pool = ref.read(modelPoolProvider);
     final remaining = {...pool.assignments}
       ..removeWhere((_, target) => target == 'local::$key');
-    if (remaining.length == pool.assignments.length) return true;
+    final affected = pool.assignments.keys
+        .where((cap) => !remaining.containsKey(cap))
+        .map((cap) => cap.label);
+    if (affected.isEmpty && !deleting) return true;
+    final action = deleting ? '删除' : '停用';
+    _confirming = true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$action${localModelLabels[key] ?? '旧版模型'}？'),
+        content: SingleChildScrollView(
+          child: Text(
+            [
+              if (affected.isNotEmpty)
+                '将解除这些分配：${affected.join('、')}。恢复使用时需重新选择。',
+              if (deleting) '删除设备上的模型文件，原始资料保留。',
+            ].join('\n'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('确认$action'),
+          ),
+        ],
+      ),
+    );
+    _confirming = false;
+    if (!mounted || ticket != _epoch || ok != true) return false;
+    if (!identical(pool, ref.read(modelPoolProvider))) {
+      _message = '模型分配已变化，请重新确认。';
+      return false;
+    }
+    if (affected.isEmpty) return true;
     final saved = await ref
         .read(modelPoolProvider.notifier)
         .save(pool.copyWith(assignments: remaining));
@@ -117,6 +158,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   };
 
   bool _ready(ModelPoolConfig pool) {
+    if (pool.hasCloudModel(_capability)) return pool.permits(_capability);
     final model = pool.localFor(_capability);
     return model != null && _canTry(model) && _enabled(model);
   }
@@ -175,6 +217,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   }
 
   void _clear() {
+    _special.cancel();
     if (_busy) unawaited(_runtime.cancel());
     _downloadTime.stop();
     _installing = null;
@@ -344,37 +387,71 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
       modelCalls.record(pool, cap, ModelCallStatus.unavailable);
       return;
     }
-    var inferred = false;
-    final planner = LocalPlanner((prompt, grammar) async {
-      inferred = true;
-      try {
-        final result = await _runtime.classify(prompt, grammar);
-        if (active()) modelCalls.record(pool, cap, ModelCallStatus.success);
-        return result;
-      } catch (_) {
-        if (active()) modelCalls.record(pool, cap, ModelCallStatus.failed);
-        rethrow;
-      }
-    });
-    if (_mode == _Mode.memory) {
-      final kind = await planner.memory(text);
-      if (!active()) return;
-      _message = '${kind.label}。仅显示本次判断，没有保存或修改记忆，也不会开启主动提醒。';
-    } else {
-      final choices = _available;
-      final advice = await planner.advise(text, choices);
-      final code = advice.code;
-      if (!active()) return;
-      _alternatives = advice.choices;
-      _proposal = choices.where((a) => a.code == code).firstOrNull;
-      _message = switch (code) {
-        'none' => '没有识别出明确操作。',
-        'unsupported' => '一次只支持一个操作，请手动选择。',
-        'clarify' => advice.question ?? '请补充或手动选择。',
-        _ => '建议操作，请先核对范围和内容。',
-      };
+    final cloud = pool.hasCloudModel(cap);
+    final id = 'assistant-${DateTime.now().microsecondsSinceEpoch}';
+    if (cloud && (ref.read(privateModeProvider) || refusesCloud(text))) {
+      _message = '你要求仅在本机处理，本次没有发送。请先为${cap.label}选择本机模型。';
+      modelCalls.record(pool, cap, ModelCallStatus.blocked, operationId: id);
+      return;
     }
-    if (!inferred) modelCalls.record(pool, cap, ModelCallStatus.rules);
+    var inferred = false;
+    final clock = Stopwatch()..start();
+    final planner = cloud
+        ? _special.planner(
+            client: ref.read(llmClientProvider),
+            pool: pool,
+            capability: cap,
+            operationId: id,
+            active: () =>
+                active() &&
+                !ref.read(privateModeProvider) &&
+                pool.sameTargets(ref.read(modelPoolProvider), [cap]),
+            onInference: () => inferred = true,
+          )
+        : LocalPlanner((prompt, grammar) async {
+            inferred = true;
+            var status = ModelCallStatus.failed;
+            try {
+              final result = await _runtime.classify(prompt, grammar);
+              status = ModelCallStatus.success;
+              return result;
+            } finally {
+              modelCalls.record(
+                pool,
+                cap,
+                active() ? status : ModelCallStatus.cancelled,
+                operationId: id,
+                elapsed: clock.elapsed,
+              );
+            }
+          });
+    try {
+      if (_mode == _Mode.memory) {
+        final kind = await planner.memory(text);
+        if (!active()) return;
+        _message = '${kind.label}。仅显示本次判断，没有保存或修改记忆，也不会开启主动提醒。';
+      } else {
+        final choices = _available;
+        final advice = await planner.advise(text, choices);
+        final code = advice.code;
+        if (!active()) return;
+        _alternatives = advice.choices;
+        _proposal = choices.where((a) => a.code == code).firstOrNull;
+        _message = switch (code) {
+          'none' => '没有识别出明确操作。',
+          'unsupported' => '一次只支持一个操作，请手动选择。',
+          'clarify' => advice.question ?? '请补充或手动选择。',
+          _ => '建议操作，请先核对范围和内容。',
+        };
+      }
+      if (!inferred) {
+        modelCalls.record(pool, cap, ModelCallStatus.rules, operationId: id);
+      }
+    } on Object {
+      if (!cloud) rethrow;
+      modelCalls.rejectResult(cap, id);
+      if (active()) _message = '未能完成云端识别，请核对模型、授权和连接。';
+    }
   }
 
   Future<void> _open(LocalAction action) async {
@@ -465,7 +542,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
 
   Future<void> _deleteModel(String key) => _run((active) async {
     _dropCache();
-    if (!await _unassign(key) || !active()) return;
+    if (!await _unassign(key, deleting: true) || !active()) return;
     await _runtime.delete(key);
     if (!active()) return;
     ref.invalidate(activeModelsProvider);
@@ -506,10 +583,12 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
               ),
           ],
         ),
-        trailing: !_canPause ? null : TextButton(
-          onPressed: _stop,
-          child: Text('暂停 ${(_progress * 100).floor()}%'),
-        ),
+        trailing: !_canPause
+            ? null
+            : TextButton(
+                onPressed: _stop,
+                child: Text('暂停 ${(_progress * 100).floor()}%'),
+              ),
       );
     }
     return ListTile(
@@ -598,7 +677,8 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     final pool = ref.watch(modelPoolProvider);
     ref.listen(modelPoolProvider, (before, after) {
       if (!models &&
-          before?.localFor(_capability) != after.localFor(_capability)) {
+          before != null &&
+          !before.sameTargets(after, [_capability])) {
         setState(_release);
       }
     });
@@ -646,7 +726,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
               ),
             if (models) ...[
               const Text(
-                'Zipformer 从 HF Mirror 下载，其他模型来自 ModelScope。仅限 Wi-Fi，离开页面会暂停下载。安装后请在 AI 能力中选择模型。停用或删除会解除对应分配。',
+                'TinyASR 从 GitHub 下载，Zipformer 来自 HF Mirror，其他模型来自 ModelScope。仅限 Wi-Fi，离开页面会暂停下载。安装后请在 AI 能力中选择模型。停用或删除会解除对应分配。',
               ),
               if (_storage.containsKey('free'))
                 Text(
@@ -655,18 +735,31 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
               if (_checking)
                 ValueListenableBuilder<int?>(
                   valueListenable: LocalRuntime.verification,
-                  builder: (_, percent, _) => Text(percent == null
-                      ? '正在检查模型状态…'
-                      : '正在校验模型文件 $percent%'),
+                  builder: (_, percent, _) => Text(
+                    percent == null ? '正在检查模型状态…' : '正在校验模型文件 $percent%',
+                  ),
                 )
               else if (_statusError != null) ...[
                 Text(_statusError!),
                 TextButton(onPressed: _refresh, child: const Text('重新检查')),
               ] else if (_models.isEmpty)
                 const Text('当前设备未提供本机推理，仍可使用关键词和手动选择。'),
-              _model('bge', '语义查找 · BGE-small-zh-v1.5', '约 95 MB · 中文记忆检索 · MIT'),
-              _model('vl', '对话和看图 · Qwen3-VL-2B', '约 1.55 GB · Q4_K_M + Q8'),
-              _model('asr', '语音转文字 · Qwen3-ASR-0.6B', '约 987 MB · INT8'),
+              if (_models['speechOnly'] == true)
+                const Text('当前设备仅支持轻量语音模型。')
+              else ...[
+                _model(
+                  'bge',
+                  '语义查找 · BGE-small-zh-v1.5',
+                  '约 95 MB · 中文记忆检索 · MIT',
+                ),
+                _model('vl', '对话和看图 · Qwen3-VL-2B', '约 1.55 GB · Q4_K_M + Q8'),
+                _model('asr', '语音转文字 · Qwen3-ASR-0.6B', '约 987 MB · INT8'),
+              ],
+              _model(
+                'tinyasr',
+                'Telegram TinyASR · 中文听写',
+                '约 39.19 MB · 实时字幕，松手后整段复核，内置记账、提醒等关键词',
+              ),
               _model('zipformer', '中文听写 · Zipformer', '约 26 MB · 实时字幕与语音识别'),
               if (!_checking &&
                   _statusError == null &&
@@ -688,7 +781,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                   child: const Text('安装推荐组合（仅下载缺少的模型）'),
                 ),
               if (!_checking &&
-                  ['vl', 'asr', 'bge', 'zipformer'].any(
+                  localModelLabels.keys.any(
                     (k) => _models[k] == true || _models['invalid_$k'] == true,
                   ))
                 TextButton(
@@ -703,9 +796,15 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                     ? '只查允许普通对话使用、仍在有效期内的普通记忆。'
                     : _mode == _Mode.memory
                     ? '试辨认偏好、经历、心愿和进展。不会保存或主动联系你。'
-                    : '选择要办的事，也可以先让本机模型试着识别。不会自动执行。',
+                    : '选择要办的事，也可以先让所选模型试着识别。不会自动执行。',
               ),
-              if (!enabled)
+              if (pool.hasCloudModel(_capability))
+                Text(
+                  ready
+                      ? '本次输入将发送给云端模型 ${pool.modelFor(_capability)}，不附带历史或记忆。'
+                      : '请在「AI 能力」中确认${_capability.label}的云端资料授权。',
+                )
+              else if (!enabled)
                 Text(
                   pool.localFor(_capability) == null
                       ? '在「AI 能力」中为${_capability.label}选择模型后即可试用。'
@@ -739,7 +838,9 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                 ),
               ],
             ],
-            if (_busy && (_installing == null || _canPause)) ...[
+            if (_busy &&
+                !_confirming &&
+                (_installing == null || _canPause)) ...[
               const LinearProgressIndicator(),
               TextButton(onPressed: _stop, child: const Text('停止')),
             ],

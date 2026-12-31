@@ -112,7 +112,10 @@ class DioAsrClient implements AsrClient {
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
     final key = await keyProvider();
-    if (key == null || key.trim().isEmpty || canSend?.call() == false) {
+    if (key == null ||
+        key.trim().isEmpty ||
+        canSend?.call() == false ||
+        req.canSend?.call() == false) {
       // DoD 98：未配 key 不发任何请求（连麦克风都不申请——置灰态在 UI 层拦）。
       throw const NoKey();
     }
@@ -138,9 +141,12 @@ class DioAsrClient implements AsrClient {
     try {
       // ⚠️ 必须用 `post<String>`：dio 在 T != String 时会把 responseType 改成
       //   `json` → 自己解 JSON（解不动就抛 dio 异常 → 归不到 BadResponse）。
+      final token = CancelToken();
+      unawaited(req.cancelled?.then((_) => token.cancel()));
       final response = await _dio.post<String>(
         '${baseUrl.replaceAll(RegExp(r'/$'), '')}$path',
         data: form,
+        cancelToken: token,
         options: Options(
           headers: <String, Object>{'Authorization': 'Bearer $key'},
           contentType: 'multipart/form-data',

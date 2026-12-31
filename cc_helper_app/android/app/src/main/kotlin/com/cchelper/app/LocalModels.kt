@@ -33,8 +33,15 @@ internal object LocalNative {
 }
 
 private const val BGE = "lyf219/bge-small-zh-v1.5-onnx/resolve/master/"
+private const val TINYASR = "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/"
 private const val ZIPFORMER = "https://hf-mirror.com/csukuangfj/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/resolve/763e4e5169ede1a08c65ee03b20ee6adb797ad0a/"
 private val bundles = mapOf(
+    "tinyasr" to listOf(
+        Artifact("zh.tzf.gz", 37248441, "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea",
+            TINYASR + "zh.tzf.gz"),
+        Artifact("silero_vad.onnx.gz", 1936861, "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+            TINYASR + "silero_vad.onnx.gz")
+    ),
     "zipformer" to listOf(
         Artifact("model.int8.onnx", 26342340, "68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a",
             ZIPFORMER + "model.int8.onnx"),
@@ -84,12 +91,19 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         private val transfer = ModelTransfer(Executors.newSingleThreadExecutor())
         private val main = Handler(Looper.getMainLooper())
         @Volatile private var loaded = false
+        val review by lazy { LocalReview(worker, main, generation, bundles.getValue("vl")) }
     }
 
     private val channel = MethodChannel(messenger, "cc/local_models")
     private val root = File(context.noBackupFilesDir, "local-v1")
     // A new process, replacement or change of model file forces revalidation.
     private val models = ModelFiles()
+    // Speech decoders are standalone libraries. They do not need the ARM64 llama runtime.
+    private val available by lazy {
+        if (LocalNative.ready) bundles else bundles.filterKeys { it == "zipformer" || it == "tinyasr" }
+    }
+    private fun status() = models.status(root, available) + ("speechOnly" to !LocalNative.ready)
+    private fun releaseWeights() { if (loaded) LocalNative.release() }
     // Synthetic benchmark builds only. Never alter the download catalog or user preferences.
     private var benchmark: Map<String, Artifact> = emptyMap()
     private var benchmarkThreads: Int? = null
@@ -132,10 +146,10 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             // Read-only operations must neither cancel inference nor reset its idle timer.
             reader.execute {
                 try {
-                    if (!LocalNative.ready) throw ModelFailure("abi")
                     root.mkdirs()
-                    val snapshot = if (call.method == "storage") models.storage(root, bundles)
-                        else models.status(root, bundles)
+                    models.migrateZipformer(context.cacheDir, root, available.getValue("zipformer"))
+                    val snapshot = if (call.method == "storage") models.storage(root, available)
+                        else status()
                     main.post { if (!closed) result.success(snapshot) }
                 } catch (e: Throwable) {
                     val code = (e as? ModelFailure)?.code ?: "runtime"
@@ -148,10 +162,9 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         val id = generation.get()
         worker.execute {
             try {
-                if (!LocalNative.ready) throw ModelFailure("abi")
-                loaded = true
+                loaded = LocalNative.ready
                 if (id != generation.get()) throw ModelFailure("cancelled")
-                LocalNative.cancel(id)
+                if (loaded) LocalNative.cancel(id)
                 val answer = run(call, id)
                 main.post {
                     if (!closed) {
@@ -176,6 +189,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
     private fun run(call: MethodCall, id: Long): Any? {
         root.mkdirs()
         if (call.method == "benchmark") {
+            if (!loaded) throw ModelFailure("abi")
             require(context.packageName == "com.cchelper.app.localbench")
             val threads = requireNotNull(call.argument<Int>("threads"))
             require(threads in listOf(1, 2, 4))
@@ -186,7 +200,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 "default" -> null
                 else -> throw ModelFailure("unsupported")
             }
-            LocalNative.release()
+            releaseWeights()
             benchmarkThreads = threads
             benchmark = if (artifact == null) emptyMap() else mapOf(artifact)
             return null
@@ -205,11 +219,11 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             return answer
         }
         if (call.method == "verify") {
-            for ((key, files) in bundles) {
+            for ((key, files) in available) {
                 if (call.argument<Boolean>("force") == true) models.forget(files)
                 verify(File(root, key), files)
             }
-            return models.status(root, bundles)
+            return status()
         }
         val key = requireNotNull(call.argument<String>("key"))
         if (key == "legacy" && call.method == "delete") {
@@ -218,7 +232,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             } }
             return null
         }
-        val defaults = bundles.getValue(key)
+        val defaults = available[key] ?: throw ModelFailure("abi")
         val files = benchmark[key]?.let { listOf(it) + defaults.drop(1) } ?: defaults
         require(benchmark.isEmpty() || call.method in listOf("vocab","embed","plan"))
         val dir = File(root, key)
@@ -228,7 +242,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             return null
         }
         if (call.method == "delete") {
-            LocalNative.release()
+            releaseWeights()
             synchronized(models) {
                 models.forget(files)
                 if (!dir.deleteRecursively() || !File(root, "$key.tmp").deleteRecursively()) throw ModelFailure("delete")
@@ -241,7 +255,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 if (verify(dir, files) == ModelState.READY)
                     throw ModelFailure("exists")
                 checkActive(id)
-                LocalNative.release()
+                releaseWeights()
                 synchronized(models) { if (!dir.deleteRecursively()) throw ModelFailure("delete") }
             }
             models.forget(files)
@@ -250,7 +264,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             val total = files.sumOf { it.bytes }
             fun received() = files.sumOf { File(stage, it.name).length() }
             if (root.usableSpace < total - received() + 64L * 1024 * 1024) throw ModelFailure("space")
-            LocalNative.release()
+            releaseWeights()
             try {
                 for (file in files) {
                     download(file, stage, id) {
@@ -263,7 +277,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                         throw ModelFailure("integrity")
                     }
                 }
-                report(if (key == "asr" || key == "zipformer") "finish" else "load", 100)
+                report(if (key == "asr" || key == "zipformer" || key == "tinyasr") "finish" else "load", 100)
                 val test = File(stage, files.first().name).absolutePath
                 checkActive(id)
                 if (key == "bge") {
@@ -278,11 +292,11 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                     models.installed(dir, files)
                 }
             } finally {
-                LocalNative.release()
+                releaseWeights()
             }
             return null
         }
-        if (models.state(dir, files) != ModelState.READY) LocalNative.release()
+        if (models.state(dir, files) != ModelState.READY) releaseWeights()
         when (verify(dir, files)) {
             ModelState.MISSING -> throw ModelFailure("missing")
             ModelState.READY -> checkActive(id)
@@ -300,8 +314,8 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 LocalNative.embed(path, ids) ?: throw ModelFailure("runtime")
             }
             "asr" -> {
-                require(key == "asr" || key == "zipformer")
-                LocalNative.release()
+                require(key == "asr" || key == "zipformer" || key == "tinyasr")
+                releaseWeights()
                 dir.absolutePath
             }
             "chat" -> {
@@ -356,7 +370,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             val network = connectivity.activeNetwork ?: throw ModelFailure("wifi")
             if (connectivity.getNetworkCapabilities(network)
                     ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) throw ModelFailure("wifi")
-            val url = if (file.source.startsWith(ZIPFORMER)) file.source else "https://modelscope.cn/models/" + file.source
+            val url = if (file.source.startsWith(ZIPFORMER) || file.source.startsWith(TINYASR)) file.source else "https://modelscope.cn/models/" + file.source
             val conn = network.openConnection(URL(url)) as HttpsURLConnection
             transfer.receive(conn, part, file.bytes, { checkActive(id) }) { wifi(); progress() }
         }

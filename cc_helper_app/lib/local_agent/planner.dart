@@ -136,10 +136,14 @@ typedef ActionAdvice = ({
 /// 只允许完整枚举输出。没有参数通道、工具、存储或确认凭证。
 class LocalPlanner {
   /// 注入可替换的纯识别函数。
-  const LocalPlanner(this.classify);
+  const LocalPlanner(Classify classify) : _classify = classify, _remote = null;
+
+  /// 云端只读取本轮原话和允许的代号，不接收本机模型的模板或语法。
+  const LocalPlanner.remote(this._remote) : _classify = null;
 
   /// 返回受限枚举，不返回可执行的参数。
-  final Classify classify;
+  final Classify? _classify;
+  final Future<String> Function(String, String, Iterable<String>)? _remote;
 
   static final _stop = RegExp(
     '不要记|别记|不记录|不保存|不要保存|别保存|忘记|忘掉|忘了|别再主动提|别再提|不要再提|停止提',
@@ -162,11 +166,16 @@ class LocalPlanner {
     Map<String, String> choices,
   ) async {
     final catalog = choices.entries.map((e) => '${e.key} ${e.value}').join('、');
+    final instruction = '$task。返回一个 JSON 对象，action 字段必须从下面选择一个代号。$catalog。';
+    if (_remote case final remote?) {
+      final code = await remote(input, instruction, choices.keys);
+      return choices.containsKey(code) ? code : 'none';
+    }
     final prompt =
-        '<|im_start|>system\n$task。返回一个 JSON 对象，action 字段必须从下面选择一个代号。$catalog。<|im_end|>\n'
+        '<|im_start|>system\n$instruction<|im_end|>\n'
         '<|im_start|>user\n$input<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n{"action":"';
     final grammar = 'root ::= ${choices.keys.map((k) => '"$k"').join(" | ")}';
-    final prediction = await classify(prompt, grammar);
+    final prediction = await _classify!(prompt, grammar);
     return choices.containsKey(prediction) ? prediction : 'none';
   }
 

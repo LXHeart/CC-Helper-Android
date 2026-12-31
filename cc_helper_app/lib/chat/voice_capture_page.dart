@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai/llm_client.dart' show AgentAvailability;
 import '../tokens/app_tokens.dart';
+import '../local_agent/routing.dart'
+    show privateModeProvider, voiceCancelEpochProvider;
+import '../settings/model_pool.dart' show AiCapability;
+import '../settings/model_pool_page.dart' show AiCapabilitiesPage;
 import 'chat_controller.dart';
 import 'prompts.dart';
 import 'voice_input.dart';
@@ -54,7 +58,12 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
       unawaited(
         submission.result.then<void>(
           (_) {
-            if (mounted) Navigator.of(context).pop();
+            if (!mounted) return;
+            if (_voice.warning.isNotEmpty) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(_voice.warning)));
+            }
+            Navigator.of(context).pop();
           },
           onError: (Object error, StackTrace stack) {
             if (mounted) Navigator.of(context).pop();
@@ -78,8 +87,10 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
 
   void _startRecording({bool userInitiated = false}) {
     if (!mounted ||
+        ModalRoute.of(context)?.isCurrent == false ||
         _submitting ||
         _sent ||
+        (ref.read(privateModeProvider) && ref.read(voiceRoutingProvider).asr) ||
         ref.read(voiceRoutingProvider).missingAsr) {
       return;
     }
@@ -125,6 +136,12 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
+    ref.listen(voiceCancelEpochProvider, (_, _) => unawaited(_voice.cancel()));
+    ref.listen(privateModeProvider, (_, enabled) {
+      if (!enabled) return;
+      _voice.restrictToDevice();
+      if (ref.read(voiceRoutingProvider).asr) unawaited(_voice.cancel());
+    });
     ref.listen<AgentAvailability>(connectivityProvider, (previous, next) {
       _startRecording();
     });
@@ -141,6 +158,8 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
         _submitting;
     final failed = phase == VoiceInputPhase.failed;
     final route = ref.watch(voiceRoutingProvider);
+    final localOnly = ref.watch(privateModeProvider);
+    final requireLocal = localOnly && route.asr;
     final availability = voiceAvailability(
       route,
       ref.watch(connectivityProvider),
@@ -148,6 +167,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     final status = switch (phase) {
       VoiceInputPhase.recording => '正在聆听',
       _ when processing => '请稍候',
+      _ when requireLocal => '本次仅在本机处理，请先选择本机识别模型。',
       VoiceInputPhase.failed => _voice.state.message ?? '没有听清，请再试一次',
       _ when route.missingAsr => route.missingMessage,
       _ when availability == AgentAvailability.noKey =>
@@ -175,6 +195,16 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
             icon: const Icon(Icons.close),
           ),
           title: const Text('语音对话'),
+          actions: [
+            TextButton.icon(
+              onPressed: processing || localOnly
+                  ? null
+                  : () =>
+                        ref.read(privateModeProvider.notifier).setEnabled(true),
+              icon: Icon(localOnly ? Icons.lock : Icons.lock_outline),
+              label: Text(localOnly ? '已限本机' : '仅本机'),
+            ),
+          ],
         ),
         body: SafeArea(
           child: Padding(
@@ -244,6 +274,21 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
                     ),
                   ),
                 ),
+                if ((route.missingAsr || requireLocal) && !processing)
+                  TextButton.icon(
+                    onPressed: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AiCapabilitiesPage(
+                            initial: AiCapability.asr,
+                          ),
+                        ),
+                      );
+                      if (mounted) _startRecording(userInitiated: true);
+                    },
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('选择模型'),
+                  ),
                 if (failed && !processing && _voice.state.permissionDenied)
                   TextButton.icon(
                     onPressed: _openMicrophoneSettings,

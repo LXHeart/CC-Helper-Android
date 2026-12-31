@@ -3,7 +3,7 @@ description: "CC —— Android 客户端（Flutter）。对话驱动的工具�
 publish_to: 'none'
 
 # 发布时按 `0.0.0001-alpha`、`0.0.0002-alpha` 递增版本名。
-version: 0.0.0017-alpha
+version: 0.0.0018-alpha
 
 environment:
   sdk: ^3.14.0
@@ -57,6 +57,7 @@ dependencies:
   # **已核** 7.2.0（选型报告 §3.2/§5.4，2026-11-22 pub.dev 核证）
   record: 7.2.0
   sherpa_onnx: 2.0.4
+  ffi: 2.2.0
 
   # 本地通知渠道 / exact alarm / 动作按钮 / boot receiver。
   # **已核** 23.0.3（选型报告 §3.2）。前提：compileSdk≥37 / Flutter≥3.44 /

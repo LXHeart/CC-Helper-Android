@@ -295,6 +295,16 @@ void main() {
     );
   }
 
+  test('进展只允许本机查看时，后台思考只做判断，主动聊天问句不能作为 ASK', () async {
+    await progressFixture(grant: 'reviewHistory');
+    expect(await run(), ReviewResult.silent);
+    expect((await ledger.usage()).lastCapability, 'review');
+    expect(prompts.single, contains('ASK'));
+    expect(prompts.single, isNot(contains('出差')));
+    expect(prompts.single, isNot(contains('新话题')));
+    expect(messages, isEmpty);
+  });
+
   test('G2 L2 不能丢掉下一句的限制或反转条件', () async {
     await progressFixture();
     final stamp = clock.millisecondsSinceEpoch;
@@ -645,7 +655,9 @@ void main() {
       ReviewResult.silent,
     );
     expect(prompts, hasLength(2));
-    expect(prompts.first, prompts.last);
+    expect(prompts.first, contains('新话题'));
+    expect(prompts.last, contains('ASK'));
+    expect((await ledger.usage()).lastCapability, 'review');
     expect(
       prompts.last,
       isNot(anyOf(contains('测试标题青竹'), contains('小鹭工具'), contains('第一条反馈'))),
@@ -741,7 +753,8 @@ void main() {
     expect(await evidence(), isNull);
     await put('底薪两万元。$statement。验证码123456。');
     expect((await evidence())?.waitingFor, '评审结果');
-    expect(await run(), ReviewResult.saved);
+    expect(await run(reply: askProgress), ReviewResult.saved);
+    expect((await ledger.usage()).lastCapability, 'review');
     expect(messages.single.text, progressReviewQuestion);
     expect(
       prompts.single,
@@ -887,7 +900,8 @@ void main() {
     expect((await evidence())?.concern, '经常出差');
     await add('same', '我担心北辰公司的岗位需要经常出差', 'user', 6);
     expect((await evidence())?.concern, '经常出差');
-    expect(await run(), ReviewResult.saved);
+    expect(await run(reply: askProgress), ReviewResult.saved);
+    expect((await ledger.usage()).lastCapability, 'review');
     expect(messages.single.text, progressReviewQuestion);
     expect(
       prompts.single,
@@ -978,7 +992,8 @@ void main() {
       clock,
     );
     expect(evidence?.concern, contains('偶尔出差没问题'));
-    expect(await run(), ReviewResult.saved);
+    expect(await run(reply: askProgress), ReviewResult.saved);
+    expect((await ledger.usage()).lastCapability, 'review');
     expect(messages.single.text, progressReviewQuestion);
     expect(
       raw.readLog,

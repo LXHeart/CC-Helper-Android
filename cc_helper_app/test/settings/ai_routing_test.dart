@@ -205,6 +205,108 @@ void main() {
     expect(c.read(modelPoolProvider).localFor(AiCapability.asr), 'asr');
   });
 
+  testWidgets('只保存云端分类不代表许可，授权后更换模型会重新确认', (tester) async {
+    await prepare();
+    tester.view.physicalSize = const Size(420, 2100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const AiCapabilitiesPage(initial: AiCapability.memoryClassify),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    const cap = AiCapability.memoryClassify;
+    expect(find.text('本机 · Qwen3-VL-2B'), findsOneWidget);
+    await tap('云端 · A · 甲');
+    await tap('保存');
+    expect(c.read(modelPoolProvider).assignmentFor(cap), 'a::A');
+    expect(c.read(modelPoolProvider).permits(cap), isFalse);
+    await tap(cap.label);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tap('保存');
+    expect(c.read(modelPoolProvider).permits(cap), isTrue);
+    await tap(cap.label);
+    await tap('云端 · B · 甲');
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
+    await tap('保存');
+    expect(c.read(modelPoolProvider).permits(cap), isFalse);
+    await tap('偏好提取');
+    await tap('本机规则提取偏好');
+    await tap('保存');
+    expect(c.read(modelPoolProvider).rulePreferences, isTrue);
+    expect(
+      c.read(modelPoolProvider).assignmentFor(AiCapability.preference),
+      isNull,
+    );
+  });
+
+  testWidgets('按消息追溯语音结果复用和对话，不统计重复步骤或别的消息', (tester) async {
+    modelCalls.clear();
+    addTearDown(modelCalls.clear);
+    const voice = ModelPoolConfig(
+      assignments: {
+        AiCapability.captions: 'local::tinyasr',
+        AiCapability.asr: 'local::tinyasr',
+      },
+    );
+    modelCalls.record(
+      voice,
+      AiCapability.captions,
+      ModelCallStatus.success,
+      operationId: 'a',
+      elapsed: const Duration(milliseconds: 12),
+    );
+    modelCalls.record(
+      voice,
+      AiCapability.asr,
+      ModelCallStatus.reused,
+      operationId: 'a',
+    );
+    modelCalls.record(
+      _pool,
+      AiCapability.polish,
+      ModelCallStatus.success,
+      operationId: 'a',
+      tokens: 0,
+    );
+    modelCalls.rejectResult(AiCapability.polish, 'a');
+    modelCalls.record(
+      _pool,
+      AiCapability.text,
+      ModelCallStatus.success,
+      operationId: 'b',
+      tokens: 99,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(AppTokens.light),
+        home: const ModelCallsPage(operationId: 'a'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('调用 2 次'), findsOneWidget);
+    expect(find.text('1 次有回执 · 共 0 Token'), findsOneWidget);
+    expect(find.textContaining('复用结果'), findsOneWidget);
+    expect(find.textContaining('结果未通过校验'), findsOneWidget);
+    expect(find.textContaining('12 毫秒'), findsOneWidget);
+    expect(find.textContaining('费用未知'), findsNWidgets(2));
+    expect(find.textContaining('文字对话'), findsNothing);
+  });
+
   for (final tokens in [AppTokens.light, AppTokens.dark]) {
     testWidgets('窄屏 ${tokens.id} 直接选择模型，保存云端模型不改变其他功能', (tester) async {
       await prepare();

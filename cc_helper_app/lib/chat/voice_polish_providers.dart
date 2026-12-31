@@ -52,7 +52,13 @@ VoiceInputController createVoiceInput(
   recorder: recorder ?? ref.read(voiceRecorderProvider),
   asrClient: asrClient ?? ref.read(asrClientProvider),
   routing: () => ref.read(voiceRoutingProvider),
-  localRecognition: (audio) => ref.read(localRuntimeProvider).recognize(audio),
+  localOnly: () => ref.read(privateModeProvider),
+  localRecognition: (audio) => ref
+      .read(localRuntimeProvider)
+      .recognizeSpeech(
+        ref.read(voiceRoutingProvider).pool.localFor(AiCapability.asr),
+        audio,
+      ),
   localPolisher: () => ref.read(localVoicePolisherProvider),
   polisher: polisher ?? ref.read(voicePolisherProvider),
 );

@@ -144,6 +144,68 @@ List<CheckboxListTile> _tiles(WidgetTester tester) =>
     tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
 
 void main() {
+  testWidgets('自动检测要再次确认，取消不发请求，检测后显示通过和未通过的能力', (tester) async {
+    final server = await _open(tester, AiProtocol.googleInteractions);
+    await _tap(tester, '自动检测');
+    expect(find.textContaining('可能产生费用'), findsWidgets);
+    expect(server.requests, isEmpty);
+    await _tap(tester, '取消');
+    expect(server.requests, isEmpty);
+    server.replies.add(_replies[AiProtocol.googleInteractions]);
+    await _tap(tester, '自动检测');
+    await _tap(tester, '开始检测');
+    expect(server.requests, hasLength(1));
+    expect(find.textContaining('已验证 · 文字'), findsOneWidget);
+    expect(find.textContaining('未通过 · 用量回执'), findsOneWidget);
+  });
+  testWidgets('取消正在等待首个流式分片的检测，不再发图片、工具或语音请求', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    final pending = Completer<ResponseBody>();
+    server.replies.addAll([
+      {
+        'choices': [
+          {
+            'finish_reason': 'stop',
+            'message': {'content': 'OK'},
+          },
+        ],
+        'usage': {'prompt_tokens': 5, 'completion_tokens': 1},
+      },
+      pending.future,
+    ]);
+    await _tap(tester, '自动检测');
+    await _tap(tester, '开始检测');
+    expect(server.requests, hasLength(2));
+    await _tap(tester, '取消连接');
+    pending.complete(ResponseBody.fromString('data: [DONE]\n\n', 200));
+    await tester.pumpAndSettle();
+    expect(server.requests, hasLength(2));
+    expect(find.text('正在连接…'), findsNothing);
+    expect(find.text('自动检测'), findsNWidgets(2));
+    expect(_tiles(tester).every((item) => item.value == true), isTrue);
+    expect(find.textContaining('已验证'), findsNothing);
+  });
+
+  testWidgets('语音检测通过但其他请求连接异常，保留原有文字和工具声明', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    await _tap(tester, '设置能力');
+    await _tap(tester, '工具调用');
+    await _tap(tester, '确定');
+    server.replies.addAll([
+      for (var i = 0; i < 4; i++)
+        DioException.connectionError(
+          requestOptions: RequestOptions(path: _root),
+          reason: 'fixture',
+        ),
+      {'text': ''},
+    ]);
+    await _tap(tester, '自动检测');
+    await _tap(tester, '开始检测');
+    expect(find.textContaining('声明未验证 · 文字、工具调用'), findsOneWidget);
+    expect(find.textContaining('已验证 · 语音识别'), findsOneWidget);
+    expect(server.requests, hasLength(5));
+  });
+
   testWidgets('纯语音供应商手动添加后发送合成静音，保存后可选作语音识别，不出现在文字选项', (tester) async {
     final server = await _open(tester, AiProtocol.chatCompletions);
     await _tap(tester, '手动添加模型');

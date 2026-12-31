@@ -585,6 +585,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           icon: 'wallet',
           description: model == null
               ? '请先为后台思考或主动聊天选择模型'
+              : model.localOnly
+              ? '设置本机调用次数和免打扰时段'
               : '按后台模型估算每月费用或用量',
           valueText: switch (ref.watch(backgroundBudgetProvider)) {
             AsyncData(:final value) when value.enabled =>

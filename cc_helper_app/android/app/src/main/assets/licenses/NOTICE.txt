@@ -1,0 +1,12 @@
+CC Helper Android uses TinyASR (libtinyasr.so) for on-device speech recognition.
+TinyASR and optional zh.tzf model, Apache License 2.0 (tinyasr.txt)
+https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+The upstream model was trained primarily on ESPnet YODAS v3 (CC BY 3.0).
+Dataset and per-source attribution: https://huggingface.co/datasets/espnet/yodas3
+https://creativecommons.org/licenses/by/3.0/
+
+Silero VAD, MIT License (silero-vad.txt)
+Copyright (c) 2020-present Silero Team
+https://github.com/snakers4/silero-vad/blob/446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4/LICENSE
+
+Model weights are optional downloads and are not bundled with the application.

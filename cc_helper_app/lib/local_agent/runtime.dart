@@ -94,6 +94,17 @@ class LocalRuntime {
   Future<Directory> streamingDirectory() async =>
       Directory(await _speechPath('zipformer'));
 
+  /// 仅在校验通过后向解码器提供 TinyASR 文件目录。
+  Future<Directory> tinyDirectory() async =>
+      Directory(await _speechPath('tinyasr'));
+
+  /// 对完整录音单独定稿，实时字幕可以选择其他模型。
+  Future<String> recognizeSpeech(String? key, Uint8List audio) async {
+    if (key == 'asr') return recognize(audio);
+    if (key != 'tinyasr' && key != 'zipformer') throw const FormatException();
+    return transcribeWav(await _speechPath(key!), audio, model: key);
+  }
+
   /// 使用 Qwen3-ASR 对整段录音进行转写。
   Future<String> recognize(Uint8List audio) async =>
       transcribeWav(await _speechPath('asr'), audio);
@@ -193,7 +204,7 @@ class LocalRuntime {
 
 /// 向用户显示有限错误原因，避免泄露输入内容。
 String localFailure(Object error) => switch (error) {
-  PlatformException(code: 'abi') => '无法加载本地模型组件，目前仅支持 ARM64 安卓设备。',
+  PlatformException(code: 'abi') => '此设备不支持所选模型。可尝试 Zipformer 或 TinyASR。',
   PlatformException(code: 'wifi') => '请连接 Wi-Fi 后重新安装。',
   PlatformException(code: 'space') => '可用空间不足，请清理空间后重试。',
   PlatformException(code: 'integrity') => '文件校验失败，请到本地模型页修复或重新安装。',

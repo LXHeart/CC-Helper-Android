@@ -82,6 +82,15 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
     : _modelDirectory = directory ?? LocalRuntime().streamingDirectory;
 
   final Future<Directory> Function() _modelDirectory;
+  bool _tiny = false;
+
+  /// 丢弃预热时已过期的选择，避免在切换字幕模型后沿用之前的解码器。
+  void selectTranscription(String? key) {
+    final tiny = key == 'tinyasr';
+    if (_recording || tiny == _tiny) return;
+    _discardTranscription();
+    _tiny = tiny;
+  }
 
   /// 注入的平台句柄（null = **懒创建**）。
   final AudioRecorder? recorder;
@@ -164,8 +173,9 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
   void prepareTranscription() {
     if (_recording || _live != null) return;
     _live = StreamingAsr(
-      _modelDirectory(),
+      _tiny ? LocalRuntime().tinyDirectory() : _modelDirectory(),
       (text) => _onTranscript?.call(text),
+      tiny: _tiny,
     );
     // 如果手势最终没有进入录音，及时释放模型。
     _preloadExpiry = Timer(const Duration(seconds: 5), _discardTranscription);

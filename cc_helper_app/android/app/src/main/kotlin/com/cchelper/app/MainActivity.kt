@@ -83,6 +83,7 @@ class MainActivity : FlutterActivity() {
     private var localModels: LocalModels? = null
     override fun onResume() {
         super.onResume()
+        LocalModels.review.cancel()
         RingService.onAppVisible(this)
     }
 

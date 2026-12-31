@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui' show IsolateNameServer;
 
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -68,7 +70,7 @@ Future<SettingsPrefs> _prefs() async {
   return SharedSettingsPrefs(prefs);
 }
 
-/// 只读取本次分支的加密槽。准备和发送之间仍可能发生撤权或目标变化。
+/// 只在云端分支读取加密槽。本机分支不加载密钥且失败时不切换到网络。
 Future<ReviewCall?> prepareReview(
   SettingsPrefs prefs, {
   AiCapability capability = AiCapability.review,
@@ -82,15 +84,31 @@ Future<ReviewCall?> prepareReview(
     return null;
   }
   final pool = ModelPoolConfig.read(prefs);
-  final provider = pool.providerFor(capability);
-  final model = pool.modelFor(capability);
-  if (provider == null || model == null) return null;
   Future<bool> current() async {
     if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
     return readBackgroundBudget(prefs).reviewVersion == budget.reviewVersion &&
         isCurrentBudgetModel(prefs, budget);
   }
 
+  if (pool.localFor(capability) == 'vl') {
+    return (String prompt, int limit) async {
+      if (!await current() || ReviewForeground.active) {
+        throw const ReviewNotSent();
+      }
+      try {
+        final text = await localReview(prompt, limit);
+        return (text: text, input: null, output: null);
+      } on MissingPluginException {
+        throw const ReviewNotSent();
+      } on PlatformException catch (e) {
+        if (e.code == 'unavailable') throw const ReviewNotSent();
+        rethrow;
+      }
+    };
+  }
+  final provider = pool.providerFor(capability);
+  final model = pool.modelFor(capability);
+  if (provider == null || model == null) return null;
   final slot = provider.id == 'legacy'
       ? kSecureApiKey
       : '$kModelPoolSecretPrefix${provider.id}';
@@ -174,8 +192,13 @@ Future<void> runHeadlessReview(int version) async {
   final store = FileRawStore(await getApplicationDocumentsDirectory());
   await ProactiveReview(store, _prefs).run(
     version: version,
-    prepare: (prefs, capability) =>
-        prepareReview(prefs, capability: capability),
+    prepare: (prefs, capability) async {
+      if (ModelPoolConfig.read(prefs).providerFor(capability) != null &&
+          !await reviewNetworkAvailable()) {
+        return null;
+      }
+      return prepareReview(prefs, capability: capability);
+    },
     notify: _notify,
     foreground: () => ReviewForeground.active,
   );
@@ -184,7 +207,7 @@ Future<void> runHeadlessReview(int version) async {
 /// 串行化启停。旧的设置通知延迟到达时仍从磁盘读取最新版本。
 Future<void> _workQueue = Future.value();
 
-/// 独立的联网周期任务。首轮在免打扰结束后或至少 15 分钟后重新判断。
+/// 只要有本机任务就允许离线唤醒。首轮在免打扰结束后或至少 15 分钟后重新判断。
 Future<void> syncReviewWork({bool invalidate = false}) {
   return _workQueue = _workQueue.then((_) async {
     try {
@@ -225,7 +248,12 @@ Future<void> syncReviewWork({bool invalidate = false}) {
         reviewTaskName,
         frequency: const Duration(hours: 3),
         initialDelay: Duration(minutes: delay),
-        constraints: Constraints(networkType: NetworkType.connected),
+        constraints: Constraints(
+          networkType:
+              budgetModel(ModelPoolConfig.read(prefs))?.hasLocal == true
+              ? NetworkType.notRequired
+              : NetworkType.connected,
+        ),
         inputData: {'version': version.toString()},
         existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
       );

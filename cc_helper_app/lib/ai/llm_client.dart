@@ -159,6 +159,7 @@ class LlmRequest {
     this.purpose = LlmPurpose.text,
     this.capability,
     this.pinnedPool,
+    this.operationId,
     this.beforeDispatch,
   });
 
@@ -186,6 +187,9 @@ class LlmRequest {
 
   /// 续轮和重试均须沿用原快照，切换模型后原请求失效。
   final ModelPoolConfig? pinnedPool;
+
+  /// 本机调用记录的关联标识，不传给服务商。
+  final String? operationId;
 
   /// 读取密钥等异步操作之后、真正发送之前再次核对资料许可。仅用于本次请求。
   final Future<void> Function()? beforeDispatch;
@@ -275,7 +279,10 @@ class ToolCallEnd extends LlmEvent {
 /// 正常结束。
 class Done extends LlmEvent {
   /// 构造结束事件。
-  const Done({this.tokens});
+  const Done({this.tokens, this.costCny});
+
+  /// 仅采用供应商明确标注为人民币元的费用。
+  final double? costCny;
 
   /// 供应商回执中的总用量。没有明确数字时保持为空。
   final int? tokens;

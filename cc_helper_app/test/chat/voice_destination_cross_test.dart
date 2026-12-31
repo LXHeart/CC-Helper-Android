@@ -138,6 +138,21 @@ void main() {
   });
 
   for (final polish in [true, false]) {
+    test('等待${polish ? '润色' : '识别'}密钥时取消，后续请求数为零', () async {
+      await save(pool('a', localAsr: polish));
+      final ctrl = create(FakeVoiceRecorder(), local: () async => '今天的天气怎么样');
+      var delivered = false;
+      ctrl.onRecognized = (_) => delivered = true;
+      await ctrl.press();
+      final release = ctrl.release();
+      await secrets.readStarted.future.timeout(const Duration(seconds: 3));
+      await ctrl.cancel();
+      secrets.allow.complete();
+      await release;
+      expect(paths, isEmpty);
+      expect(delivered, isFalse);
+    });
+
     test('等待${polish ? '润色' : '识别'}密钥期间切换同名模型再切回，停止发送', () async {
       await save(pool('a', localAsr: polish));
       final ctrl = create(FakeVoiceRecorder(), local: () async => '今天的天气怎么样');

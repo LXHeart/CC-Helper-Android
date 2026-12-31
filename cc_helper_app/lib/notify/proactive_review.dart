@@ -49,7 +49,16 @@ typedef ReviewMessage = ({
 });
 
 /// 提交结果。Android 接受提交不能证明通知已展示。
-enum ReviewSubmission { notSubmitted, submitted, unknown }
+enum ReviewSubmission {
+  /// 未向系统提交通知。
+  notSubmitted,
+
+  /// 系统已接收通知，仍不能据此认定用户已读。
+  submitted,
+
+  /// 尚未确认系统接收状态。
+  unknown,
+}
 
 /// 静默也占用已发出的调用次数。
 enum ReviewResult {
@@ -709,11 +718,7 @@ class ProactiveReview {
             : BackgroundBudgetConfig.defaults;
       }, now: now);
       final usage = await ledger.usage();
-      if (usage.today >= config.dailyThoughtLimit ||
-          (config.monthlyLimit != null &&
-              (usage.remainingYuan(config.monthlyLimit!) ?? 0) <= 0) ||
-          (config.monthlyTokenLimit != null &&
-              usage.remainingTokens(config.monthlyTokenLimit!) == 0)) {
+      if (usage.today >= config.dailyThoughtLimit) {
         return ReviewResult.skipped;
       }
       final context = await _current(version);
@@ -744,24 +749,33 @@ class ProactiveReview {
           context.source?.revision.startsWith('shift-') == true;
       final localInvitation = fixed == invitationReviewQuestion;
       // 含资料片段的请求必须由已授权的后台思考模型处理。
-      final capability =
-          context.fragment != null || fixed != null && !localProgress
+      final capability = context.fragment != null || fixed != null
           ? AiCapability.review
           : AiCapability.opener;
       final pool = ModelPoolConfig.read(latest);
-      if (pool.providerFor(capability) == null) return ReviewResult.skipped;
+      if (pool.assignmentFor(capability) == null) return ReviewResult.skipped;
+      final local = pool.localFor(capability) == 'vl';
+      if (!local &&
+          ((config.monthlyLimit != null &&
+                  (usage.remainingYuan(config.monthlyLimit!) ?? 0) <= 0) ||
+              (config.monthlyTokenLimit != null &&
+                  usage.remainingTokens(config.monthlyTokenLimit!) == 0))) {
+        return ReviewResult.skipped;
+      }
       final call = await prepare(latest, capability);
       if (call == null) return ReviewResult.skipped;
       final prompt = context.fragment != null
           ? '$period。以下是过去的情况，不代表当前状态。${context.fragment}。只判断是否适合轻声问候，合适仅输出 ASK，否则输出 SILENT。'
-          : localOnlyCare || localInvitation
+          : localOnlyCare || localInvitation || localProgress
           ? '$period。适合轻声问候一次时仅输出 ASK，否则输出 SILENT。'
-          : fixed != null && !localProgress
+          : fixed != null
           ? '$period，$topic。适合轻声问候一次时仅输出 ASK，否则输出 SILENT。'
-          : '星期${time.weekday}，$period。${topic == null || localProgress ? '' : '可聊的兴趣是$topic。'}'
+          : '星期${time.weekday}，$period。${topic == null ? '' : '可聊的兴趣是$topic。'}'
                 '想一个轻松的新话题。只输出一句以如果、要是或假如开头的中文假设问句，限五十字。'
                 '不编造个人经历、地点，不催促，不执行操作。没有合适的话就只输出 SILENT。';
-      final output = math.min(256, math.max(1, config.outputTokensPerThought));
+      final output = local
+          ? BackgroundBudgetConfig.kDefaultOutputTokensPerThought
+          : math.min(256, math.max(1, config.outputTokensPerThought));
       // 以 UTF-8 字节数加消息包装余量预留，不能用用户填写的平均值替代本次请求上限。
       // 同一时段重入共用一次预留。明确欢迎新话题时，第二次开场可在同一小时发生。
       final id = (_day(time) * 100 + time.hour) * 10 + context.openings;
@@ -790,15 +804,17 @@ class ProactiveReview {
       }
       // 超时只停止等待展示，迟到的可信用量仍按原请求结算一次。
       final ReviewReply? reply;
+      final watch = Stopwatch()..start();
       try {
         reply = await call(prompt, output)
             .then((reply) async {
-              if (reply.input == null ||
-                  reply.output == null ||
+              if (!local && (reply.input == null || reply.output == null) ||
                   !await ledger.settle(
                     id,
-                    input: reply.input!,
-                    output: reply.output!,
+                    input: local ? 0 : reply.input!,
+                    output: local ? 0 : reply.output!,
+                    elapsed: watch.elapsed,
+                    failed: reply.text == null,
                   )) {
                 return null;
               }
@@ -808,12 +824,23 @@ class ProactiveReview {
       } on ReviewNotSent {
         await ledger.releaseUnsent(id);
         return ReviewResult.skipped;
+      } on Object {
+        // 本机推理失败也计入每日次数，云端超时保留原预留等待可信回执。
+        if (local &&
+            await ledger.settle(
+              id,
+              input: 0,
+              output: 0,
+              elapsed: watch.elapsed,
+              failed: true,
+            )) {
+          return ReviewResult.silent;
+        }
+        return ReviewResult.uncertain;
       }
       if (reply == null) return ReviewResult.uncertain;
-      final text = context.fragment != null
+      final text = context.fragment != null || localProgress
           ? (reply.text?.trim() == 'ASK' ? fixed : null)
-          : localProgress
-          ? (reviewQuestion(reply.text) == null ? null : fixed)
           : fixed != null
           ? (reply.text?.trim() == 'ASK' || reply.text?.trim() == fixed
                 ? fixed

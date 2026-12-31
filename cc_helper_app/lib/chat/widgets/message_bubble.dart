@@ -23,6 +23,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/app_tokens.dart';
+import '../../settings/model_calls.dart';
+import '../../settings/model_pool_page.dart' show ModelCallsPage;
 import '../../widgets/line_icons.dart';
 import '../attachment.dart';
 import '../attachment_rules.dart';
@@ -186,6 +188,23 @@ class MessageBubble extends StatelessWidget {
           : CrossAxisAlignment.start,
       children: <Widget>[
         bubble,
+        if (isUser)
+          ValueListenableBuilder<List<ModelCall>>(
+            valueListenable: modelCalls,
+            builder: (context, calls, _) {
+              if (!calls.any((call) => call.operationId == entry.id)) {
+                return const SizedBox.shrink();
+              }
+              return TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ModelCallsPage(operationId: entry.id),
+                  ),
+                ),
+                child: const Text('调用详情'),
+              );
+            },
+          ),
         if (entry.reason != null && failed)
           Padding(
             padding: const EdgeInsets.only(top: 4),

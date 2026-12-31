@@ -332,6 +332,41 @@ void main() {
     expect(a.endpoint, isNot(b.endpoint));
   });
 
+  testWidgets('仅分配本机模型时无需填写云端预算，次数和免打扰需要主动确认', (tester) async {
+    final prefs = MemorySettingsPrefs();
+    final container = await _page(tester, prefs: prefs);
+    final notifier = container.read(modelPoolProvider.notifier);
+    expect(
+      await notifier.save(
+        const ModelPoolConfig(
+          assignments: {
+            AiCapability.review: 'local::vl',
+            AiCapability.opener: 'local::vl',
+          },
+        ),
+      ),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('后台思考 · 本机 Qwen3-VL-2B'), findsOneWidget);
+    expect(find.textContaining('主动聊天 · 本机 Qwen3-VL-2B'), findsOneWidget);
+    expect(find.text('本机调用限制'), findsOneWidget);
+    expect(_field('输入价格 / 百万 Token'), findsNothing);
+    expect(_field('确认的每月 Token 上限'), findsNothing);
+    expect(readBackgroundBudget(prefs).enabled, isFalse);
+    await _tap(tester, '关闭后台回顾');
+    await tester.tap(find.text('仅在应用内显示').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, '确认预算并允许后台回顾');
+    final saved = readBackgroundBudget(prefs);
+    expect(saved.enabled, isTrue);
+    expect(saved.reviewMode, ReviewMode.inApp);
+    expect(saved.unit, BackgroundBudgetUnit.calls);
+    expect(saved.monthlyLimit, isNull);
+    expect(saved.monthlyTokenLimit, isNull);
+    expect(reviewDestination(prefs), isNull);
+  });
+
   testWidgets('两项后台模型各自显示目标，使用合计 Token，总额与授权不随前台模型改变', (tester) async {
     final prefs = MemorySettingsPrefs();
     final container = await _page(tester, prefs: prefs);

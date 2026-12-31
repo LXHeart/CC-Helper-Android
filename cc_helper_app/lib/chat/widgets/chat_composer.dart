@@ -16,6 +16,10 @@ import '../../ai/llm_client.dart';
 import '../../ai/voice_polisher.dart';
 import '../../ai/voice_recorder.dart';
 import '../../tokens/app_tokens.dart';
+import '../../local_agent/routing.dart'
+    show privateModeProvider, voiceCancelEpochProvider, refusesCloud;
+import '../../settings/model_pool.dart' show AiCapability;
+import '../../settings/model_pool_page.dart' show AiCapabilitiesPage;
 import '../../settings/voice_haptics.dart';
 import '../attachment.dart';
 import '../attachment_album.dart';
@@ -929,6 +933,10 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         if (_draftRevision == submittedRevision &&
             _controller.text.isEmpty &&
             _attachments.isEmpty) {
+          // 本轮提交已消耗开关。回填原文仍属于这次受保护的录音。
+          if (submission.localOnly || refusesCloud(result.text)) {
+            ref.read(privateModeProvider.notifier).setEnabled(true);
+          }
           _setDraft(result.text, origin: voiceFilledOrigin);
           widget.onDraftChanged(result.text, voiceFilledOrigin);
           _showFeedback(ChatCopy.voiceTooLongFilled);
@@ -1003,6 +1011,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _reportRecording();
     if (voice.state.phase == VoiceInputPhase.idle && !voice.transcriptTooLong) {
       _clearFeedback();
+      if (voice.warning.isNotEmpty) _showFeedback(voice.warning);
     }
     if (voice.state.phase == VoiceInputPhase.failed &&
         !_submissionInFlight &&
@@ -1055,7 +1064,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
   }
 
-  void _showFeedback(String message, {bool openSettings = false}) {
+  void _showFeedback(
+    String message, {
+    bool openSettings = false,
+    bool chooseAsr = false,
+  }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
     messenger
@@ -1068,6 +1081,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           behavior: SnackBarBehavior.floating,
           action: openSettings
               ? SnackBarAction(label: '去设置', onPressed: _openAppSettings)
+              : chooseAsr
+              ? SnackBarAction(
+                  label: '选择模型',
+                  onPressed: () {
+                    if (!mounted) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            const AiCapabilitiesPage(initial: AiCapability.asr),
+                      ),
+                    );
+                  },
+                )
               : null,
         ),
       );
@@ -1077,6 +1103,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     _showFeedback(
       _blockText(_voiceBlock),
       openSettings: _voiceBlock == VoiceBlockReason.permissionDenied,
+      chooseAsr:
+          _voiceBlock == VoiceBlockReason.noKey &&
+          ref.read(voiceRoutingProvider).missingAsr,
     );
   }
 
@@ -1084,6 +1113,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   Widget build(BuildContext context) {
     ref.watch(voiceRoutingProvider);
     ref.watch(voiceHapticStrengthProvider);
+    ref.listen(voiceCancelEpochProvider, (_, _) {
+      _draftRevision++;
+      _onVoiceCancel();
+    });
+    ref.listen(privateModeProvider, (_, enabled) {
+      if (enabled) _voice?.restrictToDevice();
+    });
     // 附件缓存整目录被删（清空对话历史 / 清空全部数据）→ 待发送附件的缓存文件
     // 已不存在：同步移除附件条并回报页面。不摘的话附件条照旧显示，随后发送
     // 必报「附件文件已失效」。
@@ -1185,7 +1221,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                         _controller.selection.isCollapsed,
                     onTap: () => _focusNode.requestFocus(),
                     onPrepare: ref.read(voiceRoutingProvider).streaming
-                        ? _voice?.recorder.prepareTranscription
+                        ? _voice?.prepareTranscription
                         : null,
                     onHold: _onVoiceHold,
                     onRelease: _onVoiceRelease,

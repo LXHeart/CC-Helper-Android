@@ -38,11 +38,17 @@ class LlmVoicePolisher implements VoicePolisher {
 
   final LlmClient _client;
 
+  /// 同一次语音操作的识别与润色共享标识。
+  Stream<String> polishFor(String text, String operationId) =>
+      _polish(text, const Duration(seconds: 8), operationId);
+
   @override
   Stream<String> polish(
     String text, {
     Duration timeout = const Duration(seconds: 8),
-  }) {
+  }) => _polish(text, timeout, null);
+
+  Stream<String> _polish(String text, Duration timeout, String? operationId) {
     final snapshot = pool?.call();
     late final StreamController<String> output;
     StreamSubscription<LlmEvent>? subscription;
@@ -79,6 +85,7 @@ class LlmVoicePolisher implements VoicePolisher {
         final request = LlmRequest(
           model: snapshot?.modelFor(AiCapability.polish) ?? kLlmModel,
           capability: AiCapability.polish,
+          operationId: operationId,
           pinnedPool: snapshot,
           messages: <ChatMessage>[
             const ChatMessage(

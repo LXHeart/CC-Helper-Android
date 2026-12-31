@@ -12,7 +12,11 @@ class ReviewNotSent implements Exception {
 /// 使用所选后台模型的协议、地址和请求头，显式限制输出，单次请求不重试。
 extension BackgroundReviewCall on DioLlmClient {
   /// 收到非文本或工具请求时只核算用量，不展示。
-  Future<ReviewReply> reviewOnce(String prompt, int maxOutput) async {
+  Future<ReviewReply> reviewOnce(
+    String prompt,
+    int maxOutput, {
+    CancelToken? cancelToken,
+  }) async {
     final secret = await keyProvider();
     if (secret == null || secret.isEmpty) throw const ReviewNotSent();
     final request = LlmRequest(
@@ -38,7 +42,7 @@ extension BackgroundReviewCall on DioLlmClient {
       default:
         throw StateError('无法限制输出');
     }
-    final cancel = CancelToken();
+    final cancel = cancelToken ?? CancelToken();
     final timer = Timer(const Duration(seconds: 40), () => cancel.cancel());
     try {
       final response = await _dio.fetch<Object?>(

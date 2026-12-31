@@ -9,8 +9,7 @@
 //      之内拒绝；压缩包拒绝；显示名没有扩展名（原生按 MIME 判的）放行；
 //      扩展名大小写不敏感；
 //   R2 大小上限：恰好 20MB 通过，多 1 字节拒绝；
-//   R3 文本截断：不超限原样返回且不算截断；超限截到 12000 并标注；
-//      截断处不切断代理对；说明文字逐字一致；
+//   R3 文本分段指令必须包含明确范围；
 //   R4 PDF 页数上限：9 页只留前 8 页；
 //   R5 data URL 总量：累计不超 8MiB 的前缀保留；恰好等于上限保留；
 //      第一张就超限保留 0 张；长度公式与真实 base64 逐项核对。
@@ -177,51 +176,15 @@ void main() {
   });
 
   // ==========================================================================
-  // R3 · 文本截断
+  // R3 · 文本分段
   // ==========================================================================
-  group('文本截断', () {
-    test('上限是 12000 字符', () {
-      expect(kAttachmentTextLimit, 12000);
-    });
-
-    test('不超限：原样返回，不算截断', () {
-      const text = '第一行\n第二行\n';
-      final clip = clipAttachmentText(text);
-      expect(clip.text, text);
-      expect(clip.originalLength, text.length);
-      expect(clip.isTruncated(), isFalse);
-
-      final exact = clipAttachmentText('a' * 12000);
-      expect(exact.text.length, 12000);
-      expect(exact.isTruncated(), isFalse);
-    });
-
-    test('超限：截到 12000，原文长度保留，算截断', () {
-      final text = '字' * 12050;
-      final clip = clipAttachmentText(text);
-      expect(clip.text.length, 12000);
-      expect(clip.text, text.substring(0, 12000));
-      expect(clip.originalLength, 12050);
-      expect(clip.isTruncated(), isTrue);
-    });
-
-    test('超限：截断处不切断代理对（emoji）', () {
-      // 11999 个 ASCII + 1 个 emoji（2 个码元）= 12001；第 12000 个码元是高位代理。
-      final text = '${'a' * 11999}😀';
-      expect(text.length, 12001);
-      final clip = clipAttachmentText(text);
-      expect(clip.text.length, 11999, reason: '把整个 emoji 让出去');
-      expect(clip.text, 'a' * 11999);
-      expect(clip.originalLength, 12001);
-      expect(clip.isTruncated(), isTrue);
-    });
-
-    test('截断说明逐字一致', () {
-      final clip = clipAttachmentText('a' * 12050);
-      expect(
-        attachmentTextTruncatedNote(clip),
-        '（内容过长，已截断：原文共 12050 字，这里只保留前 12000 字。）',
-      );
+  group('文本分段', () {
+    test('仅接受问题末尾的明确选段指令', () {
+      expect(attachmentSection('解释第1段的内容'), isNull);
+      expect(attachmentSection('不只读附件第1段，请解释全文'), isNull);
+      expect(attachmentSection('不要只读附件第1段'), isNull);
+      expect(attachmentSection('请核对日期，只读附件第2段。'), 2);
+      expect(attachmentSection('请核对日期，只读附件最后一段'), 0);
     });
 
     test('正文开头是「【附件：文件名】」', () {

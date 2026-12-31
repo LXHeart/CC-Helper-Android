@@ -35,7 +35,7 @@ ModelPoolConfig _pool(String host, Map<AiCapability, String> assignments) =>
 
 Future<ProviderContainer> _prepare(
   ModelPoolConfig pool, {
-  Set<String> available = const {'asr', 'zipformer', 'vl'},
+  Set<String> available = const {'asr', 'zipformer', 'tinyasr', 'vl'},
 }) async {
   final prefs = MemorySettingsPrefs({kModelPoolPref: pool.encode()});
   final c = ProviderContainer(
@@ -98,7 +98,7 @@ void main() {
   });
 
   for (final captions in [false, true]) {
-    for (final asr in ['asr', 'zipformer']) {
+    for (final asr in ['asr', 'zipformer', 'tinyasr']) {
       test('指定 $asr 定稿，字幕开关 $captions 只改变实时显示', () async {
         final c = await _prepare(
           _pool('https://example.invalid', {
@@ -129,8 +129,23 @@ void main() {
         recorder.emitTranscript?.call('今天有哪些待办');
         await ctrl.release();
         expect(live, captions ? ['今天有哪些待办'] : isEmpty);
-        expect(result, asr == 'asr' ? '取消' : '今天有哪些待办');
-        expect(calls, asr == 'asr' ? 1 : 0);
+        expect(result, asr == 'zipformer' ? '今天有哪些待办' : '取消');
+        expect(calls, asr == 'zipformer' ? 0 : 1);
+        if (asr == 'zipformer' && captions) {
+          expect(
+            modelCalls.value.where((c) => c.status.attempted),
+            hasLength(1),
+          );
+          expect(
+            modelCalls.value.where((c) => c.status == ModelCallStatus.reused),
+            hasLength(1),
+          );
+        }
+        expect(
+          modelCalls.value.map((c) => c.operationId).toSet(),
+          hasLength(1),
+        );
+        expect(modelCalls.value.first.operationId, startsWith('private-m'));
         expect(remote.callCount, 0);
         expect(
           modelCalls.value.where((e) => e.capability == AiCapability.captions),
@@ -140,6 +155,93 @@ void main() {
       });
     }
   }
+
+  for (final asr in ['tinyasr', 'zipformer', 'asr']) {
+    test('TinyASR 只提供字幕，最终由 $asr 整段识别', () async {
+      final c = await _prepare(
+        _pool('https://example.invalid', {
+          AiCapability.asr: 'local::$asr',
+          AiCapability.captions: 'local::tinyasr',
+        }),
+      );
+      final recorder = FakeVoiceRecorder();
+      expect(c.read(voiceRoutingProvider).streamModel, 'tinyasr');
+      final remote = FakeAsrClient();
+      final texts = <String?>[];
+      final ctrl =
+          VoiceInputController(
+              recorder: recorder,
+              asrClient: remote,
+              routing: () => c.read(voiceRoutingProvider),
+              localRecognition: (_) async => '午饭花了32块五。',
+            )
+            ..onRecognized = texts.add
+            ..onTranscript = texts.add;
+      addTearDown(ctrl.dispose);
+      await ctrl.press();
+      recorder.emitTranscript!('取消');
+      await ctrl.release();
+      expect(texts, ['取消', '午饭花了32块五']);
+      expect(remote.callCount, 0);
+      expect(modelCalls.value.where((c) => c.status.attempted), hasLength(2));
+    });
+  }
+
+  test('仅本机时拒绝云端识别，关闭开关也不能补发', () async {
+    final c = await _prepare(
+      _pool('https://example.invalid', {AiCapability.asr: 'a::speech'}),
+    );
+    final recorder = FakeVoiceRecorder();
+    final remote = FakeAsrClient();
+    var restricted = true;
+    final ctrl = VoiceInputController(
+      recorder: recorder,
+      asrClient: remote,
+      localOnly: () => restricted,
+      routing: () => c.read(voiceRoutingProvider),
+    );
+    addTearDown(ctrl.dispose);
+    await ctrl.press();
+    expect(recorder.startCalls, 0);
+    restricted = false;
+    await ctrl.press();
+    ctrl.restrictToDevice();
+    await ctrl.release();
+    expect(remote.callCount, 0);
+    expect(modelCalls.value.first.status, ModelCallStatus.blocked);
+  });
+
+  test('仅本机和无关模型切换不会引发云端润色', () async {
+    final pool = _pool('https://example.invalid', {
+      AiCapability.asr: 'local::tinyasr',
+      AiCapability.polish: 'a::polish',
+    });
+    final c = await _prepare(pool);
+    final remote = FakeVoicePolisher();
+    var restricted = true;
+    String? result;
+    final ctrl = VoiceInputController(
+      recorder: FakeVoiceRecorder(),
+      asrClient: FakeAsrClient(),
+      polisher: remote,
+      localOnly: () => restricted,
+      routing: () => c.read(voiceRoutingProvider),
+      localRecognition: (_) async => '周末天气怎么样',
+    )..onRecognized = (t) => result = t;
+    addTearDown(ctrl.dispose);
+    await ctrl.press();
+    restricted = false;
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          pool.copyWith(
+            assignments: {...pool.assignments, AiCapability.text: 'b::polish'},
+          ),
+        );
+    await ctrl.release();
+    expect(result, '周末天气怎么样');
+    expect(remote.callCount, 0);
+  });
 
   test('已分配的本机整段模型不可用，字幕和其他已装模型均不得替代', () async {
     final c = await _prepare(

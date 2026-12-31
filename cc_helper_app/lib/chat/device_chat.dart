@@ -6,6 +6,13 @@ String _safePrompt(String text) => text
     .replaceAll('\u0000', '');
 
 extension _DeviceChat on ChatController {
+  void _pinVoicePreview(String id) {
+    final pool = _deviceRef.read(modelPoolProvider);
+    if (pool.localFor(AiCapability.asr) == 'tinyasr') {
+      _voicePreviewTurns.add(id);
+    }
+  }
+
   String _newPrivateId() => 'private-${_nextId()}';
 
   String _replyId() =>
@@ -17,14 +24,27 @@ extension _DeviceChat on ChatController {
       ? _newPrivateId()
       : _nextId();
 
-  String _submissionId(List<ChatAttachment> attachments, {String? words}) {
+  String _submissionId(
+    List<ChatAttachment> attachments, {
+    String? words,
+    String? operationId,
+  }) {
     final pool = _deviceRef.read(modelPoolProvider);
     final private =
+        _deviceRef.read(privateModeProvider) ||
         words == null ||
         refusesCloud(words) ||
         !pool.hasCloudModel(_taskFor(words, attachments, pool)) ||
         _deviceRef.read(connectivityProvider) == AgentAvailability.noKey;
-    final id = private ? _newPrivateId() : _nextId();
+    final id =
+        words == null &&
+            operationId != null &&
+            RegExp(r'^private-m[0-9]{1,20}$').hasMatch(operationId) &&
+            _find(operationId) == null
+        ? operationId
+        : private
+        ? _newPrivateId()
+        : _nextId();
     if (!_deviceRef.read(settingsPrefsProvider).isLoading) {
       _submittedPools[id] = pool;
     }
@@ -63,8 +83,12 @@ extension _DeviceChat on ChatController {
     _deviceTurn = id;
     final runtime = _deviceRef.read(localRuntimeProvider);
     final pool = _deviceRef.read(modelPoolProvider);
+    final clock = Stopwatch()..start();
+    var remoteCall = false;
     var status = ModelCallStatus.rules;
-    final notes = NotesIntentGate.detect(ChatController._wordsOf(entry));
+    final notes = NotesIntentGate.detect(
+      focused == null ? ChatController._wordsOf(entry) : '',
+    );
     bool active() =>
         !_turnCancelled(id, generation: generation) && _deviceTurn == id;
     _update(id, (e) => e.copyWith(status: ChatStatus.streaming));
@@ -74,6 +98,35 @@ extension _DeviceChat on ChatController {
       if (rule is RuleSecretRequest) {
         _displayLocal(LocalAnswer(rule.replyText));
         return;
+      }
+      final cloud = pool.hasCloudModel(capability);
+      if (capability == AiCapability.preference ||
+          capability == AiCapability.intent) {
+        if (entry.attachments.isNotEmpty ||
+            !pool.permits(capability) ||
+            cloud && refusesCloud(text)) {
+          status = ModelCallStatus.blocked;
+          _displayLocal(
+            LocalAnswer('未发送。请在 AI 能力中确认${capability.label}的资料授权，仅支持本次文字。'),
+          );
+          return;
+        }
+        if (capability == AiCapability.preference) {
+          if (!cloud && !models.contains('vl')) {
+            status = ModelCallStatus.unavailable;
+            _displayLocal(const LocalAnswer('请先安装并启用偏好提取模型。'));
+            return;
+          }
+          if (!cloud && text.runes.length > 1600) {
+            status = ModelCallStatus.blocked;
+            _displayLocal(const LocalAnswer(_tooLong));
+            return;
+          }
+          remoteCall = cloud;
+          status = ModelCallStatus.success;
+          await _extractCandidate(entry, pool, generation, active);
+          return;
+        }
       }
       if (entry.attachments.isEmpty && focused == null && !notes.authorized) {
         if (_latestPending() != null &&
@@ -153,14 +206,25 @@ extension _DeviceChat on ChatController {
           return;
         }
         if (capability == AiCapability.intent &&
-            pool.localFor(capability) == 'vl' &&
-            models.contains('vl')) {
-          status = ModelCallStatus.success;
+            (cloud ||
+                pool.localFor(capability) == 'vl' && models.contains('vl'))) {
           final choices = planner.LocalAction.values
               .where((a) => a.allowed(_deviceRef.read(toolRegistryProvider)))
               .toList();
-          final advice = await planner.LocalPlanner(runtime.classify)
-              .advise(text, choices);
+          final classifier = cloud
+              ? _special.planner(
+                  client: _deviceRef.read(llmClientProvider),
+                  pool: pool,
+                  capability: capability,
+                  operationId: id,
+                  active: active,
+                  onInference: () => remoteCall = true,
+                )
+              : planner.LocalPlanner((prompt, grammar) {
+                  status = ModelCallStatus.success;
+                  return runtime.classify(prompt, grammar);
+                });
+          final advice = await classifier.advise(text, choices);
           if (!active()) return;
           final action = choices
               .where((a) => a.code == advice.code)
@@ -353,24 +417,38 @@ extension _DeviceChat on ChatController {
       _historyAppend(response, 'agent', output, now);
       _agentEntryByUserEntry.remove(id);
     } on Object catch (error) {
-      status = ModelCallStatus.failed;
+      status = !status.attempted
+          ? ModelCallStatus.blocked
+          : error is FormatException
+          ? ModelCallStatus.rejected
+          : ModelCallStatus.failed;
+      if (remoteCall && error is FormatException) {
+        modelCalls.rejectResult(capability, id);
+      }
       if (active()) {
         _dropAgentEntry(id);
         _displayLocal(
           LocalAnswer(
-            error is PlatformException
-                ? localFailure(error)
-                : '本次没有完成，请检查模型或附件后重试。',
+            _attachmentFailures[id]?.message ??
+                (error is PlatformException
+                    ? localFailure(error)
+                    : '本次没有完成，请检查模型或附件后重试。'),
           ),
         );
       }
     } finally {
       if (_isCurrentLifecycle(generation)) {
-        if (capability != AiCapability.semantic) {
+        if (!remoteCall && capability != AiCapability.semantic) {
           modelCalls.record(
             pool,
             capability,
-            active() ? status : ModelCallStatus.blocked,
+            active()
+                ? status
+                : status.attempted
+                ? ModelCallStatus.cancelled
+                : ModelCallStatus.blocked,
+            operationId: id,
+            elapsed: clock.elapsed,
           );
         }
         _cleanRuleModeAttachment(id, entry.attachments);
@@ -759,7 +837,13 @@ extension _DeviceChat on ChatController {
       embed: encoder,
       cache: _deviceVectors,
     );
-    var fallback = !useBge;
+    final pool = _deviceRef.read(modelPoolProvider);
+    final clock = Stopwatch()..start();
+    final id = _deviceTurn;
+    final disabled =
+        pool.localFor(AiCapability.semantic) == null ||
+        !enabled(_deviceRef.read(settingsPrefsProvider).value, 'bge');
+    var fallback = !useBge && !disabled;
     List<MemoryHit> hits;
     try {
       final encoder = useBge ? await runtime.encoder() : null;
@@ -776,7 +860,13 @@ extension _DeviceChat on ChatController {
         modelCalls.record(
           _deviceRef.read(modelPoolProvider),
           AiCapability.semantic,
-          used ? ModelCallStatus.success : ModelCallStatus.rules,
+          used
+              ? ModelCallStatus.success
+              : fallback
+              ? ModelCallStatus.unavailable
+              : ModelCallStatus.rules,
+          operationId: id,
+          elapsed: clock.elapsed,
         );
       }
     } catch (_) {
@@ -785,6 +875,8 @@ extension _DeviceChat on ChatController {
         _deviceRef.read(modelPoolProvider),
         AiCapability.semantic,
         ModelCallStatus.failed,
+        operationId: id,
+        elapsed: clock.elapsed,
       );
       fallback = true;
       hits = await find(null);
@@ -801,7 +893,11 @@ extension _DeviceChat on ChatController {
         : items.map((m) => '${m.title} · ${m.content}').join('\n');
     _showEvidence(
       items,
-      fallback ? '语义检索暂不可用，已按关键词查找。可在设置的 AI 能力中检查。\n$result' : result,
+      fallback
+          ? '语义检索暂不可用，已按关键词查找。可在设置的 AI 能力中检查。\n$result'
+          : disabled
+          ? '仅按关键词查找。\n$result'
+          : result,
     );
   }
 

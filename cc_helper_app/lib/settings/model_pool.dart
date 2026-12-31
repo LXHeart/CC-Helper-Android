@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,7 +45,7 @@ enum AiCapability {
   /// 由模型决定要请求哪些业务工具。
   tools('AI 工具调用'),
 
-  /// 在设备上识别业务意图。
+  /// 识别业务意图。
   intent('意图识别'),
 
   /// 读取消费凭证，提交待确认条目。
@@ -71,7 +72,7 @@ enum AiCapability {
   /// 本机向量检索。
   semantic('记忆语义检索'),
 
-  /// 本机记忆分类。
+  /// 记忆分类。
   memoryClassify('记忆分类'),
 
   /// 提议偏好候选，仍须用户确认。
@@ -89,17 +90,21 @@ enum AiCapability {
   final String label;
 
   bool _local(String id) => switch (this) {
-    asr => id == 'asr' || id == 'zipformer',
-    captions => id == 'zipformer',
+    asr => id == 'asr' || id == 'zipformer' || id == 'tinyasr',
+    captions => id == 'zipformer' || id == 'tinyasr',
     semantic => id == 'bge',
-    tools || preference || review || opener => false,
+    tools => false,
     _ => id == 'vl',
   };
 
+  /// 分类与偏好须单独确认发送文字的接收方。
+  bool get needsPermission =>
+      this == intent || this == memoryClassify || this == preference;
+
   ModelFeature? get _feature => switch (this) {
-    captions || intent || semantic || memoryClassify => null,
+    captions || semantic => null,
     asr => ModelFeature.asr,
-    tools || preference => ModelFeature.tools,
+    tools => ModelFeature.tools,
     vision || receipt || pdf => ModelFeature.vision,
     review || opener => ModelFeature.usage,
     _ => ModelFeature.text,
@@ -110,6 +115,9 @@ enum AiCapability {
 enum ModelFeature {
   /// 能处理文本。
   text('文字'),
+
+  /// 实际前台 SSE 接口。
+  streaming('流式回复'),
 
   /// 能接收图像。
   vision('图片'),
@@ -183,18 +191,34 @@ class PoolModel {
     required this.id,
     this.enabled = true,
     this.features = const {ModelFeature.text},
+    this.verified = const {},
+    this.unsupported = const {},
   });
 
   /// 从存储读取模型和能力标签。
   factory PoolModel.fromJson(Map<String, Object?> json) => PoolModel(
     id: json['id'] as String? ?? '',
     enabled: json['enabled'] as bool? ?? true,
+    verified: _readFeatures(json['verified']),
+    unsupported: _readFeatures(json['unsupported']),
     features: Set.unmodifiable(
       (json['features'] as List<Object?>? ?? ['text']).map(
         (name) => ModelFeature.values.byName(name as String),
       ),
     ),
   );
+
+  static Set<ModelFeature> _readFeatures(Object? names) => Set.unmodifiable(
+    (names as List<Object?>? ?? const []).map(
+      (name) => ModelFeature.values.byName(name as String),
+    ),
+  );
+
+  /// 检测通过的能力，未勾选的能力仍不可用于分配。
+  final Set<ModelFeature> verified;
+
+  /// 实际响应不符合应用使用的协议，连接错误不在此列。
+  final Set<ModelFeature> unsupported;
 
   /// 持久化标识。
   final String id;
@@ -210,6 +234,8 @@ class PoolModel {
     'id': id,
     'enabled': enabled,
     'features': features.map((f) => f.name).toList(),
+    'verified': verified.map((f) => f.name).toList(),
+    'unsupported': unsupported.map((f) => f.name).toList(),
   };
 }
 
@@ -298,7 +324,8 @@ class PoolProvider {
 
   /// 协议本身必须支持此能力，用户标注不能覆盖协议限制。
   bool allows(ModelFeature feature) => switch (feature) {
-    ModelFeature.asr => protocol == AiProtocol.chatCompletions,
+    ModelFeature.asr ||
+    ModelFeature.streaming => protocol == AiProtocol.chatCompletions,
     ModelFeature.vision ||
     ModelFeature.tools => protocol != AiProtocol.googleInteractions,
     _ => true,
@@ -324,6 +351,9 @@ class ModelPoolConfig {
     this.providers = const [],
     this.assignments = const {},
     this.needsLegacyChoice = false,
+    this.rulePreferences = false,
+    this._permissions = const {},
+    this._revisions = const {},
   });
 
   /// 兼容旧版明确选择，损坏或未知版本的配置不允许外发。
@@ -333,7 +363,7 @@ class ModelPoolConfig {
     try {
       final json = jsonDecode(raw) as Map<String, Object?>;
       final version = json['routingVersion'] as int? ?? 1;
-      if (version < 1 || version > 3) return blocked;
+      if (version < 1 || version > 4) return blocked;
       final providers = (json['providers'] as List<Object?>? ?? const [])
           .cast<Map<String, Object?>>()
           .map((row) => PoolProvider.fromJson(row, legacy: version < 3))
@@ -392,7 +422,7 @@ class ModelPoolConfig {
           if (mode != 'cloud') continue;
         }
         if (value is! String ||
-            (version == 3 && !value.contains('::')) ||
+            (version >= 3 && !value.contains('::')) ||
             !pool.supports(cap, value)) {
           continue;
         }
@@ -400,7 +430,53 @@ class ModelPoolConfig {
             ? value
             : '${pool._find(value)!.$1.id}::$value';
       }
-      return pool.copyWith(assignments: Map.unmodifiable(choices));
+      // v17 及更早版本可能为独立 ASR 补了默认文字标签。没有其他文字分配时，
+      // 将这种不确定的组合退回纯语音，实际支持文字的模型可重新检测。
+      if (choices[AiCapability.asr] case final String voice when version < 4) {
+        final model = pool._find(voice)?.$2;
+        if (model != null &&
+            model.features.length == 2 &&
+            model.features.contains(ModelFeature.text) &&
+            choices.values.where((value) => value == voice).length == 1) {
+          pool = pool.copyWith(
+            providers: List.unmodifiable([
+              for (final p in pool.providers)
+                p._withModels([
+                  for (final item in p.models)
+                    if (identical(item, model))
+                      PoolModel(id: item.id, features: const {ModelFeature.asr})
+                    else
+                      item,
+                ]),
+            ]),
+          );
+        }
+      }
+      final permissions = version == 4
+          ? json['permissions'] as Map<String, Object?>?
+          : null;
+      final revisions = version == 4
+          ? json['revisions'] as Map<String, Object?>?
+          : null;
+      pool = pool.copyWith(assignments: Map.unmodifiable(choices));
+      return ModelPoolConfig(
+        providers: pool.providers,
+        assignments: pool.assignments,
+        rulePreferences: version < 4
+            ? choices.containsKey(AiCapability.preference)
+            : json['rulePreferences'] == true,
+        permissions: Map.unmodifiable({
+          for (final cap in choices.keys)
+            if (permissions?[cap.name] case final String value
+                when value == pool._recipient(cap))
+              cap: value,
+        }),
+        revisions: Map.unmodifiable({
+          for (final cap in AiCapability.values)
+            if (revisions?[cap.name] case final int revision when revision > 0)
+              cap: revision,
+        }),
+      );
     } on Object {
       return blocked;
     }
@@ -433,13 +509,102 @@ class ModelPoolConfig {
     }
   }
 
-  /// 创建独立的新配置，保留未编辑的项目。
+  /// 明确的偏好可只由本机规则识别，无需分配模型。
+  final bool rulePreferences;
+  final Map<AiCapability, String> _permissions;
+  final Map<AiCapability, int> _revisions;
+
+  String? _recipient(AiCapability cap) {
+    if (!cap.needsPermission) return null;
+    final provider = providerFor(cap);
+    return provider == null
+        ? null
+        : jsonEncode([
+            assignmentFor(cap),
+            provider.baseUrl,
+            provider.protocol.name,
+          ]);
+  }
+
+  /// 独立资料许可跟随具体的模型和连接，后台资料仍由后台预算单独核对。
+  bool permits(AiCapability cap) {
+    if (assignmentFor(cap) == null) return false;
+    final key = _recipient(cap);
+    return key == null || _permissions[cap] == key;
+  }
+
+  /// 授权仅适用于当前已分配的云端模型。
+  ModelPoolConfig withPermission(AiCapability cap, bool granted) {
+    final permissions = {..._permissions}..remove(cap);
+    final key = _recipient(cap);
+    if (granted && key != null) permissions[cap] = key;
+    return _copy(permissions: Map.unmodifiable(permissions));
+  }
+
+  /// 创建独立的新配置，接收方改变时清除原授权。
   ModelPoolConfig copyWith({
     List<PoolProvider>? providers,
     Map<AiCapability, String>? assignments,
+    bool? rulePreferences,
+  }) {
+    final next = ModelPoolConfig(
+      providers: providers ?? this.providers,
+      assignments: assignments ?? this.assignments,
+      rulePreferences: rulePreferences ?? this.rulePreferences,
+      revisions: _revisions,
+    );
+    if (_permissions.isEmpty) return next;
+    return next._copy(
+      permissions: Map.unmodifiable({
+        for (final entry in _permissions.entries)
+          if (entry.value == next._recipient(entry.key)) entry.key: entry.value,
+      }),
+    );
+  }
+
+  ModelPoolConfig _copy({
+    Map<AiCapability, String>? permissions,
+    Map<AiCapability, int>? revisions,
   }) => ModelPoolConfig(
-    providers: providers ?? this.providers,
-    assignments: assignments ?? this.assignments,
+    providers: providers,
+    assignments: assignments,
+    rulePreferences: rulePreferences,
+    permissions: permissions ?? _permissions,
+    revisions: revisions ?? _revisions,
+  );
+
+  Object _binding(AiCapability cap) {
+    final provider = providerFor(cap);
+    final target = assignmentFor(cap);
+    return (
+      target,
+      provider?.baseUrl,
+      provider?.protocol,
+      cap == AiCapability.asr ? provider?.asrAdapter : null,
+      cap == AiCapability.asr ? null : provider?.contextWindow,
+      cap == AiCapability.asr ? null : provider?.compressionThreshold,
+      permits(cap),
+      cap == AiCapability.preference && rulePreferences,
+    );
+  }
+
+  /// 只跟踪本轮实际依赖。切走再切回也会使在途请求失效。
+  bool sameTargets(ModelPoolConfig next, Iterable<AiCapability> caps) =>
+      identical(this, next) ||
+      caps.every(
+        (cap) =>
+            _revisions[cap] == next._revisions[cap] &&
+            _binding(cap) == next._binding(cap),
+      );
+
+  ModelPoolConfig _after(ModelPoolConfig previous) => _copy(
+    revisions: Map.unmodifiable({
+      for (final cap in AiCapability.values)
+        if (previous._binding(cap) != _binding(cap))
+          cap: (previous._revisions[cap] ?? 0) + 1
+        else if (previous._revisions[cap] != null)
+          cap: previous._revisions[cap]!,
+    }),
   );
 
   /// 展示旧模型供用户选择。原先的自动路由和开关都不代表允许上传。
@@ -492,10 +657,41 @@ class ModelPoolConfig {
     final match = _find(assignment);
     if (feature == null || match == null) return false;
     final (provider, model) = match;
+    if (provider.protocol == AiProtocol.chatCompletions &&
+        feature != ModelFeature.asr &&
+        feature != ModelFeature.usage &&
+        model.unsupported.contains(ModelFeature.streaming) &&
+        !model.features.contains(ModelFeature.streaming)) {
+      return false;
+    }
     return provider.allows(feature) &&
         model.features.contains(feature) &&
         (feature == ModelFeature.asr ||
             model.features.contains(ModelFeature.text));
+  }
+
+  /// 供分配页解释不可选的云端模型，协议不兼容时不诱导手工勾选。
+  String? unavailableReason(
+    AiCapability cap,
+    PoolProvider provider,
+    PoolModel model,
+  ) {
+    final feature = cap._feature;
+    if (feature == null) return '仅支持本机模型';
+    if (!provider.allows(feature)) return '当前协议不支持${feature.label}';
+    if (!model.enabled) return '模型未启用';
+    for (final required in {
+      if (feature != ModelFeature.asr) ModelFeature.text,
+      feature,
+    }) {
+      if (model.features.contains(required)) continue;
+      if (model.unsupported.contains(required)) return '${required.label}检测未通过';
+      if (model.verified.contains(required)) return '${required.label}未启用';
+      return '尚未确认${required.label}能力';
+    }
+    if (supports(cap, '${provider.id}::${model.id}')) return null;
+    if (model.unsupported.contains(ModelFeature.streaming)) return '流式回复检测未通过';
+    return '模型标识无效或重复';
   }
 
   /// 返回完整目标，缺失、歧义或不可用时返回空。
@@ -514,6 +710,9 @@ class ModelPoolConfig {
         : null;
   }
 
+  /// 是否明确分配了本机模型。
+  bool isLocal(AiCapability cap) => localFor(cap) != null;
+
   /// 仅云端任务返回供应商。
   PoolProvider? providerFor(AiCapability cap) {
     final assignment = assignmentFor(cap);
@@ -528,7 +727,13 @@ class ModelPoolConfig {
 
   /// 序列化用于保存的非敏感配置。
   Map<String, Object?> toJson() => {
-    'routingVersion': 3,
+    'routingVersion': 4,
+    'rulePreferences': rulePreferences,
+    'permissions': {
+      for (final e in _permissions.entries)
+        if (e.value == _recipient(e.key)) e.key.name: e.value,
+    },
+    'revisions': {for (final e in _revisions.entries) e.key.name: e.value},
     'providers': providers.map((provider) => provider.toJson()).toList(),
     'assignments': {
       for (final cap in AiCapability.values)
@@ -612,7 +817,7 @@ class ModelPoolNotifier extends Notifier<ModelPoolConfig> {
       }
 
       final previous = ModelPoolConfig.read(prefs);
-      value = ModelPoolConfig.decode(value.encode());
+      value = ModelPoolConfig.decode(value.encode())._after(previous);
       if (prefs.getString(SettingsPrefKeys.backgroundBudget) != null &&
           const [AiCapability.review, AiCapability.opener].any(
             (cap) => destination(previous, cap) != destination(value, cap),
@@ -658,22 +863,56 @@ class _PoolLlmClient implements LlmClient {
           LlmPurpose.vision => AiCapability.vision,
           LlmPurpose.polish => AiCapability.polish,
         };
-    bool current() =>
-        ref.mounted && identical(config, ref.read(modelPoolProvider));
+    final watch = Stopwatch();
+    var recorded = false;
+    void record(ModelCallStatus status, [int? tokens, double? costCny]) {
+      if (recorded) return;
+      recorded = true;
+      modelCalls.record(
+        config,
+        capability,
+        status,
+        tokens: tokens,
+        costCny: costCny,
+        operationId: request.operationId,
+        elapsed: watch.elapsed,
+      );
+    }
+
     final target = config.assignmentFor(capability);
     final provider = config.providerFor(capability);
     final needsTools =
         request.tools.isNotEmpty ||
         request.messages.any((m) => m.role == 'tool' || m.toolCalls.isNotEmpty);
+    var cancelled = false;
+    bool current() {
+      if (!ref.mounted || cancelled) return false;
+      final live = ref.read(modelPoolProvider);
+      return config.sameTargets(live, [capability]) &&
+          (!images ||
+              target != null &&
+                  config.supports(AiCapability.vision, target) &&
+                  live.supports(AiCapability.vision, target)) &&
+          (!needsTools ||
+              target != null &&
+                  config.supports(AiCapability.tools, target) &&
+                  live.supports(AiCapability.tools, target));
+    }
+
+    final forbidden =
+        capability == AiCapability.review ||
+        capability == AiCapability.opener ||
+        provider != null && !config.permits(capability);
     if (!current() ||
         target == null ||
         provider == null ||
         capability == AiCapability.asr ||
-        images && !config.supports(AiCapability.vision, target) ||
-        needsTools && !config.supports(AiCapability.tools, target)) {
-      modelCalls.record(config, capability, ModelCallStatus.blocked);
+        forbidden) {
+      record(ModelCallStatus.blocked);
       return Stream.value(
-        Fail(!current() ? const OutboundBlocked() : LlmError.noKey),
+        Fail(
+          !current() || forbidden ? const OutboundBlocked() : LlmError.noKey,
+        ),
       );
     }
     final store = ref.read(secureSecretStoreProvider);
@@ -682,6 +921,7 @@ class _PoolLlmClient implements LlmClient {
         : '$kModelPoolSecretPrefix${provider.id}';
     final model = config.modelFor(capability)!;
     var permitted = false;
+    var dispatched = false;
     final client = DioLlmClient(
       keyProvider: () async {
         if (!current()) return null;
@@ -690,6 +930,9 @@ class _PoolLlmClient implements LlmClient {
         try {
           await request.beforeDispatch?.call();
           permitted = true;
+          if (current() && key != null && key.trim().isNotEmpty) {
+            dispatched = true;
+          }
           return key;
         } on Object {
           return null;
@@ -700,34 +943,48 @@ class _PoolLlmClient implements LlmClient {
       model: model,
       protocol: provider.protocol.name,
     );
-    return client
-        .chat(
-          LlmRequest(
-            model: model,
-            messages: request.messages,
-            tools: request.tools,
-            stream: request.stream,
-            purpose: request.purpose,
-          ),
-        )
-        .map((event) {
-          if (event is Done) {
-            modelCalls.record(
-              config,
-              capability,
-              ModelCallStatus.success,
-              tokens: event.tokens,
+    late final StreamSubscription<LlmEvent> subscription;
+    late final StreamController<LlmEvent> output;
+    output = StreamController<LlmEvent>(
+      onListen: () {
+        watch.start();
+        subscription = client
+            .chat(
+              LlmRequest(
+                model: model,
+                messages: request.messages,
+                tools: request.tools,
+                stream: request.stream,
+                purpose: request.purpose,
+              ),
+            )
+            .listen(
+              (event) {
+                if (event is Done) {
+                  record(ModelCallStatus.success, event.tokens, event.costCny);
+                } else if (event is Fail) {
+                  record(
+                    event.error is OutboundBlocked || event.error is NoKey
+                        ? ModelCallStatus.blocked
+                        : ModelCallStatus.failed,
+                  );
+                }
+                output.add(event);
+              },
+              onError: output.addError,
+              onDone: output.close,
             );
-          } else if (event is Fail) {
-            modelCalls.record(
-              config,
-              capability,
-              event.error is OutboundBlocked || event.error is NoKey
-                  ? ModelCallStatus.blocked
-                  : ModelCallStatus.failed,
-            );
-          }
-          return event;
-        });
+      },
+      onPause: () => subscription.pause(),
+      onResume: () => subscription.resume(),
+      onCancel: () {
+        cancelled = true;
+        record(
+          dispatched ? ModelCallStatus.cancelled : ModelCallStatus.skipped,
+        );
+        unawaited(subscription.cancel());
+      },
+    );
+    return output.stream;
   }
 }

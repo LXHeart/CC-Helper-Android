@@ -96,6 +96,8 @@ void main() {
     expect(find.text('删除'), findsNWidgets(2));
     await tester.tap(find.text('删除').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
     expect(models, {'bge': true, 'vl': false});
     expect(calls, ['status', 'install', 'status', 'delete', 'status']);
     await tester.binding.handlePopRoute();
@@ -169,6 +171,15 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
+      if (i == 0) {
+        expect(find.textContaining('将解除这些分配：记忆语义检索'), findsOneWidget);
+        expect(
+          c.read(modelPoolProvider).localFor(AiCapability.semantic),
+          'bge',
+        );
+        await tester.tap(find.text('确认停用'));
+        await tester.pumpAndSettle();
+      }
       expect(c.read(modelPoolProvider).localFor(AiCapability.semantic), isNull);
       expect(c.read(modelPoolProvider).localFor(AiCapability.vision), 'vl');
     }
@@ -178,6 +189,10 @@ void main() {
         matching: find.text('删除'),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('文字对话、图片理解'), findsOneWidget);
+    expect(models['vl'], isTrue);
+    await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     c.invalidate(modelPoolProvider);
     expect(c.read(modelPoolProvider).assignments, {
@@ -242,6 +257,8 @@ void main() {
     await tester.ensureVisible(remove);
     await tester.pumpAndSettle();
     await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     expect(models, {'bge': false, 'vl': true, 'asr': true});
     expect(find.textContaining('未安装'), findsOneWidget);
@@ -369,6 +386,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
     expect(writes.last, 'delete-legacy');
     expect(models, {'bge': true, 'vl': true, 'asr': true, 'legacy': false});
   });
@@ -385,7 +404,7 @@ void main() {
     expect(find.textContaining('未提供本机推理'), findsNothing);
     pending.completeError(PlatformException(code: 'abi'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ARM64'), findsOneWidget);
+    expect(find.textContaining('此设备不支持所选模型'), findsOneWidget);
     await tester.tap(find.text('重新检查'));
     await tester.pumpAndSettle();
     expect(find.textContaining('未安装'), findsNWidgets(2));

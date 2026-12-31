@@ -187,11 +187,20 @@ class ModelPoolPage extends ConsumerWidget {
     WidgetRef ref,
     PoolProvider provider,
   ) async {
+    final before = ref.read(visibleModelPoolProvider);
+    final affected = before.assignments.keys
+        .where((cap) => before.providerFor(cap)?.id == provider.id)
+        .map((cap) => cap.label);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除供应商'),
-        content: Text('删除 ${provider.name} 及其模型配置？'),
+        content: SingleChildScrollView(
+          child: Text(
+            '删除 ${provider.name} 及其模型配置？'
+            '${affected.isEmpty ? '' : '\n将解除这些分配：${affected.join('、')}。'}',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -206,7 +215,7 @@ class ModelPoolPage extends ConsumerWidget {
     );
     if (ok != true || !context.mounted) return;
     final pool = ref.read(visibleModelPoolProvider);
-    if (!pool.providers.contains(provider)) {
+    if (!identical(pool, before) || !pool.providers.contains(provider)) {
       _notice(context, '供应商已变更，请重新打开。');
       return;
     }
@@ -243,7 +252,7 @@ extension _CapabilityCopy on AiCapability {
     AiCapability.captions => '录音期间实时显示文字。最终转写使用语音识别中选定的模型。',
     AiCapability.polish => '只整理转写文字。完整指令会跳过润色，整理失败时保留基础清理结果。',
     AiCapability.tools => '需要模型规划的操作由它从第一轮处理。仅同一模型可在对话中接收工具结果，写入仍需通过业务确认。',
-    AiCapability.intent => '在本机判断不明确的操作意图，也用于本机助手的办事情。',
+    AiCapability.intent => '判断不明确的操作意图，也用于本机助手的办事情。明确的业务指令先由本机规则处理。',
     AiCapability.receipt => '从一张小票提取商家、实付、日期和分类，确认后才记账。',
     AiCapability.document => '读取文本文档内容。多种附件混发需选择同一个兼容模型。',
     AiCapability.pdf => '按页图读取 PDF，每份最多 8 页。本机最多处理 6 张页图。',
@@ -252,10 +261,10 @@ extension _CapabilityCopy on AiCapability {
     AiCapability.interview ||
     AiCapability.announcement => '根据本次提供的材料处理，不附加对话历史和个人记忆。',
     AiCapability.semantic => '关键词结果不足时在本机补充语义匹配。关闭后只查关键词。',
-    AiCapability.memoryClassify => '仅用于本机助手的识别体验，不自动保存记忆。',
-    AiCapability.preference => '可明确要求提取偏好。日常对话只有使用相同模型时才会提议偏好，不会为此把对话另发给其他模型。',
-    AiCapability.review => '判断是否适合问候。需另行确认后台预算和资料许可。',
-    AiCapability.opener => '生成主动开场白。需另行确认后台预算和资料许可。',
+    AiCapability.memoryClassify => '判断本机助手识别体验中输入的文字属于哪类记忆，不自动保存。',
+    AiCapability.preference => '可以明确要求提取偏好。日常对话不会为此另发给其他模型，保存前仍需确认。',
+    AiCapability.review => '判断是否适合问候。另需确认后台设置和资料许可。本机只计次数，云端需返回用量回执。',
+    AiCapability.opener => '生成主动开场白。另需确认后台设置和资料许可。本机只计次数，云端需返回用量回执。',
   };
   String get unassigned => switch (this) {
     AiCapability.semantic => '只查关键词',
@@ -295,16 +304,34 @@ const Map<String, List<AiCapability>> _groups = {
 };
 
 /// 按任务直接选择一个兼容的模型。
-class AiCapabilitiesPage extends ConsumerWidget {
+class AiCapabilitiesPage extends ConsumerStatefulWidget {
   /// 无论是否已接入供应商，都可分配已安装的本地模型。
-  const AiCapabilitiesPage({super.key});
+  const AiCapabilitiesPage({super.key, this.initial});
+
+  /// 从语音等入口打开时直接展示对应选项。
+  final AiCapability? initial;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AiCapabilitiesPage> createState() => _CapabilitiesState();
+}
+
+class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
+  bool _opened = false;
+
+  @override
+  Widget build(BuildContext context) {
     final pool = ref.watch(visibleModelPoolProvider);
     final active = ref.watch(activeModelsProvider);
     final ready = ref.watch(settingsPrefsProvider).hasValue && active.hasValue;
     final models = active.value ?? const <String>{};
+    if (ready && !_opened && widget.initial != null) {
+      _opened = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_assign(context, ref, pool, widget.initial!, models));
+        }
+      });
+    }
     final tokens = AppTokens.of(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: tokens.color('bg'),
@@ -313,7 +340,7 @@ class AiCapabilitiesPage extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            '只使用选定的模型。选择云端后，相关资料会直接发送给对应供应商。',
+            '只使用选定的模型。选择并授权云端后，相关资料会直接发送给对应供应商。',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           for (final group in _groups.entries)
@@ -344,8 +371,13 @@ class AiCapabilitiesPage extends ConsumerWidget {
       return '本机 · ${localModelLabels[local]}$reason';
     }
     final provider = pool.providerFor(cap);
-    if (provider == null) return cap.unassigned;
-    return '云端 · ${pool.modelFor(cap)} · ${provider.name}';
+    if (provider == null) {
+      return cap == AiCapability.preference && pool.rulePreferences
+          ? '仅用本机规则'
+          : cap.unassigned;
+    }
+    final permission = pool.permits(cap) ? '' : ' · 待授权';
+    return '云端 · ${pool.modelFor(cap)} · ${provider.name}$permission';
   }
 
   Future<void> _assign(
@@ -356,24 +388,53 @@ class AiCapabilitiesPage extends ConsumerWidget {
     Set<String> models,
   ) async {
     final options = <String?, ({String name, String? detail, bool enabled})>{
-      null: (name: cap.unassigned, detail: null, enabled: true),
+      null: (
+        name: cap == AiCapability.preference ? '不使用模型' : cap.unassigned,
+        detail: null,
+        enabled: true,
+      ),
       for (final entry in localModelLabels.entries)
         if (pool.supports(cap, 'local::${entry.key}'))
           'local::${entry.key}': (
             name: '本机 · ${entry.value}',
-            detail: models.contains(entry.key) ? null : '未安装或未启用',
+            detail: models.contains(entry.key) ? null : '未安装或未启用 · 前往本地模型',
             enabled: models.contains(entry.key),
           ),
-      for (final provider in pool.providers)
-        for (final model in provider.models)
-          if (pool.supports(cap, '${provider.id}::${model.id}'))
-            '${provider.id}::${model.id}': (
-              name: '云端 · ${model.id} · ${provider.name}',
-              detail: provider.baseUrl,
-              enabled: true,
-            ),
     };
+    final missing =
+        <({PoolProvider provider, PoolModel model, String reason})>[];
+    final cloud = cap != AiCapability.semantic && cap != AiCapability.captions;
+    if (cloud) {
+      for (final provider in pool.providers) {
+        for (final model in provider.models) {
+          final reason = pool.unavailableReason(cap, provider, model);
+          if (reason != null) {
+            missing.add((provider: provider, model: model, reason: reason));
+            continue;
+          }
+          final manualUsage =
+              (cap == AiCapability.review || cap == AiCapability.opener) &&
+              !model.verified.contains(ModelFeature.usage);
+          options['${provider.id}::${model.id}'] = (
+            name: '云端 · ${model.id} · ${provider.name}',
+            detail: manualUsage
+                ? '${provider.baseUrl}\n用量回执未验证，缺少回执时保留预算预留'
+                : provider.baseUrl,
+            enabled: true,
+          );
+        }
+      }
+    }
+    final available = options.entries.any(
+      (e) => e.key != null && e.value.enabled,
+    );
     var selected = pool.assignmentFor(cap);
+    var granted = pool.hasCloudModel(cap) && pool.permits(cap);
+    var rules = pool.rulePreferences;
+    PoolProvider? edit;
+    String? focus;
+    var install = false;
+    var add = false;
     final save = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -387,7 +448,7 @@ class AiCapabilitiesPage extends ConsumerWidget {
               Text(cap.label, style: Theme.of(sheet).textTheme.titleLarge),
               const SizedBox(height: 12),
               Text(cap.help),
-              if (!options.entries.any((e) => e.key != null && e.value.enabled))
+              if (!available)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: Text('暂无可用模型。请先到模型管理安装或启用兼容模型，或核对供应商的模型能力。'),
@@ -395,22 +456,78 @@ class AiCapabilitiesPage extends ConsumerWidget {
               for (final entry in options.entries)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  enabled: entry.value.enabled,
                   title: Text(entry.value.name),
                   subtitle: entry.value.detail == null
                       ? null
                       : Text(entry.value.detail!),
-                  trailing: selected == entry.key
+                  trailing: !entry.value.enabled
+                      ? const Icon(Icons.chevron_right)
+                      : selected == entry.key
                       ? const Icon(Icons.check)
                       : null,
-                  onTap: entry.value.enabled
-                      ? () => update(() => selected = entry.key)
-                      : null,
+                  onTap: () {
+                    if (!entry.value.enabled) {
+                      install = true;
+                      Navigator.pop(sheet, false);
+                      return;
+                    }
+                    update(() {
+                      if (selected != entry.key) granted = false;
+                      selected = entry.key;
+                    });
+                  },
+                ),
+              if (cap == AiCapability.preference)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('本机规则提取偏好'),
+                  subtitle: const Text('即使不使用模型，也可以从明确表达中提取偏好。'),
+                  value: rules,
+                  onChanged: (v) => update(() => rules = v),
                 ),
               if (selected != null && !selected!.startsWith('local::'))
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Text('使用此功能时，相关资料会发送给所选云端服务。'),
+                if (cap.needsPermission)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: granted,
+                    onChanged: (v) => update(() => granted = v == true),
+                    title: Text(
+                      '允许将${cap.label}所需的输入文字发送给${options[selected]?.name}',
+                    ),
+                    subtitle: const Text('不勾选时仅保存选择，暂停此云端调用。更换接收方后需重新确认。'),
+                  )
+                else
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text('使用此功能时，相关资料会发送给所选云端服务。'),
+                  ),
+              if (missing.isNotEmpty)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  initiallyExpanded: !available,
+                  title: Text('不可用的云端模型（${missing.length}）'),
+                  children: [
+                    for (final item in missing)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('${item.model.id} · ${item.provider.name}'),
+                        subtitle: Text('${item.reason} · 设置能力或重新检测'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          edit = item.provider;
+                          focus = item.model.id;
+                          Navigator.pop(sheet, false);
+                        },
+                      ),
+                  ],
+                ),
+              if (cloud && pool.providers.isEmpty)
+                TextButton(
+                  onPressed: () {
+                    add = true;
+                    Navigator.pop(sheet, false);
+                  },
+                  child: const Text('添加供应商'),
                 ),
               FilledButton(
                 onPressed: options[selected]?.enabled == true
@@ -423,7 +540,38 @@ class AiCapabilitiesPage extends ConsumerWidget {
         ),
       ),
     );
-    if (save != true || !context.mounted) return;
+    if (!context.mounted) return;
+    if (install || add || edit != null) {
+      if (install) {
+        await Navigator.of(context).push<void>(
+          IslandRoute<void>(
+            builder: (_) => const LocalAssistantEntry(showModels: true),
+          ),
+        );
+      } else if (add) {
+        await const ModelPoolPage()._showCatalog(context, ref);
+      } else {
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => _ProviderForm(provider: edit, focus: focus),
+        );
+      }
+      if (!context.mounted) return;
+      final active = await ref.read(activeModelsProvider.future);
+      if (context.mounted) {
+        await _assign(
+          context,
+          ref,
+          ref.read(visibleModelPoolProvider),
+          cap,
+          active,
+        );
+      }
+      return;
+    }
+    if (save != true) return;
     if (!identical(ref.read(visibleModelPoolProvider), pool) ||
         (selected?.startsWith('local::') == true &&
             ref
@@ -434,12 +582,22 @@ class AiCapabilitiesPage extends ConsumerWidget {
       _notice(context, '模型状态已变化，请重新选择。');
       return;
     }
-    if (selected == pool.assignmentFor(cap)) return;
+    if (selected == pool.assignmentFor(cap) &&
+        rules == pool.rulePreferences &&
+        (!cap.needsPermission ||
+            !pool.hasCloudModel(cap) ||
+            granted == pool.permits(cap))) {
+      return;
+    }
     final assignments = {...pool.assignments}..remove(cap);
     if (selected != null) assignments[cap] = selected!;
     final saved = await ref
         .read(modelPoolProvider.notifier)
-        .save(pool.copyWith(assignments: assignments));
+        .save(
+          pool
+              .copyWith(assignments: assignments, rulePreferences: rules)
+              .withPermission(cap, granted),
+        );
     if (!saved && context.mounted) _notice(context, '设置未保存，请重试。');
   }
 }
@@ -447,7 +605,10 @@ class AiCapabilitiesPage extends ConsumerWidget {
 /// 只展示当前前台实例的调用结果，独立后台引擎的用量由预算账本核对。
 class ModelCallsPage extends StatelessWidget {
   /// 不读取聊天、录音或资料正文。
-  const ModelCallsPage({super.key});
+  const ModelCallsPage({super.key, this.operationId});
+
+  /// 从某条消息进入时仅展示对应步骤。
+  final String? operationId;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -455,21 +616,27 @@ class ModelCallsPage extends StatelessWidget {
     appBar: const SettingsTopBar(title: '模型用量与调用记录'),
     body: ValueListenableBuilder<List<ModelCall>>(
       valueListenable: modelCalls,
-      builder: (context, calls, _) {
-        final attempts = calls
-            .where(
-              (call) =>
-                  call.status == ModelCallStatus.success ||
-                  call.status == ModelCallStatus.failed,
-            )
-            .length;
+      builder: (context, history, _) {
+        final calls = operationId == null
+            ? history
+            : history
+                  .where((item) => item.operationId == operationId)
+                  .toList()
+                  .reversed;
+        final attempts = calls.where((call) => call.status.attempted).length;
         final counts = calls.map((c) => c.tokens).whereType<int>();
+        final charges = calls.where(
+          (c) => c.status.attempted && c.model?.startsWith('云端') == true,
+        );
+        final amounts = charges.map((c) => c.costCny).whereType<double>();
+        final total = amounts.fold<double>(0, (sum, n) => sum + n);
+        final unknown = charges.length - amounts.length;
         String two(int n) => n.toString().padLeft(2, '0');
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             SettingsGroup(
-              title: '本次运行 · 前台',
+              title: operationId == null ? '本次运行 · 前台' : '本次操作 · 前台',
               note:
                   '仅在内存中保留最近 ${ModelCallHistory.limit} 条，重启后清空。只统计收到的用量回执，后台用量请查看后台思考预算。',
               children: [
@@ -479,17 +646,27 @@ class ModelCallsPage extends StatelessWidget {
                   description: counts.isEmpty
                       ? '暂无用量回执'
                       : '${counts.length} 次有回执 · 共 ${counts.fold<int>(0, (a, b) => a + b)} Token',
-                  trailing: calls.isEmpty
+                  trailing: operationId != null || calls.isEmpty
                       ? null
                       : TextButton(
                           onPressed: modelCalls.clear,
                           child: const Text('清空记录'),
                         ),
                 ),
+                if (charges.isNotEmpty)
+                  SettingsRow(
+                    title: '云端费用',
+                    showChevron: false,
+                    description: [
+                      if (amounts.isNotEmpty)
+                        '${amounts.length} 次已回执 · 合计 ¥${total.toStringAsFixed(6)}',
+                      if (unknown > 0) '$unknown 次费用未知',
+                    ].join(' · '),
+                  ),
               ],
             ),
             SettingsGroup(
-              title: '最近记录',
+              title: operationId == null ? '最近记录' : '本次操作 · 按完成顺序',
               children: [
                 if (calls.isEmpty)
                   const SettingsRow(title: '暂无记录', showChevron: false),
@@ -501,10 +678,29 @@ class ModelCallsPage extends StatelessWidget {
                         : [
                             if (call.model != null) call.model!,
                             if (call.tokens != null) '${call.tokens} Token',
+                            if (call.elapsed != null)
+                              '${call.elapsed!.inMilliseconds} 毫秒',
+                            if (call.status.attempted &&
+                                (operationId != null ||
+                                    call.costCny != null)) ...[
+                              if (call.tokens == null) '无用量回执',
+                              call.costCny == null
+                                  ? '费用未知'
+                                  : '¥${call.costCny}',
+                            ],
                           ].join(' · '),
                     valueText:
                         '${two(call.time.hour)}:${two(call.time.minute)}:${two(call.time.second)}',
-                    showChevron: false,
+                    showChevron:
+                        operationId == null && call.operationId != null,
+                    onTap: operationId != null || call.operationId == null
+                        ? null
+                        : () => Navigator.of(context).push<void>(
+                            IslandRoute<void>(
+                              builder: (_) =>
+                                  ModelCallsPage(operationId: call.operationId),
+                            ),
+                          ),
                   ),
               ],
             ),
@@ -516,7 +712,8 @@ class ModelCallsPage extends StatelessWidget {
 }
 
 class _ProviderForm extends ConsumerStatefulWidget {
-  const _ProviderForm({this.provider, this.presetKey, this.preset});
+  const _ProviderForm({this.provider, this.presetKey, this.preset, this.focus});
+  final String? focus;
   final PoolProvider? provider;
   final String? presetKey;
   final ({String name, String baseUrl, AiProtocol protocol})? preset;
@@ -533,6 +730,8 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
   late AiProtocol _protocol;
   List<String> _models = [];
   final Map<String, Set<ModelFeature>> _features = {};
+  final Map<String, Set<ModelFeature>> _verified = {};
+  final Map<String, Set<ModelFeature>> _unsupported = {};
   AsrAdapter? _adapter;
 
   final Set<String> _tested = {};
@@ -564,9 +763,14 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     _protocol =
         provider?.protocol ?? preset?.protocol ?? AiProtocol.chatCompletions;
     _models = provider?.models.map((model) => model.id).toSet().toList() ?? [];
+    if (widget.focus != null && _models.remove(widget.focus)) {
+      _models.insert(0, widget.focus!);
+    }
     _adapter = provider?.asrAdapter;
     for (final model in provider?.models ?? const <PoolModel>[]) {
       _features[model.id] = model.features;
+      _verified[model.id] = model.verified;
+      _unsupported[model.id] = model.unsupported;
     }
     _selected.addAll(
       provider?.models
@@ -631,6 +835,8 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
       if (changed) {
         _selected.clear();
         _tested.clear();
+        _verified.clear();
+        _unsupported.clear();
       }
     });
   }
@@ -649,7 +855,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
   }
 
   // 每次连接都由独立令牌标识。即使用户改回原值，旧回包也无法更新表单。
-  Future<void> _connect({String? model}) async {
+  Future<void> _connect({String? model, bool detect = false}) async {
     if (_loading) return;
     final key = _effectiveKey;
     final url = _url.text.trim();
@@ -665,6 +871,37 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     if (!_validUrl(url)) {
       setState(() => _error = '请填写有效的 HTTPS 地址，不要包含密钥或查询参数');
       return;
+    }
+    if (detect && model != null) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('检测模型能力？'),
+          content: SingleChildScrollView(
+            child: Text(
+              '$model\n$url\n\n按当前协议最多发送 5 次测试请求，可能产生费用。只发送固定文字、纯色图片、模拟工具定义和一秒合成静音，不读取对话、文件、录音或记忆。不会执行任何工具。',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('开始检测'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          ok != true ||
+          _loading ||
+          key != _effectiveKey ||
+          url != _url.text.trim() ||
+          protocol != _protocol) {
+        return;
+      }
     }
     final token = CancelToken();
     setState(() {
@@ -698,8 +935,44 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
         _selected.retainAll(available);
         _tested.retainAll(available);
         if (removed.isNotEmpty) _error = '以下已选模型不再提供：${removed.join('、')}';
+      } else if (detect) {
+        final report = await service.detect(
+          provider: _draft,
+          model: model,
+          key: key,
+          cancelToken: token,
+        );
+        if (!current()) return;
+        final verified = report.verified;
+        final unsupported = report.unsupported;
+        if (verified.isEmpty && unsupported.isEmpty) {
+          _error = '暂时无法判断模型能力，请检查连接后重试。';
+          return;
+        }
+        // 未返回明确信号的能力保留原声明。只有新发现的纯语音模型才删除默认的文字标签。
+        final previous = _features[model];
+        final features = {...?previous, ...verified}..removeAll(unsupported);
+        if (verified.contains(ModelFeature.streaming)) {
+          features.add(ModelFeature.text);
+          unsupported.remove(ModelFeature.text);
+        }
+        _verified[model] = {...?_verified[model], ...verified}
+          ..removeAll(unsupported);
+        _unsupported[model] = {...?_unsupported[model], ...unsupported}
+          ..removeAll(_verified[model]!);
+        _features[model] = features;
+        if (verified.contains(ModelFeature.text) ||
+            verified.contains(ModelFeature.streaming) ||
+            verified.contains(ModelFeature.asr)) {
+          _tested.add(model);
+        } else {
+          _tested.remove(model);
+          if (features.isEmpty) _selected.remove(model);
+        }
+        if (mounted) _notice(context, '已完成检测。请核对能力、勾选需要启用的模型并保存。');
       } else {
         final features = _featuresFor(model);
+        if (features.isEmpty) throw const FormatException('尚无可用能力');
         if (features.contains(ModelFeature.text)) {
           final passed = await service.testModel(
             baseUrl: url,
@@ -722,11 +995,19 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
           if (!current()) return;
           if (!passed) throw const FormatException('转写接口未通过验证');
         }
+        _verified[model] = {
+          ...?_verified[model],
+          ...features.where(
+            (f) => f == ModelFeature.text || f == ModelFeature.asr,
+          ),
+        };
+        _unsupported[model] = {...?_unsupported[model]}
+          ..removeAll(_verified[model]!);
         _tested.add(model);
       }
     } on Object catch (error) {
       if (!current()) return;
-      if (model != null) {
+      if (model != null && !detect) {
         _tested.remove(model);
         _selected.remove(model);
       }
@@ -839,13 +1120,35 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
     setState(() {
       if (id == null) _models = [input, ..._models];
       _features[input] = selected;
+      _unsupported[input] = {...?_unsupported[input]}..removeAll(selected);
       _selected.remove(input);
       _tested.remove(input);
     });
   }
 
-  Widget _modelTile(String model) {
+  String _featureStatus(String model) {
     final features = _featuresFor(model);
+    final passed = _verified[model] ?? const <ModelFeature>{};
+    final failed = _unsupported[model] ?? const <ModelFeature>{};
+    final unknown = ModelFeature.values.where(_draft.allows).toSet()
+      ..removeAll(features)
+      ..removeAll(failed)
+      ..removeAll(passed);
+    String labels(Iterable<ModelFeature> values) =>
+        values.map((f) => f.label).join('、');
+    final manual = features.difference(passed);
+    return [
+      if (passed.intersection(features).isNotEmpty)
+        '已验证 · ${labels(passed.intersection(features))}',
+      if (manual.isNotEmpty) '声明未验证 · ${labels(manual)}',
+      if (failed.isNotEmpty) '未通过 · ${labels(failed)}',
+      if (unknown.isNotEmpty) '未知 · ${labels(unknown)}',
+      if (passed.difference(features).isNotEmpty)
+        '已验证未启用 · ${labels(passed.difference(features))}',
+    ].join('\n');
+  }
+
+  Widget _modelTile(String model) {
     return Column(
       children: [
         CheckboxListTile(
@@ -853,7 +1156,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
           contentPadding: EdgeInsets.zero,
           value: _selected.contains(model),
           title: Text(model),
-          subtitle: Text(features.map((f) => f.label).join(' · ')),
+          subtitle: Text(_featureStatus(model)),
           secondary: TextButton(
             onPressed: _loading || !_keyReady
                 ? null
@@ -872,12 +1175,19 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                   }
                 }),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: _loading ? null : () => _editFeatures(model),
-            child: const Text('设置能力'),
-          ),
+        Wrap(
+          children: [
+            TextButton(
+              onPressed: _loading ? null : () => _editFeatures(model),
+              child: const Text('设置能力'),
+            ),
+            TextButton(
+              onPressed: _loading || !_keyReady
+                  ? null
+                  : () => _connect(model: model, detect: true),
+              child: const Text('自动检测'),
+            ),
+          ],
         ),
       ],
     );
@@ -954,6 +1264,8 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
             id: model,
             enabled: _selected.contains(model),
             features: _featuresFor(model),
+            verified: _verified[model] ?? const {},
+            unsupported: _unsupported[model] ?? const {},
           ),
       ],
       contextWindow: contextWindow,
@@ -1115,7 +1427,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                 ),
                 if (_models.isNotEmpty) ...[
                   const Text(
-                    '设置能力，测试通过后勾选启用',
+                    '测试通过后勾选启用。测试连接只验证文字或语音，可能产生费用。自动检测会分项验证能力。',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   if (_models.any(
@@ -1152,6 +1464,10 @@ class _ProviderFormState extends ConsumerState<_ProviderForm> {
                                 )) {
                                   _selected.remove(id);
                                   _tested.remove(id);
+                                  _verified[id] = {...?_verified[id]}
+                                    ..remove(ModelFeature.asr);
+                                  _unsupported[id] = {...?_unsupported[id]}
+                                    ..remove(ModelFeature.asr);
                                 }
                               });
                             },

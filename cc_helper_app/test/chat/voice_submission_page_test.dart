@@ -93,6 +93,32 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  testWidgets('桌面录音按下仅本机后中止云端识别并引导重新选择', (tester) async {
+    final recorder = FakeVoiceRecorder();
+    final asr = FakeAsrClient();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelPoolProvider.overrideWith(AttachmentModelPool.new),
+          voiceRecorderProvider.overrideWithValue(recorder),
+          asrClientProvider.overrideWithValue(asr),
+          keyStoreProvider.overrideWithValue(FakeKeyStore('test')),
+          connectivityProvider.overrideWithBuild(
+            (ref, notifier) => AgentAvailability.normal,
+          ),
+        ],
+        child: const MaterialApp(home: VoiceCapturePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(recorder.startCalls, 1);
+    await tester.tap(find.text('仅本机'));
+    await tester.pumpAndSettle();
+    expect(recorder.cancelCalls, 1);
+    expect(asr.callCount, 0);
+    expect(find.text('选择模型'), findsOneWidget);
+  });
+
   testWidgets('桌面语音入口缺少分配时不申请麦克风或调用云服务', (tester) async {
     final recorder = FakeVoiceRecorder(granted: false);
     final asr = FakeAsrClient();
@@ -111,6 +137,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('选择语音识别模型'), findsOneWidget);
+    await tester.tap(find.text('选择模型'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('语音识别'), findsWidgets);
+    expect(find.textContaining('TinyASR'), findsWidgets);
     expect(recorder.requestCalls, 0);
     expect(recorder.startCalls, 0);
     expect(asr.callCount, 0);

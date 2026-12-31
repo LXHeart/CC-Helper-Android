@@ -481,6 +481,14 @@ void main() {
         reason: '检索动词不在生成类动词白名单 → 不授权（保守）',
       );
       expect(NotesIntentGate.detect('今天有什么待办').authorized, isFalse);
+      for (final denied in [
+        '请不要总结我的笔记中关于出差的安排',
+        '禁止按笔记回答',
+        '请按笔记回答出差计划，但不要发送我的笔记',
+        '请总结我的笔记中关于出差的内容，禁止共享',
+      ]) {
+        expect(NotesIntentGate.detect(denied).authorized, isFalse, reason: denied);
+      }
       expect(
         NotesIntentGate.detect('把我的笔记都发给我看看').authorized,
         isFalse,

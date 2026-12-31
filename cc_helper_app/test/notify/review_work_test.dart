@@ -62,15 +62,15 @@ void main() {
     final tasks = ScheduledTaskStore(rawStore: raw);
     await tasks.mutate(
       (_) => [
-        ScheduledTaskRecord(
+        const ScheduledTaskRecord(
           id: 'follow-1234567890abcdef',
           title: '跟进',
-          trigger: const ScheduledTaskTrigger(
+          trigger: ScheduledTaskTrigger(
             repeat: scheduledTaskRepeatDaily,
             time: '09:00',
           ),
           actionKind: scheduledTaskActionRemind,
-          action: const {'title': '跟进'},
+          action: {'title': '跟进'},
           status: scheduledTaskStatusActive,
           createdAt: 1,
           updatedAt: 1,
@@ -139,6 +139,38 @@ void main() {
       reviewTaskName,
       reviewTaskName,
     ]);
+    expect(scheduler.registered, hasLength(1));
+  });
+
+  test('本机后台可离线唤醒，停用本机模型即撤销排程，不向 WorkManager 传递资料', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = SharedSettingsPrefs(await SharedPreferences.getInstance());
+    Workmanager();
+    final previous = WorkmanagerPlatform.instance;
+    final scheduler = _Scheduler();
+    WorkmanagerPlatform.instance = scheduler;
+    addTearDown(() => WorkmanagerPlatform.instance = previous);
+    const pool = ModelPoolConfig(
+      assignments: {AiCapability.opener: 'local::vl'},
+    );
+    await prefs.setString(kModelPoolPref, pool.encode());
+    final model = budgetModel(pool)!;
+    final config = BackgroundBudgetConfig(
+      modelAssignment: model.assignment,
+      endpointId: model.endpoint,
+      enabled: true,
+      unit: BackgroundBudgetUnit.calls,
+      confirmedAt: DateTime.utc(2027, 1, 9),
+      reviewMode: ReviewMode.inApp,
+    );
+    expect(await writeBackgroundBudget(prefs, config), isTrue);
+    await syncReviewWork();
+    expect(scheduler.network, NetworkType.notRequired);
+    expect(scheduler.data, {'version': config.reviewVersion.toString()});
+    expect(scheduler.interval, const Duration(hours: 3));
+    await prefs.trySetBool('local_enabled_vl', false);
+    await syncReviewWork();
+    expect(scheduler.cancelled, [reviewTaskName]);
     expect(scheduler.registered, hasLength(1));
   });
 

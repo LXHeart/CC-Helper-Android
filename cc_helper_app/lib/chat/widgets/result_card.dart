@@ -647,6 +647,7 @@ class _ResultCardState extends State<ResultCard> {
       'confirm_cancel',
       'abandon',
       'notes_egress_deny',
+      'notes_egress_cancel',
     }.contains(action.id);
     final color = tokens.color(
       disabled

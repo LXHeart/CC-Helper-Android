@@ -4,6 +4,7 @@ import 'package:cc_helper_app/settings/model_pool.dart';
 class AttachmentModelPool extends ModelPoolNotifier {
   @override
   ModelPoolConfig build() => const ModelPoolConfig(
+    rulePreferences: true,
     providers: [
       PoolProvider(
         id: 'legacy',
@@ -39,5 +40,5 @@ class AttachmentModelPool extends ModelPoolNotifier {
       AiCapability.asr: 'legacy::voice',
       AiCapability.polish: 'legacy::text',
     },
-  );
+  ).withPermission(AiCapability.preference, true);
 }

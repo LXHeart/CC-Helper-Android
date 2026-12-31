@@ -2,7 +2,7 @@
 // test/ai/attachment_payload_test.dart —— 附件 → 发给模型的内容
 // ----------------------------------------------------------------------------
 // 依据：契约「拍照与单文件附件（用户 2026-12-04 选定方案 A）」Dart 设计第 4 / 5 / 6 条
-//       + 测试条目「data URL 生成、文本截断、_buildBody 无图时请求体不变、
+//       + 测试条目「data URL 生成、文本分段、_buildBody 无图时请求体不变、
 //         有图时的数组结构、仅最后一条 user 消息带图」。
 //
 // 【方法】
@@ -292,19 +292,13 @@ void main() {
 
     test('超预算且图片损坏 → decode_failed 并标出附件名', () async {
       final good = await writeFile('good.jpg', _jpegBytes(seed: 2));
-      final broken = await writeFile(
-        'broken.jpg',
-        List<int>.filled(64, 7),
-      );
+      final broken = await writeFile('broken.jpg', List<int>.filled(64, 7));
       const compressing = AttachmentPayloadLoader(useIsolate: false);
 
-      final result = await compressing.loadAll(
-        <ChatAttachment>[
-          imageOf(good, name: 'good.jpg'),
-          imageOf(broken, name: 'broken.jpg'),
-        ],
-        imageBudgetBytes: 400,
-      );
+      final result = await compressing.loadAll(<ChatAttachment>[
+        imageOf(good, name: 'good.jpg'),
+        imageOf(broken, name: 'broken.jpg'),
+      ], imageBudgetBytes: 400);
 
       expect(result.isFailed(), isTrue);
       expect(result.failure!.code, AttachmentErrorCode.decodeFailed);
@@ -328,10 +322,10 @@ void main() {
       expect(result.payload!.images, isEmpty);
     });
 
-    test('CC-0135 流式计数跨多个读取块，截断不拆开代理对', () async {
+    test('超限整条失败，不将残缺的正文或半个字符作为资料', () async {
       final bytes = utf8.encode('abc🙂${'字' * 100000}');
       final path = await writeFile('long.txt', bytes);
-      final payload = (await loader.load(
+      final result = await loader.load(
         ChatAttachment(
           kind: AttachmentKind.text,
           name: 'long.txt',
@@ -339,48 +333,43 @@ void main() {
           path: path,
         ),
         textLimit: 4,
-      )).payload!;
-      expect(payload.text, startsWith('abc\n'));
-      expect(payload.text, contains('原文共 100005 字'));
+      );
+      expect(result.payload, isNull);
+      expect(result.failure!.message, contains('只读附件'));
     });
 
-    test('文本：超过上限截断并注明已截断（上限调小）', () async {
-      final path = await writeFile('long.txt', utf8.encode('字' * 500));
+    test('显式选段按码点计，指定末段不会发送前面的内容', () async {
+      final first = 'a' * 799 + '😀';
+      final bytes = utf8.encode('$first尾部');
+      final path = await writeFile('long.txt', bytes);
+      final file = ChatAttachment(
+        kind: AttachmentKind.text,
+        name: 'long.txt',
+        bytes: bytes.length,
+        path: path,
+      );
+      expect((await loader.loadSection([file], 1)).payload!.text, first);
+      expect((await loader.loadSection([file], 2)).payload!.text, '尾部');
+      final last = (await loader.loadSection([file], 0)).payload!;
+      expect(last.text, '尾部');
+      expect(last.notes.single, contains('共 2 段'));
+      expect((await loader.loadSection([file], 3)).failure, isNotNull);
+      expect((await loader.loadSection([file, file], 1)).failure, isNotNull);
+    });
 
-      final payload = (await loader.load(
+    test('文本超过 12000 字符完整保留', () async {
+      final data = 'a' * 12050 + '末尾';
+      final bytes = utf8.encode(data);
+      final path = await writeFile('long.txt', bytes);
+      final result = await loader.load(
         ChatAttachment(
           kind: AttachmentKind.text,
           name: 'long.txt',
-          bytes: 1500,
+          bytes: bytes.length,
           path: path,
         ),
-        textLimit: 100,
-      )).payload!;
-
-      expect(
-        payload.text,
-        '${'字' * 100}\n'
-        '（内容过长，已截断：原文共 500 字，这里只保留前 100 字。）',
       );
-    });
-
-    test('文本：缺省上限就是 12000 字符', () async {
-      final path = await writeFile('long.txt', utf8.encode('a' * 12050));
-
-      final payload = (await loader.load(
-        ChatAttachment(
-          kind: AttachmentKind.text,
-          name: 'long.txt',
-          bytes: 12050,
-          path: path,
-        ),
-      )).payload!;
-
-      expect(
-        payload.text,
-        '${'a' * 12000}\n'
-        '（内容过长，已截断：原文共 12050 字，这里只保留前 12000 字。）',
-      );
+      expect(result.payload!.text, data);
     });
 
     test('docx：与文本同一条路径（读提取出的 UTF-8 文本）', () async {
@@ -495,13 +484,10 @@ void main() {
       final budget = originalTotal * 2 ~/ 3;
       expect(originalTotal, greaterThan(budget));
 
-      final result = await compressing.loadAll(
-        <ChatAttachment>[
-          for (var index = 0; index < 3; index += 1)
-            imageOf(paths[index], name: 'shared$index.jpg'),
-        ],
-        imageBudgetBytes: budget,
-      );
+      final result = await compressing.loadAll(<ChatAttachment>[
+        for (var index = 0; index < 3; index += 1)
+          imageOf(paths[index], name: 'shared$index.jpg'),
+      ], imageBudgetBytes: budget);
 
       expect(result.isFailed(), isFalse);
       final payload = result.payload!;
@@ -540,19 +526,16 @@ void main() {
       );
       final budget = originalTotal ~/ 2;
 
-      final result = await compressing.loadAll(
-        <ChatAttachment>[
-          ChatAttachment(
-            kind: AttachmentKind.text,
-            name: 'note.txt',
-            bytes: 12,
-            path: textPath,
-          ),
-          imageOf(photoPath, name: 'photo.jpg'),
-          pdfOf(<String>[pagePath]),
-        ],
-        imageBudgetBytes: budget,
-      );
+      final result = await compressing.loadAll(<ChatAttachment>[
+        ChatAttachment(
+          kind: AttachmentKind.text,
+          name: 'note.txt',
+          bytes: 12,
+          path: textPath,
+        ),
+        imageOf(photoPath, name: 'photo.jpg'),
+        pdfOf(<String>[pagePath]),
+      ], imageBudgetBytes: budget);
 
       expect(result.isFailed(), isFalse);
       final payload = result.payload!;

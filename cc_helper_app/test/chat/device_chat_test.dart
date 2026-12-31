@@ -20,6 +20,7 @@ import 'package:cc_helper_app/local_agent/retrieval.dart';
 import 'package:cc_helper_app/notify/review_runtime.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
+import 'package:cc_helper_app/settings/model_calls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
@@ -64,6 +65,14 @@ class _Device extends LocalRuntime {
     };
   }
 
+  String result = '私密回复';
+  int classifications = 0;
+  @override
+  Future<String> classify(String prompt, String grammar) async {
+    classifications++;
+    return 'clarify';
+  }
+
   final prompts = <String>[];
   Completer<void>? gate;
   int stopped = 0;
@@ -88,7 +97,7 @@ class _Device extends LocalRuntime {
     onText('私密');
     await gate?.future;
     onText('回复');
-    return '私密回复';
+    return result;
   }
 }
 
@@ -156,9 +165,10 @@ void main() {
       kModelPoolPref: choices(_Choice.local).encode(),
     });
     ledger = InMemoryLedgerRepository();
+    modelCalls.clear();
     remote = ScriptedLlmClient(
-      responses: const [
-        [TextDelta('完成'), Done()],
+      responses: [
+        const [TextDelta('完成'), Done()],
       ],
     );
     raw = _MemoryStore();
@@ -205,6 +215,123 @@ void main() {
     await c.read(settingsPrefsProvider.future);
     await c.read(activeModelsProvider.future);
     chat = c.read(chatControllerProvider.notifier);
+  });
+
+  const preference = '请提取偏好：我不吃香菜';
+  const proposed = '{"category":"diet","title":"忌口","content":"我不吃香菜"}';
+  Future<void> configure(
+    AiCapability capability, {
+    bool permitted = true,
+    bool local = false,
+  }) async {
+    final target = local ? 'local::vl' : 'p::plain';
+    final config = ModelPoolConfig(
+      providers: const [
+        PoolProvider(
+          id: 'p',
+          name: '测试',
+          baseUrl: 'https://example.invalid',
+          protocol: AiProtocol.chatCompletions,
+          models: [PoolModel(id: 'plain')],
+        ),
+      ],
+      assignments: {AiCapability.text: 'local::vl', capability: target},
+    ).withPermission(capability, permitted);
+    expect(await c.read(modelPoolProvider.notifier).save(config), isTrue);
+  }
+
+  for (final local in [false, true]) {
+    test('偏好提取只用本轮原话，不依赖工具，生成待确认卡 local=$local', () async {
+      await configure(AiCapability.preference, local: local);
+      chat.send('前文隐私');
+      await settle();
+      device.result = proposed;
+      remote.responses[0] = const [TextDelta(proposed), Done()];
+      chat.send(preference);
+      await settle();
+      if (local) {
+        expect(remote.requests, isEmpty);
+        expect(device.prompts.last, isNot(contains('前文隐私')));
+        expect(device.prompts.last, contains(preference));
+      } else {
+        final request = remote.requests.single;
+        expect(request.tools, isEmpty);
+        expect(request.capability, AiCapability.preference);
+        expect(
+          request.operationId,
+          entries().where((e) => e.text == preference).single.id,
+        );
+        expect(request.messages, hasLength(2));
+        expect(request.messages.first.content, isNot(contains('前文隐私')));
+        expect(request.messages.last.content, preference);
+      }
+      expect(entries().last.card, isNotNull);
+      expect(
+        await c
+            .read(storageSessionProvider)
+            .service
+            .preferenceStore
+            .readEnabled(),
+        isEmpty,
+      );
+    });
+  }
+
+  test('云端偏好未授权、仅本机、拒绝外发均阻断，不能生成虚假偏好', () async {
+    await configure(AiCapability.preference, permitted: false);
+    chat.send(preference);
+    await settle();
+    await configure(AiCapability.preference);
+    c.read(privateModeProvider.notifier).setEnabled(true);
+    chat.send(preference);
+    await settle();
+    chat.send('请仅在我的手机上处理，$preference');
+    await settle();
+    expect(remote.requests, isEmpty);
+    remote.responses[0] = const [
+      TextDelta('{"category":"diet","title":"忌口","content":"不喝牛奶"}'),
+      Done(),
+    ];
+    chat.send(preference);
+    await settle();
+    expect(remote.requests, hasLength(1));
+    expect(entries().where((e) => e.card != null), isEmpty);
+  });
+
+  test('主动关闭 BGE 只显示按关键词查找', () async {
+    await configure(AiCapability.intent, local: true);
+    chat.send('查记忆旅行');
+    await settle();
+    expect(entries().last.text, contains('仅按关键词'));
+    expect(entries().last.text, isNot(contains('不可用')));
+  });
+
+  test('意图规则追问不计推理，实际推理区分本机与云端', () async {
+    chat.send('帮我记一下');
+    await settle();
+    expect(modelCalls.value.first.status, ModelCallStatus.rules);
+    expect(device.classifications, 0);
+    chat.send('帮我找一下丢失的钥匙');
+    await settle();
+    expect(device.classifications, 1);
+    expect(modelCalls.value.first.status, ModelCallStatus.success);
+    await configure(AiCapability.intent);
+    remote.responses[0] = const [TextDelta('{"action":"none"}'), Done()];
+    chat.send('帮我找一下遗失的手机');
+    await settle();
+    expect(remote.requests.single.capability, AiCapability.intent);
+    expect(remote.requests.single.tools, isEmpty);
+    expect(remote.requests.single.messages.last.content, '帮我找一下遗失的手机');
+  });
+
+  test('独立开启本机偏好规则，无需分配偏好模型', () async {
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(choices(_Choice.local).copyWith(rulePreferences: true));
+    chat.send('我不吃香菜');
+    await settle();
+    expect(entries().where((e) => e.card != null), hasLength(1));
+    expect(remote.requests, isEmpty);
   });
 
   test('已配密钥仍遵守纯本地，追问有上下文，重载后不回放给云端', () async {
@@ -494,6 +621,65 @@ void main() {
       (await ledger.list()).map((e) => e.amountCents),
       unorderedEquals([1200, 3500, 2800]),
     );
+  });
+
+  test('TinyASR 误听后即使切换模型，缺少项目仍须重说，不能确认或入账', () async {
+    final config = choices(_Choice.cloud);
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          config.copyWith(
+            assignments: {
+              ...config.assignments,
+              AiCapability.asr: 'local::tinyasr',
+            },
+          ),
+        );
+    final transcript = Completer<VoiceSubmissionResult>();
+    final submitted = chat.sendVoice(
+      VoiceSubmission(
+        duration: const Duration(seconds: 2),
+        result: transcript.future,
+      ),
+    );
+    await c.read(modelPoolProvider.notifier).save(config);
+    transcript.complete(const VoiceSubmissionResult.success('记一笔532块五。'));
+    await submitted;
+    await settle();
+    expect(await ledger.list(), isEmpty);
+    expect(remote.requests, isEmpty);
+    expect(entries().last.text, contains('532.5 元'));
+    expect(entries().last.text, contains('重新说出项目和金额'));
+    expect(entries().last.localAnswer?.actions, isEmpty);
+  });
+
+  test('TinyASR 与云端文字共用时，混写金额仍须先核对才能入账', () async {
+    final config = choices(_Choice.cloud);
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          config.copyWith(
+            assignments: {
+              ...config.assignments,
+              AiCapability.asr: 'local::tinyasr',
+            },
+          ),
+        );
+    await chat.sendVoice(
+      VoiceSubmission(
+        duration: const Duration(seconds: 2),
+        operationId: 'private-m12345',
+        result: Future.value(const VoiceSubmissionResult.success('午饭花了32块五。')),
+      ),
+    );
+    await settle();
+    expect(entries().first.id, 'private-m12345');
+    expect(modelCalls.value.first.operationId, 'private-m12345');
+    expect(await ledger.list(), isEmpty);
+    expect(remote.requests, isEmpty);
+    expect(entries().last.localAnswer?.actions.keys, contains('确认执行'));
+    await chat.chooseLocal(entries().last.id, '确认执行');
+    expect((await ledger.list()).single.amountCents, 3250);
   });
 
   test('直接提交语音中文金额，原文不变，核对后逐笔入账', () async {

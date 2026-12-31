@@ -55,6 +55,10 @@ void main() {
     '仅在手机本地处理',
     '不要使用在线模型',
     'do not use the cloud',
+    '切勿将文件传输至服务器',
+    '禁止使用第三方服务处理',
+    '不要发送给任何人',
+    'The file stays on device only',
   ]) {
     test('限制外发指令 $prompt', () => expect(refusesCloud(prompt), isTrue));
   }
@@ -203,7 +207,7 @@ void main() {
             c.read(chatControllerProvider).entries.last.card!.actions.first,
           );
         } else {
-          controller.send('找一下充电器');
+          controller.send('使用工具找一下充电器');
         }
         for (var i = 0; i < 200; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));

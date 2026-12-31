@@ -21,6 +21,22 @@ class LocalModelsTest {
     private val files = listOf(Artifact("model", 3,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", ""))
 
+    @Test fun oldZipformerCacheNeedsValidationAndCannotReplaceAnInstall() {
+        val cache = temp.newFolder()
+        val root = temp.newFolder()
+        val old = File(cache, "zipformer-zh-int8-2025-04-01").apply { mkdir() }
+        val dest = File(root, "zipformer")
+        val models = ModelFiles()
+        File(old, "model").writeText("bad")
+        models.migrateZipformer(cache, root, files)
+        assertEquals(ModelState.PENDING, models.state(dest, files))
+        assertEquals(ModelState.INVALID, models.verify(dest, files) {})
+        old.mkdir()
+        File(old, "model").writeText("abc")
+        models.migrateZipformer(cache, root, files)
+        assertEquals("bad", File(dest, "model").readText())
+    }
+
     @Test fun manualRecheckIgnoresCachedVerdictWithUnchangedTimestamp() {
         val models = ModelFiles()
         val dir = temp.newFolder()

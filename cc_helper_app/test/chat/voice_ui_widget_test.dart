@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:cc_helper_app/agent/chat_history.dart';
 import 'package:cc_helper_app/ai/llm_client.dart';
+import 'package:cc_helper_app/local_agent/routing.dart';
+import 'package:cc_helper_app/local_agent/runtime.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/attachment_cache.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
@@ -24,6 +26,26 @@ import 'package:just_audio/just_audio.dart';
 import '../support/attachment_model_pool.dart';
 import 'voice_fakes.dart';
 import '../support/mocks.dart';
+
+class _DelayedAsr extends LocalRuntime {
+  final gate = Completer<String>();
+  int calls = 0;
+  @override
+  Future<String> recognize(Uint8List audio) {
+    calls++;
+    return gate.future;
+  }
+}
+
+class _LocalAsrPool extends AttachmentModelPool {
+  @override
+  ModelPoolConfig build() {
+    final pool = super.build();
+    return pool.copyWith(
+      assignments: {...pool.assignments, AiCapability.asr: 'local::asr'},
+    );
+  }
+}
 
 class _SlowStopRecorder extends FakeVoiceRecorder {
   final completion = Completer<Uint8List>();
@@ -92,11 +114,13 @@ class _ComposerHost extends StatefulWidget {
     required this.recorder,
     required this.asr,
     this.dispatch = false,
+    this.polisher,
   });
 
   final FakeVoiceRecorder recorder;
   final FakeAsrClient asr;
   final bool dispatch;
+  final FakeVoicePolisher? polisher;
 
   @override
   State<_ComposerHost> createState() => _ComposerHostState();
@@ -117,7 +141,7 @@ class _ComposerHostState extends State<_ComposerHost> {
           voiceAvailability: AgentAvailability.normal,
           voiceRecorder: widget.recorder,
           asrClient: widget.asr,
-          voicePolisher: FakeVoicePolisher(),
+          voicePolisher: widget.polisher ?? FakeVoicePolisher(),
           onSend: (_, _) {},
           onDraftChanged: (text, _) => draft = text,
           onVoiceSubmitted: (submission) {
@@ -144,9 +168,19 @@ class _ComposerHostState extends State<_ComposerHost> {
   );
 }
 
-Widget _app(Widget child, {bool reducedMotion = false}) => ProviderScope(
+Widget _app(
+  Widget child, {
+  bool reducedMotion = false,
+  LocalRuntime? runtime,
+}) => ProviderScope(
   overrides: [
-    modelPoolProvider.overrideWith(AttachmentModelPool.new),
+    if (runtime == null)
+      modelPoolProvider.overrideWith(AttachmentModelPool.new)
+    else ...[
+      modelPoolProvider.overrideWith(_LocalAsrPool.new),
+      activeModelsProvider.overrideWith((ref) async => {'asr'}),
+      localRuntimeProvider.overrideWithValue(runtime),
+    ],
     llmClientProvider.overrideWithValue(ScriptedLlmClient()),
     keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
     chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
@@ -172,6 +206,79 @@ Future<TestGesture> _hold(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('仅本机语音超长回填后，即使删掉口头限制也保留本机开关', (tester) async {
+    final spy = FakeVoicePolisher();
+    final slow = _DelayedAsr();
+    await tester.pumpWidget(
+      _app(
+        _ComposerHost(
+          recorder: FakeVoiceRecorder(),
+          asr: FakeAsrClient(),
+          dispatch: true,
+          polisher: spy,
+        ),
+        runtime: slow,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatComposer)),
+    );
+    container.read(privateModeProvider.notifier).setEnabled(true);
+    final gesture = await _hold(tester);
+    await gesture.up();
+    await tester.pump();
+    expect(container.read(privateModeProvider), isFalse);
+    slow.gate.complete('物' * 2001);
+    await tester.pumpAndSettle();
+    expect(container.read(privateModeProvider), isTrue);
+    await tester.enterText(find.byKey(const Key('chat-input')), '编辑后的文字');
+    expect(container.read(privateModeProvider), isTrue);
+    expect(spy.callCount, 0);
+  });
+
+  testWidgets('清空已提交的语音后，迟到的本机转写结果不会进入云端润色', (tester) async {
+    final spy = FakeVoicePolisher();
+    final slow = _DelayedAsr();
+    await tester.pumpWidget(
+      _app(
+        _ComposerHost(
+          recorder: FakeVoiceRecorder(),
+          asr: FakeAsrClient(),
+          dispatch: true,
+          polisher: spy,
+        ),
+        runtime: slow,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final gesture = await _hold(tester);
+    await gesture.up();
+    await tester.pump();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatComposer)),
+    );
+    expect(slow.calls, 1);
+    expect(
+      container.read(modelPoolProvider).hasCloudModel(AiCapability.polish),
+      isTrue,
+    );
+    expect(
+      container.read(chatControllerProvider).entries.single.voiceStatus,
+      VoiceMessageStatus.processing,
+    );
+    container
+        .read(chatControllerProvider.notifier)
+        .cancelPendingVoiceSubmissions();
+    await tester.pump();
+    slow.gate.complete('这是一条模拟转写文字用于验证在途取消');
+    await tester.pumpAndSettle();
+    expect(spy.callCount, 0);
+    expect(
+      container.read(chatControllerProvider).entries.single.status,
+      ChatStatus.abandoned,
+    );
+  });
   testWidgets(
     'overlay preserves hold geometry and disappears before stop completes',
     (tester) async {

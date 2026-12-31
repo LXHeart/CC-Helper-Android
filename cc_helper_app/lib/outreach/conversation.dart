@@ -37,6 +37,7 @@ class LocalAnswer {
   ]) : isEvidence = false,
        usesNotes = false;
 
+  /// 来自当前本机资料的回复，资料变化时需要失效处理。
   const LocalAnswer.evidence(
     this.text, {
     this.actions = const {},
@@ -57,7 +58,10 @@ class LocalAnswer {
   /// 资料更新时只重建仍有效的部分，禁止重放写操作。
   final LocalAction? refresh;
 
+  /// 回复是否引用了本机资料。
   final bool isEvidence;
+
+  /// 回复是否依赖当前笔记内容。
   final bool usesNotes;
 }
 
@@ -67,11 +71,31 @@ String _line(String text) => text.replaceAll(RegExp(r'[。！!，,？?\s]+'), ''
 
 /// 仅根据当轮由用户主动贴出的材料回复。
 enum FocusedReply {
+  /// 复盘用户主动提供的题目和回答。
   interview('根据用户本轮提供的题目和回答做面试复盘。指出有依据的遗漏并解释原因。缺少题目或细节就说明，勿推断面试结果。'),
+
+  /// 精简用户提供的公告原文。
   announcement('根据用户本轮提供的公告和要求给出精简稿。保留关键信息，勿添加原文没有的事实或承诺。');
 
   const FocusedReply(this.instruction);
+
+  /// 独立任务的系统提示。
   final String instruction;
+}
+
+/// 专用材料处理只由用户原话决定，不从文件名或正文推断任务。
+FocusedReply? focusedMaterialTask(String words) {
+  if (_interviewReview.hasMatch(words) ||
+      RegExp(r'^(?:请)?(?:帮我|给我)?(?:复盘(?:一下)?.{0,10}面试|面试复盘)').hasMatch(words)) {
+    return FocusedReply.interview;
+  }
+  if (_shortAnnouncement.hasMatch(words) ||
+      RegExp(
+        r'^(?:请)?(?:帮我|给我)?(?:把)?(?:(?:精简|改短|缩短).{0,10}公告|.{0,8}公告(?:精简|改短|缩短))',
+      ).hasMatch(words)) {
+    return FocusedReply.announcement;
+  }
+  return null;
 }
 
 /// 对话内的临时建议。跨话题只共用授权、明确限制和经过许可的来源。
@@ -206,6 +230,21 @@ class LocalConversation {
     }, () => notices.mark(s.id));
   }
 
+  /// 附件不参与本机业务指令解析，只消费上一轮对材料的明确追问。
+  FocusedReply? attachmentTask(String text) {
+    final words = text.trim();
+    final interview = _awaitingInterviewAnswer;
+    final announcement = _awaitingAnnouncement;
+    _awaitingInterviewAnswer = false;
+    _awaitingAnnouncement = false;
+    if (words.isNotEmpty && !RegExp(r'^(?:见|看|如)?附件[。！!]*$').hasMatch(words)) {
+      return focusedMaterialTask(words);
+    }
+    if (interview) return FocusedReply.interview;
+    if (announcement) return FocusedReply.announcement;
+    return null;
+  }
+
   /// 先处理精确请求和用户限制，未识别内容交还原有聊天流程。
   Future<LocalAnswer?> respond(
     String text,
@@ -229,7 +268,8 @@ class LocalConversation {
     _awaitingInterviewAnswer = false;
     _awaitingAnnouncement = false;
     _focusedReply = null;
-    if (_interviewReview.hasMatch(text.trim()) ||
+    final material = focusedMaterialTask(text.trim());
+    if (material == FocusedReply.interview ||
         awaitingAnswer && _interviewAnswer.hasMatch(text.trim())) {
       _recentExperience = null;
       if (_interviewAnswer.hasMatch(text.trim())) {
@@ -239,7 +279,7 @@ class LocalConversation {
       _awaitingInterviewAnswer = true;
       return _last = const LocalAnswer('先把当时的题目和你的回答贴一下。只有面试安排，我没法判断哪儿没答好。');
     }
-    if (_shortAnnouncement.hasMatch(text.trim()) ||
+    if (material == FocusedReply.announcement ||
         awaitingAnnouncement && _announcementLabel.hasMatch(text.trim())) {
       _recentExperience = null;
       if (_announcementText.hasMatch(text.trim()) ||
