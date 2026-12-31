@@ -15,7 +15,7 @@ final _businessAction = RegExp(
   '(?:点|分钟|小时|明天|今天|后天|[0-9]:[0-9]).{0,12}(?:提醒我|叫醒我|响闹钟)',
 );
 final _discussion = RegExp(
-  '为什么|如何|怎样|怎么(?!样了)|是什么|解释|原理|有什么区别|天气预报|教程|举例|假如|如果|他说|她说|请勿|不要帮我|别帮我',
+  '^(?!.*(?:帮我|给我|替我|本人|我的|本月|上月|今天|昨天))(?:请问)?(?:你们?|这里)?(?:是否支持|支不支持|可不可以|能不能|能否|(?:支持|可以|能).{1,30}吗)|为什么|如何|怎样|怎么(?!样了)|是什么|解释|原理|有什么区别|天气预报|教程|举例|假如|如果|他说|她说|请勿|不要帮我|别帮我',
 );
 
 bool _asksForAction(String words) =>
@@ -86,7 +86,13 @@ const _tooLong = '本次问题和资料超出模型的上下文上限，请分�
 
 /// 一个用户回合只允许一个目的地。首次说明、缓存重试和工具续轮共享这份配置。
 class _ModelTurn {
-  _ModelTurn(this.pool, this.capability, this.fileTasks);
+  _ModelTurn(
+    this.pool,
+    this.capability,
+    this.fileTasks, {
+    this.discussion = false,
+  });
+  final bool discussion;
   final Set<AiCapability> fileTasks;
   final ModelPoolConfig pool;
   final AiCapability capability;
@@ -103,6 +109,14 @@ class _ModelTurn {
   final editable = Completer<void>();
   bool issuedTodo = false;
   bool _saved = false;
+  bool _holdText = false;
+  bool holdDelta(String text) {
+    // 合用模型的普通回答可流式展示，可能宣称成功时等完整回执。
+    _holdText |=
+        capability == AiCapability.tools || useTools && text.contains('已');
+    return _holdText;
+  }
+
   void recordResult(ToolResult result, {required bool write}) {
     _saved |= write && result.status == ToolStatus.ok;
     _hasCard = true;
@@ -139,8 +153,9 @@ class _ModelTurn {
     AiCapability.receipt,
     AiCapability.preference,
   }.contains(capability);
-  bool get useTools => !standalone && shares(AiCapability.tools);
+  bool get useTools => !discussion && !standalone && shares(AiCapability.tools);
   bool get preferences =>
+      !discussion &&
       !standalone &&
       shares(AiCapability.preference) &&
       pool.permits(AiCapability.preference) &&
@@ -291,4 +306,51 @@ extension _TurnSafety on ChatController {
       purpose: request.purpose,
     );
   }
+}
+
+// 只缩小明确的业务范围。跨业务按并集保留，语义不明时沿用注册表。
+Set<String>? _toolSelection(String words, ToolRegistry registry) {
+  if (_discussion.hasMatch(words)) return {};
+  final domains = <String>{
+    if (RegExp('待办|代办|(?<!定时)任务(?!中心)').hasMatch(words)) 'todo',
+    if (RegExp('日程|行程|组会|安排').hasMatch(words)) 'schedule',
+    if (RegExp('闹钟|叫醒').hasMatch(words)) 'alarm',
+    if (RegExp('记一笔|记账|账单|支出|消费|收支|收入|花销|开销|花了|预算|订阅').hasMatch(words))
+      'ledger',
+    if (RegExp('笔记|备忘录').hasMatch(words)) 'notes',
+    if (RegExp('物品|保质期|临期|过期').hasMatch(words)) 'expiry',
+    if (RegExp('打卡|习惯|饮水|运动记录').hasMatch(words)) 'habit',
+    if (words.contains('体重')) 'weight',
+    if (words.contains('睡眠')) 'sleep',
+    if (words.contains('定时任务')) 'scheduled_task',
+    if (RegExp('计算|换算|工具箱').hasMatch(words)) 'kit',
+  };
+  if (domains.isEmpty || RegExp('顺便|再查|同时|然后|并且|以及|另外|还要').hasMatch(words)) {
+    return null;
+  }
+  final read =
+      RegExp(
+        r'^(?:请|麻烦你|能|可以|能否)?(?:帮我|给我|替我)?(?:查看|查询|查一下|看看|统计|列出|比较)|多少[吗呢元钱？?。]*$',
+      ).hasMatch(words) &&
+      !RegExp('记一笔|记录一下|创建|设置|改|删|移|挪|转|打卡|新增|添加|暂停|取消|恢复|提醒|完成|保存|追加|清空|撤')
+          .hasMatch(words);
+  final move =
+      domains.length == 1 &&
+      domains.contains('schedule') &&
+      RegExp('挪到|改到|移到').hasMatch(words) &&
+      !RegExp('再|并|和|，|、|提醒').hasMatch(words);
+  return {
+    for (final spec in registry.tools)
+      if (domains.contains(spec.id.split('.').first) &&
+          (!read || !spec.isWrite) &&
+          (!read ||
+              !spec.id.startsWith('ledger.budget.') ||
+              words.contains('预算')) &&
+          (!read ||
+              !spec.id.startsWith('ledger.subscription.') ||
+              words.contains('订阅')) &&
+          (!move ||
+              const {'schedule.query', 'schedule.update'}.contains(spec.id)))
+        spec.id,
+  };
 }

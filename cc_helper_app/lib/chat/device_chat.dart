@@ -143,6 +143,17 @@ extension _DeviceChat on ChatController {
           _adjustBill(entry, bill, generation);
           return;
         }
+        final meal = LocalCommand.mealItem(text);
+        if (meal != null) {
+          final row = LocalCommand.meal(text, DateTime.now());
+          if (row == null) {
+            _appendAgentReply('「$meal」支出多少元？');
+            _draft = _Draft(_deviceHistory.last.id, id, item: meal);
+          } else {
+            _previewWrites(entry, [row], generation);
+          }
+          return;
+        }
         final query = followQuery ?? LocalCommand.query(text);
         if (query != null) {
           final status = await _deviceExecute(
@@ -770,6 +781,17 @@ extension _DeviceChat on ChatController {
       return;
     }
     Map<String, Object>? args;
+    if (rows.isEmpty && prior.item != null) {
+      final meal = LocalCommand.meal(
+        prior.item!,
+        DateTime.now(),
+        amount: change.amount,
+      );
+      if (meal != null) {
+        _previewWrites(entry, [meal], generation);
+        return;
+      }
+    }
     if (rows.isEmpty) {
       final result = _deviceRef
           .read(ruleEngineProvider)

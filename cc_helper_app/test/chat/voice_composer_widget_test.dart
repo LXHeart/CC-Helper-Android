@@ -1370,7 +1370,7 @@ void main() {
         responses: <List<LlmEvent>>[
           <LlmEvent>[const TextDelta('记好了'), const Done()],
           toolCallEvents('c1', 'ledger.add', <String, Object>{
-            'amount': 35.0,
+            'amount': 12.0,
             'category': '餐饮',
             'direction': 'out',
             'date': '2026-11-22',

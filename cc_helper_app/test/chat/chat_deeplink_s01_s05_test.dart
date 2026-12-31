@@ -98,7 +98,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _send(tester, '记一条笔记：购物清单 牛奶鸡蛋');
+    await _send(tester, '把购物清单牛奶鸡蛋写进笔记');
 
     // 库内唯一那条（工具路径落的）——「查看」必须指向它。
     final listed = await notesCommands.store.loadState();

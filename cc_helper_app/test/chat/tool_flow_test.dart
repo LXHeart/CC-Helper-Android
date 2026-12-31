@@ -197,6 +197,39 @@ void main() {
     expect(container.read(chatControllerProvider).processing, isFalse);
   });
 
+  test('第二笔缺金额时第一笔也不执行', () async {
+    final llm = ScriptedLlmClient(
+      responses: [
+        [
+          ...toolCallEvents('first', 'ledger.add', {
+            'amount': 35,
+            'category': '餐饮',
+            'direction': 'out',
+          }).where((e) => e is! Done),
+          ...toolCallEvents('second', 'ledger.add', {
+            'category': '交通',
+            'direction': 'out',
+          }),
+        ],
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        scriptedChatModels,
+        keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(chatControllerProvider.notifier).send('记一笔午餐 35，再记一笔打车 6');
+    await settle();
+    expect(llm.callCount, 1);
+    expect(
+      container.read(chatControllerProvider).entries.last.text,
+      contains('没有记账'),
+    );
+    expect(await container.read(toolServicesProvider).ledger.list(), isEmpty);
+  });
   test('文本工具轮处理中放弃：已开始的一笔保留，后续工具与模型续轮停止', () async {
     final llm = ScriptedLlmClient(
       responses: [

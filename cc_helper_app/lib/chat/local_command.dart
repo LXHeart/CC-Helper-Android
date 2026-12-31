@@ -12,6 +12,42 @@ typedef LocalRow = (String, Map<String, Object>, String);
 
 /// 语音和对话共用同一组确定性操作。识别成功不代表已经授权写入。
 abstract final class LocalCommand {
+  // 昨晚的餐费按设备本地自然日处理，仅生成待核对预览。
+  static final _meal = RegExp(
+    r'^(?:请|麻烦你)?(?:帮我)?(?:把|记一笔|记一下)?(昨晚|昨天晚上|昨天|今天|今晚)(?:吃了?)?(火锅|烧烤|晚餐|午餐|早餐|外卖)(?:的钱)?(?:记一下|记一笔)?[，, ]*(?:花了?|付了?|用了?)? *(?:([0-9]{1,7}(?:\.[0-9]{1,2})?) *[元块]?钱?)?[。！!]*$',
+  );
+
+  /// 仅识别明说日期和餐食的记账句。
+  static String? mealItem(String text) {
+    final m = _meal.firstMatch(text);
+    if (m == null || (m[3] == null && !text.contains('记'))) return null;
+    return '${m[1]}${m[2]}';
+  }
+
+  /// 保留原日期和项目，补齐金额后才允许预览。
+  static LocalRow? meal(String text, DateTime now, {String? amount}) {
+    final m = _meal.firstMatch(text);
+    if (m == null) return null;
+    final money = adjustAmount({}, amount ?? m[3] ?? '');
+    if (money == null) return null;
+    final date = DateTime(
+      now.year,
+      now.month,
+      now.day - (m[1]!.startsWith('昨') ? 1 : 0),
+    ).toIso8601String().substring(0, 10);
+    return (
+      'ledger.add',
+      {
+        ...money,
+        'note': m[2]!,
+        'category': '餐饮',
+        'direction': 'out',
+        'date': date,
+      },
+      '$date · ${m[2]} · 餐饮支出 ${money["amount"]} 元',
+    );
+  }
+
   static final _stop = RegExp(
     r'^(?:先)?(?:取消|算了|不用了?|不要了?|别|不记了|不加了|取消这条|不用提醒了|别提醒了|不要提醒了|取消提醒|取消这次提醒)[吧。！! ]*$',
   );

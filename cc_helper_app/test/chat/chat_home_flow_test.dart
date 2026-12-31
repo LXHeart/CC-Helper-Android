@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> send() async {
-      await tester.enterText(find.byKey(const Key('chat-input')), '明天提醒我给花浇水');
+      await tester.enterText(find.byKey(const Key('chat-input')), '明天下午三点提醒我给花浇水');
       await tester.pumpAndSettle();
       await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pumpAndSettle();

@@ -341,6 +341,125 @@ void main() {
       expect(entries.map((e) => e.text).join(), contains('未确认成功'));
     });
   }
+  for (final joint in [true, false]) {
+    test('今日待办本地出卡，咨询不带工具 joint=$joint', () async {
+      await prepare(
+        routes: {if (joint) AiCapability.text: 'b::tools'},
+        replies: [fixture.sseText('打开待办')],
+      );
+      final entries = await send('今天有哪些待办');
+      expect(entries.last.card?.module.name, 'todo');
+      expect(requests, isEmpty);
+      await send('怎么设置待办提醒');
+      expect(requests.single.body, isNot(contains('tools')));
+    });
+    test('昨晚餐费核对后按昨天入账 joint=$joint', () async {
+      await prepare(routes: {if (joint) AiCapability.text: 'b::tools'});
+      final rows = await send(joint ? '昨晚火锅 268' : '帮我把昨晚吃火锅的钱记一下，花了268');
+      final repo = c.read(toolServicesProvider).ledger;
+      expect(await repo.list(), isEmpty);
+      expect(rows.last.localAnswer?.actions, contains('确认执行'));
+      await chat.chooseLocal(rows.last.id, '确认执行');
+      final item = (await repo.list()).single;
+      final now = DateTime.now();
+      expect(
+        item.dateKey,
+        DateTime(
+          now.year,
+          now.month,
+          now.day - 1,
+        ).toIso8601String().substring(0, 10),
+      );
+      expect(item.amountCents, 26800);
+      expect(item.categoryName, '餐饮');
+      expect(requests, isEmpty);
+    });
+  }
+  test('只问餐费金额时保留昨天', () async {
+    await prepare();
+    expect((await send('帮我把昨晚吃火锅的钱记一下')).last.text, contains('多少元'));
+    expect((await send('268元')).last.localAnswer?.actions, contains('确认执行'));
+    expect(requests, isEmpty);
+  });
+  test('查询只开放账目读工具，拒绝模型私加写入', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('bad', 'ledger.add', {
+          'amount': 35,
+          'category': '餐饮',
+        }),
+      ],
+    );
+    await send('帮我查看本月35元的支出');
+    final tools = requests.single.body['tools'] as List;
+    expect(tools, hasLength(2));
+    expect(jsonEncode(tools), contains('ledger.query'));
+    expect(jsonEncode(tools), contains('ledger.stats'));
+    expect(await c.read(toolServicesProvider).ledger.list(), isEmpty);
+  });
+  for (final words in ['支持设置待办提醒吗', '可以删除笔记吗']) {
+    test('合用时能力咨询不挂工具 $words', () async {
+      await prepare(
+        routes: {AiCapability.text: 'b::tools'},
+        replies: [fixture.sseText('请查看说明')],
+      );
+      await send(words);
+      expect(requests.single.body, isNot(contains('tools')));
+    });
+  }
+  test('并列查询保留待办和账目工具', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('t', 'todo.query', {'scope': 'today'}),
+        fixture.sseToolCall('l', 'ledger.stats', {}),
+        fixture.sseText('请看结果'),
+      ],
+    );
+    final entries = await send('帮我查询今天待办和本月花销');
+    expect(
+      entries
+          .where((e) => e.card?.status.name == 'ok')
+          .map((e) => e.card?.module.name),
+      containsAll(['todo', 'ledger']),
+    );
+  });
+  test('两笔只返回后一笔不执行', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('l', 'ledger.add', {
+          'amount': 6,
+          'direction': 'out',
+          'category': '交通',
+        }),
+      ],
+    );
+    await send('记一笔午餐 35， 再记一笔打车 6');
+    expect(await c.read(toolServicesProvider).ledger.list(), isEmpty);
+  });
+  test('礼貌请求查账仍投递给工具模型', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('q', 'ledger.query', {}),
+        fixture.sseText('请看卡片'),
+      ],
+    );
+    final entries = await send('能帮我查看本月35元的支出吗');
+    expect(requests.first.path, '/b/chat/completions');
+    expect(
+      entries.any(
+        (e) => e.card?.module.name == 'ledger' && e.card?.status.name == 'ok',
+      ),
+      isTrue,
+    );
+  });
+  test('调整组会仅需查和改', () async {
+    await prepare(replies: [fixture.sseText('请确认时间')]);
+    await send('帮我把下周日程里的组会挪到周四');
+    final tools = requests.single.body['tools'] as List;
+    expect(tools, hasLength(2));
+    expect(jsonEncode(tools), contains('schedule.query'));
+    expect(jsonEncode(tools), contains('schedule.update'));
+  });
   test('单项检索不再请求总结', () async {
     await prepare();
     final result = await send('找一下充电器');

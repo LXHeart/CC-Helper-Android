@@ -1225,7 +1225,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final notifier = container.read(chatControllerProvider.notifier);
-      notifier.send('提醒我明天领外卖');
+      notifier.send('麻烦你把明天领取外卖加到待办里面去');
       await Future<void>.delayed(Duration.zero);
 
       final llm = container.read(llmClientProvider) as ScriptedLlmClient;

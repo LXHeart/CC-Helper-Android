@@ -243,7 +243,7 @@ void main() {
     const BadResponse(),
     const Auth(),
   ]) {
-    test('模型${error.runtimeType}降级仍查最近支出，不能把一笔当成1元写入', () async {
+    test('模型${error.runtimeType}配置下本机查最近支出，不能把一笔当成1元写入', () async {
       final llm = ScriptedLlmClient(
         responses: <List<LlmEvent>>[
           <LlmEvent>[Fail(error)],
@@ -263,7 +263,7 @@ void main() {
         entries.map((entry) => entry.text).join(),
         isNot(contains('已经记上')),
       );
-      expect(llm.callCount, 1, reason: '降级查询不再次请求模型');
+      expect(llm.callCount, 0, reason: '明确查询不请求模型');
     });
   }
 
@@ -284,7 +284,7 @@ void main() {
     expect(llm.callCount, 0);
   });
 
-  test('模型失败且账本为空时只给空态，不新增一元记录', () async {
+  test('本地账本为空时只给空态，不新增一元记录', () async {
     final llm = ScriptedLlmClient(
       responses: const <List<LlmEvent>>[
         <LlmEvent>[Fail(BadResponse())],
@@ -302,10 +302,10 @@ void main() {
     expect(await repo.list(), isEmpty);
     expect(cards, hasLength(1));
     expect(cards.single.card!.summary, '没有符合条件的支出记录');
-    expect(llm.callCount, 1);
+    expect(llm.callCount, 0);
   });
 
-  test('模型失败后账本读取也失败时如实返回失败卡', () async {
+  test('账本读取失败时如实返回失败卡', () async {
     final llm = ScriptedLlmClient(
       responses: const <List<LlmEvent>>[
         <LlmEvent>[Fail(BadResponse())],
@@ -320,7 +320,7 @@ void main() {
     expect(cards.single.card!.status, ToolStatus.failed);
     expect(cards.single.card!.summary, isNot(contains('没有符合条件')));
     expect(entries.map((entry) => entry.text).join(), isNot(contains('已经记上')));
-    expect(llm.callCount, 1);
+    expect(llm.callCount, 0);
   });
 
   for (final sentence in <String>[
@@ -355,7 +355,7 @@ void main() {
           .where((e) => e.card != null);
       expect(cards, hasLength(1), reason: '一次用户查询只呈现最终单笔，不能追加试查过程卡');
       expect(cards.single.card!.summary, '最近一笔支出 · ¥15.00');
-      expect(llm.callCount, 1, reason: '已由确定性查询作答，不继续让模型猜月份');
+      expect(llm.callCount, 0, reason: '已由确定性查询作答，不继续让模型猜月份');
       expect(await repo.list(), const <LedgerRecord>[_record]);
     });
   }
@@ -378,7 +378,7 @@ void main() {
         .where((e) => e.card != null);
     expect(cards, hasLength(1));
     expect(cards.single.card!.summary, '没有符合条件的支出记录');
-    expect(llm.callCount, 1);
+    expect(llm.callCount, 0);
   });
 
   test('明确比较两个范围时保留两个查询结果和模型续轮', () async {
@@ -434,7 +434,7 @@ void main() {
     expect(cards, hasLength(1));
     expect(cards.single.card!.status, ToolStatus.failed);
     expect(cards.single.card!.summary, isNot(contains('没有符合条件')));
-    expect(llm.callCount, 1);
+    expect(llm.callCount, 0);
   });
 
   test('接连两条用户查询各有一张结果，前一条不会吞掉后一条', () async {
@@ -462,7 +462,7 @@ void main() {
       '最近一笔支出 · ¥15.00',
       '最近一笔支出 · ¥15.00',
     ]);
-    expect(llm.callCount, 2);
+    expect(llm.callCount, 0);
   });
 
   test('带附件的同样原话保持模型参数与续轮，不忽略附件条件', () async {

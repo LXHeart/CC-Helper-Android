@@ -1733,21 +1733,19 @@ class ChatController extends Notifier<ChatState> {
             ref.read(connectivityProvider) != AgentAvailability.noKey);
     final engine = ref.read(ruleEngineProvider);
     final deviceRules = pool.localFor(AiCapability.text) == 'vl';
-    final split =
-        pool.assignmentFor(AiCapability.text) !=
-        pool.assignmentFor(AiCapability.tools);
+
     final rule = plain && (!cloud || deviceRules) ? engine.respond(text) : null;
-    // 文字和业务工具分开时，能在本机完整处理的操作无需把问题转发给其他模型。
+    // 明确的本机操作不依赖文字和业务模型是否合用。
     final shortcut =
         plain &&
         (capability == AiCapability.text ||
             capability == AiCapability.tools ||
             capability == AiCapability.intent) &&
-        ((deviceRules || split || !cloud) &&
-                (direct != null ||
-                    LocalCommand.writing(text) != null ||
-                    LocalCommand.missingAmount(text) != null ||
-                    LocalCommand.query(text) != null) ||
+        (LocalCommand.mealItem(text) != null ||
+            direct != null ||
+            LocalCommand.writing(text) != null ||
+            LocalCommand.missingAmount(text) != null ||
+            LocalCommand.query(text) != null ||
             deviceRules &&
                 (rule is RuleToolCall ||
                     LocalCommand.expenses(text, engine) != null));
@@ -1874,6 +1872,7 @@ class ChatController extends Notifier<ChatState> {
       pool,
       capability,
       fileCapabilities,
+      discussion: plain && _discussion.hasMatch(words),
     );
     if (!turn.standalone) _destinations[id] = turn.destination;
     // 重复派发不得覆盖原请求的完成信号，失败重试仍走 retry。
@@ -2796,6 +2795,12 @@ class ChatController extends Notifier<ChatState> {
     //   续跑请求经 `withCurrentPersonalMemory` 重建时保留 `request.tools`
     //   （personal_memory_context.dart 的 `tools: request.tools`）→ 内部 schema
     //   自动继承，无需二次附加。
+    final selection =
+        turn.useTools &&
+            currentEntry.attachments.isEmpty &&
+            turn.capability == AiCapability.tools
+        ? _toolSelection(_wordsOf(currentEntry), registry)
+        : null;
     final request = _fitRequest(
       currentId,
       turn,
@@ -2809,8 +2814,9 @@ class ChatController extends Notifier<ChatState> {
         tools: <ToolSchema>[
           if (turn.useTools)
             for (final tool in AgentLoop.toolSchemas(registry))
-              if (tool.id != 'ledger.add' ||
-                  !_voicePreviewTurns.contains(currentEntry.id))
+              if ((selection == null || selection.contains(tool.id)) &&
+                  (tool.id != 'ledger.add' ||
+                      !_voicePreviewTurns.contains(currentEntry.id)))
                 tool,
           if (turn.preferences) kPreferenceCandidateSchema,
         ],
@@ -3373,7 +3379,7 @@ class ChatController extends Notifier<ChatState> {
         if (_arrangementRequest.hasMatch(message.content)) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
-        if (_modelTurns[id]?.useTools == true) return;
+        if (_modelTurns[id]?.holdDelta(text) == true) return;
         if (text.trim().isNotEmpty) modelCalls.timing(id)?.mark(TurnStage.text);
         _update(agentId, (entry) => entry.copyWith(text: entry.text + text));
       case QueueTextDone(:final message, text: final rawReply):
@@ -3510,7 +3516,42 @@ class ChatController extends Notifier<ChatState> {
     //   因此在交给循环**之前**摘出：合法参数走提议流程（裁决 3/5），其余照常。
     //   ⚠️ 控制器自身的四处 `.execute(` 调用点（卡片动作 / 确认单 / 本地最近
     //   查询 / 规则引擎）全是非 LLM 路径，不在本拦截范围。
-    for (final call in calls) {
+    final original = entry == null ? '' : _wordsOf(entry);
+    final parts = original
+        .replaceAll(RegExp(r'\s+'), '')
+        .split(RegExp(r'[，,]再(?=记一笔)'));
+    final separate =
+        '记一笔'.allMatches(original.replaceAll(RegExp(r'\s+'), '')).length > 1;
+    final bills = calls.where((c) => c.toolId == 'ledger.add').length;
+    if (bills > 0 && (separate || bills > 1)) {
+      // 整组先核对，再交给逐项执行器。不能拿句末金额代替前一笔。
+      if (!separate ||
+          parts.length < 2 ||
+          bills != parts.length ||
+          bills != calls.length ||
+          !parts.indexed.every((pair) {
+            final (i, part) = pair;
+            final m = RegExp(
+              r'^记一笔(午餐|晚餐|早餐|打车|公交|地铁) *[0-9]+(?:[.][0-9]{1,2})?元?$',
+            ).firstMatch(part);
+            if (m == null) return false;
+            final args = calls[i].args;
+            final category = m[1]!.endsWith('餐') ? '餐饮' : '交通';
+            return parseLedgerAmountFen(args['amount']).isOk &&
+                args.keys.every(
+                  const {'category', 'direction', 'date', 'amount'}.contains,
+                ) &&
+                args['category'] == category &&
+                args['direction'] == 'out' &&
+                (args['date'] == null ||
+                    args['date'] == todayIso() ||
+                    args['date'] == '今天');
+          })) {
+        turn.constraintNotice = '多笔账目的项目、日期或数量未核对一致，没有记账。请逐笔确认。';
+        return null;
+      }
+    }
+    for (final (index, call) in calls.indexed) {
       if (ref.read(toolRegistryProvider).byId(call.toolId)?.isWrite != true) {
         continue;
       }
@@ -3518,7 +3559,7 @@ class ChatController extends Notifier<ChatState> {
         turn.constraintNotice = '这条消息已生成待办卡，请核对最新卡片。';
         return null;
       }
-      final words = entry == null ? '' : _wordsOf(entry);
+      final words = separate && bills > 0 ? parts[index] : original;
       final constraints = {...call.args};
       if (call.toolId == 'expiry.delete' && constraints['id'] != null) {
         final items = await ref.read(toolServicesProvider).expiry.list();
