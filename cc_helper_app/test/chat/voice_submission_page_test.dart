@@ -8,11 +8,13 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
 import 'package:cc_helper_app/chat/voice_capture_page.dart';
+import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
+import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/local_agent/routing.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
@@ -92,6 +94,86 @@ void main() {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
+
+  testWidgets('桌面语音只在完整定稿后打开设置，返回时不再录音', (tester) async {
+    final recorder = FakeVoiceRecorder();
+    final (container, llm) = await _pumpApp(tester, recorder, FakeAsrClient());
+    final nav = Navigator.of(
+      tester.element(find.byKey(const Key('chat-input'))),
+    );
+    unawaited(
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => const VoiceCapturePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    recorder.emitTranscript!('打开设置');
+    await tester.pump();
+    expect(find.byType(VoiceCapturePage), findsOneWidget);
+    await tester.tap(find.text('发送'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(_userEntries(container), isEmpty);
+    expect(llm.requests, isEmpty);
+    nav.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-input')), findsOneWidget);
+    expect(recorder.startCalls, 1);
+  });
+  for (final cover in [true, false]) {
+    testWidgets('桌面语音导航排队时${cover ? "被覆盖" : "主动退出"}不误跳转', (tester) async {
+      final recorder = FakeVoiceRecorder();
+      final (container, _) = await _pumpApp(tester, recorder, FakeAsrClient());
+      final gate = Completer<VoiceSubmissionResult>();
+      unawaited(
+        container
+            .read(chatControllerProvider.notifier)
+            .sendVoice(
+              VoiceSubmission(
+                duration: const Duration(seconds: 1),
+                result: gate.future,
+              ),
+            ),
+      );
+      final nav = Navigator.of(
+        tester.element(find.byKey(const Key('chat-input'))),
+      );
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(builder: (_) => const VoiceCapturePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      recorder.emitTranscript!('打开设置');
+      await tester.pump();
+      await tester.tap(find.text('发送'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.textContaining('可关闭此页'), findsOneWidget);
+      if (cover) {
+        unawaited(
+          nav.push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('新页面')),
+            ),
+          ),
+        );
+      } else {
+        await tester.binding.handlePopRoute();
+      }
+      await tester.pumpAndSettle();
+      gate.complete(const VoiceSubmissionResult.failure('没有听清'));
+      await tester.pumpAndSettle();
+      if (cover) {
+        expect(find.text('新页面'), findsOneWidget);
+        nav.pop();
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(VoiceCapturePage), findsNothing);
+      expect(find.byType(SettingsPage), findsNothing);
+      expect(find.byKey(const Key('chat-input')), findsOneWidget);
+    });
+  }
 
   testWidgets('桌面录音按下仅本机后中止云端识别并引导重新选择', (tester) async {
     final recorder = FakeVoiceRecorder();

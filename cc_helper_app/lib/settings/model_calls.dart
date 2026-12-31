@@ -258,6 +258,9 @@ class TurnTiming {
   final Stopwatch _watch = Stopwatch()..start();
   final _marks = <TurnStage, int>{};
 
+  /// 加载可在松手前开始，不能与定稿时间简单相加。
+  Duration? modelLoad, decoderDrain;
+
   /// 起始输入方式。
   final TurnInput input;
 
@@ -303,11 +306,18 @@ class TurnTiming {
     final click = this[TurnStage.confirm];
     final card = this[TurnStage.card];
     final saved = this[TurnStage.saved];
+    final polished = this[TurnStage.polished];
+    final audio = this[TurnStage.audio];
     return [
+      if (modelLoad != null) '模型准备 ${modelLoad!.inMilliseconds}ms（含录音前）',
+      if (decoderDrain != null) '解码收尾 ${decoderDrain!.inMilliseconds}ms',
+      if (polished != null && audio != null && audio >= polished)
+        '回放剩余等待 ${audio - polished}ms',
       for (final m in _marks.entries)
         if (m.key != TurnStage.confirm && m.key != TurnStage.saved)
           '${m.key.label} ${m.value}ms',
-      if (click != null && card != null) '等待确认 ${click - card}ms',
+      if (click != null && card != null && click >= card)
+        '等待确认 ${click - card}ms',
       if (click != null && saved != null) '保存 ${saved - click}ms',
       '请求 $requests 次',
       '工具 $tools 项',

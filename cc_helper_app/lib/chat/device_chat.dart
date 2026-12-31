@@ -846,6 +846,8 @@ extension _DeviceChat on ChatController {
           bool active() =>
               !_turnCancelled(entry.id, generation: generation) &&
               todayIso() == day;
+          final timing = modelCalls.timing(entry.id);
+          timing?.mark(TurnStage.confirm);
           var count = 0;
           for (final (tool, args, _) in rows) {
             if (!active() ||
@@ -855,11 +857,17 @@ extension _DeviceChat on ChatController {
             }
             count++;
           }
+          if (count == rows.length) {
+            timing?.mark(TurnStage.saved);
+          } else if (timing != null) {
+            timing.failures++;
+          }
           return LocalAnswer('已完成 $count / ${rows.length} 条，请以结果卡为准。');
         },
         '取消': () async => const LocalAnswer('已取消，没有写入。'),
       },
     );
+    modelCalls.timing(entry.id)?.mark(TurnStage.card);
     _displayLocal(answer, proposal: true);
     _draft = _Draft(_deviceHistory.last.id, entry.id, rows: rows, task: task);
   }

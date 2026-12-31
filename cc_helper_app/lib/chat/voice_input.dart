@@ -575,6 +575,14 @@ class VoiceInputController extends ChangeNotifier {
     Uint8List audio;
     try {
       audio = await recorder.stop();
+      if (recorder case RecordVoiceRecorder(
+        :final loadTime,
+        :final drainTime,
+      )) {
+        modelCalls.timing(_operationId)
+          ?..modelLoad = loadTime
+          ..decoderDrain = drainTime;
+      }
     } on Object {
       if (_disposed || _cancelled) return;
       _emit(

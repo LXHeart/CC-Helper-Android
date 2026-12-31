@@ -10,6 +10,7 @@ import '../local_agent/routing.dart'
 import '../settings/model_pool.dart' show AiCapability;
 import '../settings/model_pool_page.dart' show AiCapabilitiesPage;
 import 'chat_controller.dart';
+import 'nav_intent.dart';
 import 'prompts.dart';
 import 'voice_input.dart';
 import 'voice_permission.dart';
@@ -32,6 +33,16 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
   String? _transcript;
   bool _submitting = false;
   bool _sent = false;
+  bool _waitingForRoute = false;
+
+  bool _stillVisible() {
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return false;
+    if (route.isCurrent) return true;
+    // 已被其他页面覆盖，只移除本页，不能关闭用户新打开的页面。
+    Navigator.of(context).removeRoute(route);
+    return false;
+  }
 
   @override
   void initState() {
@@ -45,28 +56,33 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
       final send = ref
           .read(chatControllerProvider.notifier)
           .sendVoice(submission);
-      unawaited(
-        send.then<void>(
-          (_) {},
-          onError: (Object error, StackTrace stack) {
-            if (mounted) {
-              setState(() => _submitting = false);
-            }
-          },
-        ),
-      );
+      // 普通消息定稿后即返回对话。导航必须等控制器按提交顺序核对完目标。
+      final destination = send.onError((Object _, StackTrace _) => null);
       unawaited(
         submission.result.then<void>(
-          (_) {
-            if (!mounted) return;
+          (result) async {
+            if (!mounted || !_stillVisible()) return;
+            final navigate = parseNavIntent(result.text) != null;
+            if (navigate) setState(() => _waitingForRoute = true);
+            final target = !navigate ? null : await destination;
+            if (!mounted || !_stillVisible()) return;
             if (_voice.warning.isNotEmpty) {
               ScaffoldMessenger.of(context)
                   .showSnackBar(SnackBar(content: Text(_voice.warning)));
             }
-            Navigator.of(context).pop();
+            if (target != null) {
+              unawaited(
+                Navigator.of(context)
+                    .pushReplacementNamed<void, void>(target.route),
+              );
+            } else {
+              Navigator.of(context).pop();
+            }
           },
           onError: (Object error, StackTrace stack) {
-            if (mounted) Navigator.of(context).pop();
+            if (mounted && _stillVisible()) {
+              Navigator.of(context).pop();
+            }
           },
         ),
       );
@@ -123,7 +139,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     if (_voice.state.phase == VoiceInputPhase.recording) {
       await _voice.cancel();
     }
-    if (mounted) Navigator.of(context).pop();
+    if (mounted && _stillVisible()) Navigator.of(context).pop();
   }
 
   Future<void> _openMicrophoneSettings() async {
@@ -166,6 +182,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     );
     final status = switch (phase) {
       VoiceInputPhase.recording => '正在聆听',
+      _ when _waitingForRoute => '等待前一条消息处理完，可关闭此页',
       _ when processing => '请稍候',
       _ when requireLocal => '本次仅在本机处理，请先选择本机识别模型。',
       VoiceInputPhase.failed => _voice.state.message ?? '没有听清，请再试一次',
@@ -180,7 +197,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && !processing) unawaited(_cancel());
+        if (!didPop && (!processing || _waitingForRoute)) unawaited(_cancel());
       },
       child: Scaffold(
         backgroundColor: tokens.color('bg-chat'),
@@ -191,7 +208,9 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
           scrolledUnderElevation: 0,
           leading: IconButton(
             tooltip: '取消录音',
-            onPressed: processing ? null : () => unawaited(_cancel()),
+            onPressed: processing && !_waitingForRoute
+                ? null
+                : () => unawaited(_cancel()),
             icon: const Icon(Icons.close),
           ),
           title: const Text('语音对话'),

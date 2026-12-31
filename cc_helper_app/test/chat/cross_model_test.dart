@@ -360,7 +360,22 @@ void main() {
     await send('取消');
     await chat.chooseLocal(old.last.id, '确认执行');
     await send('今天喝水300毫升');
-    await approve(await send('改为200'));
+    final preview = await send('改为200');
+    final timing = modelCalls.timing(
+      preview.lastWhere((e) => e.role == ChatRole.user).id,
+    )!;
+    expect(timing[TurnStage.card], isNotNull);
+    expect(timing[TurnStage.confirm], isNull);
+    await send('确认');
+    await approve(preview);
+    expect(
+      timing[TurnStage.confirm],
+      greaterThanOrEqualTo(timing[TurnStage.card]!),
+    );
+    expect(
+      timing[TurnStage.saved],
+      greaterThanOrEqualTo(timing[TurnStage.confirm]!),
+    );
     expect((await send('改为100')).last.text, contains('未再次增加'));
     expect(
       (await c.read(toolServicesProvider).habitsCommands!.store.loadState())
@@ -1229,6 +1244,16 @@ void main() {
     );
     expect(entries.last.text, contains('确认后保存'));
     expect(entries.last.text, contains('13.25'));
+    final timing = modelCalls.timing(
+      entries.lastWhere((e) => e.role == ChatRole.user).id,
+    )!;
+    expect(timing[TurnStage.card], isNotNull);
+    await chat.chooseLocal(entries.last.id, '确认执行');
+    expect(
+      timing[TurnStage.confirm],
+      greaterThanOrEqualTo(timing[TurnStage.card]!),
+    );
+    expect(timing[TurnStage.saved], isNotNull);
   });
 
   for (final question in [

@@ -18,6 +18,10 @@ class StreamingAsr {
 
   /// 使用录音开始时锁定的字幕模型。
   final bool tiny;
+  final _loading = Stopwatch()..start();
+
+  /// 从开始预热到解码器能接收首帧。包含模型目录校验，通常与录音重叠。
+  Duration? get loadTime => _loading.isRunning ? null : _loading.elapsed;
   final void Function(String?) _onText;
   final _frames = StreamController<(Uint8List, int)>();
   late final Future<String?> _result;
@@ -57,6 +61,7 @@ class StreamingAsr {
       if (_cancelled) return null;
       replies.listen((Object? message) {
         if (message is SendPort) {
+          _loading.stop();
           frames = _frames.stream.listen(
             (frame) {
               if (!_cancelled) message.send(frame);
@@ -112,6 +117,8 @@ Future<String> _recognize(String path, SendPort output) async {
   final recognizer = sherpa.OnlineRecognizer(
     sherpa.OnlineRecognizerConfig(
       model: sherpa.OnlineModelConfig(
+        // 同一窗口内并行计算，音频窗口和最终补帧仍按原顺序完整解码。
+        numThreads: Platform.numberOfProcessors >= 4 ? 2 : 1,
         zipformer2Ctc: sherpa.OnlineZipformer2CtcModelConfig(
           model: '$path/model.int8.onnx',
         ),

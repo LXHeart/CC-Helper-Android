@@ -400,9 +400,16 @@ extension _BusinessChat on ChatController {
     void preview(String summary, String tool, Map<String, Object> args) {
       final day = todayIso();
       final original = f;
+      modelCalls.timing(entry.id)?.mark(TurnStage.card);
       _displayLocal(
         LocalAnswer('待确认 · $summary', {
           '确认执行': () async {
+            // 口头确认会推进对话位置，计时和写入仍归原预览。
+            final latestUser = _deviceHistory
+                .lastWhere((e) => e.role == ChatRole.user)
+                .id;
+            final timing = modelCalls.timing(entry.id);
+            timing?.mark(TurnStage.confirm);
             bool valid() =>
                 !_turnCancelled(entry.id, generation: generation) &&
                 todayIso() == day;
@@ -410,6 +417,11 @@ extension _BusinessChat on ChatController {
               return const LocalAnswer(changed);
             }
             final result = await _deviceExecute(entry, tool, args, valid);
+            if (result == ToolStatus.ok) {
+              timing?.mark(TurnStage.saved);
+            } else if (result != ToolStatus.confirmPending && timing != null) {
+              timing.failures++;
+            }
             if (result == ToolStatus.confirmPending &&
                 tool == 'scheduled_task.resume') {
               return const LocalAnswer('已恢复，补跑需要另外确认。');
@@ -424,7 +436,7 @@ extension _BusinessChat on ChatController {
                 (original.kind == _Kind.water || refreshed.length == 1)) {
               _draft = _Draft(
                 key,
-                entry.id,
+                latestUser,
                 focus: original.select(refreshed, intent: '', saved: true),
               );
             }

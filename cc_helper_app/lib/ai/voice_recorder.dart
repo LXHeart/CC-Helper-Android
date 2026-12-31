@@ -106,6 +106,9 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
 
   StreamSubscription<Uint8List>? _subscription;
   StreamingAsr? _live;
+
+  /// 本次流式模型的加载与停录后排空耗时，二者可能重叠。
+  Duration? loadTime, drainTime;
   String? _finalTranscript;
 
   @override
@@ -194,6 +197,7 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
     if (recorder == null) throw const VoiceRecorderUnavailable();
     if (_recording) return;
     _finalTranscript = null;
+    loadTime = drainTime = null;
     _buffer.clear();
     _bufferLimitExceeded = false;
     _streamError = null;
@@ -292,7 +296,10 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
     final bytes = _buffer.takeBytes();
     final rate = _sampleRate;
     if (live != null) {
+      final watch = Stopwatch()..start();
       final text = await live.finish();
+      drainTime = watch.elapsed;
+      loadTime = live.loadTime;
       _finalTranscript = text;
       onTranscript?.call(text);
     }
