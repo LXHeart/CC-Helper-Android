@@ -9,7 +9,6 @@ import com.cchelper.outreach.OutreachPlugin
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /** WorkManager starts its own engine, often before MainActivity exists. */
@@ -23,6 +22,24 @@ internal object ReviewNative {
     external fun cancel(ticket: Long)
 }
 
+/** 短文本生成共用原生取消序号。只给已出队的任务分号，取消排队任务不会误停当前推理。 */
+internal class ShortGeneration(private val interrupt: (Long) -> Unit = ReviewNative::cancel) {
+    private companion object { val sequence = AtomicLong() }
+    private val ticket = AtomicLong()
+    val cancelled get() = ticket.get() < 0
+
+    fun cancel() {
+        val running = ticket.getAndSet(-1)
+        if (running > 0) interrupt(running)
+    }
+
+    fun begin(): Long {
+        val next = sequence.incrementAndGet()
+        if (!ticket.compareAndSet(0, next)) throw ModelFailure("cancelled")
+        return next
+    }
+}
+
 /** Only the pinned VL text model, on the same serial queue as foreground inference and file changes. */
 internal class LocalReview(
     private val worker: Executor,
@@ -31,7 +48,6 @@ internal class LocalReview(
     private val files: List<Artifact>
 ) {
     private val models = ModelFiles()
-    private var sequence = 0L
     private var active: Runnable? = null
 
     fun cancel() { active?.run() }
@@ -43,11 +59,8 @@ internal class LocalReview(
             return Runnable {}
         }
         val id = generation.get()
-        val ticket = ++sequence
-        val cancelled = AtomicBoolean()
-        val stop = Runnable {
-            if (cancelled.compareAndSet(false, true) && LocalNative.ready) ReviewNative.cancel(ticket)
-        }
+        val job = ShortGeneration()
+        val stop = Runnable { job.cancel() }
         active = stop
         main.postDelayed(stop, 40000)
         worker.execute {
@@ -55,7 +68,7 @@ internal class LocalReview(
             var answer: String? = null
             fun checkActive() {
                 val power = context.getSystemService(PowerManager::class.java)
-                check(!cancelled.get() && generation.get() == id && !power.isPowerSaveMode)
+                check(!job.cancelled && generation.get() == id && !power.isPowerSaveMode)
                 if (Build.VERSION.SDK_INT >= 29) check(power.currentThermalStatus < PowerManager.THERMAL_STATUS_SEVERE)
             }
             try {
@@ -70,7 +83,7 @@ internal class LocalReview(
                 val input = "<|im_start|>user\n$prompt<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
                 attempted = true
                 answer = ReviewNative.run(File(dir, files.first().name).absolutePath,
-                    input.toByteArray(), limit, id, ticket)?.decodeToString(throwOnInvalidSequence = true)
+                    input.toByteArray(), limit, id, job.begin())?.decodeToString(throwOnInvalidSequence = true)
             } catch (_: Throwable) {
                 // Errors returned to Flutter never include paths, personal data or prompts.
             } finally {
@@ -79,7 +92,7 @@ internal class LocalReview(
                     main.removeCallbacks(stop)
                     active = null
                     if (!attempted) result.error("unavailable", null, null)
-                    else if (answer == null || cancelled.get() || id != generation.get()) result.error("failed", null, null)
+                    else if (answer == null || job.cancelled || id != generation.get()) result.error("failed", null, null)
                     else result.success(answer)
                 }
             }

@@ -13,6 +13,9 @@ import 'package:cc_helper_app/agent/notes_egress.dart';
 import 'package:cc_helper_app/chat/attachment.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/chat/local_command.dart';
+import 'package:cc_helper_app/chat/voice_clean.dart';
+import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/chat/notes_egress_prefs.dart';
 import 'package:cc_helper_app/local_agent/routing.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
@@ -672,6 +675,119 @@ void main() {
       expect(requests, isEmpty);
     });
   }
+  Future<ChatEntry> speak(String words) async {
+    final text = cleanVoiceText(words);
+    expect(LocalCommand.transcript(text), text);
+    await chat.sendVoice(
+      VoiceSubmission(
+        duration: const Duration(seconds: 5),
+        result: Future.value(VoiceSubmissionResult.success(text)),
+      ),
+    );
+    return c.read(chatControllerProvider).entries.last;
+  }
+
+  const meal = '今天下午吃饭花了二十块钱，帮我记一下。';
+  for (final extra in [false, true]) {
+    test('口述餐费一次出卡，核对后仅记一笔，补充支付方式和分类=$extra', () async {
+      await prepare();
+      final repo = c.read(toolServicesProvider).ledger;
+      var card = await speak(meal);
+      expect(card.localAnswer?.actions, contains('确认执行'));
+      expect(card.text, contains('餐饮'));
+      expect(card.text, contains('20.00'));
+      expect(card.text, isNot(contains('支付方式')));
+      if (extra) {
+        final first = card;
+        final second = await speak('微信');
+        expect(second.text, contains('微信'));
+        card = await speak('餐饮分类下');
+        expect(card.text, contains('微信'));
+        await chat.chooseLocal(first.id, '确认执行');
+        await chat.chooseLocal(second.id, '确认执行');
+        await speak('确认');
+      }
+      expect(await repo.list(), isEmpty);
+      await chat.chooseLocal(card.id, '确认执行');
+      await chat.chooseLocal(card.id, '确认执行');
+      final record = (await repo.list()).single;
+      expect(record.amountCents, 2000);
+      expect(record.categoryName, '餐饮');
+      expect(record.direction, LedgerDirection.out);
+      expect(record.dateKey, todayIso());
+      expect(record.source, RecordSource.voice);
+      expect(record.note.contains('微信'), extra);
+      expect(requests, isEmpty);
+    });
+  }
+  test('取消后不再接续旧的餐费，单说支付方式或分类不能记账', () async {
+    await prepare();
+    final card = await speak(meal);
+    await speak('取消');
+    await chat.chooseLocal(card.id, '确认执行');
+    for (final text in ['微信', '餐饮分类下']) {
+      expect((await send(text)).last.localAnswer, isNull);
+    }
+    expect(await c.read(toolServicesProvider).ledger.list(), isEmpty);
+  });
+  test('餐费解析保留日期和小数，拒绝否定、推测、疑问、两笔和错金额', () {
+    final now = DateTime(2027, 1, 1);
+    final row = LocalCommand.meal('昨天下午吃饭花了 20.59 元，帮我记一下。', now)!;
+    expect(row.$2['amountFen'], 2059);
+    expect(row.$2['date'], '2026-12-31');
+    for (final (words, cents) in [
+      ('帮我记一笔，下午吃饭花了二十块钱', 2000),
+      ('记个账，午饭二十块五毛', 2050),
+      ('我今天中午吃饭花了 20.59 元，给我记账', 2059),
+      ('吃个饭花了32块五帮我记一下', 3250),
+      ('吃饭花了十五元，帮我记一笔', 1500),
+    ]) {
+      final text = cleanVoiceText(words);
+      expect(LocalCommand.transcript(text), text, reason: words);
+      expect(
+        LocalCommand.meal(text, now)?.$2['amountFen'],
+        cents,
+        reason: words,
+      );
+    }
+    for (final words in [
+      '不要记今天下午吃饭花了二十块钱',
+      '今天下午吃饭花了二十块钱别帮我记一下',
+      '假如今天下午吃饭花了二十块钱，帮我记一下',
+      '今天下午吃饭花了二十块钱吗',
+      '今天下午吃饭花了二十块钱，打车十元，帮我记一下',
+      '今天下午吃饭花了二十三四块钱，帮我记一下',
+      '今天下午吃饭花了20.555元，帮我记一下',
+      '今天下午吃饭花了20.5元五，帮我记一下',
+      '昨晚早上吃饭花了二十块，帮我记一下',
+      '明天下午吃饭花了二十块钱，帮我记一下',
+    ]) {
+      expect(LocalCommand.meal(words, now), isNull, reason: words);
+      expect(LocalCommand.mealItem(words), isNull, reason: words);
+    }
+  });
+  test('语音清理去掉问号后，即使命中餐费也不能自动写账', () async {
+    await prepare();
+    await speak('今天下午吃饭花了二十块钱？');
+    expect(await c.read(toolServicesProvider).ledger.list(), isEmpty);
+    expect(requests, isEmpty);
+  });
+  test('句尾记账同样支持交通等已有项目，不能漏掉第二笔', () async {
+    await prepare();
+    final repo = c.read(toolServicesProvider).ledger;
+    final ride = await speak('打车花了二十块钱，帮我记一下');
+    expect(ride.localAnswer?.actions, contains('确认执行'));
+    expect(await repo.list(), isEmpty);
+    await chat.chooseLocal(ride.id, '确认执行');
+    expect((await repo.list()).single.amountCents, 2000);
+    expect((await repo.list()).single.categoryName, '交通');
+    final two = await speak('午饭花了二十块钱，打车十元，帮我记一下');
+    expect(two.text, contains('2 条记录'));
+    expect(two.text, contains('30.00'));
+    await chat.chooseLocal(two.id, '取消');
+    expect(await repo.list(), hasLength(1));
+    expect(requests, isEmpty);
+  });
   test('只问餐费金额时保留昨天', () async {
     await prepare();
     expect((await send('帮我把昨晚吃火锅的钱记一下')).last.text, contains('多少元'));

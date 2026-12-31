@@ -18,6 +18,7 @@ import 'package:cc_helper_app/chat/voice_input.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/chat/voice_playback_service.dart';
 import 'package:cc_helper_app/storage/memory_raw_store.dart';
+import 'package:cc_helper_app/settings/model_calls.dart';
 import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
@@ -182,6 +183,79 @@ VoiceSubmission _submission(Future<VoiceSubmissionResult> result) =>
 Future<void> _settle() => pumpEventQueue(times: 40);
 
 void main() {
+  test('字幕和整段定稿不同，按定稿出餐费卡，点确认才执行一次', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    modelCalls.clear();
+    addTearDown(modelCalls.clear);
+    final h = _Harness();
+    addTearDown(h.container.dispose);
+    final recorder = FakeVoiceRecorder();
+    final asrClient = FakeAsrClient();
+    final polisher = FakeVoicePolisher(text: '错误金额');
+    const pool = ModelPoolConfig(
+      assignments: {
+        AiCapability.asr: 'local::asr',
+        AiCapability.captions: 'local::tinyasr',
+        AiCapability.polish: 'local::vl',
+      },
+    );
+    final finalText = Completer<String>();
+    final voice = VoiceInputController(
+      recorder: recorder,
+      asrClient: asrClient,
+      routing: () => (
+        pool: pool,
+        asr: false,
+        missingAsr: false,
+        captions: true,
+        polish: false,
+        localPolish: true,
+      ),
+      localRecognition: (_) => finalText.future,
+      localPolisher: () => polisher,
+    );
+    addTearDown(voice.dispose);
+    late Future<ChatNavTarget?> delivery;
+    voice.onSubmitted = (s) => delivery = h.chat.sendVoice(s);
+    await voice.press();
+    recorder.emitTranscript!('今天下午吃饭花了两百块钱 帮我记一下');
+    final released = voice.release();
+    await _settle();
+    expect(h.users.single.voiceStatus, VoiceMessageStatus.processing);
+    expect(h.ledger.additions, isEmpty);
+    finalText.complete('今天下午吃饭花了二十块钱 帮我记一下');
+    await released;
+    await delivery;
+    final id = h.users.single.id;
+    final timing = modelCalls.timing(id)!;
+    expect(timing[TurnStage.card], isNotNull);
+    expect(timing[TurnStage.saved], isNull);
+    expect(timing.localExecutions, 0);
+    expect(asrClient.callCount, 0);
+    expect(polisher.callCount, 0);
+    expect(h.llm.callCount, 0);
+    expect(
+      modelCalls.value
+          .singleWhere(
+            (call) =>
+                call.operationId == id &&
+                call.capability == AiCapability.polish,
+          )
+          .status,
+      ModelCallStatus.completeCommand,
+    );
+    final card = h.container.read(chatControllerProvider).entries.last;
+    expect(card.localAnswer?.actions, contains('确认执行'));
+    expect(h.ledger.additions, isEmpty);
+    await h.chat.chooseLocal(card.id, '确认执行');
+    await h.chat.chooseLocal(card.id, '确认执行');
+    expect(h.ledger.additions, [2000]);
+    expect((await h.ledger.list()).single.categoryName, '餐饮');
+    expect(timing[TurnStage.saved], isNotNull);
+    expect(timing.summary, contains('本机工具执行 1 次'));
+    expect(timing.requests, 0);
+  });
+
   test('captured audio is cached only after a message ID exists', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final h = _Harness();

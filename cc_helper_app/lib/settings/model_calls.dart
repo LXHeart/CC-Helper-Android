@@ -28,6 +28,9 @@ enum ModelCallStatus {
   /// 模型已回复，但业务校验未通过。
   rejected('结果未通过校验', attempted: true),
 
+  /// 超过本次调用的等待时限。
+  timedOut('调用超时', attempted: true),
+
   /// 已尝试调用，未成功。
   failed('调用失败', attempted: true),
 
@@ -270,6 +273,9 @@ class TurnTiming {
   /// 所有请求的工具定义数量之和。
   int tools = 0;
 
+  /// 通过本机规则调用执行器的次数，与发送给模型的工具定义分开。
+  int localExecutions = 0;
+
   /// 传输层报告的请求体字节数。
   int bytes = 0;
 
@@ -309,7 +315,7 @@ class TurnTiming {
     final polished = this[TurnStage.polished];
     final audio = this[TurnStage.audio];
     return [
-      if (modelLoad != null) '模型准备 ${modelLoad!.inMilliseconds}ms（含录音前）',
+      if (modelLoad != null) '流式模型准备 ${modelLoad!.inMilliseconds}ms（含录音前）',
       if (decoderDrain != null) '解码收尾 ${decoderDrain!.inMilliseconds}ms',
       if (polished != null && audio != null && audio >= polished)
         '回放剩余等待 ${audio - polished}ms',
@@ -320,7 +326,8 @@ class TurnTiming {
         '等待确认 ${click - card}ms',
       if (click != null && saved != null) '保存 ${saved - click}ms',
       '请求 $requests 次',
-      '工具 $tools 项',
+      if (requests > 0) '请求携带工具 $tools 项',
+      if (localExecutions > 0) '本机工具执行 $localExecutions 次',
       '$bytes B',
       if (failures > 0) '失败 $failures 次',
     ].join(' · ');

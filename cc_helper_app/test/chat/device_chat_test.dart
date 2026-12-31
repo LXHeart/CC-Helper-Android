@@ -90,6 +90,16 @@ class _Device extends LocalRuntime {
   }
 
   @override
+  Stream<String> polish(
+    String prompt, {
+    required int limit,
+    required Duration timeout,
+  }) {
+    prompts.add(prompt);
+    return Stream.value(result);
+  }
+
+  @override
   Future<String> generate(
     String prompt,
     List<Uint8List> images,

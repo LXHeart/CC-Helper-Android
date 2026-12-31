@@ -108,12 +108,16 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
     private var benchmark: Map<String, Artifact> = emptyMap()
     private var benchmarkThreads: Int? = null
     private val idle = Runnable { cancel() }
+    private var latestRequest = 0L
     private var closed = false
+    private val polishing = mutableMapOf<Int, ShortGeneration>()
 
     init { channel.setMethodCallHandler(::handle) }
 
     fun close() {
         closed = true
+        polishing.values.forEach { it.cancel() }
+        polishing.clear()
         channel.setMethodCallHandler(null)
         cancel()
     }
@@ -137,6 +141,11 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "cancelPolish") {
+            call.argument<Int>("request")?.let { polishing.remove(it)?.cancel() }
+            result.success(null)
+            return
+        }
         if (call.method == "cancel" || call.method == "release") {
             cancel(release = call.method == "release")
             result.success(null)
@@ -159,34 +168,49 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             return
         }
         main.removeCallbacks(idle)
+        val request = if (call.method == "polish") requireNotNull(call.argument<Int>("request")) else null
+        val job = request?.let { key -> ShortGeneration().also { polishing[key] = it } }
         val id = generation.get()
+        val sequence = ++latestRequest
+        fun scheduleIdle() {
+            // 较早的润色结束或取消时，下一条请求可能已经入队。
+            if (sequence == latestRequest && id == generation.get()) {
+                main.removeCallbacks(idle)
+                main.postDelayed(idle, 30000)
+            }
+        }
         worker.execute {
             try {
+                if (job?.cancelled == true) throw ModelFailure("cancelled")
                 loaded = LocalNative.ready
                 if (id != generation.get()) throw ModelFailure("cancelled")
                 if (loaded) LocalNative.cancel(id)
-                val answer = run(call, id)
+                val answer = run(call, id, job)
                 main.post {
                     if (!closed) {
                         if (id != generation.get()) result.error("cancelled", null, null)
                         else result.success(answer)
-                        if (id == generation.get()) {
-                            main.removeCallbacks(idle)
-                            main.postDelayed(idle, 30000)
-                        }
+                        scheduleIdle()
                     }
                 }
             } catch (e: Throwable) {
                 val stale = id != generation.get()
-                if (loaded && !stale) LocalNative.release()
+                if (loaded && !stale && job?.cancelled != true) LocalNative.release()
                 val code = if (stale) "cancelled" else (e as? ModelFailure)?.code
                     ?: if (call.method == "install") "download" else "runtime"
-                main.post { if (!closed) result.error(code, null, null) }
+                main.post {
+                    if (!closed) {
+                        result.error(code, null, null)
+                        if (job?.cancelled == true) scheduleIdle()
+                    }
+                }
+            } finally {
+                if (request != null) main.post { polishing.remove(request) }
             }
         }
     }
 
-    private fun run(call: MethodCall, id: Long): Any? {
+    private fun run(call: MethodCall, id: Long, job: ShortGeneration?): Any? {
         root.mkdirs()
         if (call.method == "benchmark") {
             if (!loaded) throw ModelFailure("abi")
@@ -214,7 +238,10 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             }
         }
         fun verify(dir: File, files: List<Artifact>): ModelState {
-            val answer = models.verify(dir, files, { report("digest", it) }) { checkActive(id) }
+            val answer = models.verify(dir, files, { report("digest", it) }) {
+                if (job?.cancelled == true) throw ModelFailure("cancelled")
+                checkActive(id)
+            }
             if (call.method != "install") report("ready", 100)
             return answer
         }
@@ -302,7 +329,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             ModelState.READY -> checkActive(id)
             else -> throw ModelFailure("integrity")
         }
-        if (call.method in listOf("embed", "plan", "chat")) {
+        if (call.method in listOf("embed", "plan", "chat", "polish")) {
             LocalNative.workers(benchmarkThreads ?: workerCount(call.method))
         }
         return when (call.method) {
@@ -317,6 +344,13 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 require(key == "asr" || key == "zipformer" || key == "tinyasr")
                 releaseWeights()
                 dir.absolutePath
+            }
+            "polish" -> {
+                require(key == "vl" && job != null)
+                val prompt = requireNotNull(call.argument<String>("prompt")).toByteArray()
+                val limit = requireNotNull(call.argument<Int>("limit"))
+                require(prompt.size <= 32768 && limit in 1..256)
+                ReviewNative.run(path, prompt, limit, id, job.begin()) ?: throw ModelFailure("runtime")
             }
             "chat" -> {
                 require(key == "vl")
@@ -350,7 +384,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
         val power = context.getSystemService(PowerManager::class.java)
         if (power.isPowerSaveMode || (Build.VERSION.SDK_INT >= 29 &&
                 power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE)) return 1
-        return if (method in listOf("plan","chat") && Build.MODEL == "M2007J1SC" && Build.DEVICE == "cas" &&
+        return if (method in listOf("plan","chat","polish") && Build.MODEL == "M2007J1SC" && Build.DEVICE == "cas" &&
                 Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus == PowerManager.THERMAL_STATUS_NONE) 4
             else 2
     }

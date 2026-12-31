@@ -1694,13 +1694,27 @@ class ChatController extends Notifier<ChatState> {
           return;
         }
       }
-      if (followQuery != null) {
+      // 可以直接生成账目预览时，不等安装状态检查或模型请求。
+      final mealUpdate = LocalCommand.followMeal(prior?.rows, text);
+      final meal = LocalCommand.mealItem(
+        text,
+        requireDate: entry.source != RecordSource.voice,
+      );
+      final expenses = meal == null && LocalCommand.requestsExpense(text)
+          ? LocalCommand.expenses(text, ref.read(ruleEngineProvider))
+          : null;
+      if (followQuery != null ||
+          mealUpdate != null ||
+          meal != null ||
+          expenses != null) {
         await _deviceChat(
           entry,
           const {},
           generation,
           null,
           followQuery: followQuery,
+          meal: meal,
+          expensePreview: mealUpdate != null ? [mealUpdate] : expenses,
         );
         return;
       }
@@ -1770,8 +1784,7 @@ class ChatController extends Notifier<ChatState> {
         (capability == AiCapability.text ||
             capability == AiCapability.tools ||
             capability == AiCapability.intent) &&
-        (LocalCommand.mealItem(text) != null ||
-            direct != null ||
+        (direct != null ||
             LocalCommand.writing(text) != null ||
             LocalCommand.missingAmount(text) != null ||
             LocalCommand.query(text) != null ||

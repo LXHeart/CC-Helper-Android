@@ -17,6 +17,23 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class LocalModelsTest {
+    @Test fun cancelledPolishOnlyInterruptsItsOwnActiveInference() {
+        val stopped = mutableListOf<Long>()
+        val active = ShortGeneration { stopped.add(it) }
+        val current = active.begin()
+        val queued = ShortGeneration { stopped.add(it) }
+        queued.cancel()
+        assertTrue(queued.cancelled)
+        assertTrue(runCatching { queued.begin() }.exceptionOrNull() is ModelFailure)
+        assertTrue(stopped.isEmpty())
+        active.cancel()
+        active.cancel()
+        assertEquals(listOf(current), stopped)
+        val next = ShortGeneration { stopped.add(it) }
+        assertTrue(next.begin() > current)
+        assertFalse(next.cancelled)
+    }
+
     @get:Rule val temp = TemporaryFolder()
     private val files = listOf(Artifact("model", 3,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", ""))

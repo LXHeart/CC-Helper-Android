@@ -12,40 +12,108 @@ typedef LocalRow = (String, Map<String, Object>, String);
 
 /// 语音和对话共用同一组确定性操作。识别成功不代表已经授权写入。
 abstract final class LocalCommand {
-  // 昨晚的餐费按设备本地自然日处理，仅生成待核对预览。
+  // 只匹配整句，金额和记账动词之间允许有语音转写留下的空格或逗号。
   static final _meal = RegExp(
-    r'^(?:请|麻烦你)?(?:帮我)?(?:把|记一笔|记一下)?(昨晚|昨天晚上|昨天|今天|今晚)(?:吃了?)?(火锅|烧烤|晚餐|午餐|早餐|外卖)(?:的钱)?(?:记一下|记一笔)?[，, ]*(?:花了?|付了?|用了?)? *(?:([0-9]{1,7}(?:\.[0-9]{1,2})?) *[元块]?钱?)?[。！!]*$',
+    r'^(?:请|麻烦你)?(?:帮我|给我|我)?(?:把|(?<prefix>记一笔|记一下|记账|记个账|记录一下))?[，, ]*'
+    r'(?<day>昨晚|昨天|今天|今晚)? *(?<period>早上|上午|中午|下午|晚上)? *(?:我)?'
+    r'(?<item>吃个?饭|(?:吃了?)?(?:火锅|烧烤|晚餐|晚饭|午餐|午饭|早餐|早饭|外卖))'
+    r'(?:的钱)?(?:记一下|记一笔)?[，, ]*(?<spent>花了?|付了?|用了?|消费了?)? *'
+    r'(?:(?<amount>\d{1,7}(?:\.\d{1,2})?|[一二两三四五六七八九十百零]{1,5}) *'
+    r'(?<unit>[元块](?:钱|(?<jiao>[0-9零一二两三四五六七八九])(?:毛|角)?)?)?)?'
+    r'(?:[，,。 ]*(?:请|麻烦你)?(?:帮我|给我)?(?<suffix>记一下账?|记一笔|记个账|记账|记下来|记录一下))?[。！!]*$',
   );
 
-  /// 仅识别明说日期和餐食的记账句。
-  static String? mealItem(String text) {
-    final m = _meal.firstMatch(text);
-    if (m == null || (m[3] == null && !text.contains('记'))) return null;
-    return '${m[1]}${m[2]}';
+  static ({String? day, String item, String? amount})? _matchMeal(String text) {
+    if (text.length > 200) return null;
+    final m = _meal.firstMatch(text.replaceAll(RegExp(' +'), ' '));
+    if (m == null) return null;
+    final day = m.namedGroup('day');
+    final period = m.namedGroup('period');
+    if (day?.endsWith('晚') == true && period != null) return null;
+    // 没有日期时，句末要有明确指令，或同时说了金额单位和消费、记账动作。
+    if (day == null &&
+        m.namedGroup('suffix') == null &&
+        (m.namedGroup('unit') == null ||
+            m.namedGroup('prefix') == null && m.namedGroup('spent') == null)) {
+      return null;
+    }
+    var amount = m.namedGroup('amount');
+    if (amount != null && !RegExp(r'^\d').hasMatch(amount)) {
+      if (!_chineseAmount.hasMatch(amount)) return null;
+      amount = coreCnToNum(amount)?.toString();
+    }
+    final jiao = m.namedGroup('jiao');
+    if (jiao != null) {
+      if (amount == null || amount.contains('.')) return null;
+      amount = '$amount.${coreCnToNum(jiao)}';
+    }
+    return (
+      day: day,
+      item: '${period ?? ""}${m.namedGroup("item")}',
+      amount: amount,
+    );
+  }
+
+  /// 餐费只生成待核对预览，缺少金额则只问金额。
+  static String? mealItem(String text, {bool requireDate = false}) {
+    final m = _matchMeal(text);
+    if (m == null ||
+        requireDate && m.day == null ||
+        m.amount == null && !text.contains('记')) {
+      return null;
+    }
+    return '${m.day ?? "今天"}${m.item}';
   }
 
   /// 保留原日期和项目，补齐金额后才允许预览。
   static LocalRow? meal(String text, DateTime now, {String? amount}) {
-    final m = _meal.firstMatch(text);
+    final m = _matchMeal(text);
     if (m == null) return null;
-    final money = adjustAmount({}, amount ?? m[3] ?? '');
+    final money = adjustAmount({}, amount ?? m.amount ?? '');
     if (money == null) return null;
     final date = DateTime(
       now.year,
       now.month,
-      now.day - (m[1]!.startsWith('昨') ? 1 : 0),
+      now.day - (m.day?.startsWith('昨') == true ? 1 : 0),
     ).toIso8601String().substring(0, 10);
-    return (
-      'ledger.add',
-      {
-        ...money,
-        'note': m[2]!,
-        'category': '餐饮',
-        'direction': 'out',
-        'date': date,
-      },
-      '$date · ${m[2]} · 餐饮支出 ${money["amount"]} 元',
+    return _mealRow({
+      ...money,
+      'note': m.item,
+      'category': '餐饮',
+      'direction': 'out',
+      'date': date,
+    });
+  }
+
+  static LocalRow _mealRow(Map<String, Object> args) => (
+    'ledger.add',
+    args,
+    '${args["date"]} · ${args["note"]} · 餐饮支出 ${args["amount"]} 元',
+  );
+
+  static final _mealDetail = RegExp(
+    r'^(?:(?:用|支付方式是?)?(微信|支付宝|现金|银行卡)(?:支付|付的)?|(?:记在|记到)?餐饮(?:分类)?下?)[。！!]*$',
+  );
+
+  /// 只能补充当前单笔餐费预览。支付方式没有专属字段，随备注展示并保存。
+  static LocalRow? followMeal(List<LocalRow>? rows, String text) {
+    if (rows == null || rows.length != 1) return null;
+    final (tool, args, _) = rows.single;
+    if (tool != 'ledger.add' ||
+        args['category'] != '餐饮' ||
+        args['direction'] != 'out' ||
+        args['note'] is! String) {
+      return null;
+    }
+    final detail = _mealDetail.firstMatch(text);
+    if (detail == null) return null;
+    final payment = detail[1];
+    if (payment == null) return rows.single;
+    final note = (args['note'] as String).replaceFirst(
+      RegExp(r' · (?:微信|支付宝|现金|银行卡)支付$'),
+      '',
     );
+    return _mealRow({...args, 'note': '$note · $payment支付'});
   }
 
   static final _stop = RegExp(
@@ -258,7 +326,9 @@ abstract final class LocalCommand {
     final task = ReminderRequest.voiceCommand(text);
     if (task != null) return task;
     if (_unsafe.hasMatch(text)) return null;
-    if (writing(text) != null ||
+    if (mealItem(text) != null ||
+        _mealDetail.hasMatch(text) ||
+        writing(text) != null ||
         missingAmount(text) != null ||
         correction(text) != null) {
       return text;
@@ -271,10 +341,23 @@ abstract final class LocalCommand {
     return null;
   }
 
+  static final _requestSuffix = RegExp(
+    r'(?:请|麻烦你)?(?:帮我|给我)(?:记一下账?|记一笔|记个账|记账|记下来|记录一下)[。！!]*$',
+  );
+
+  /// 只有明确指令才能让原本走对话的消费描述直接进入核对。
+  static bool requestsExpense(String text) => _requestSuffix.hasMatch(text);
+
   /// null 表示不是此类语句，空列表表示多个金额没有全部匹配，禁止部分写入。
   static List<LocalRow>? expenses(String rawText, ChatRuleEngine engine) {
     // Only normalize complete currency words, never dates or the original transcript.
-    final text = normalizeMixedCurrency(rawText)
+    final request = _requestSuffix.firstMatch(rawText);
+    final body = request == null
+        ? rawText
+        : rawText
+              .substring(0, request.start)
+              .replaceFirst(RegExp(r'[，, ]+$'), '');
+    final text = normalizeMixedCurrency(body)
         .replaceAllMapped(RegExp(r'[零〇一二两三四五六七八九十百千]+(?=\s*[元块])'), (m) {
           final raw = m[0]!;
           if (!_chineseAmount.hasMatch(raw)) {

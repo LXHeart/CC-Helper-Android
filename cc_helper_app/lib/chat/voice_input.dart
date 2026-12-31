@@ -155,6 +155,7 @@ class VoiceInputController extends ChangeNotifier {
     this.canPolish,
     this.localPolisher,
     this.localRecognition,
+    this.prepareRecognition,
     this.polisher,
     this.maxDuration = const Duration(seconds: kVoiceMaxDurationSec),
     VoiceTimerFactory? timerFactory,
@@ -278,6 +279,10 @@ class VoiceInputController extends ChangeNotifier {
   /// 只允许本机推理的整理器，未安装时保留基础清理结果。
   final VoicePolisher? Function()? localPolisher;
   bool get _mayPolish => canPolish?.call() ?? canUpload?.call() ?? true;
+
+  /// 开始录音后预加载本机定稿模型，返回本次录音专用的释放函数。
+  final void Function() Function()? prepareRecognition;
+  void Function()? _discardRecognition;
 
   /// 整段定稿。返回 null 表示识别失败，禁止用字幕代替。
   final Future<String?> Function(Uint8List)? localRecognition;
@@ -452,6 +457,13 @@ class VoiceInputController extends ChangeNotifier {
         return;
       }
       _recordingStartedAt = DateTime.now();
+      if (!_cloud && _route?.pool.localFor(AiCapability.asr) == 'asr') {
+        try {
+          _discardRecognition = prepareRecognition?.call();
+        } on Object {
+          // 预热失败时，松手后仍由所选模型识别。
+        }
+      }
       _durationLimitReached = false;
       _timer?.cancel();
       _timer = _timerFactory(maxDuration, _onMaxDurationReached);
@@ -462,7 +474,13 @@ class VoiceInputController extends ChangeNotifier {
     }
   }
 
+  void _releaseRecognition() {
+    _discardRecognition?.call();
+    _discardRecognition = null;
+  }
+
   void _clearTranscript() {
+    _releaseRecognition();
     _route = null;
     _destination = null;
     _recordingId++;
@@ -531,6 +549,7 @@ class VoiceInputController extends ChangeNotifier {
     if (_stopping) {
       // 不重复调用 stop()。在途原生解码返回后，所有后续步骤均检查取消标记。
       _recordingId++;
+      _releaseRecognition();
       unawaited(_polishSubscription?.cancel());
       final pending = _polishCompletion;
       if (pending != null && !pending.isCompleted) pending.complete(null);
@@ -815,6 +834,7 @@ class VoiceInputController extends ChangeNotifier {
     final completion = Completer<String?>();
     _polishCompletion = completion;
     var latest = '';
+    var timedOut = false;
     try {
       _step = _timerWatch.elapsed;
       final stream = activePolisher is LlmVoicePolisher
@@ -822,7 +842,8 @@ class VoiceInputController extends ChangeNotifier {
           : activePolisher.polish(source);
       _polishSubscription = stream.listen(
         (value) => latest = value,
-        onError: (Object _) {
+        onError: (Object error) {
+          timedOut = error is TimeoutException;
           if (!completion.isCompleted) completion.complete(null);
         },
         onDone: () {
@@ -847,6 +868,8 @@ class VoiceInputController extends ChangeNotifier {
           AiCapability.polish,
           candidate != null
               ? ModelCallStatus.success
+              : timedOut
+              ? ModelCallStatus.timedOut
               : latest.isNotEmpty
               ? ModelCallStatus.rejected
               : ModelCallStatus.failed,
@@ -867,7 +890,9 @@ class VoiceInputController extends ChangeNotifier {
       _polishSubscription = null;
       if (identical(_polishCompletion, completion)) _polishCompletion = null;
     }
-    if (_route != null) _warnings.add('润色失败或结果未通过校验，已保留原转写。');
+    if (_route != null) {
+      _warnings.add(timedOut ? '润色超时，已保留原转写。' : '润色失败或结果未通过校验，已保留原转写。');
+    }
     return source;
   }
 

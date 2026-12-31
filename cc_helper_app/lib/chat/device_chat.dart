@@ -75,6 +75,8 @@ extension _DeviceChat on ChatController {
     ReminderRequest? reminder,
     String? replacing,
     _Draft? bill,
+    String? meal,
+    List<LocalRow>? expensePreview,
     LocalRow? followQuery,
     _Focus? business,
   }) async {
@@ -148,9 +150,8 @@ extension _DeviceChat on ChatController {
           _adjustBill(entry, bill, generation);
           return;
         }
-        final meal = LocalCommand.mealItem(text);
         if (meal != null) {
-          final row = LocalCommand.meal(text, DateTime.now());
+          final row = LocalCommand.meal(text, entry.createdAt);
           if (row == null) {
             _appendAgentReply('「$meal」支出多少元？');
             _draft = _Draft(_deviceHistory.last.id, id, item: meal);
@@ -190,10 +191,11 @@ extension _DeviceChat on ChatController {
           _draft = _Draft(_deviceHistory.last.id, id, item: item);
           return;
         }
-        final rows = LocalCommand.expenses(text, engine);
+        final rows = expensePreview ?? LocalCommand.expenses(text, engine);
         if (rows != null &&
             (rows.length != 1 ||
                 rule is! RuleToolCall ||
+                expensePreview != null ||
                 entry.source == RecordSource.voice)) {
           if (rows.isEmpty) {
             _appendAgentReply('发现多个金额，未记账。请逐笔说明项目、金额和收支方向。');
@@ -506,6 +508,7 @@ extension _DeviceChat on ChatController {
             scope: ExecutionScope.message(key),
           ),
         );
+    modelCalls.timing(entry.id)?.localExecutions++;
     if (active()) {
       _onToolResult(result, userId: entry.id, replaceCardId: replaceCardId);
     }

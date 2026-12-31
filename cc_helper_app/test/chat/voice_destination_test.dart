@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/voice_input.dart';
@@ -57,6 +59,66 @@ Future<ProviderContainer> _prepare(
 }
 
 void main() {
+  test('定稿预热只在开始录音后执行，取消、空录音或销毁均释放', () async {
+    final c = await _prepare(
+      _pool('https://example.invalid', {AiCapability.asr: 'local::asr'}),
+    );
+    final recorder = FakeVoiceRecorder(granted: false, audio: Uint8List(0));
+    var starts = 0, releases = 0;
+    final ctrl = VoiceInputController(
+      recorder: recorder,
+      asrClient: FakeAsrClient(),
+      routing: () => c.read(voiceRoutingProvider),
+      prepareRecognition: () {
+        starts++;
+        return () => releases++;
+      },
+    );
+    await ctrl.press();
+    expect(starts, 0);
+    recorder.granted = true;
+    await ctrl.press();
+    expect(starts, 1);
+    await ctrl.cancel();
+    expect(releases, 1);
+    await ctrl.press();
+    await ctrl.release();
+    expect(releases, 2);
+    await ctrl.press();
+    ctrl.dispose();
+    expect(starts, 3);
+    expect(releases, 3);
+  });
+
+  test('松手后取消立即释放模型，迟到定稿不再交付', () async {
+    final c = await _prepare(
+      _pool('https://example.invalid', {AiCapability.asr: 'local::asr'}),
+    );
+    final started = Completer<void>();
+    final result = Completer<String>();
+    var releases = 0;
+    final ctrl = VoiceInputController(
+      recorder: FakeVoiceRecorder(),
+      asrClient: FakeAsrClient(),
+      routing: () => c.read(voiceRoutingProvider),
+      prepareRecognition: () =>
+          () => releases++,
+      localRecognition: (_) {
+        started.complete();
+        return result.future;
+      },
+    )..onRecognized = (_) => fail('取消后不应发送');
+    addTearDown(ctrl.dispose);
+    await ctrl.press();
+    final release = ctrl.release();
+    await started.future;
+    await ctrl.cancel();
+    expect(releases, 1);
+    result.complete('今天下午吃饭花了二十块钱 帮我记一下');
+    await release;
+    expect(releases, 1);
+  });
+
   test('A 的录音不能改发给 B，下一次录音按 B 的适配配置发送，名称不决定接口', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

@@ -82,6 +82,64 @@ class LocalRuntime {
     }
   }
 
+  /// 润色只需要一份完整文本。超时或用户取消时，仅中止此请求。
+  Stream<String> polish(
+    String prompt, {
+    required int limit,
+    required Duration timeout,
+  }) {
+    final request = ++_serial;
+    late final StreamController<String> output;
+    var pending = false;
+    Future<void> stop() async {
+      if (!pending) return;
+      pending = false;
+      try {
+        await _channel.invokeMethod<void>('cancelPolish', {'request': request});
+      } on MissingPluginException {
+        // 宿主已退出。
+      } on PlatformException {
+        // 不影响原转写的交付。
+      }
+    }
+
+    Future<void> run() async {
+      pending = true;
+      try {
+        final bytes = await _tracked(
+          (ticket) => _channel
+              .invokeMethod<Uint8List>('polish', {
+                'ticket': ticket,
+                'request': request,
+                'key': 'vl',
+                'prompt': prompt,
+                'limit': limit,
+              })
+              .timeout(timeout),
+        );
+        if (!pending) return;
+        if (bytes == null || bytes.isEmpty) throw const FormatException();
+        final text = utf8.decode(bytes).trim();
+        // 推理达到输出上限时，原生层在残句末尾追加省略号。
+        if (text.endsWith('…')) throw const FormatException();
+        output.add(text);
+      } on Object catch (error) {
+        if (!pending) return;
+        if (error is TimeoutException) unawaited(stop());
+        output.addError(error);
+      } finally {
+        pending = false;
+        unawaited(output.close());
+      }
+    }
+
+    output = StreamController<String>(
+      onListen: () => unawaited(run()),
+      onCancel: () => unawaited(stop()),
+    );
+    return output.stream;
+  }
+
   /// 整段识别和实时字幕都只能读取已经过原生校验的模型。
   Future<String> _speechPath(String key) async {
     final path = await _tracked((ticket) =>
@@ -105,9 +163,38 @@ class LocalRuntime {
     return transcribeWav(await _speechPath(key!), audio, model: key);
   }
 
-  /// 使用 Qwen3-ASR 对整段录音进行转写。
-  Future<String> recognize(Uint8List audio) async =>
-      transcribeWav(await _speechPath('asr'), audio);
+  PreparedSpeech? _prepared;
+  Future<void>? _decoderReleased;
+
+  /// 录音期间预加载模型。清理函数只释放对应录音的资源。
+  void Function() prepareRecognition() {
+    _prepared?.cancel();
+    // 连续取消再按住时，等上次加载退出，避免同时分配两份模型权重。
+    final ready = _decoderReleased;
+    final current = _prepared = PreparedSpeech(
+      ready == null
+          ? _speechPath('asr')
+          : ready.then((_) => _speechPath('asr')),
+    );
+    _decoderReleased = current.released;
+    return () {
+      current.cancel();
+      if (identical(_prepared, current)) _prepared = null;
+    };
+  }
+
+  /// 松手后仍校验本机文件和设备状态。预加载失败时沿用原来的整段识别。
+  Future<String> recognize(Uint8List audio) async {
+    final pending = _prepared;
+    _prepared = null;
+    try {
+      final path = await _speechPath('asr');
+      final text = await pending?.recognize(audio);
+      return text ?? await transcribeWav(path, audio);
+    } finally {
+      pending?.cancel();
+    }
+  }
 
   /// 查询模型在本机的安装状态。
   Future<Map<String, bool>> status() async =>
