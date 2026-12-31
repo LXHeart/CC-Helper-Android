@@ -16,6 +16,7 @@
 // 【数据形态】记录 = `Map<String, dynamic>`（与 core 层同形，理由见 core.dart 头注）。
 // ============================================================================
 
+import '../calendar.dart';
 import '../core/core.dart';
 
 /// 一条体重记录。
@@ -257,23 +258,13 @@ Map<String, dynamic> weightNormalizeInput(Object? text, String unit) {
 }
 
 /// 是否是真实存在的日历日（拒 2 月 30 日 / 4 月 31 日 / 非闰年 2 月 29 日）。
-bool weightIsRealDate(int y, int mo, int d) {
-  if (mo < 1 || mo > 12) return false;
-  final leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-  final dim = <int>[31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return d >= 1 && d <= dim[mo - 1];
-}
+bool weightIsRealDate(int y, int mo, int d) =>
+    d >= 1 && d <= calendarMonthLength(y, mo);
 
 /// 校验记录日期（B2.1 默认今天 · B2.2 允许回填 · B2.3 **禁止未来**）。
 Map<String, dynamic> weightValidateDate(Object? dateIso, String? todayIso) {
   final s = (dateIso ?? '').toString();
-  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s)) {
-    return <String, dynamic>{'ok': false, 'code': weightErr['DATE']};
-  }
-  final y = int.parse(s.substring(0, 4));
-  final mo = int.parse(s.substring(5, 7));
-  final d = int.parse(s.substring(8, 10));
-  if (!weightIsRealDate(y, mo, d)) {
+  if (calendarDate(s) == null) {
     return <String, dynamic>{'ok': false, 'code': weightErr['DATE']};
   }
   if (todayIso != null && todayIso.isNotEmpty && s.compareTo(todayIso) > 0) {

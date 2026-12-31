@@ -18,6 +18,9 @@
 //   「哪些键存在 / 键值类型」的二次语义，与金样本的「逐值」口径冲突。
 // ============================================================================
 
+import '../calendar.dart';
+import '../export_json.dart';
+
 /// 一条记录（物品 / 分类 / 账目 / 体重记录等）的通用形态。
 typedef CoreRecord = Map<String, dynamic>;
 
@@ -170,6 +173,8 @@ String coreToIso(DateTime? d) {
 /// ⚠️ 与 JS 一致：非法日历日**滚进**下一月（`2026-02-30` → 2026-03-02）——
 ///   这正是原实现「严格日历日校验」（`isRealCalendarDate`）存在的原因。
 DateTime? coreFromIso(String s) {
+  final p = isoParts(s);
+  if (p != null) return DateTime(p.year, p.month, p.day);
   final parts = s.split('-');
   if (parts.length < 3) return null;
   final y = int.tryParse(parts[0]);
@@ -330,15 +335,13 @@ DateTime? coreOpenExpiryOf(CoreRecord item) {
 
 /// 直填到期日的合法性判读（照搬 `validDirectExpiry`；不合法返回 null）。
 DateTime? coreValidDirectExpiry(Object? s) {
-  if (s is! String) return null;
-  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s)) return null;
-  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s)!;
-  final y = int.parse(m.group(1)!);
-  final mo = int.parse(m.group(2)!);
-  final da = int.parse(m.group(3)!);
-  if (!coreIsRealCalendarDate(y, mo, da)) return null;
-  if (y < 1900 || y > 9999) return null;
-  return coreFromIso(s);
+  final p = isoParts(s);
+  if (p == null ||
+      p.year < 1900 ||
+      !coreIsRealCalendarDate(p.year, p.month, p.day)) {
+    return null;
+  }
+  return DateTime(p.year, p.month, p.day);
 }
 
 /// 最终到期日 = min(生产日期+保质期, 开封后可用至, 直填到期日)（照搬 `effectiveExpiry`）。
@@ -1309,64 +1312,7 @@ String coreExportPayload() {
 ///
 /// ⚠️ **JS 语义差异**：JS 会**丢掉值为 `undefined` 的键**；Dart 无 `undefined`，
 ///   本移植在构造 payload 时已保证不含「未定义」语义位，故此处直接透传。
-String coreJsonEncode(Object? value) => _jsonEncode(value);
-
-String _jsonEncode(Object? value) {
-  if (value == null) return 'null';
-  if (value is String) return _jsonQuote(value);
-  if (value is bool) return value ? 'true' : 'false';
-  if (value is num) {
-    if (value is int) return value.toString();
-    if (value.isNaN || value.isInfinite) return 'null';
-    if (value == value.roundToDouble() && value.abs() < 1e21) {
-      return value.toInt().toString();
-    }
-    return value.toString();
-  }
-  if (value is List) {
-    return '[${value.map((Object? v) => _jsonEncode(v)).join(',')}]';
-  }
-  if (value is Map) {
-    final parts = <String>[];
-    value.forEach((Object? k, Object? v) {
-      parts.add('${_jsonQuote(k.toString())}:${_jsonEncode(v)}');
-    });
-    return '{${parts.join(',')}}';
-  }
-  if (value is DateTime) return _jsonQuote(value.toUtc().toIso8601String());
-  return _jsonQuote(value.toString());
-}
-
-String _jsonQuote(String s) {
-  final out = StringBuffer('"');
-  for (final ch in s.split('')) {
-    switch (ch) {
-      case '"':
-        out.write(r'\"');
-      case r'\':
-        out.write(r'\\');
-      case '\n':
-        out.write(r'\n');
-      case '\r':
-        out.write(r'\r');
-      case '\t':
-        out.write(r'\t');
-      case '\b':
-        out.write(r'\b');
-      case '\f':
-        out.write(r'\f');
-      default:
-        final code = ch.codeUnitAt(0);
-        if (code < 0x20) {
-          out.write('\\u${code.toRadixString(16).padLeft(4, '0')}');
-        } else {
-          out.write(ch);
-        }
-    }
-  }
-  out.write('"');
-  return out.toString();
-}
+String coreJsonEncode(Object? value) => exportJson(value);
 
 // ---------------------------------------------------------------------------
 // 埋点上报白名单（照搬 `TRACK_ALLOWED` / `TRACK_ENUMS`）

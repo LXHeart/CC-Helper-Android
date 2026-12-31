@@ -23,6 +23,8 @@
 //     「今天」由调用方传入（= 提交时设备本地日），本包不自取时钟。
 // ============================================================================
 
+import '../calendar.dart';
+
 /// 一条习惯（**裸 Map 形态**；字段见 storage 层 `Habit`）。
 typedef HabitRecord = Map<String, dynamic>;
 
@@ -30,21 +32,7 @@ typedef HabitRecord = Map<String, dynamic>;
 typedef HabitCheckin = Map<String, dynamic>;
 
 /// `YYYY-MM-DD` → **UTC 日序数**（自 1970-01-01 起的日历日数；不合法 → null）。
-int? habitDayOrdinal(Object? dateKey) {
-  if (dateKey is! String) return null;
-  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(dateKey.trim());
-  if (m == null) return null;
-  final y = int.parse(m.group(1)!);
-  final mo = int.parse(m.group(2)!);
-  final d = int.parse(m.group(3)!);
-  if (mo < 1 || mo > 12 || d < 1) return null;
-  const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  final isLeap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-  final dimOk = d <= (mo == 2 ? (isLeap ? 29 : 28) : dim[mo - 1]);
-  if (!dimOk) return null;
-  // ⚠️ 用 `DateTime.utc` 的毫秒整除 —— 只取**日历日**，与任何本地时区无关。
-  return DateTime.utc(y, mo, d).millisecondsSinceEpoch ~/ 86400000;
-}
+int? habitDayOrdinal(Object? dateKey) => calendarOrdinal(dateKey);
 
 /// UTC 日序数 → `YYYY-MM-DD`。
 String habitOrdinalToDateKey(int ordinal) {
@@ -125,9 +113,7 @@ List<String> habitCheckedDaysInMonth(
   final firstOrd = habitDayOrdinal('$y-${m.group(2)}-01');
   if (firstOrd == null) return const <String>[];
   // 月长按真实日历（闰年）——不做 +24h 迭代，直接枚举序数区间。
-  const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  final isLeap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-  final len = mo == 2 ? (isLeap ? 29 : 28) : dim[mo - 1];
+  final len = calendarMonthLength(y, mo);
   final id = habit['id'];
   if (id is! String || id.isEmpty) return const <String>[];
   final days = _habitCheckinOrdinals(id, checkins);

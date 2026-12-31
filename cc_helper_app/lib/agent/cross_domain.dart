@@ -307,21 +307,27 @@ List<ExpiryRecord> expiryTodoCandidates(
   DateTime today, {
   int windowDays = kCrossDomainExpiryWindowDays,
 }) {
+  return [for (final row in _expiring(items, today, windowDays)) row.item];
+}
+
+// 计算一次，同时供筛选、排序、联动编号和文案使用。
+List<({ExpiryRecord item, String date, int days})> _expiring(
+  List<ExpiryRecord> items,
+  DateTime today,
+  int windowDays,
+) {
   assert(_debugObserveRule(CrossDomainRule.expiryTodo));
-  final out = <ExpiryRecord>[];
+  final out = <({ExpiryRecord item, String date, int days})>[];
   for (final item in items) {
     if (item.handledAt != null || item.ackAt != null) continue;
-    final expiryDate = effectiveExpiryDate(item);
-    if (expiryDate == null) continue;
-    final days = remainingDaysOf(item, today);
-    if (days >= 0 && days <= windowDays) out.add(item);
+    final date = effectiveExpiryDate(item);
+    if (date == null) continue;
+    final days = remainingExpiryDays(date, today);
+    if (days >= 0 && days <= windowDays) {
+      out.add((item: item, date: date, days: days));
+    }
   }
-  out.sort((a, b) {
-    final aDays = remainingDaysOf(a, today);
-    final bDays = remainingDaysOf(b, today);
-    return aDays.compareTo(bDays);
-  });
-  return out;
+  return out..sort((a, b) => a.days.compareTo(b.days));
 }
 
 /// 规则 ② 的逾期待办（**纯函数**）：有到期日、已过期、未完成。
@@ -472,20 +478,17 @@ class CrossDomainEngine {
     final items = loaded != null && expiry is PersistedExpiryRepository
         ? expiry.listLoaded(limit: null)
         : await expiry.list(limit: null);
-    final candidates = expiryTodoCandidates(items, now);
+    final candidates = _expiring(items, now, kCrossDomainExpiryWindowDays);
     final existing = loaded == null ? await links.list() : loaded._listLoaded();
     final byId = <String, CrossDomainLink>{
       for (final link in existing) link.id: link,
     };
     final out = <CrossDomainLink>[];
     final changes = <CrossDomainLink>[];
-    for (final item in candidates) {
-      final expiryDate = effectiveExpiryDate(item);
-      if (expiryDate == null) continue;
+    for (final (:item, date: expiryDate, :days) in candidates) {
       final id = 'cd-${CrossDomainRule.expiryTodo.key}-${item.id}-$expiryDate';
       final prior = byId[id];
-      final detail =
-          '「${item.name}」$expiryDate 到期，还剩 ${remainingDaysOf(item, now)} 天。';
+      final detail = '「${item.name}」$expiryDate 到期，还剩 $days 天。';
       if (prior != null) {
         if (prior.status != CrossDomainLinkStatus.suggested) continue;
         if (prior.sourceName == item.name &&
@@ -592,7 +595,7 @@ class CrossDomainEngine {
     try {
       final now = _clock();
       if (extras.isEmpty) return;
-      (List<Habit>, List<CheckIn>)? habits;
+      List<Habit>? broken;
       for (final item in extras) {
         if (item.state != BriefingBlockState.ok) continue;
         if (item.pinned) {
@@ -610,8 +613,10 @@ class CrossDomainEngine {
             ),
           );
         } else if (item.route == 'habits' && settings.habitBreak) {
-          habits ??= await _readHabits();
-          final broken = habitBreakCandidates(habits.$1, habits.$2, dateKey);
+          if (broken == null) {
+            final habits = await _readHabits();
+            broken = habitBreakCandidates(habits.$1, habits.$2, dateKey);
+          }
           for (final habit in broken) {
             if (item.detail.contains('「${habit.name}」')) {
               await links.save(

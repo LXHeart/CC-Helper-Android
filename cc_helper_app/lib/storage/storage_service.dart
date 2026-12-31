@@ -4785,113 +4785,45 @@ class StorageService {
 
   // ── 批 9 · 模块级清空扩两域（AD-019/AD-020；AUX-AC-21 为候选未逐项批准）──
 
+  Future<StorageClearResult> _clearModule(Future<bool> Function() clear) async {
+    final ok = await clear();
+    return StorageClearResult(
+      ok: ok,
+      mainDeleted: false,
+      status: ok ? 'cleared' : 'failed',
+      reason: ok ? '' : 'saveFailed',
+    );
+  }
+
   /// 清空**笔记**（模块级清空；**只动笔记独立键**）。
   ///
   /// ⚠️ **隔离性**：其他模块与密钥**都不受影响**；不写 clearAll 的 journal。
-  Future<StorageClearResult> clearNotes() async {
-    final ok = await notesStore.clear();
-    if (!ok) {
-      return const StorageClearResult(
-        ok: false,
-        mainDeleted: false,
-        status: 'failed',
-        reason: 'saveFailed',
-      );
-    }
-    return const StorageClearResult(
-      ok: true,
-      mainDeleted: false,
-      status: 'cleared',
-      reason: '',
-    );
-  }
+  Future<StorageClearResult> clearNotes() => _clearModule(notesStore.clear);
 
   /// 清空**习惯**（模块级清空；**习惯与全部打卡一起删** —— 同一个键）。
   ///
   /// ⚠️ 确认文案必须写明「含全部打卡记录」（HABIT-AC-05 / AUX-AC-21）。
-  Future<StorageClearResult> clearHabits() async {
-    final ok = await habitsStore.clear();
-    if (!ok) {
-      return const StorageClearResult(
-        ok: false,
-        mainDeleted: false,
-        status: 'failed',
-        reason: 'saveFailed',
-      );
-    }
-    return const StorageClearResult(
-      ok: true,
-      mainDeleted: false,
-      status: 'cleared',
-      reason: '',
-    );
-  }
+  Future<StorageClearResult> clearHabits() => _clearModule(habitsStore.clear);
 
   /// 清空**日程**（模块级清空；**只动日程独立键**；P1-1）。
   ///
   /// ⚠️ **隔离性**：其他模块与密钥**都不受影响**；不写 clearAll 的 journal。
   ///   已排程的日程闹钟不由本处逐条撤——触发时发布门按「事件已不在库」
   ///   判 drop（与待办删除后残留闹钟同一处置），不产生误提醒。
-  Future<StorageClearResult> clearSchedule() async {
-    final ok = await scheduleStore.clear();
-    if (!ok) {
-      return const StorageClearResult(
-        ok: false,
-        mainDeleted: false,
-        status: 'failed',
-        reason: 'saveFailed',
-      );
-    }
-    return const StorageClearResult(
-      ok: true,
-      mainDeleted: false,
-      status: 'cleared',
-      reason: '',
-    );
-  }
+  Future<StorageClearResult> clearSchedule() =>
+      _clearModule(scheduleStore.clear);
 
   /// 清空**睡眠**（模块级清空；**只动睡眠独立键**，P1-4）。
   ///
   /// ⚠️ **隔离性**：其他模块与密钥**都不受影响**；不写 clearAll 的 journal。
-  Future<StorageClearResult> clearSleep() async {
-    final ok = await sleepStore.clear();
-    if (!ok) {
-      return const StorageClearResult(
-        ok: false,
-        mainDeleted: false,
-        status: 'failed',
-        reason: 'saveFailed',
-      );
-    }
-    return const StorageClearResult(
-      ok: true,
-      mainDeleted: false,
-      status: 'cleared',
-      reason: '',
-    );
-  }
+  Future<StorageClearResult> clearSleep() => _clearModule(sleepStore.clear);
 
   /// 清空**预算与订阅**（模块级清空；**预算 + 订阅 + 待确认账单一并删** ——
   ///   同一个键；**账目记录本身不动**，只清 P1-3 的闭环数据）。
   ///
   /// ⚠️ 确认文案必须写明「账目记录不受影响」（只清预算/订阅/待确认账单）。
-  Future<StorageClearResult> clearLedgerBudget() async {
-    final ok = await ledgerBudgetStore.clear();
-    if (!ok) {
-      return const StorageClearResult(
-        ok: false,
-        mainDeleted: false,
-        status: 'failed',
-        reason: 'saveFailed',
-      );
-    }
-    return const StorageClearResult(
-      ok: true,
-      mainDeleted: false,
-      status: 'cleared',
-      reason: '',
-    );
-  }
+  Future<StorageClearResult> clearLedgerBudget() =>
+      _clearModule(ledgerBudgetStore.clear);
 
   /// 阈值合法性（**只有四个值合法**）。
   int _validThreshold(Object? raw) {

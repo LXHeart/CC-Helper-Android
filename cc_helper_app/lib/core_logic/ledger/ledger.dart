@@ -20,6 +20,7 @@
 //   · 写入侧来源枚举：`manual` / `voice` / `image`（读侧容忍全枚举）。
 // ============================================================================
 
+import '../calendar.dart';
 import '../core/core.dart';
 import '../record_image_names.dart';
 
@@ -200,23 +201,12 @@ Map<String, dynamic> ledgerNormalizeCategory(Object? id, String? type) {
 }
 
 /// 某年某月的天数（闰年判定：4 年一闰、百年不闰、四百年再闰）。
-int ledgerDaysInMonth(int y, int mo) {
-  const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (mo < 1 || mo > 12) return 0;
-  final leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-  return mo == 2 && leap ? 29 : dim[mo - 1];
-}
+int ledgerDaysInMonth(int y, int mo) => calendarMonthLength(y, mo);
 
-/// 是否是真实存在的日历日（拒 2 月 30 日 / `"2026-2-1"`）。
+/// 账目只接受四位年份且不早于 1000 年。
 bool ledgerIsRealDate(Object? iso) {
-  final s = iso == null ? '' : iso.toString();
-  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s)) return false;
-  final y = int.parse(s.substring(0, 4));
-  final mo = int.parse(s.substring(5, 7));
-  final d = int.parse(s.substring(8, 10));
-  if (mo < 1 || mo > 12) return false;
-  if (y < 1000 || y > 9999) return false;
-  return d >= 1 && d <= ledgerDaysInMonth(y, mo);
+  final date = calendarDate(iso?.toString());
+  return date != null && date.year >= 1000;
 }
 
 /// 校验记账日期（B3.3 **不允许未来日期**）。
@@ -326,8 +316,7 @@ bool ledgerIsReadableEntries(Object? entries) {
   for (final entry in entries) {
     if (!ledgerIsReadableEntry(entry)) return false;
     final id = (entry as Map)['id'].toString();
-    if (ids.contains(id)) return false;
-    ids.add(id);
+    if (!ids.add(id)) return false;
   }
   return true;
 }
@@ -343,7 +332,7 @@ bool ledgerIsValidSummaryEntry(Object? entry) {
       id.trim().isNotEmpty &&
       (type == ledgerTypeExpense || type == ledgerTypeIncome) &&
       date is String &&
-      ledgerValidateDate(date, null)['ok'] == true &&
+      ledgerIsRealDate(date) &&
       amountFen is int &&
       amountFen >= ledgerMinFen &&
       amountFen <= ledgerMaxFen;
@@ -673,39 +662,31 @@ List<Map<String, dynamic>> ledgerTrendMonths(
   Object? entries,
   String? todayIso,
 ) {
-  final today = todayIso ?? '';
-  if (today.isEmpty || !ledgerIsRealDate(today)) {
-    return <Map<String, dynamic>>[];
-  }
-  final cur =
-      int.parse(today.substring(0, 4)) * 12 +
-      int.parse(today.substring(5, 7)) -
-      1;
-  final months = <String, Map<String, dynamic>>{};
-  for (var i = ledgerTrendMonthCount - 1; i >= 0; i--) {
-    final total = cur - i;
-    final year = total ~/ 12;
-    final month = total % 12 + 1;
-    final key = '$year-${month.toString().padLeft(2, '0')}';
-    months[key] = {'monthKey': key, 'expenseFen': 0, 'incomeFen': 0};
-  }
+  final today = calendarDate(todayIso);
+  if (today == null || today.year < 1000) return [];
+  final first = today.year * 12 + today.month - ledgerTrendMonthCount;
+  final income = List.filled(ledgerTrendMonthCount, 0);
+  final expense = List.filled(ledgerTrendMonthCount, 0);
   if (entries is List) {
-    // 同一天的多笔流水只需校验一次日期，缓存仅在本次统计内有效。
-    final days = <String, String>{};
     for (final entry in entries) {
       if (entry is! Map) continue;
-      final date = entry['date']?.toString() ?? '';
-      final key = days[date] ??= ledgerMonthKey(date);
-      final row = months[key];
-      if (row == null) continue;
-      final field = entry['type'] == ledgerTypeIncome
-          ? 'incomeFen'
-          : 'expenseFen';
-      row[field] =
-          (row[field] as int) + coreJsNumber(entry['amountFen']).toInt();
+      final date = calendarDate(entry['date']?.toString());
+      if (date == null || date.year < 1000) continue;
+      final i = date.year * 12 + date.month - 1 - first;
+      if (i < 0 || i >= ledgerTrendMonthCount) continue;
+      final totals = entry['type'] == ledgerTypeIncome ? income : expense;
+      totals[i] += coreJsNumber(entry['amountFen']).toInt();
     }
   }
-  return months.values.toList();
+  return [
+    for (var i = 0; i < ledgerTrendMonthCount; i++)
+      {
+        'monthKey':
+            '${(first + i) ~/ 12}-${((first + i) % 12 + 1).toString().padLeft(2, '0')}',
+        'expenseFen': expense[i],
+        'incomeFen': income[i],
+      },
+  ];
 }
 
 /// 把 `wx.chooseMedia` 的 fail 回调归成三类。

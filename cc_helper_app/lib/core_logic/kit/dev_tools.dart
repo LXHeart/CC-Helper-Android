@@ -20,10 +20,12 @@
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 
 import '../core/core.dart';
+import '../export_json.dart';
 
 // ============================================================================
 // 6.1 JSON
@@ -88,7 +90,7 @@ Map<String, dynamic> devJsonFormat(Object? text, [Object? opts]) {
   final sp = rawSpaces is num && rawSpaces.isFinite && rawSpaces >= 0
       ? rawSpaces.floor()
       : 2;
-  final out = sp == 0 ? _jsJsonStringify(val) : _jsJsonStringifyPretty(val, sp);
+  final out = exportJson(val, spaces: sp);
   return <String, dynamic>{
     'ok': true,
     'out': out,
@@ -390,129 +392,6 @@ class _V8JsonError implements Exception {
   String toString() => message;
 }
 
-/// JS `JSON.stringify(value)`（**键序 = 插入序**；非 ASCII 不转义）。
-String _jsJsonStringify(Object? value) {
-  final buf = StringBuffer();
-  _writeJson(buf, value, -1, 0);
-  return buf.toString();
-}
-
-/// JS `JSON.stringify(value, null, spaces)`。
-String _jsJsonStringifyPretty(Object? value, int spaces) {
-  final buf = StringBuffer();
-  _writeJson(buf, value, spaces, 0);
-  return buf.toString();
-}
-
-void _writeJson(StringBuffer buf, Object? value, int indent, int depth) {
-  if (value == null) {
-    buf.write('null');
-    return;
-  }
-  if (value is bool) {
-    buf.write(value ? 'true' : 'false');
-    return;
-  }
-  if (value is num) {
-    buf.write(_jsNumberToJson(value));
-    return;
-  }
-  if (value is String) {
-    buf.write(_jsJsonQuote(value));
-    return;
-  }
-  if (value is List) {
-    if (value.isEmpty) {
-      buf.write('[]');
-      return;
-    }
-    buf.write('[');
-    for (var i = 0; i < value.length; i++) {
-      if (i > 0) buf.write(',');
-      if (indent >= 0) {
-        buf.write('\n');
-        buf.write(' ' * (indent * (depth + 1)));
-      }
-      _writeJson(buf, value[i], indent, depth + 1);
-    }
-    if (indent >= 0) {
-      buf.write('\n');
-      buf.write(' ' * (indent * depth));
-    }
-    buf.write(']');
-    return;
-  }
-  if (value is Map) {
-    if (value.isEmpty) {
-      buf.write('{}');
-      return;
-    }
-    buf.write('{');
-    var first = true;
-    value.forEach((Object? k, Object? v) {
-      if (!first) buf.write(',');
-      first = false;
-      if (indent >= 0) {
-        buf.write('\n');
-        buf.write(' ' * (indent * (depth + 1)));
-      }
-      buf.write(_jsJsonQuote(k.toString()));
-      buf.write(':');
-      if (indent >= 0) buf.write(' ');
-      _writeJson(buf, v, indent, depth + 1);
-    });
-    if (indent >= 0) {
-      buf.write('\n');
-      buf.write(' ' * (indent * depth));
-    }
-    buf.write('}');
-    return;
-  }
-  buf.write('null');
-}
-
-/// JS 数字 → JSON 文本（`6.0` → `6`；非有限 → `null`）。
-String _jsNumberToJson(num value) {
-  if (value is int) return value.toString();
-  if (value.isNaN || value.isInfinite) return 'null';
-  if (value == value.roundToDouble() && value.abs() < 1e21) {
-    return value.toInt().toString();
-  }
-  return value.toString();
-}
-
-/// JS `JSON.stringify` 的字符串转义（**非 ASCII 不转义**）。
-String _jsJsonQuote(String s) {
-  final buf = StringBuffer('"');
-  for (var i = 0; i < s.length; i++) {
-    final c = s.codeUnitAt(i);
-    switch (c) {
-      case 0x22:
-        buf.write(r'\"');
-      case 0x5C:
-        buf.write(r'\\');
-      case 0x08:
-        buf.write(r'\b');
-      case 0x0C:
-        buf.write(r'\f');
-      case 0x0A:
-        buf.write(r'\n');
-      case 0x0D:
-        buf.write(r'\r');
-      case 0x09:
-        buf.write(r'\t');
-      default:
-        if (c < 0x20) {
-          buf.write('\\u${c.toRadixString(16).padLeft(4, '0')}');
-        } else {
-          buf.writeCharCode(c);
-        }
-    }
-  }
-  buf.write('"');
-  return buf.toString();
-}
-
 // ============================================================================
 // 6.2 Base64
 // ============================================================================
@@ -531,65 +410,19 @@ const String devB64Alphabet =
 List<int> devUtf8Bytes(Object? str) =>
     utf8.encode(str?.toString() ?? '').toList();
 
-/// UTF-8 字节数组 → 字符串；**非法字节序列返回 null**。
-///
-/// ⚠️ **C04-4：最短编码（overlong）也要拒**。原实现只查「首字节形状 /
-///   续字节 10xxxxxx / ≤0x10FFFF / 非代理区」——**漏了最短编码长度**：
-///   `%C0%80`（两字节编码 U+0000）、`%E0%80%AF`（三字节编码 U+002F）这类
-///   **超长编码**都能解出字符。权威 `decodeURIComponent` 对它们**报错**
-///   （UTF-8 well-formedness 要求最短形式）→ 这里按规范补三档下界：
-///   · 2 字节（首字节 C2..DF）→ cp 必须 ≥ 0x80；
-///   · 3 字节（首字节 E0..EF）→ cp 必须 ≥ 0x800；
-///   · 4 字节（首字节 F0..F4）→ cp 必须 ≥ 0x10000。
-///   `C0` / `C1` 两个首字节本身就不该出现（只能编码 < 0x80 的值）→ 直接非法。
-///   ⚠️ 首字节按 **UTF-8 合法上界**收窄：`F5..F7` 编码 > 0x10FFFF → 非法
-///   （`0xF8+` 本来就被首字节形状挡掉）。
-///   ⚠️ **对 Base64 解码也一并生效**（`devBase64Decode` 复用本函数）：JS 侧的
-///   同名函数**不查最短编码** → 若将来补金样本，overlong 的 base64 输入会与
-///   JS 分歧。口径取舍：**按 UTF-8 规范从严**（overlong 不是合法 UTF-8，
-///   解出字符等于把畸形数据当成功）；现有 goldens 无 overlong 输入（已核
-///   `kit/devBase64Decode#168~178`），故不影响金样本对比。
+/// 严格解码，保留开头的 BOM。非法或截断的 UTF-8 不返回部分结果。
 String? devUtf8String(List<int> bytes) {
-  final out = StringBuffer();
-  var i = 0;
-  while (i < bytes.length) {
-    final b = bytes[i];
-    var cp = 0;
-    var extra = 0;
-    var minCp = 0;
-    if (b < 0x80) {
-      cp = b;
-      extra = 0;
-    } else if (b >= 0xC2 && b <= 0xDF) {
-      // ⚠️ 收窄：C0 / C1 只能编码 < 0x80 的值（overlong）→ 直接非法。
-      cp = b & 0x1F;
-      extra = 1;
-      minCp = 0x80;
-    } else if (b >= 0xE0 && b <= 0xEF) {
-      cp = b & 0x0F;
-      extra = 2;
-      minCp = 0x800;
-    } else if (b >= 0xF0 && b <= 0xF4) {
-      // ⚠️ 收窄：F5..F7 编码 > 0x10FFFF（下面 cp 上界也会兜住，这里先挡）。
-      cp = b & 0x07;
-      extra = 3;
-      minCp = 0x10000;
-    } else {
-      return null; // 非法首字节（含 C0 / C1 / F5..FF 与孤立续字节）
-    }
-    if (i + extra >= bytes.length) return null; // 续字节被截断
-    for (var k = 1; k <= extra; k++) {
-      final c = bytes[i + k];
-      if ((c & 0xC0) != 0x80) return null; // 续字节不是 10xxxxxx
-      cp = (cp << 6) | (c & 0x3F);
-    }
-    if (cp > 0x10FFFF) return null;
-    if (cp < minCp) return null; // ⚠️ C04-4：超长编码（非最短形式）→ 非法
-    if (cp >= 0xD800 && cp <= 0xDFFF) return null; // UTF-8 不编码代理区
-    out.writeCharCode(cp);
-    i += extra + 1;
+  try {
+    final decoded = utf8.decode(bytes);
+    return bytes.length >= 3 &&
+            bytes[0] == 0xef &&
+            bytes[1] == 0xbb &&
+            bytes[2] == 0xbf
+        ? '\ufeff$decoded'
+        : decoded;
+  } on FormatException {
+    return null;
   }
-  return out.toString();
 }
 
 /// Base64 编码（**UTF-8 安全**）。
@@ -605,29 +438,25 @@ Map<String, dynamic> devBase64Encode(Object? text, [Object? opts]) {
 /// Base64 解码 → 字符串（**接受 URL-safe 与空白**）。
 Map<String, dynamic> devBase64Decode(Object? text) {
   var s = text?.toString() ?? '';
-  s = s.replaceAll(RegExp(r'\s'), '').replaceAll('-', '+').replaceAll('_', '/');
-  s = s.replaceFirst(RegExp(r'=+$'), '');
-  if (!RegExp(r'^[A-Za-z0-9+/]*$').hasMatch(s)) {
+  s = s.replaceAll(RegExp(r'\s'), '');
+  var end = s.length;
+  while (end > 0 && s.codeUnitAt(end - 1) == 61) {
+    end--;
+  }
+  s = s.substring(0, end).replaceAll('-', '+').replaceAll('_', '/');
+  final rest = s.length % 4;
+  if (rest == 1 || !RegExp(r'^[A-Za-z0-9+/]*$').hasMatch(s)) {
     return <String, dynamic>{'ok': false, 'err': devB64Err, 'out': ''};
   }
-  if (s.length % 4 == 1) {
-    return <String, dynamic>{'ok': false, 'err': devB64Err, 'out': ''};
+  if (rest != 0) {
+    // 旧工具忽略最后一组未用的低位。先清零再交给严格的标准解码器。
+    final tail = devB64Alphabet.indexOf(s[s.length - 1]);
+    s =
+        s.substring(0, s.length - 1) +
+        devB64Alphabet[tail & (rest == 2 ? 48 : 60)] +
+        '=' * (4 - rest);
   }
-  final bytes = <int>[];
-  var i = 0;
-  while (i < s.length) {
-    final c0 = devB64Alphabet.indexOf(s[i]);
-    final c1 = i + 1 < s.length ? devB64Alphabet.indexOf(s[i + 1]) : -1;
-    final c2 = i + 2 < s.length ? devB64Alphabet.indexOf(s[i + 2]) : -1;
-    final c3 = i + 3 < s.length ? devB64Alphabet.indexOf(s[i + 3]) : -1;
-    final n =
-        (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6) | (c3 < 0 ? 0 : c3);
-    bytes.add((n >> 16) & 255);
-    if (c2 >= 0) bytes.add((n >> 8) & 255);
-    if (c3 >= 0) bytes.add(n & 255);
-    i += 4;
-  }
-  final out = devUtf8String(bytes);
+  final out = devUtf8String(base64.decode(s));
   if (out == null) {
     return <String, dynamic>{'ok': false, 'err': devB64Utf8Err, 'out': ''};
   }
@@ -644,99 +473,38 @@ const String devUrlErr = 'E_URL';
 /// `encodeURIComponent` 语义（**不转义的字符集照搬**）。
 Map<String, dynamic> devUrlEncode(Object? text) {
   final s = text?.toString() ?? '';
-  final buf = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    final c = s.codeUnitAt(i);
-    if (_isUriUnreserved(c)) {
-      buf.writeCharCode(c);
-      continue;
-    }
-    if (c >= 0xD800 && c <= 0xDFFF) {
-      // ⚠️ 孤立代理 → `encodeURIComponent` 会抛 → 如实报错，不给半截串。
-      final ok =
-          c <= 0xDBFF &&
-          i + 1 < s.length &&
-          s.codeUnitAt(i + 1) >= 0xDC00 &&
-          s.codeUnitAt(i + 1) <= 0xDFFF;
-      if (!ok) {
-        return <String, dynamic>{'ok': false, 'err': devUrlErr, 'out': ''};
-      }
-      final cp =
-          0x10000 + ((c - 0xD800) << 10) + (s.codeUnitAt(i + 1) - 0xDC00);
-      i++;
-      _writeUtf8Percent(buf, cp);
-      continue;
-    }
-    _writeUtf8Percent(buf, c);
-  }
-  return <String, dynamic>{'ok': true, 'out': buf.toString()};
+  // Uri 会替换孤立代理项，旧工具要求直接报错。
+  if (_unpairedSurrogate.hasMatch(s)) return _urlError();
+  return <String, dynamic>{'ok': true, 'out': Uri.encodeComponent(s)};
 }
 
-bool _isUriUnreserved(int c) {
-  if (c >= 0x41 && c <= 0x5A) return true; // A-Z
-  if (c >= 0x61 && c <= 0x7A) return true; // a-z
-  if (c >= 0x30 && c <= 0x39) return true; // 0-9
-  return c == 0x2D || // -
-      c == 0x5F || // _
-      c == 0x2E || // .
-      c == 0x21 || // !
-      c == 0x7E || // ~
-      c == 0x2A || // *
-      c == 0x27 || // '
-      c == 0x28 || // (
-      c == 0x29; // )
+final _unpairedSurrogate = RegExp(r'[\uD800-\uDFFF]', unicode: true);
+
+Map<String, dynamic> _urlError() => {'ok': false, 'err': devUrlErr, 'out': ''};
+
+int _hexDigit(int code) {
+  if (code >= 48 && code <= 57) return code - 48;
+  final lower = code | 32;
+  return lower >= 97 && lower <= 102 ? lower - 87 : -1;
 }
 
-void _writeUtf8Percent(StringBuffer buf, int cp) {
-  for (final b in devUtf8Bytes(String.fromCharCode(cp))) {
-    buf.write('%${b.toRadixString(16).toUpperCase().padLeft(2, '0')}');
-  }
-}
-
-/// `decodeURIComponent` 语义（**非法百分号序列 → 如实报错**）。
+/// 按 UTF-8 字节原地还原百分号转义，保留加号和未转义的中文。
 Map<String, dynamic> devUrlDecode(Object? text) {
-  final s = text?.toString() ?? '';
-  final bytes = <int>[];
-  var i = 0;
-  while (i < s.length) {
-    final c = s.codeUnitAt(i);
-    if (c == 0x25) {
-      // %
-      if (i + 2 >= s.length) {
-        return <String, dynamic>{'ok': false, 'err': devUrlErr, 'out': ''};
-      }
-      final hex = s.substring(i + 1, i + 3);
-      final v = int.tryParse(hex, radix: 16);
-      if (v == null || !RegExp(r'^[0-9a-fA-F]{2}$').hasMatch(hex)) {
-        return <String, dynamic>{'ok': false, 'err': devUrlErr, 'out': ''};
-      }
-      bytes.add(v);
-      i += 3;
+  final bytes = utf8.encode(text?.toString() ?? '');
+  var end = 0;
+  for (var i = 0; i < bytes.length; i++) {
+    if (bytes[i] != 37) {
+      bytes[end++] = bytes[i];
       continue;
     }
-    if (c < 0x80) {
-      bytes.add(c);
-      i++;
-      continue;
-    }
-    // 非 ASCII 字符：按 UTF-8 编码后再解码（等价于 decodeURIComponent）。
-    var cp = c;
-    var consumed = 1;
-    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
-      final lo = s.codeUnitAt(i + 1);
-      if (lo >= 0xDC00 && lo <= 0xDFFF) {
-        cp = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
-        consumed = 2;
-      }
-    }
-    bytes.addAll(devUtf8Bytes(String.fromCharCode(cp)));
-    i += consumed;
+    if (i + 2 >= bytes.length) return _urlError();
+    final hi = _hexDigit(bytes[++i]);
+    final lo = _hexDigit(bytes[++i]);
+    if (hi < 0 || lo < 0) return _urlError();
+    bytes[end++] = hi * 16 + lo;
   }
-  final out = devUtf8String(bytes);
-  if (out == null) {
-    return <String, dynamic>{'ok': false, 'err': devUrlErr, 'out': ''};
-  }
-  return <String, dynamic>{'ok': true, 'out': out};
+  final out = devUtf8String(Uint8List.sublistView(bytes, 0, end));
+  return out == null ? _urlError() : {'ok': true, 'out': out};
 }
 
 /// 解析 URL 的 query：**保序、保留重复键**；`+` 还原成空格。

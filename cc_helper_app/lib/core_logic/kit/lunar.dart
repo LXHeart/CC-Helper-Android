@@ -8,6 +8,8 @@
 //   ③ **查表法，不自己算天文**（表外一律报 `E_LUNAR_RANGE`）。
 // ============================================================================
 
+import 'dart:convert';
+
 import 'lunar_data.dart';
 
 /// 表的起始年。
@@ -36,20 +38,17 @@ int lunarDaysInMonth(int y, int m) =>
 
 /// 距 1900-01-01 的天数（1900-01-01 = 0）。
 int lunarDaysFromEpoch(int y, int m, int d) {
-  var days = 0;
-  if (y >= 1900) {
-    for (var yy = 1900; yy < y; yy++) {
-      days += lunarIsLeapYear(yy) ? 366 : 365;
-    }
-  } else {
-    for (var yy = y; yy < 1900; yy++) {
-      days -= lunarIsLeapYear(yy) ? 366 : 365;
-    }
+  // 公历每 400 年有 97 个闰年，按完整年份计算，避免逐年回溯。
+  int leapsBefore(int year) {
+    final n = year - 1;
+    return (n / 4).floor() - (n / 100).floor() + (n / 400).floor();
   }
-  for (var mm = 1; mm < m; mm++) {
-    days += lunarDaysInMonth(y, mm);
-  }
-  return days + d - 1;
+
+  return (y - 1900) * 365 +
+      leapsBefore(y) -
+      leapsBefore(1900) +
+      lunarDayOfYear(y, m, d) -
+      1;
 }
 
 /// 1970-01-01 = 0 的天数。
@@ -71,37 +70,14 @@ bool lunarIsValidYmd(int y, int m, int d) {
   return d <= lunarDaysInMonth(y, m);
 }
 
-/// Base64 → 字节数组（**照搬原实现的窗口式读取**）。
-List<int> _lunarB64ToBytes(String s) {
-  const chars =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  final out = <int>[];
-  var buf = 0;
-  var bits = 0;
-  for (var i = 0; i < s.length; i++) {
-    final c = s[i];
-    if (c == '=') break;
-    final v = chars.indexOf(c);
-    if (v < 0) continue;
-    buf = (buf << 6) | v;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      out.add((buf >> bits) & 0xFF);
-      buf &= (1 << bits) - 1;
-    }
-  }
-  return out;
-}
-
 /// 农历年 13 个槽位的月首公历日期表。
-final List<int> _lunarMonths = _lunarB64ToBytes(lunarMonthsB64);
+final List<int> _lunarMonths = base64Decode(lunarMonthsB64);
 
 /// 每个农历年的闰月月份表。
-final List<int> _lunarLeap = _lunarB64ToBytes(lunarLeapB64);
+final List<int> _lunarLeap = base64Decode(lunarLeapB64);
 
 /// 每个公历年的节气表。
-final List<int> _lunarTerms = _lunarB64ToBytes(lunarTermsB64);
+final List<int> _lunarTerms = base64Decode(lunarTermsB64);
 
 /// 节气表的逐年偏移（**惰性构建**）。
 List<int>? _termOffset;
@@ -116,6 +92,13 @@ List<int> _buildTermOffsets() {
   return offs;
 }
 
+// 月首日期只取自内置表。二分查年时只需正月初一，不展开整年的 13 个对象。
+int _monthStart(int offset) {
+  final m = _lunarMonths[offset + 1], d = _lunarMonths[offset + 2];
+  if (m < 1 || m > 12 || d < 1) return -1;
+  return lunarDaysFromEpoch(_lunarMonths[offset] + lunarY0, m, d);
+}
+
 /// 某农历年的 13 个槽位 → 月首公历日期 + 距 1900-01-01 的天数。
 List<Map<String, dynamic>> lunarYearSlots(int ly) {
   final base = (ly - lunarY0) * 13 * 3;
@@ -125,12 +108,11 @@ List<Map<String, dynamic>> lunarYearSlots(int ly) {
     final gy = _lunarMonths[o] + lunarY0;
     final gm = _lunarMonths[o + 1];
     final gd = _lunarMonths[o + 2];
-    final valid = gm >= 1 && gm <= 12 && gd >= 1;
     slots.add(<String, dynamic>{
       'gy': gy,
       'gm': gm,
       'gd': gd,
-      'start': valid ? lunarDaysFromEpoch(gy, gm, gd) : -1,
+      'start': _monthStart(o),
     });
   }
   return slots;
@@ -258,25 +240,23 @@ Map<String, dynamic> lunarFromDate(int y, int m, int d) {
   var hi = lunarY1;
   while (lo < hi) {
     final mid = (lo + hi + 1) >> 1;
-    if (lunarYearSlots(mid)[0]['start']! as int <= days) {
+    if (_monthStart((mid - lunarY0) * 13 * 3) <= days) {
       lo = mid;
     } else {
       hi = mid - 1;
     }
   }
   final ly = lo;
-  final slots = lunarYearSlots(ly);
-  final map = lunarYearMonthMap(ly);
-
-  // ② 找落在哪个月（取最后一个 start <= days）
-  var idx = 0;
-  for (var i = 0; i < 13; i++) {
-    if (slots[i]['start']! as int >= 0 && slots[i]['start']! as int <= days) {
-      idx = i;
-    }
+  final base = (ly - lunarY0) * 13 * 3;
+  // 倒序找最后一个不晚于查询日的有效月首。闰月紧跟同名月份。
+  var idx = 12;
+  var start = _monthStart(base + idx * 3);
+  while (idx > 0 && (start < 0 || start > days)) {
+    start = _monthStart(base + --idx * 3);
   }
-  final lunarMonth = map[idx]['month']! as int;
-  final isLeapMonth = map[idx]['isLeap']! as bool;
+  final leap = lunarYearLeap(ly);
+  final lunarMonth = leap > 0 && idx >= leap ? idx : idx + 1;
+  final isLeapMonth = leap > 0 && idx == leap;
 
   // ③ 干支 / 生肖
   final gzY = lunarGanzhiYearIndex(ly);
@@ -320,7 +300,7 @@ Map<String, dynamic> lunarFromDate(int y, int m, int d) {
     'gregorian': <String, dynamic>{'y': y, 'm': m, 'd': d},
     'lunarYear': ly,
     'lunarMonth': lunarMonth,
-    'lunarDay': days - (slots[idx]['start']! as int) + 1,
+    'lunarDay': days - start + 1,
     'isLeapMonth': isLeapMonth,
     'ganzhiYear': gzY,
     'ganzhiMonth': gzM,

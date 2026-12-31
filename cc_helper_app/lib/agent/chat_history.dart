@@ -404,26 +404,36 @@ class InMemoryChatHistorySource
   }
 
   @override
-  Future<ChatHistoryStats> stats() async => ChatHistoryStats(
-    entryCount: _log.length,
-    estimatedTokens: _log.fold<int>(
-      0,
-      (sum, entry) => sum + estimateTokens(entry.text),
-    ),
-  );
+  Future<ChatHistoryStats> stats() async => _historyStats(_log);
 
   @override
-  Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async {
-    var end = _log.length;
-    if (beforeId != null) {
-      final index = _log.indexWhere((entry) => entry.id == beforeId);
-      if (index < 0) return ChatHistoryPage.empty;
-      end = index;
-    }
-    final start = (end - limit) < 0 ? 0 : end - limit;
-    final entries = _log.sublist(start, end);
-    return ChatHistoryPage(entries: entries, hasMore: start > 0);
-  }
+  Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async =>
+      _historyPage(_log, beforeId, limit);
+}
+
+ChatHistoryStats _historyStats(List<ChatHistoryEntry> entries) =>
+    ChatHistoryStats(
+      entryCount: entries.length,
+      estimatedTokens: entries.fold<int>(
+        0,
+        (sum, entry) => sum + estimateTokens(entry.text),
+      ),
+    );
+
+ChatHistoryPage _historyPage(
+  List<ChatHistoryEntry> entries,
+  String? beforeId,
+  int limit,
+) {
+  final end = beforeId == null
+      ? entries.length
+      : entries.indexWhere((entry) => entry.id == beforeId);
+  if (end < 0) return ChatHistoryPage.empty;
+  final start = end < limit ? 0 : end - limit;
+  return ChatHistoryPage(
+    entries: entries.sublist(start, end),
+    hasMore: start > 0,
+  );
 }
 
 /// 会话历史信封版本（独立键，P0-5 起进备份，当前导出共 24 键）。
@@ -503,26 +513,8 @@ class PersistedChatHistorySource
   String? lastError;
 
   @override
-  Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async {
-    final entries = await _readEntries();
-    var end = entries.length;
-    if (beforeId != null) {
-      var index = -1;
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i].id == beforeId) {
-          index = i;
-          break;
-        }
-      }
-      if (index < 0) return ChatHistoryPage.empty;
-      end = index;
-    }
-    final start = (end - limit) < 0 ? 0 : end - limit;
-    return ChatHistoryPage(
-      entries: entries.sublist(start, end),
-      hasMore: start > 0,
-    );
-  }
+  Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async =>
+      _historyPage(await _readEntries(), beforeId, limit);
 
   @override
   Future<void> append(ChatHistoryEntry entry) => _writeEntry(entry);
@@ -727,11 +719,7 @@ class PersistedChatHistorySource
       final role = item['role'];
       final text = item['text'];
       final createdAt = item['createdAt'];
-      if (id == null ||
-          role == null ||
-          text == null ||
-          createdAt == null ||
-          createdAt is! num ||
+      if (createdAt is! num ||
           role is! String ||
           id is! String ||
           text is! String) {
@@ -1229,16 +1217,7 @@ class PersistedChatHistorySource
 
   /// 当前会话的历史统计（条数 + token 粗估；读不出来 → 抛错，不伪装 0 条）。
   @override
-  Future<ChatHistoryStats> stats() async {
-    final entries = await _readEntries();
-    return ChatHistoryStats(
-      entryCount: entries.length,
-      estimatedTokens: entries.fold<int>(
-        0,
-        (sum, entry) => sum + estimateTokens(entry.text),
-      ),
-    );
-  }
+  Future<ChatHistoryStats> stats() async => _historyStats(await _readEntries());
 
   /// 读归档索引（最新在前）。
   ///

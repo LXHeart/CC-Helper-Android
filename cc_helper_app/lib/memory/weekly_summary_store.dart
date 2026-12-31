@@ -4,6 +4,7 @@ import '../storage/envelope.dart';
 import '../storage/maintenance_gate.dart';
 import '../storage/queue.dart';
 import '../storage/raw_store.dart';
+import 'memory_transaction.dart';
 import 'personal_memory.dart';
 import 'weekly_summary.dart';
 
@@ -148,23 +149,6 @@ class WeeklySummaryStore {
     onChanged?.call();
   }
 
-  Future<T> _transaction<T>(Future<T> Function() action) async {
-    if (!gate.isOpen) throw const PersonalMemoryException('busy');
-    try {
-      return await queue.submit<T>(
-        () => rawStore.transaction<T>(() async {
-          if (!gate.isOpen) throw const PersonalMemoryException('busy');
-          final journal = await rawStore.read(StorageKeys.clearUndo);
-          if (journal.state != RawReadState.absent) {
-            throw const PersonalMemoryException('busy');
-          }
-          return action();
-        }),
-      );
-    } on PersonalMemoryException {
-      rethrow;
-    } on Object {
-      throw const PersonalMemoryException('saveFailed');
-    }
-  }
+  Future<T> _transaction<T>(Future<T> Function() action) =>
+      memoryTransaction(rawStore, queue, gate, action);
 }

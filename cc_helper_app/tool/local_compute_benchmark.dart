@@ -3,7 +3,10 @@
 import 'dart:io';
 
 import 'package:cc_helper_app/agent/schedule_rules.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/core_logic/habit/habit.dart';
 import 'package:cc_helper_app/core_logic/kit/dev_tools.dart';
+import 'package:cc_helper_app/core_logic/kit/lunar.dart';
 import 'package:cc_helper_app/core_logic/kit/kit.dart';
 import 'package:cc_helper_app/core_logic/ledger/budget.dart';
 import 'package:cc_helper_app/core_logic/ledger/ledger.dart';
@@ -30,7 +33,27 @@ void _measure(String label, Object? Function() run) {
   );
 }
 
-void main() {
+void main(List<String> args) {
+  // 单独运行重号导入压力测试，旧版在该输入下可能需要数十秒。
+  if (args.contains('--duplicates')) {
+    for (final size in [100, 1000, 4000]) {
+      final rows = List.generate(size, (i) => {'id': 'old', 'title': '任务$i'});
+      final samples = List.generate(3, (_) {
+        final timer = Stopwatch()..start();
+        final result = todoMigrateTasksToV4(rows, 12345);
+        timer.stop();
+        for (var i = 0; i < size; i++) {
+          if (result[i]['id'] != 'old${'_' * i}' ||
+              result[i]['title'] != '任务$i') {
+            throw StateError('导入结果有误');
+          }
+        }
+        return timer.elapsedMicroseconds;
+      })..sort();
+      stdout.writeln('duplicate IDs $size\t${samples[1]} us/op');
+    }
+    return;
+  }
   const today = '2026-12-28';
   for (final start in ['2026-12-27', '2025-12-28', '2016-12-28']) {
     _measure('todo daily $start', () => todoNextDue(start, 'daily', today));
@@ -66,6 +89,14 @@ void main() {
     () => devCronNext('* * * * *', 86340000, 5, {'tzOffsetMinutes': 0}),
   );
   final text = ' 中文１２3 😀\r\n' * 5000;
+  final encoded = devBase64Encode(text)['out'];
+  final escaped = devUrlEncode(text)['out'];
+  _measure('base64 decode', () => devBase64Decode(encoded));
+  _measure('URL encode', () => devUrlEncode(text));
+  _measure('URL decode', () => devUrlDecode(escaped));
+  _measure('lunar', () => lunarFromDate(2026, 12, 28));
+  _measure('habit day', () => habitDayOrdinal(today));
+  _measure('direct expiry', () => coreValidDirectExpiry(today));
   _measure('base64', () => devBase64Encode(text));
   _measure('char count', () => devCharCount(text));
   _measure('dedupe', () => devDedupeSort(text));
@@ -102,6 +133,8 @@ void main() {
       'dueISO': today,
     },
   );
+  _measure('JSON 2000', () => coreJsonEncode(tasks));
+  _measure('todo export 2000', () => todoExportTasksJson(tasks, 12345));
   _measure('group 2000', () => todoGroupTasks(tasks, today));
   _measure('migrate 2000', () => todoMigrateTasksToV4(tasks, 12345));
   if (_sink == null) throw StateError('empty result');

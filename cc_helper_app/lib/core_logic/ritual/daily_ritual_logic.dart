@@ -80,17 +80,16 @@
 //   · 域读失败传 `RitualDomain.failed()`，**不要传空列表**（空库与读失败必须
 //     可区分）；可用窗口的默认值常量在调用处定义（本模块不内置默认窗口）。
 //
-// 【纯 Dart 纪律】只 import core_logic 内部模块（todo / habit）；不出现
+// 【纯 Dart 纪律】只 import core_logic 内部模块（calendar / todo / habit）；不出现
 //   `package:flutter`、`dart:ui` 与 storage / agent / notify / memory 的 import。
 // ============================================================================
 
+import '../calendar.dart';
 import '../habit/habit.dart' show HabitCheckin, HabitRecord;
 import '../todo/todo.dart'
     show
         TodoTask,
-        todoDaysInMonth,
         todoFmtIso,
-        todoMsPerDay,
         todoNormalizeDueTime,
         todoNormalizeEstimatedMinutes,
         todoNormalizePostponeCount,
@@ -830,20 +829,7 @@ int? _minuteOfDay(Object? hhmm) {
 /// （先 trim、按 `-` 切三段、月日按真实日历校验），另加年份 0–9999 的防御；
 /// 返回 UTC 日序数而不是本地 `DateTime` —— 日期比较不受夏令时影响（与习惯
 /// 域「按 UTC 日历日取序数、禁用 `difference().inDays`」同纪律）。
-int? _dayOrdinal(Object? value) {
-  if (value is! String) return null;
-  final text = value.trim();
-  if (text.isEmpty) return null;
-  final parts = text.split('-');
-  if (parts.length != 3) return null;
-  final y = int.tryParse(parts[0]);
-  final m = int.tryParse(parts[1]);
-  final d = int.tryParse(parts[2]);
-  if (y == null || m == null || d == null) return null;
-  if (y < 0 || y > 9999 || m < 1 || m > 12) return null;
-  if (d < 1 || d > todoDaysInMonth(y, m)) return null;
-  return DateTime.utc(y, m, d).millisecondsSinceEpoch ~/ todoMsPerDay;
-}
+int? _dayOrdinal(Object? value) => calendarOrdinal(value, flexible: true);
 
 /// 只有开始时刻时按 `estimatedMinutes` 推当日终点（算不出 → null）。
 int? _estimatedEnd(int start, int? estimated) {

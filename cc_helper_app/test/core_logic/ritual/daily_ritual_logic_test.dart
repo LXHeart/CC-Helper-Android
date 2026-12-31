@@ -1565,9 +1565,15 @@ void main() {
           .map((line) => line.trimRight())
           .where((line) => line.startsWith('import '))
           .toList();
-      expect(directives, hasLength(2));
-      expect(directives[0], contains('../habit/habit.dart'));
-      expect(directives[1], contains('../todo/todo.dart'));
+      expect(directives, hasLength(3));
+      expect(directives[0], "import '../calendar.dart';");
+      expect(directives[1], contains('../habit/habit.dart'));
+      expect(directives[2], contains('../todo/todo.dart'));
+      final calendar = File(
+        '${root.path}/lib/core_logic/calendar.dart',
+      ).readAsStringSync();
+      final dependency = RegExp(r'^\s*(import|export|part)\s', multiLine: true);
+      expect(dependency.hasMatch(calendar), isFalse);
       for (final line in directives) {
         expect(line, startsWith('import '));
         expect(line, isNot(contains('package:')));

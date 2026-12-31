@@ -11,50 +11,21 @@
 //   · 纯 Dart、零 Flutter 依赖。
 // ============================================================================
 
+import '../core_logic/calendar.dart';
+
 /// 设备本地今天（`YYYY-MM-DD`）。
-String todayIso([DateTime? now]) {
-  final time = now ?? DateTime.now();
-  final month = time.month.toString().padLeft(2, '0');
-  final day = time.day.toString().padLeft(2, '0');
-  return '${time.year}-$month-$day';
-}
+String todayIso([DateTime? now]) => formatIsoDate(now ?? DateTime.now());
 
-/// 解析 `YYYY-MM-DD`；非法返回 null。
+/// 兼容旧数据的非补零日期。
 DateTime? parseIsoDate(String? value) {
-  if (value == null) return null;
-  final text = value.trim();
-  if (text.isEmpty) return null;
-  final parts = text.split('-');
-  if (parts.length != 3) return null;
-  final year = int.tryParse(parts[0]);
-  final month = int.tryParse(parts[1]);
-  final day = int.tryParse(parts[2]);
-  if (year == null || month == null || day == null) return null;
-  if (month < 1 || month > 12) return null;
-  if (day < 1 || day > daysInMonth(year, month)) return null;
-  return DateTime(year, month, day);
+  if (value == null || value.isEmpty) return null;
+  final date = calendarDate(value.trim(), flexible: true);
+  return date == null ? null : DateTime(date.year, date.month, date.day);
 }
 
-/// 某年某月的天数。
-int daysInMonth(int year, int month) {
-  switch (month) {
-    case 1:
-    case 3:
-    case 5:
-    case 7:
-    case 8:
-    case 10:
-    case 12:
-      return 31;
-    case 4:
-    case 6:
-    case 9:
-    case 11:
-      return 30;
-    default:
-      return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28;
-  }
-}
+/// 历史接口对越界月沿用二月天数。
+int daysInMonth(int year, int month) =>
+    calendarMonthLength(year, month < 1 || month > 12 ? 2 : month);
 
 /// 格式化 `YYYY-MM-DD`。
 String formatIsoDate(DateTime date) {

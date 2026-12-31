@@ -22,6 +22,8 @@
 //     已完成只留 **最近 7 天**。
 // ============================================================================
 
+import '../calendar.dart';
+import '../export_json.dart';
 import '../record_image_names.dart';
 
 /// 一条待办条目。
@@ -179,40 +181,19 @@ const int todoMsPerDay = 86400000;
 
 /// 解析 `YYYY-MM-DD` 的三段数字（**不做日历合法性判断**）。
 Map<String, int>? todoParseIsoParts(Object? iso) {
-  if (iso is! String || iso.length != 10) return null;
-  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(iso);
-  if (m == null) return null;
-  return <String, int>{
-    'y': int.parse(m.group(1)!),
-    'm': int.parse(m.group(2)!),
-    'd': int.parse(m.group(3)!),
-  };
+  final p = isoParts(iso);
+  return p == null ? null : {'y': p.year, 'm': p.month, 'd': p.day};
 }
 
-/// 某年某月的天数（**闰年规则**：4 年一闰、百年不闰、四百年再闰）。
-int todoDaysInMonth(int y, int m) {
-  if (m == 2) {
-    final leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
-    return leap ? 29 : 28;
-  }
-  const dim = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return m - 1 >= 0 && m - 1 < dim.length ? dim[m - 1] : 0;
-}
+/// 某年某月的天数。
+int todoDaysInMonth(int y, int m) => calendarMonthLength(y, m);
 
 /// 三段数字 → `YYYY-MM-DD`。
 String todoFmtIso(int y, int m, int d) =>
     '$y-${m < 10 ? '0' : ''}$m-${d < 10 ? '0' : ''}$d';
 
 /// `YYYY-MM-DD` 是否是**真实日历日**。
-bool todoIsRealDate(Object? iso) => _validDateParts(iso) != null;
-
-Map<String, int>? _validDateParts(Object? iso) {
-  final p = todoParseIsoParts(iso);
-  if (p == null || p['d']! < 1 || p['d']! > todoDaysInMonth(p['y']!, p['m']!)) {
-    return null;
-  }
-  return p;
-}
+bool todoIsRealDate(Object? iso) => calendarDate(iso) != null;
 
 /// 任意时间输入 → 本地 DateTime（**设备本地**）。
 ///
@@ -224,11 +205,11 @@ DateTime? todoToDate(Object? now) {
     return DateTime.fromMillisecondsSinceEpoch(now.toInt());
   }
   if (now is String && now.isNotEmpty) {
-    final p = todoParseIsoParts(now);
+    final p = isoParts(now);
     // ⚠️ JS 的 `new Date(y, m - 1, d)` 是 **0 基月**；Dart 的 `DateTime` 是 **1 基月**
-    //   → Dart 侧必须**原样传 `p['m']`**（减一 = 整体差一个月 → 移植缺陷）。
-    if (p != null) return DateTime(p['y']!, p['m']!, p['d']!);
-    return DateTime.tryParse(now);
+    //   → Dart 侧必须**原样传 `p.month`**（减一 = 整体差一个月 → 移植缺陷）。
+    if (p != null) return DateTime(p.year, p.month, p.day);
+    return parseTimestamp(now);
   }
   return null;
 }
@@ -254,32 +235,31 @@ int todoToMillis(Object? v) {
 
 /// 日期加减天（**按 UTC 日历算**，不受夏令时影响）。
 String todoAddDaysIso(Object? iso, int n) {
-  final p = todoParseIsoParts(iso);
+  final p = isoParts(iso);
   if (p == null) return '';
-  // ⚠️ 同上：Dart 的 `DateTime.utc` 是 **1 基月** → 原样传 `p['m']`。
-  final dt = DateTime.utc(p['y']!, p['m']!, p['d']!);
-  final shifted = DateTime.utc(dt.year, dt.month, dt.day + n);
+  // ⚠️ 同上：Dart 的 `DateTime.utc` 是 **1 基月** → 原样传 `p.month`。
+  final shifted = DateTime.utc(p.year, p.month, p.day + n);
   return todoFmtIso(shifted.year, shifted.month, shifted.day);
 }
 
 /// 日期加减月（**月末对齐**：目标月没有对应日 → 取该月最后一天）。
 String todoAddMonthsIso(Object? iso, int n) {
-  final p = todoParseIsoParts(iso);
+  final p = isoParts(iso);
   if (p == null) return '';
-  final total = p['y']! * 12 + (p['m']! - 1) + n;
+  final total = p.year * 12 + (p.month - 1) + n;
   final y = (total / 12).floor();
   final m = total - y * 12 + 1;
-  final d = p['d']! < todoDaysInMonth(y, m) ? p['d']! : todoDaysInMonth(y, m);
+  final d = p.day < todoDaysInMonth(y, m) ? p.day : todoDaysInMonth(y, m);
   return todoFmtIso(y, m, d);
 }
 
 /// 两个 `YYYY-MM-DD` 相差几天（b − a）。
 int todoDayDiffIso(Object? a, Object? b) {
-  final pa = todoParseIsoParts(a);
-  final pb = todoParseIsoParts(b);
+  final pa = isoParts(a);
+  final pb = isoParts(b);
   if (pa == null || pb == null) return 0;
-  final ta = DateTime.utc(pa['y']!, pa['m']!, pa['d']!);
-  final tb = DateTime.utc(pb['y']!, pb['m']!, pb['d']!);
+  final ta = DateTime.utc(pa.year, pa.month, pa.day);
+  final tb = DateTime.utc(pb.year, pb.month, pb.day);
   return todoJsRound(
     (tb.difference(ta).inMilliseconds / todoMsPerDay).toDouble(),
   );
@@ -319,11 +299,14 @@ String todoTidyText(Object? s) {
 }
 
 // 备注保留逐行追加的边界；标题仍然折叠全部空白。
-String _tidyNote(Object? value) => (value?.toString() ?? '')
-    .split(RegExp(r'\r?\n'))
-    .map(todoTidyText)
-    .where((line) => line.isNotEmpty)
-    .join('\n');
+String _tidyNote(Object? value) => value == null || value == ''
+    ? ''
+    : value
+          .toString()
+          .split(RegExp(r'\r?\n'))
+          .map(todoTidyText)
+          .where((line) => line.isNotEmpty)
+          .join('\n');
 
 /// 裁剪到上限（**按字符数**）。
 String todoClip(Object? s, int max) {
@@ -552,15 +535,30 @@ List<TodoTask> _normalizeTasks(
 ) {
   final out = <TodoTask>[];
   if (arr is! List) return out;
-  final used = <String>{};
+  // 分开记录原名和末尾下划线数量，避免为每次试号构造并散列越来越长的字符串。
+  final nextSuffix = <(String, int), int>{};
   for (final raw in arr) {
     final task = normalize(raw, out.length, now);
     if (task == null) continue;
-    var id = task['id'] as String;
-    while (!used.add(id)) {
-      id = '${id}_';
+    final id = task['id'] as String;
+    var end = id.length;
+    while (end > 0 && id.codeUnitAt(end - 1) == 95) {
+      end--;
     }
-    task['id'] = id;
+    final base = end == id.length ? id : id.substring(0, end);
+    final original = id.length - end;
+    var suffix = original;
+    // 已占用的后缀指向下一个候选。输入中原有的下划线也按原顺序参与分配。
+    while (true) {
+      final next = nextSuffix[(base, suffix)];
+      if (next == null) break;
+      suffix = next;
+    }
+    nextSuffix[(base, suffix)] = suffix + 1;
+    if (suffix != original) {
+      nextSuffix[(base, original)] = suffix + 1;
+      task['id'] = id.padRight(base.length + suffix, '_');
+    }
     out.add(task);
   }
   return out;
@@ -1056,30 +1054,30 @@ String _stepDue(String iso, String repeat, int k) {
 
 /// 下一条的到期日（**基于原到期日推算**）。
 String todoNextDue(Object? iso, Object? repeat, Object? todayIso) {
-  final start = _validDateParts(iso);
+  final start = calendarDate(iso);
   if (start == null) return '';
   final origin = iso.toString();
   final r = todoNormalizeRepeat(repeat);
   if (r == todoRepeatNone) return origin;
-  final target = _validDateParts(todayIso);
+  final target = calendarDate(todayIso);
   final today = target == null ? '' : todayIso.toString();
   // 原逻辑先走一期，再最多顺延 20000 次。只在四位年份内直接跳期，
   // 早期年份保留原格式化后按字符串比较的行为。
   const limit = 20001;
   var k = 1;
-  if (target != null && start['y']! >= 1000 && today.compareTo(origin) > 0) {
-    final y = start['y']!;
-    final m = start['m']!;
-    final d = start['d']!;
+  if (target != null && start.year >= 1000 && today.compareTo(origin) > 0) {
+    final y = start.year;
+    final m = start.month;
+    final d = start.day;
     if (r == todoRepeatDaily || r == todoRepeatWeekly) {
-      final to = DateTime.utc(target['y']!, target['m']!, target['d']!);
+      final to = DateTime.utc(target.year, target.month, target.day);
       final gap = to.difference(DateTime.utc(y, m, d)).inDays;
       if (r == todoRepeatDaily) {
         return gap <= limit ? today : todoAddDaysIso(origin, limit);
       }
       k = ((gap + 6) ~/ 7).clamp(1, limit);
     } else {
-      final months = (target['y']! - y) * 12 + target['m']! - m;
+      final months = (target.year - y) * 12 + target.month - m;
       k = (r == todoRepeatMonthly ? months : months ~/ 12).clamp(1, limit);
     }
   }
@@ -1310,102 +1308,5 @@ String todoExportTasksJson(Object? tasks, [Object? opts]) {
     'exportedAt': legacy ? opts : o['exportedAt'],
     'now': legacy ? opts : o['now'],
   });
-  return _todoPrettyJson(payload);
-}
-
-/// 缩进 2 空格的 JSON（与 JS `JSON.stringify(v, null, 2)` 同形）。
-String _todoPrettyJson(Object? value) {
-  final buffer = StringBuffer();
-  _todoWriteJson(buffer, value, 0);
-  return buffer.toString();
-}
-
-void _todoWriteJson(StringBuffer out, Object? value, int depth) {
-  final pad = '  ' * depth;
-  final padInner = '  ' * (depth + 1);
-  if (value == null) {
-    out.write('null');
-    return;
-  }
-  if (value is String) {
-    out.write(_todoJsonQuote(value));
-    return;
-  }
-  if (value is bool) {
-    out.write(value ? 'true' : 'false');
-    return;
-  }
-  if (value is num) {
-    if (value is int) {
-      out.write(value.toString());
-    } else if (value.isNaN || value.isInfinite) {
-      out.write('null');
-    } else if (value == value.roundToDouble() && value.abs() < 1e21) {
-      out.write(value.toInt().toString());
-    } else {
-      out.write(value.toString());
-    }
-    return;
-  }
-  if (value is List) {
-    if (value.isEmpty) {
-      out.write('[]');
-      return;
-    }
-    out.write('[\n');
-    for (var i = 0; i < value.length; i++) {
-      out.write(padInner);
-      _todoWriteJson(out, value[i], depth + 1);
-      out.write(i == value.length - 1 ? '\n' : ',\n');
-    }
-    out.write('$pad]');
-    return;
-  }
-  if (value is Map) {
-    if (value.isEmpty) {
-      out.write('{}');
-      return;
-    }
-    final keys = value.keys.map((Object? k) => k.toString()).toList();
-    out.write('{\n');
-    for (var i = 0; i < keys.length; i++) {
-      out.write('$padInner${_todoJsonQuote(keys[i])}: ');
-      _todoWriteJson(out, value[keys[i]], depth + 1);
-      out.write(i == keys.length - 1 ? '\n' : ',\n');
-    }
-    out.write('$pad}');
-    return;
-  }
-  out.write(_todoJsonQuote(value.toString()));
-}
-
-String _todoJsonQuote(String s) {
-  final out = StringBuffer('"');
-  for (final ch in s.split('')) {
-    switch (ch) {
-      case '"':
-        out.write(r'\"');
-      case r'\':
-        out.write(r'\\');
-      case '\n':
-        out.write(r'\n');
-      case '\r':
-        out.write(r'\r');
-      case '\t':
-        out.write(r'\t');
-      case '\b':
-        out.write(r'\b');
-      case '\f':
-        out.write(r'\f');
-      default:
-        final code = ch.codeUnitAt(0);
-        if (code < 0x20) {
-          out.write('\\u${code.toRadixString(16).padLeft(4, '0')}');
-        } else {
-          out.write(ch);
-        }
-    }
-  }
-  out.write('"');
-  return out.toString();
+  return exportJson(payload, spaces: 2);
 }
