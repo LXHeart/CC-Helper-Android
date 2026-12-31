@@ -4,13 +4,32 @@ part of 'chat_controller.dart';
 final _memoryQuery = RegExp('查找记忆|查记忆|搜记忆|搜索记忆|我喜欢什么|我之前说过|我记过|你还记得|我的记忆');
 // 仅业务动作或针对本人数据的明确查询可以切入独立工具模型。
 // 讨论记账、习惯、体重等话题本身不构成操作请求。
+const _domain =
+    '(?:[待代]办|日程|行程|闹钟|提醒|定时任务|习惯|打卡|账单|记账|收支|消费|收入|支出|预算|订阅|笔记|备忘录|物品|保质期|体重|睡眠记录|饮水记录|运动记录)';
 final _businessAction = RegExp(
-  '^(?:请)?(?:帮我|给我|我要|我想)?(?:找一下|提醒我|记一笔|记一下|记账|打卡|签到|记下|备忘)|'
-  '(?:查|看|删|清空|统计|建|添加|改|取消|撤销|安排|完成|记录|保存|打卡).{0,12}(?:[待代]办|习惯|日程|账单|记账|收支|消费|收入|支出|笔记|备忘录|物品|保质期|体重|睡眠记录)|'
-  '(?:我|最近|上周|本周|这周|昨天|今天|明天|本月|这个月|上个月).{0,12}(?:[待代]办|日程|消费|花了|收入|支出|记账|体重|睡眠记录|打卡|笔记).{0,8}(?:多少|几笔|有哪些|有什么|情况|了吗|统计)|'
-  '(?:待办|日程|笔记|保质期|睡眠记录|习惯).{0,8}(?:有几|有哪些|多少|查询|打卡|到期)',
+  '^(?:请|麻烦)?(?:你)?(?:帮我|给我|我要|我想)?(?:找一下|提醒我|记一笔|记一下|记账|打卡|签到|记下|备忘)|'
+  '(?:查|看|找|搜|列出|删|清空|统计|建|新增|添加|加个|加到|加进|设个|设置|定个|改|取消|撤销|安排|完成|记录|保存|存到|写进|打卡|暂停|恢复).{0,16}$_domain|'
+  '(?:我|最近|上周|本周|这周|昨天|今天|明天|本月|这个月|上个月).{0,12}(?:$_domain|花了).{0,8}(?:多少|几笔|有哪些|有什么|情况|了吗|统计)|'
+  '$_domain.{0,12}(?:有几|有哪些|多少|查询|打卡|到期|改到|改成|挪到|推迟|提前|设成|设置|标为|暂停|取消|删掉)|'
+  '(?:帮我|给我|麻烦你|让你).{0,24}(?:提醒我|叫醒我|记一笔|记下来|记到|记成|打个卡|打卡)|'
+  '(?:点|分钟|小时|明天|今天|后天|[0-9]:[0-9]).{0,12}(?:提醒我|叫醒我|响闹钟)',
 );
-final _discussion = RegExp('为什么|如何|怎样|怎么理解|是什么|解释|原理|有什么区别|天气预报|教程');
+final _discussion = RegExp(
+  '为什么|如何|怎样|怎么(?!样了)|是什么|解释|原理|有什么区别|天气预报|教程|举例|假如|如果|他说|她说|请勿|不要帮我|别帮我',
+);
+
+bool _asksForAction(String words) =>
+    !_discussion.hasMatch(words) &&
+    (_businessAction.hasMatch(words) ||
+        LocalCommand.query(words) != null ||
+        LocalCommand.writing(words) != null ||
+        LocalCommand.missingAmount(words) != null);
+
+// 口语不一定包含固定动词。只在已有意图模型的许可范围内交给它判断，
+// 分类器只会返回可选操作，不会执行模型提供的写入参数。
+final _askPlanner = RegExp(
+  '^(?:请你|帮我|给我|麻烦你|能不能帮我|我想让你|我想把|我要把).{0,48}$_domain',
+);
 final _explicitTool = RegExp('^(?:请)?(?:帮我)?(?:使用|调用)(?:AI|业务)?工具');
 final _preferenceRequest = RegExp('提取.{0,5}偏好|分析我的偏好');
 Set<AiCapability> _fileTasks(List<ChatAttachment> attachments) => {
@@ -49,7 +68,12 @@ AiCapability _taskFor(
   if (attachments.isNotEmpty) return AiCapability.document;
   if (_memoryQuery.hasMatch(words)) return AiCapability.semantic;
   if (_explicitTool.hasMatch(words)) return AiCapability.tools;
-  if (!_discussion.hasMatch(words) && _businessAction.hasMatch(words)) {
+  if (pool.permits(AiCapability.intent) &&
+      !_discussion.hasMatch(words) &&
+      _askPlanner.hasMatch(words)) {
+    return AiCapability.intent;
+  }
+  if (_asksForAction(words)) {
     return pool.assignmentFor(AiCapability.intent) != null
         ? AiCapability.intent
         : AiCapability.tools;
@@ -70,6 +94,30 @@ class _ModelTurn {
   int? notesRevision, memoryRevision;
   String? memoryBlock;
   bool prepared = false;
+
+  // 模型没有读过系统权限。发生矛盾时只展示实际工具状态，不自动重试写入。
+  static final _denial = RegExp(
+    r'(没有|无权|未获|缺少|没有获得|不具备|未开|未授).{0,24}权限|权限(不足|未开|未授|受限)',
+  );
+  bool _hasCard = false, _pending = false, _failed = false;
+  void recordResult(ToolResult result) {
+    _hasCard = true;
+    _pending |= result.status == ToolStatus.confirmPending;
+    _failed |= result.status == ToolStatus.failed;
+  }
+
+  String? constraintNotice;
+  String checkedReply(String reply) {
+    if (constraintNotice != null) return constraintNotice!;
+    if (capability != AiCapability.tools ||
+        _failed ||
+        !_denial.hasMatch(reply)) {
+      return reply;
+    }
+    if (_pending) return '请核对待确认卡，确认后才会保存。';
+    if (_hasCard) return '请查看本次操作的结果卡。';
+    return '这次没有执行操作。请补充要处理的具体事项。';
+  }
 
   PoolProvider get provider => pool.providerFor(capability)!;
   String get model => pool.modelFor(capability)!;

@@ -80,8 +80,24 @@ class ModelCallHistory extends ChangeNotifier
   /// 最多保留的记录条数。
   static const limit = 100;
 
+  final _turns = <String, TurnTiming>{};
+
+  /// 松手和提交共用同一个时钟。
+  void begin(String id, TurnInput input) {
+    if (!RegExp(r'^(private-)?m[0-9]{1,20}$').hasMatch(id)) return;
+    _turns.putIfAbsent(id, () => TurnTiming._(input));
+    if (_turns.length > limit) _turns.remove(_turns.keys.first);
+  }
+
+  /// 查询一条操作的耗时。
+  TurnTiming? timing(String? id) => _turns[id];
+
+  /// 当前进程的计时记录，按发送顺序倒排。
+  Iterable<TurnTiming> get timings => _turns.values.toList().reversed;
+
   /// 清空本次运行的记录。
   void clear() {
+    _turns.clear();
     _calls = const [];
     notifyListeners();
   }
@@ -166,5 +182,137 @@ class ModelCallHistory extends ChangeNotifier
         ? '已隐藏'
         : value;
     return '云端 · ${safe(model)} · ${safe(provider.name)}';
+  }
+}
+
+/// 仅记录同一单调时钟上的首次事件，不累加并行阶段。
+enum TurnStage {
+  /// 气泡完成首帧。
+  frame('气泡'),
+
+  /// 收到最终识别文本。
+  asr('识别'),
+
+  /// 语音整理结束，可能跳过。
+  polished('定稿'),
+
+  /// 语音回放写入完成。
+  audio('回放就绪'),
+
+  /// 离开输入队列。
+  dispatch('派发'),
+
+  /// 模型队列启动。
+  started('出队'),
+
+  /// 请求交给传输层。
+  assembled('组装'),
+
+  /// 实际可用文字。
+  text('首字'),
+
+  /// 首张业务卡。
+  card('首卡'),
+
+  /// 已登记可接续状态。
+  ready('可接话'),
+
+  /// 云端队列释放，失败时可能仍有本地处理。
+  released('队列释放'),
+
+  /// 本次队列释放。
+  end('结束'),
+
+  /// 用户点击确认。
+  confirm('确认'),
+
+  /// 写入收到回执。
+  saved('保存');
+
+  const TurnStage(this.label);
+
+  /// 耗时列表中的短名称。
+  final String label;
+}
+
+/// 输入来源，不包含原始内容。
+enum TurnInput {
+  /// 文字输入。
+  text('文字'),
+
+  /// 按住说话。
+  voice('语音'),
+
+  /// 带附件的消息。
+  file('附件');
+
+  const TurnInput(this.label);
+
+  /// 列表中的输入类型。
+  final String label;
+}
+
+/// 一次前台操作的本机计时。只接受固定事件、计数和操作编号。
+class TurnTiming {
+  TurnTiming._(this.input);
+  final Stopwatch _watch = Stopwatch()..start();
+  final _marks = <TurnStage, int>{};
+
+  /// 起始输入方式。
+  final TurnInput input;
+
+  /// 已发出的请求数，含续轮。
+  int requests = 0;
+
+  /// 所有请求的工具定义数量之和。
+  int tools = 0;
+
+  /// 传输层报告的请求体字节数。
+  int bytes = 0;
+
+  /// 失败次数。
+  int failures = 0;
+
+  /// 距离发送的毫秒数。
+  int? operator [](TurnStage stage) => _marks[stage];
+
+  /// 同一阶段只记首次到达。
+  void mark(TurnStage stage) {
+    if (stage == TurnStage.end) {
+      _marks.remove(stage);
+    }
+    _marks.putIfAbsent(stage, () => _watch.elapsedMilliseconds);
+  }
+
+  /// 在实际发送时登记，避免为测量重复编码附件。
+  void Function(int, int) startRequest(int count) {
+    mark(TurnStage.assembled);
+    requests++;
+    tools += count;
+    var previous = 0;
+    return (sent, total) {
+      if (sent > previous) {
+        bytes += sent - previous;
+        previous = sent;
+      }
+    };
+  }
+
+  /// 用户阅读时长与保存等待分别计算。
+  String get summary {
+    final click = this[TurnStage.confirm];
+    final card = this[TurnStage.card];
+    final saved = this[TurnStage.saved];
+    return [
+      for (final m in _marks.entries)
+        if (m.key != TurnStage.confirm && m.key != TurnStage.saved)
+          '${m.key.label} ${m.value}ms',
+      if (click != null && card != null) '等待确认 ${click - card}ms',
+      if (click != null && saved != null) '保存 ${saved - click}ms',
+      '请求 $requests 次',
+      '工具 $tools 项',
+      '$bytes B',
+      if (failures > 0) '失败 $failures 次',
+    ].join(' · ');
   }
 }

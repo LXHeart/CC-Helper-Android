@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:cc_helper_app/settings/model_calls.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -21,11 +25,15 @@ import 'notes_sentinel_test.dart' as fixture;
 // Exercise the production queue, model-pool client, HTTP serialization and
 // attachment reader together. All user data and model replies are synthetic.
 void main() {
+  final http = HttpOverrides.current;
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides.global = http;
   late ProviderContainer c;
   late ChatController chat;
   late FakeSecureSecretStore store;
   late MemoryNotesEgressConsentStore consent;
   final requests = <({String path, Map<String, Object?> body})>[];
+  Completer<void>? hold;
   late Directory dir;
 
   Future<void> prepare({
@@ -34,6 +42,7 @@ void main() {
     bool old = false,
     bool sameDocument = false,
     bool failFirst = false,
+    List<List<int>> replies = const [],
     Map<AiCapability, String> routes = const {},
   }) async {
     dir = await Directory.systemTemp.createTemp('cc-test-artifacts-');
@@ -50,16 +59,21 @@ void main() {
         await r.response.close();
         return;
       }
+      if (hold != null && requests.length == 2) await hold!.future;
       r.response.headers.contentType = ContentType('text', 'event-stream');
-      r.response.add(switch (body['model']) {
-        'receipt' => fixture.sseText('测试商店|13.25|2025-01-02|购物'),
-        'tools' when requests.length == 1 => fixture.sseToolCall(
-          'first',
-          'notes.query',
-          {'keyword': '充电器'},
-        ),
-        _ => fixture.sseText('已回复'),
-      });
+      r.response.add(
+        requests.length <= replies.length
+            ? replies[requests.length - 1]
+            : switch (body['model']) {
+                'receipt' => fixture.sseText('测试商店|13.25|2025-01-02|购物'),
+                'tools' when requests.length == 1 => fixture.sseToolCall(
+                  'first',
+                  'notes.query',
+                  {'keyword': '充电器'},
+                ),
+                _ => fixture.sseText('已回复'),
+              },
+      );
       await r.response.close();
     });
     final providers = [
@@ -198,6 +212,154 @@ void main() {
     }
     fail('处理未结束，未获得稳定的对话终态');
   }
+
+  for (final restricted in [true, false]) {
+    test('核对预算范围并读回总额 $restricted', () async {
+      await prepare(
+        replies: [
+          fixture.sseToolCall('b1', 'ledger.budget.set', {
+            'amount': 800,
+            'month': '2027-01',
+          }),
+          fixture.sseText('完成'),
+        ],
+      );
+      final budget = c.read(toolServicesProvider).ledgerBudgetCommands!;
+      expect(
+        (await budget.setBudget(monthKey: '2027-01', amountCents: 300000)).ok,
+        isTrue,
+      );
+      await send(restricted ? '帮我设置2027年1月的餐饮预算800元' : '帮我设置2027年1月的总预算800元');
+      final data = (await budget.read()).data! as Map<String, dynamic>;
+      expect(
+        ((data['budgets'] as List).single as Map)['amountCents'],
+        restricted ? 300000 : 80000,
+      );
+      if (restricted) expect(requests, isEmpty);
+    });
+    test('核对习惯频率并读回记录 $restricted', () async {
+      await prepare(
+        replies: [
+          fixture.sseToolCall('h1', 'habit.add', {'name': '运动'}),
+          fixture.sseText('完成'),
+        ],
+      );
+      await send(restricted ? '给我设置一个每周运动三次的习惯' : '给我设置一个每天运动的习惯');
+      final habits =
+          (await c.read(toolServicesProvider).habitsCommands!.store.loadState())
+              .habits;
+      expect(habits.map((h) => h.name), restricted ? isEmpty : ['运动']);
+    });
+  }
+  test('模型返回未知分类或错误金额时不写入', () async {
+    await prepare(
+      replies: [
+        for (var i = 0; i < 2; i++)
+          fixture.sseToolCall('wrong$i', 'ledger.budget.set', {
+            'amount': 880,
+            'month': '2027-01',
+          }),
+      ],
+    );
+    await send('帮我设置2027年1月的园艺预算880元');
+    await send('帮我设置2027年1月的总预算800元');
+    expect(requests, hasLength(2));
+    final data =
+        (await c.read(toolServicesProvider).ledgerBudgetCommands!.read()).data!
+            as Map<String, dynamic>;
+    expect(data['budgets'], isEmpty);
+  });
+  for (final words in ['帮我查询运动习惯', '我不添加运动习惯', '给我设置每礼拜运动一次的习惯']) {
+    test('误报新增不保存 $words', () async {
+      await prepare(
+        replies: [
+          fixture.sseToolCall('h', 'habit.add', {'name': '运动'}),
+        ],
+      );
+      await send(words);
+      expect(
+        (await c.read(toolServicesProvider).habitsCommands!.store.loadState())
+            .habits,
+        isEmpty,
+      );
+    });
+  }
+  test('分组数字不能只保存末段', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('a', 'ledger.add', {
+          'amount': 200,
+          'category': '餐饮',
+        }),
+      ],
+    );
+    await send('帮我记一笔午餐1,200元');
+    expect(await c.read(toolServicesProvider).ledger.list(), isEmpty);
+  });
+  test('首次失败后重试按最后一次释放计时', () async {
+    await prepare(failFirst: true);
+    final user = (await send('重试前后计时')).first;
+    final timing = modelCalls.timing(user.id)!;
+    final first = timing[TurnStage.end]!;
+    chat.retry(user.id);
+    for (
+      var i = 0;
+      i < 200 &&
+          c.read(chatControllerProvider).entries.first.status !=
+              ChatStatus.done;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(requests, hasLength(2));
+    expect(timing.requests, 2);
+    expect(timing[TurnStage.end], greaterThan(first));
+    expect(
+      timing[TurnStage.end],
+      greaterThanOrEqualTo(timing[TurnStage.text]!),
+    );
+  });
+  test('扣住续轮可独立观察首卡和结束', () async {
+    hold = Completer<void>();
+    await prepare(
+      replies: [
+        fixture.sseToolCall('t1', 'todo.add', {
+          'title': '领取物品',
+          'dueDate': '明天',
+          'dueTime': '16:00',
+          'reminderMode': 'atDeadline',
+        }),
+        fixture.sseText('请核对'),
+      ],
+    );
+    final done = send('麻烦你把明天下午四点领取物品加到待办里面去');
+    for (var i = 0; i < 200 && requests.length < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    final timing = modelCalls.timing(
+      c.read(chatControllerProvider).entries.first.id,
+    )!;
+    expect(requests, hasLength(2));
+    expect(timing.requests, 2);
+    expect(timing[TurnStage.ready], isNull);
+    expect(timing[TurnStage.card], isNotNull);
+    expect(timing[TurnStage.end], isNull);
+    hold!.complete();
+    hold = null;
+    await done;
+    expect(timing[TurnStage.ready], isNotNull);
+    expect(
+      timing[TurnStage.end],
+      greaterThanOrEqualTo(timing[TurnStage.card]!),
+    );
+    expect(
+      timing.bytes,
+      requests.fold<int>(
+        0,
+        (sum, r) => sum + utf8.encode(jsonEncode(r.body)).length,
+      ),
+    );
+  });
 
   for (final words in [
     '不要把这份资料发到网上',
@@ -548,6 +710,78 @@ void main() {
       expect(requests.single.path, '/a/chat/completions');
       expect(requests.single.body['model'], 'chat');
       expect(requests.single.body, isNot(contains('tools')));
+    });
+  }
+
+  test('分配不同模型时，本机待办改口不出网，也不尝试创建独立闹钟', () async {
+    await prepare();
+    await send('明天下午四点提醒我领取物品');
+    final entries = await send('就是让你设置待办 然后待办设置闹钟 提前十分钟');
+    expect(entries.last.text, contains('15:50 闹钟响铃'));
+    expect(requests, isEmpty);
+    final pending = c.read(confirmationRegistryProvider).pending.single;
+    expect(pending.toolId, 'todo.add');
+    expect(pending.args['reminderChannel'], 'alarm');
+    expect(pending.args['reminderOffset'], '10m');
+    expect(pending.args['dueTime'], '16:00');
+  });
+
+  test('模型创建的单条待办确认卡能本机续接，忽略无依据的权限否认', () async {
+    await prepare(
+      replies: [
+        fixture.sseToolCall('todo1', 'todo.add', {
+          'title': '领取物品',
+          'dueDate': '明天',
+          'dueTime': '16:00',
+          'reminderMode': 'atDeadline',
+        }),
+        fixture.sseText('当前对话没有待办写入或闹钟设置权限。'),
+      ],
+    );
+    final initial = await send('麻烦你把明天下午四点领取物品加到待办里面去');
+    expect(requests, hasLength(2));
+    expect(initial.any((e) => e.text.contains('没有待办写入')), isFalse);
+    final registry = c.read(confirmationRegistryProvider);
+    final old = registry.pending.single.confirmationId;
+    await send('提前十分钟用闹钟提醒');
+    final entries = await send('算了，改成五点');
+    expect(entries.last.text, contains('17:00 领取物品'));
+    expect(entries.last.text, contains('16:50 闹钟响铃'));
+    expect(registry.pending.single.args['reminderChannel'], 'alarm');
+    expect(await chat.confirmAndRun(old), isFalse);
+    expect(requests, hasLength(2));
+  });
+
+  for (final words in [
+    '麻烦你把取快递加到我的待办里面，周五日落前叫我',
+    '帮我把下周日程里的组会挪到周四',
+
+    '帮我把这周的采购支出记到另一笔账单',
+    '麻烦你把门锁的说明写进备忘录',
+    '我想查一下睡眠记录里最晚入睡的一天',
+    '把水果保质期改到下周五',
+    '把上个月体重记录里最高的那条删掉',
+
+    '帮我暂停报纸订阅',
+    '帮我找一下每天早上的定时任务',
+  ]) {
+    test('跨业务口语交给工具模型且不能虚构权限 $words', () async {
+      await prepare(replies: [fixture.sseText('当前对话没有写入权限，请手动设置。')]);
+      final entries = await send(words);
+      expect(requests.single.body['model'], 'tools');
+      expect(requests.single.body['tools'], isNotEmpty);
+      expect(entries.last.text, contains('没有执行操作'));
+      expect(entries.last.text, isNot(contains('权限')));
+      expect(c.read(confirmationRegistryProvider).pending, isEmpty);
+    });
+  }
+  for (final words in ['怎么设置待办提醒', '请解释一下日程和闹钟的区别', '如果设置预算会怎样', '他说要修改笔记']) {
+    test('讨论不向独立工具模型发送 $words', () async {
+      await prepare();
+      await send(words);
+      expect(requests.single.body['model'], 'chat');
+      expect(requests.single.body, isNot(contains('tools')));
+      expect(jsonEncode(requests.single.body), isNot(contains('没有业务工具权限')));
     });
   }
 

@@ -38,6 +38,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import '../settings/model_calls.dart';
 import 'asr_client.dart';
 
 /// ASR 服务商基址（国内域名；ai.js 实测口径 + C-2 冻结契约）。
@@ -145,6 +146,7 @@ class DioAsrClient implements AsrClient {
       unawaited(req.cancelled?.then((_) => token.cancel()));
       final response = await _dio.post<String>(
         '${baseUrl.replaceAll(RegExp(r'/$'), '')}$path',
+        onSendProgress: modelCalls.timing(req.operationId)?.startRequest(0),
         data: form,
         cancelToken: token,
         options: Options(

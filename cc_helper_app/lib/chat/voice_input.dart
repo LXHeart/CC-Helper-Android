@@ -501,6 +501,7 @@ class VoiceInputController extends ChangeNotifier {
       duration: duration,
       result: completion.future,
     );
+    modelCalls.begin(_operationId, TurnInput.voice);
     _activeSubmission = submission;
     onSubmitted?.call(submission);
     try {
@@ -648,6 +649,7 @@ class VoiceInputController extends ChangeNotifier {
         final upload = _cancelUpload = Completer<void>();
         final result = await asrClient.recognize(
           AsrRequest(
+            operationId: _operationId,
             audio: audio,
             format: 'wav',
             cancelled: upload.future,
@@ -716,6 +718,7 @@ class VoiceInputController extends ChangeNotifier {
       audio.fillRange(0, audio.length, 0);
     }
     if (_disposed || _cancelled) return;
+    modelCalls.timing(_operationId)?.mark(TurnStage.asr);
     final source = cleanVoiceText(transcript);
     if (source.isEmpty) {
       _emit(
@@ -745,6 +748,7 @@ class VoiceInputController extends ChangeNotifier {
       _record(AiCapability.polish, ModelCallStatus.completeCommand);
     }
     final text = quick ?? await _polishOrFallback(source);
+    modelCalls.timing(_operationId)?.mark(TurnStage.polished);
     if (text == null || text.isEmpty || !_unchanged(AiCapability.polish)) {
       return;
     }

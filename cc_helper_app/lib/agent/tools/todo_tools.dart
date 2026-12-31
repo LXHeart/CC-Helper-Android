@@ -361,7 +361,7 @@ class TodoAddTool extends _TodoTool {
       channel: reminder['channel'],
       mode: reminder['mode'],
     );
-    if (alarmError != null)
+    if (alarmError != null) {
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -370,6 +370,7 @@ class TodoAddTool extends _TodoTool {
           reason: alarmError,
         ),
       );
+    }
     // ⚠️ PA-1A · C1 / T2：预估时长从工具参数直达命令层（生产经
     //   PersistedTodoRepository.add → TodoCommands.add；内存路径由仓储保形）。
     //   写侧 5–480、步进 5 整次拒绝（B6），不截断、不钳制。
@@ -379,13 +380,16 @@ class TodoAddTool extends _TodoTool {
       final confirmationId =
           'todo.add:${ctx.messageId ?? 'chat'}:${title.trim()}';
       final dueText = todoDueDisplay(dueDate, dueTime);
+      final reminderText = reminder['mode'] == 'off'
+          ? '不设提醒'
+          : '提醒方式为${todoReminderLabel(reminder)}';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
         question: '要加一条待办「${title.trim()}」吗？',
         scope:
             '到期：$dueText。'
             '${repeatArg == "none" ? "" : "${todoRepeatLabel(repeatArg)}重复。"}'
-            '${reminder["mode"] == "off" ? "不设提醒。" : ""}'
+            '$reminderText。'
             '确认后才会加入待办，取消不会写入。',
         irreversible: '确认后会按上面的日期和提醒安排。',
       );
@@ -1099,7 +1103,7 @@ class TodoUpdateTool extends _TodoTool {
       channel: reminder?['channel'],
       mode: reminder?['mode'],
     );
-    if (alarmError != null)
+    if (alarmError != null) {
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -1108,6 +1112,7 @@ class TodoUpdateTool extends _TodoTool {
           reason: alarmError,
         ),
       );
+    }
     if (reminder != null) {
       final previous = updated.reminder;
       updated = updated.copyWith(

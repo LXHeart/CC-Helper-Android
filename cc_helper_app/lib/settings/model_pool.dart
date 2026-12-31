@@ -952,6 +952,7 @@ class _PoolLlmClient implements LlmClient {
             .chat(
               LlmRequest(
                 model: model,
+                operationId: request.operationId,
                 messages: request.messages,
                 tools: request.tools,
                 stream: request.stream,

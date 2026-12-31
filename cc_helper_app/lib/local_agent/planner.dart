@@ -188,7 +188,7 @@ class LocalPlanner {
   };
   static final _read = RegExp('查|搜|看看|看一下|找|列出|统计|多少|哪些|什么|有没有|情况|总共');
   static final _write = RegExp(
-    '提醒我|添加|新建|新增|增加|加到|加个|写进|记一笔|记笔|记一下账|安排一|打个卡|签到',
+    '提醒我|添加|新建|新增|增加|加到|加个|加进|写进|存到|记下来|记一笔|记笔|记一下账|安排一|打个卡|签到|(?:设置?|创建)(?:个|一个|一条)?(?:[待代]办|日程|笔记)',
   );
   static final Map<LocalAction, RegExp> _scope = {
     LocalAction.open: RegExp('未完成|没做完|没完成|未做完'),

@@ -175,6 +175,8 @@ import 'voice_submission.dart';
 //   （含单测 override）继续可用，不需要逐处改 import。
 export '../storage/storage_session.dart' show storageSessionProvider;
 
+import 'action_constraints.dart';
+
 part 'device_chat.dart';
 part 'turn_models.dart';
 part 'special_models.dart';
@@ -665,6 +667,61 @@ class ChatController extends Notifier<ChatState> {
     return draft;
   }
 
+  // 接续上一句用户亲口说出的事项，仅本机使用，不把私密语音回放到模型。
+  ReminderRequest? _todoCorrection(
+    String text,
+    _Draft? prior,
+    ChatEntry? reply,
+    ChatEntry entry,
+  ) {
+    final options = ReminderRequest.reminderChange(text, prior?.task);
+    if (options == null ||
+        prior != null ||
+        reply == null ||
+        reply.role != ChatRole.agent ||
+        reply.status != ChatStatus.done ||
+        reply.card != null ||
+        reply.localAnswer != null ||
+        reply.historyReadOnly) {
+      return options;
+    }
+    final last = state.entries.takeWhile((e) => e.id != reply.id).lastOrNull;
+    if (last == null ||
+        last.role != ChatRole.user ||
+        last.status != ChatStatus.done ||
+        last.historyReadOnly ||
+        last.attachments.isNotEmpty ||
+        todayIso(last.createdAt) != todayIso(entry.createdAt) ||
+        entry.createdAt.isBefore(last.createdAt) ||
+        entry.createdAt.difference(last.createdAt) >=
+            const Duration(minutes: 10)) {
+      return options;
+    }
+    return ReminderRequest.reminderChange(
+      text,
+      ReminderRequest.statement(last.text, replaceAlarm: options.minutes > 0),
+    );
+  }
+
+  void _continuePendingTodo(String userId) {
+    final entries = ref
+        .read(confirmationRegistryProvider)
+        .pending
+        .where((p) => p.messageId == userId);
+    if (entries.length != 1 || entries.single.toolId != 'todo.add') return;
+    final pending = entries.single;
+    final card = _cardEntryByConfirmation[pending.confirmationId];
+    final task = ReminderRequest.fromPendingTodo(pending.args);
+    if (card == null || task == null) return;
+    modelCalls.timing(userId)?.mark(TurnStage.ready);
+    _draft = _Draft(
+      card.entryId,
+      userId,
+      task: task,
+      pendingId: pending.confirmationId,
+    );
+  }
+
   NavIntent? _navigation(String text, {String? before}) {
     final nav = parseNavIntent(text);
     if (nav == null) return null;
@@ -1142,6 +1199,14 @@ class ChatController extends Notifier<ChatState> {
         ? attachmentMessagePlaceholder(attachments)
         : raw.trim();
     final id = _submissionId(attachments, words: raw.trim());
+    modelCalls.begin(
+      id,
+      attachments.isNotEmpty
+          ? TurnInput.file
+          : source == RecordSource.voice
+          ? TurnInput.voice
+          : TurnInput.text,
+    );
     if (source == RecordSource.voice) _pinVoicePreview(id);
     _lockPrivacy(id, raw);
     final now = DateTime.now();
@@ -1185,6 +1250,7 @@ class ChatController extends Notifier<ChatState> {
     attachments = retained;
     final generation = _voiceGeneration;
     final id = _submissionId(attachments, operationId: submission.operationId);
+    modelCalls.begin(id, TurnInput.voice);
     _pinVoicePreview(id);
     _lockPrivacy(id, '');
     if (submission.localOnly) _localOnlyTurns.add(id);
@@ -1227,6 +1293,7 @@ class ChatController extends Notifier<ChatState> {
       result = const VoiceSubmissionResult.failure('语音识别失败，请重新说一次。');
     }
     if (saving != null) await saving;
+    modelCalls.timing(id)?.mark(TurnStage.audio);
     if (_disposed || generation != _voiceGeneration || pending.isCancelled) {
       return null;
     }
@@ -1254,6 +1321,10 @@ class ChatController extends Notifier<ChatState> {
     );
     _update(id, (_) => updated);
     _persistVoiceEntry(updated);
+    if (reason != null) {
+      modelCalls.timing(id)?.failures++;
+      modelCalls.timing(id)?.mark(TurnStage.end);
+    }
     pending.ready = true;
     unawaited(_drainPendingSends());
     return pending.completed.future;
@@ -1356,8 +1427,17 @@ class ChatController extends Notifier<ChatState> {
               if (_isCurrentLifecycle(generation)) target = navigation.target;
             } else {
               try {
-                await _dispatchEntry(entry);
+                modelCalls.timing(entry.id)?.mark(TurnStage.dispatch);
+                await runZoned(
+                  () => _dispatchEntry(entry),
+                  zoneValues: {TurnTiming: modelCalls.timing(entry.id)},
+                );
               } finally {
+                if (!_remoteTurns.containsKey(entry.id)) {
+                  final timing = modelCalls.timing(entry.id);
+                  if (_draft?.userId == entry.id) timing?.mark(TurnStage.ready);
+                  timing?.mark(TurnStage.end);
+                }
                 _submittedPools.remove(entry.id);
                 _dispatchTasks.remove(entry.id);
               }
@@ -1389,6 +1469,20 @@ class ChatController extends Notifier<ChatState> {
     if (_actionDone != null) await _actionDone!.future;
     if (_turnCancelled(id, generation: generation)) return;
     final prior = entry.attachments.isEmpty ? _currentDraft(before: id) : null;
+    if (entry.attachments.isEmpty &&
+        focusedMaterialTask(text) == null &&
+        !NotesIntentGate.detect(text).authorized) {
+      final reason = ActionConstraints.unsupported(text);
+      if (reason != null) {
+        _lockedLocal.add(id);
+        _draft = null;
+        _update(id, (e) => e.copyWith(status: ChatStatus.done));
+        if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
+        _appendAgentReply(reason, private: true);
+        modelCalls.timing(id)?.mark(TurnStage.text);
+        return;
+      }
+    }
     final lastQuery = prior?.query;
     final followQuery = lastQuery == null
         ? null
@@ -1519,11 +1613,15 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     // 明确的定时指令走同一套确认流程，不依赖模型是否已安装或联网。
-    final direct = focused == null && entry.attachments.isEmpty
+    final plain = focused == null && entry.attachments.isEmpty;
+    final previous = prior?.task;
+    final options = plain
+        ? _todoCorrection(text, prior, priorEntry, entry)
+        : null;
+    final direct = plain && options == null
         ? ReminderRequest.draft(text)
         : null;
-    if (focused == null && entry.attachments.isEmpty) {
-      final previous = prior?.task;
+    if (plain) {
       if (followQuery != null) {
         await _deviceChat(
           entry,
@@ -1535,13 +1633,14 @@ class ChatController extends Notifier<ChatState> {
         return;
       }
       final correction =
-          previous != null &&
-              direct == null &&
-              LocalCommand.query(text) == null &&
-              LocalCommand.writing(text) == null &&
-              ref.read(ruleEngineProvider).respond(text) is! RuleToolCall
-          ? previous.followUp(text)
-          : null;
+          options ??
+          (previous != null &&
+                  direct == null &&
+                  LocalCommand.query(text) == null &&
+                  LocalCommand.writing(text) == null &&
+                  ref.read(ruleEngineProvider).respond(text) is! RuleToolCall
+              ? previous.followUp(text)
+              : null);
       final repeated =
           previous != null && direct != null && direct.sameAs(previous);
       final reminder = repeated ? previous : direct ?? correction;
@@ -1552,6 +1651,8 @@ class ChatController extends Notifier<ChatState> {
       if (adjust ||
           reminder != null &&
               (previous != null ||
+                  options != null ||
+                  reminder.minutes > 0 ||
                   reminder.hasTime ||
                   reminder.alarm ||
                   entry.source == RecordSource.voice)) {
@@ -1587,20 +1688,26 @@ class ChatController extends Notifier<ChatState> {
         pool.hasCloudModel(capability) &&
         (pool.providerFor(capability)?.id != 'legacy' ||
             ref.read(connectivityProvider) != AgentAvailability.noKey);
-    final plain = focused == null && entry.attachments.isEmpty;
     final engine = ref.read(ruleEngineProvider);
-    final useDeviceRules = plain && pool.localFor(AiCapability.text) == 'vl';
-    final rule = plain && (!cloud || useDeviceRules)
-        ? engine.respond(text)
-        : null;
+    final deviceRules = pool.localFor(AiCapability.text) == 'vl';
+    final split =
+        pool.assignmentFor(AiCapability.text) !=
+        pool.assignmentFor(AiCapability.tools);
+    final rule = plain && (!cloud || deviceRules) ? engine.respond(text) : null;
+    // 文字和业务工具分开时，能在本机完整处理的操作无需把问题转发给其他模型。
     final shortcut =
-        useDeviceRules &&
-        (direct != null ||
-            LocalCommand.writing(text) != null ||
-            LocalCommand.missingAmount(text) != null ||
-            LocalCommand.query(text) != null ||
-            rule is RuleToolCall ||
-            LocalCommand.expenses(text, engine) != null);
+        plain &&
+        (capability == AiCapability.text ||
+            capability == AiCapability.tools ||
+            capability == AiCapability.intent) &&
+        ((deviceRules || split || !cloud) &&
+                (direct != null ||
+                    LocalCommand.writing(text) != null ||
+                    LocalCommand.missingAmount(text) != null ||
+                    LocalCommand.query(text) != null) ||
+            deviceRules &&
+                (rule is RuleToolCall ||
+                    LocalCommand.expenses(text, engine) != null));
     void stop(
       String reason, [
       ModelCallStatus status = ModelCallStatus.blocked,
@@ -1632,6 +1739,10 @@ class ChatController extends Notifier<ChatState> {
         await _deviceChat(entry, models, generation, null);
         return;
       }
+    }
+    if (shortcut) {
+      await _deviceChat(entry, models, generation, null, reminder: direct);
+      return;
     }
     final fileCapabilities = capability == AiCapability.receipt
         ? <AiCapability>{}
@@ -1672,8 +1783,7 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     if (capability == AiCapability.semantic ||
-        local != null && models.contains(local) ||
-        shortcut && (!cloud || capability == AiCapability.tools)) {
+        local != null && models.contains(local)) {
       await _deviceChat(
         entry,
         models,
@@ -2551,7 +2661,7 @@ class ChatController extends Notifier<ChatState> {
             : AppPrompts.persona +
                   (turn.useTools
                       ? AppPrompts.toolRules
-                      : '\n没有业务工具权限，不能声称已执行操作。') +
+                      : AppPrompts.conversationOnly) +
                   (turn.preferences ? AppPrompts.preferenceCandidateRule : '') +
                   AppPrompts.todayBlock(todayIso()),
       ),
@@ -3014,6 +3124,10 @@ class ChatController extends Notifier<ChatState> {
         event is ToolLimitReached ||
         event is Failed ||
         event is Abandoned) {
+      final timing = modelCalls.timing(_entryIdByMessage[eventMessage]);
+      if (event is Failed && timing != null) timing.failures++;
+      timing?.mark(TurnStage.released);
+      timing?.mark(TurnStage.end);
       _remoteTurns.remove(_entryIdByMessage[eventMessage])?.complete();
     }
     switch (event) {
@@ -3025,6 +3139,7 @@ class ChatController extends Notifier<ChatState> {
       case Started(:final message):
         final id = _entryIdByMessage[message];
         if (id == null) return;
+        modelCalls.timing(id)?.mark(TurnStage.started);
         _update(id, (entry) => entry.copyWith(status: ChatStatus.streaming));
         final agentId = _nextId();
         _agentEntryByUserEntry[id] = agentId;
@@ -3203,6 +3318,7 @@ class ChatController extends Notifier<ChatState> {
         if (_arrangementRequest.hasMatch(message.content)) return;
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
+        if (text.trim().isNotEmpty) modelCalls.timing(id)?.mark(TurnStage.text);
         _update(agentId, (entry) => entry.copyWith(text: entry.text + text));
       case QueueTextDone(:final message, text: final rawReply):
         final id = _entryIdByMessage[message];
@@ -3221,17 +3337,22 @@ class ChatController extends Notifier<ChatState> {
           _showReceipt(_find(id)!, rawReply, _lifecycleGeneration);
           return;
         }
+        if (turn?.useTools == true && _find(id)?.attachments.isEmpty == true) {
+          _continuePendingTodo(id);
+        }
         final request = _find(id)?.text ?? '';
         final toolExecuted = _turnsWithToolExecution.remove(id);
         final onlyEmpty = _emptyArrangementTurns.remove(id) && !toolExecuted;
-        final text = rawReply.trim().isEmpty && onlyEmpty
+        final replyText = turn?.checkedReply(rawReply) ?? rawReply;
+        final text = replyText.trim().isEmpty && onlyEmpty
             ? '今天暂无安排'
             : cleanArrangementReply(
-                rawReply,
+                replyText,
                 request,
                 hasResultCards: toolExecuted,
               );
         final hasText = text.isNotEmpty;
+        if (hasText) modelCalls.timing(id)?.mark(TurnStage.text);
         // ⚠️ **批 9 S7 · notesDerived 标记**（§6.2 隔离点）：「明确按笔记回答」
         //   轮的 assistant 派生回复在持久化时打标记；后续请求组装按**当前轮
         //   授权**裁剪（占位替换，Q3 推荐口径）。
@@ -3335,6 +3456,22 @@ class ChatController extends Notifier<ChatState> {
     //   因此在交给循环**之前**摘出：合法参数走提议流程（裁决 3/5），其余照常。
     //   ⚠️ 控制器自身的四处 `.execute(` 调用点（卡片动作 / 确认单 / 本地最近
     //   查询 / 规则引擎）全是非 LLM 路径，不在本拦截范围。
+    for (final call in calls) {
+      if (ref.read(toolRegistryProvider).byId(call.toolId)?.isWrite != true) {
+        continue;
+      }
+      final reason = ActionConstraints.check(
+        entry == null ? '' : _wordsOf(entry),
+        call.toolId,
+        call.args,
+        DateTime.now(),
+      );
+      if (reason != null) {
+        turn.constraintNotice = reason;
+        modelCalls.timing(id)?.failures++;
+        return null;
+      }
+    }
     final split = _takePreferenceCandidateCalls(calls);
     final candidate = split.candidate;
     if (candidate != null) {
@@ -3424,6 +3561,7 @@ class ChatController extends Notifier<ChatState> {
                   result.status == ToolStatus.cancelled) {
                 _turnsWithToolExecution.add(id);
               }
+              turn.recordResult(result);
               _onToolResult(result, userId: id);
             },
             notesAuthorized: _notesAuthorizedTurns.contains(id),
@@ -3539,6 +3677,7 @@ class ChatController extends Notifier<ChatState> {
     String? confirmationId,
     String? userId,
   }) {
+    modelCalls.timing(userId)?.mark(TurnStage.card);
     final card = result.card;
     final followUp = result.followUp;
     // 同一轮连续出卡时，只有最后一张物品查询卡可以续查。
@@ -3857,6 +3996,8 @@ class ChatController extends Notifier<ChatState> {
       final registry = ref.read(confirmationRegistryProvider);
       final pending = registry.byId(confirmationId);
       if (pending == null) return false;
+      final timing = modelCalls.timing(pending.messageId);
+      timing?.mark(TurnStage.confirm);
       final args = Map<String, Object>.of(pending.args);
       // Reuse the entity identity captured when the confirmation card was issued;
       // never re-resolve a mutable name/keyword at click time.
@@ -3881,6 +4022,11 @@ class ChatController extends Notifier<ChatState> {
             ),
           );
       if (!_isCurrentLifecycle(generation)) return false;
+      if (result.status == ToolStatus.ok) {
+        timing?.mark(TurnStage.saved);
+      } else if (timing != null) {
+        timing.failures++;
+      }
       _onToolResult(result, confirmationId: confirmationId);
       return result.status == ToolStatus.ok;
     } finally {
@@ -3935,6 +4081,24 @@ class ChatController extends Notifier<ChatState> {
     RecordSource source, {
     String? degradedKind,
   }) async {
+    final timing = modelCalls.timing(entryId);
+    try {
+      await runZoned(
+        () =>
+            _runRuleMessage(entryId, text, source, degradedKind: degradedKind),
+        zoneValues: {TurnTiming: timing},
+      );
+    } finally {
+      timing?.mark(TurnStage.end);
+    }
+  }
+
+  Future<void> _runRuleMessage(
+    String entryId,
+    String text,
+    RecordSource source, {
+    String? degradedKind,
+  }) async {
     final generation = _lifecycleGeneration;
     if (_turnCancelled(entryId, generation: generation)) return;
     final prefix = degradedKind == null ? '' : _degradedPrefix(degradedKind);
@@ -3979,7 +4143,7 @@ class ChatController extends Notifier<ChatState> {
             ),
           );
       if (_turnCancelled(entryId, generation: generation)) return;
-      _onToolResult(result);
+      _onToolResult(result, userId: entryId);
       final detail = result.status == ToolStatus.failed
           ? (result.card.failureReason ?? result.card.summary)
           : result.card.summary;
@@ -4119,6 +4283,9 @@ class ChatController extends Notifier<ChatState> {
 
   /// 追加一条消息。
   void _append(ChatEntry entry) {
+    if (entry.role == ChatRole.agent && entry.text.trim().isNotEmpty) {
+      (Zone.current[TurnTiming] as TurnTiming?)?.mark(TurnStage.text);
+    }
     state = state.copyWith(entries: <ChatEntry>[...state.entries, entry]);
   }
 

@@ -22,7 +22,7 @@ class ReminderRequest {
   /// 是否写入日程而非待办。
   final bool schedule;
 
-  /// 独立闹钟使用日程的响铃通道，改口或补时间后也要保留。
+  /// 响铃方式独立于事项类型。独立闹钟默认走日程。
   final bool alarm;
 
   /// 用户明确要求每日重复。
@@ -96,7 +96,7 @@ class ReminderRequest {
   /// 用户明确要求提醒，普通新增则使用待办默认设置。
   final bool isReminder;
 
-  static const _correction = r'(?:我(?:刚才|刚刚)?不是说了[吗嘛]|我是让你|我的意思是|我是说)';
+  static const _correction = r'(?:我(?:刚才|刚刚)?不是说了[吗嘛]|就是让你|我是让你|我的意思是|我是说)';
   static const _prefix =
       '^(?<correction>$_correction[？?]?)?[，, ]*(?:请|麻烦)?你?(?:帮我|给我)?';
   static const _day = r'今天|明天|后天|大后天|(?:下个?|本|这)?(?:周|星期)[一二三四五六日天]';
@@ -109,7 +109,7 @@ class ReminderRequest {
   static const _when =
       '(?:(?<delay>$_relative)|(?:(?<day>$_day)的?)? *(?<time>(?:$_period)? *$_clock))';
   static const _verb =
-      '(?<verb>提醒(?:我|一下我?|下我?)|(?:添加|新增|新建|加|建|记)(?:一个|一条|个|条)?(?:[待代]办(?:事项)?|日程))';
+      '(?<verb>提醒(?:我|一下我?|下我?)|(?:设置|设|创建|添加|新增|新建|加|建|记)(?:一个|一条|个|条)?(?:[待代]办(?:事项)?|日程))';
   // 只有日期、时段时也接住，例如明早提醒我开会，再追问几点。
   static final _partialFirst = RegExp(
     '($_prefix)(?<partial>(?:$_day)(?:$_period)?|$_period)[，, ]*(?:帮我|给我)?$_verb[，, ]*',
@@ -122,9 +122,151 @@ class ReminderRequest {
   static final _lead = RegExp(
     '(?:[，, ]*提前($_duration)提醒我?)(?=[。！!]*\$|[，, ]+(?:顺便|再)?把?今晚)',
   );
-  static final _changeLead = RegExp(
-    '^(?:改成|改为)?提前($_duration)(?:提醒我?)?[。！!]*\$',
+  // 只拆完整的提醒方式与提前量，不能把「买个闹钟」当作响铃要求。
+  static const _channelVerb =
+      r'(?:然后|再)?(?:帮我|给我)?(?:给?这[个条])?(?:[待代]办)?(?:设置?|定|换成用?|改成用?|改用|用|开启|开)(?:个|一个)?';
+  static final _channel = RegExp(
+    '$_channelVerb'
+    r'(?:(闹钟)(?:提醒|响铃)?(?:别用通知|不要通知)?|(通知)(?:栏)?(?:提醒)?(?:别用闹钟|不要闹钟)?)$',
   );
+  static final _advance = RegExp('(?:改成|改为)?提前($_duration)(?:提醒我?)?');
+  static final _modifierStart = RegExp('提前|$_channelVerb(?:闹钟|通知)');
+  static final _asTodo = RegExp(
+    '$_prefix(?:设置|设|添加|新建|创建|改成|换成)(?:一个|个|一条|条)?[待代]办(?:事项)?[，, ]*',
+  );
+
+  static ({bool? alarm, int? minutes})? _options(String raw) {
+    var value = raw
+        .replaceFirst(RegExp(r'[。！! ]+$'), '')
+        .replaceAll(RegExp(r'[，, ]'), '');
+    final lead = _advance.firstMatch(value);
+    final minutes = lead == null ? null : _minutes(lead[1]!);
+    if (lead != null) {
+      if (minutes == null || lead.start != 0 && lead.end != value.length) {
+        return null;
+      }
+      value = value.replaceRange(lead.start, lead.end, '');
+    }
+    final channel = _channel.matchAsPrefix(value);
+    if (channel == null && (value.isNotEmpty || minutes == null)) return null;
+    return (
+      alarm: channel == null ? null : channel[1] != null,
+      minutes: minutes,
+    );
+  }
+
+  ReminderRequest? _withOptions(
+    ({bool? alarm, int? minutes}) options, {
+    bool asTodo = false,
+  }) {
+    final lead = options.minutes ?? minutes;
+    if (daily && lead > 0 && !const [10, 60, 1440].contains(lead)) return null;
+    return ReminderRequest._(
+      title,
+      day,
+      _time,
+      lead,
+      tonight,
+      true,
+      true,
+      schedule: !asTodo && schedule,
+      alarm: options.alarm ?? alarm,
+      daily: daily,
+      delay: delay,
+      since: _since,
+    );
+  }
+
+  // 只有明确要求办理后才能使用前一句的事实，单独陈述不触发写入。
+  static final _statement = RegExp(
+    '^(?:我)?(?:在)?(?<when>(?:$_day)? *(?:$_period)? *$_clock)[，, ]*(?:我要|要|得|需要)? *(?<what>[^，,。！？!?]{1,40}?)[。！!]*'
+    r'$',
+  );
+
+  // 用户在后一句明确重设提前量，前一句末尾旧的响铃时间不再作为第二件事。
+  static final _oldAlarm = RegExp(
+    '[，, ]+(?:然后)?(?:想|帮我|给我)?在?(?:$_period)?$_clock(?:响闹钟|叫我|提醒我|闹钟响)[。！!]*'
+    r'$',
+  );
+
+  /// 仅提取一件有明确时间的事，不从历史回复或附件提取。
+  static ReminderRequest? statement(String text, {bool replaceAlarm = false}) {
+    if (text.length > 100 || text.contains('\n')) return null;
+    text = _spoken(text);
+    if (replaceAlarm) text = text.replaceFirst(_oldAlarm, '');
+    final match = _statement.firstMatch(text);
+    if (match == null) return null;
+    final title = match.namedGroup('what')!.trim();
+    if (title.isEmpty ||
+        _unsafe.hasMatch(title) ||
+        RegExp(r'不|没|别|曾经|已经|刚才|能不能|打算吗|想在|可能|闹钟|提醒|通知|[了呢吗嘛么吧]$')
+            .hasMatch(title)) {
+      return null;
+    }
+    return parse('提醒我${match.namedGroup("when")} $title');
+  }
+
+  /// 只接续已经通过待办工具校验、仍在等确认的单条简单待办。
+  /// 含备注、预估时长、重复等额外信息时不可用精简草稿覆盖。
+  static ReminderRequest? fromPendingTodo(Map<String, Object> args) {
+    const fields = {
+      'title',
+      'dueDate',
+      'dueTime',
+      'reminderMode',
+      'reminderOffset',
+      'reminderChannel',
+    };
+    if (!args.keys.every(fields.contains)) return null;
+    final title = args['title'];
+    final day = args['dueDate'];
+    final time = args['dueTime'];
+    if (title is! String ||
+        title.trim().isEmpty ||
+        day is! String ||
+        time is! String) {
+      return null;
+    }
+    final lead = switch (args['reminderMode']) {
+      'atDeadline' => 0,
+      null => args.containsKey('reminderChannel') ? 0 : 10,
+      'offset' => switch (args['reminderOffset']) {
+        '10m' => 10,
+        '1h' => 60,
+        '1d' => 1440,
+        _ => null,
+      },
+      _ => null,
+    };
+    if (lead == null) return null;
+    return ReminderRequest._(
+      title.trim(),
+      day,
+      time,
+      lead,
+      null,
+      false,
+      true,
+      alarm: args['reminderChannel'] == 'alarm',
+    );
+  }
+
+  /// 明确改口时沿用当前事项。没有可接续的草稿时只问缺项。
+  static ReminderRequest? reminderChange(
+    String text,
+    ReminderRequest? previous,
+  ) {
+    if (text.length > 140 || text.contains('\n')) return null;
+    text = _spoken(text);
+    final todo = _asTodo.firstMatch(text);
+    if (todo == null && previous == null) return null;
+    final options = _options(text.substring(todo?.end ?? 0));
+    if (options == null) return null;
+    final old =
+        previous ?? ReminderRequest._('', null, '', 0, null, true, true);
+    return old._withOptions(options, asTodo: todo != null);
+  }
+
   static final _rename = RegExp(r'^(?:标题|事项|内容|名字)(?:改成|改为|换成)(.+)$');
   static final _change = RegExp('^不是($_clock)[，, ]*是(.+)\$');
   static final _relativeOnly = RegExp('^(?:改成|改到|改为)?($_relative)\$');
@@ -196,6 +338,23 @@ class ReminderRequest {
       final verb = first.namedGroup('verb');
       final partial = first.namedGroup('partial');
       text = '${first[1]}$verb$partial ${text.substring(first.end)}';
+    }
+    final start = _modifierStart.firstMatch(text);
+    if (start != null && start.start > 0) {
+      final options = _options(text.substring(start.start));
+      if (options != null) {
+        final base = text
+            .substring(0, start.start)
+            .replaceFirst(RegExp(r'[，,。 ]+$'), '');
+        if (RegExp(r'(?:不|别|别再|不要|不用|禁止|取消|或者|还是)$').hasMatch(base)) {
+          return null;
+        }
+        final request = draft(base) ?? statement(base);
+        if (request == null || request.alarm || request.tonight != null) {
+          return null;
+        }
+        return request._withOptions(options);
+      }
     }
     final dailyPrefix = RegExp(
       '^($_prefix(?:提醒我|提醒一下|提醒下)?)(每天|每日)(?=(?:$_period|$_clock))',
@@ -269,6 +428,11 @@ class ReminderRequest {
     );
     if (task == null) return null;
     final title = task[1]!.trim();
+    if (RegExp(
+      r'^(?:的?(?:权限|教程|功能|方法|步骤|流程)|可以|能不能|怎么|要不要|好不好)|什么权限|设置闹钟|用闹钟|用通知|帮我设|别用|别设|不用|不设',
+    ).hasMatch(title)) {
+      return null;
+    }
     final other = task[2]?.trim();
     if (title.isEmpty ||
         other == '' ||
@@ -381,7 +545,10 @@ class ReminderRequest {
 
   // 整段必须只包含日期、时段、时刻和衔接词。重复说明不能互相矛盾。
   static ({String? day, String? period, String? clock})? _details(String text) {
-    text = text.trim().replaceFirst(RegExp(r'[。！!]+$'), '');
+    text = text
+        .trim()
+        .replaceFirst(RegExp(r'[。！!]+$'), '')
+        .replaceFirst(RegExp(r'^算了[，, ]*(?=改成|改为|改到|换成)'), '');
     if (text.isEmpty || text.length > 100) return null;
     String? day, period, clock;
     var offset = 0;
@@ -419,26 +586,29 @@ class ReminderRequest {
     if (draft(corrected) != null) return corrected;
     text = _spoken(text);
     if (_relativeOnly.hasMatch(text) ||
-        _changeLead.hasMatch(text) ||
+        _details(text) != null ||
+        _options(text) != null ||
+        reminderChange(text, null) != null ||
         _rename.hasMatch(text) ||
         RegExp(r'^不是[^？?]{1,40}[，, ]*是[^？?]{1,40}$').hasMatch(text) ||
         _change.hasMatch(text)) {
       return text;
     }
-    return _details(text) == null ? null : text;
+    return null;
   }
 
   /// 上一轮仍在等待确认或补充时间时，沿用事项和提醒方式。
   ReminderRequest? followUp(String text) {
     if (text.isEmpty || text.length > 100 || text.contains('\n')) return null;
     text = _spoken(text).replaceFirst(RegExp(r'[。！!]+$'), '');
+    final revised = reminderChange(text, this);
+    if (revised != null) return revised;
     // 只替换用户明确指出的原事项，不改动日期、提醒时间和提前量。
     final replace = RegExp(r'^不是(.+?)[，, ]*是 *(.+)$').firstMatch(text);
     if (replace != null && replace[1]!.trim() == title) {
       text = '标题改成${replace[2]}';
     }
     final rename = _rename.firstMatch(text);
-    final lead = _changeLead.firstMatch(text);
     final relative = _relativeOnly.firstMatch(text);
     final change = _change.firstMatch(text);
     if (change != null) {
@@ -447,24 +617,29 @@ class ReminderRequest {
       }
       text = change[2]!;
     }
-    if (lead != null || relative != null) {
-      if (daily || alarm && lead != null) return null;
-      final n = _minutes((lead ?? relative!)[1]!);
+    if (relative != null) {
+      if (daily) return null;
+      final n = _minutes(relative[1]!);
       if (n == null) return null;
       return ReminderRequest._(
         title,
-        relative == null ? day : null,
-        relative == null ? _time : '',
-        lead == null ? minutes : n,
+        null,
+        '',
+        minutes,
         tonight,
         true,
         true,
         schedule: schedule,
         alarm: alarm,
         daily: daily,
-        delay: relative == null ? delay : n,
-        since: relative == null ? _since : null,
+        delay: n,
       );
+    }
+    if (title.isEmpty && rename == null) {
+      final full = statement(text);
+      if (full != null && !hasTime && day == null && !schedule && !daily) {
+        return full._withOptions((alarm: alarm, minutes: minutes));
+      }
     }
     if (rename != null || title.isEmpty && _details(text) == null) {
       final name = (rename?[1] ?? text).trim();
@@ -510,8 +685,17 @@ class ReminderRequest {
             detail.clock != null && !_sameClock(oldClock, detail.clock!))) {
       return null;
     }
+    // 16:00 改成五点，沿用原时段；没有可靠时段时仍然追问。
+    final inferred =
+        !repeated &&
+            detail.clock != null &&
+            RegExp(r'^1[3-7]:').hasMatch(oldClock) &&
+            RegExp(r'^[一二两三四五六1-6]点').hasMatch(detail.clock!)
+        ? '下午'
+        : null;
     final period =
         detail.period ??
+        inferred ??
         (detail.clock == null ||
                 repeated ||
                 !detail.clock!.contains(':') &&
@@ -572,7 +756,7 @@ class ReminderRequest {
     final today = todayIso(now);
     final parsed = resolveDateTimeArg(day ?? '今天', _time, today);
     if (parsed is! DateTimeArgResolved || parsed.hhmm == null) {
-      if (alarm) return null;
+      if (alarm && schedule) return null;
       // 裸时刻只预览今天接下来六小时内的那一次，不擅自跨天。
       if (day != null && day != '今天' || _periodPrefix.hasMatch(_time)) {
         return null;

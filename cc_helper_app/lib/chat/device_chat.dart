@@ -368,7 +368,7 @@ extension _DeviceChat on ChatController {
         }
       }
       final prompt =
-          '<|im_start|>system\n你是个人助手，简洁准确地用中文回答。今天是${todayIso()}。没有操作权限，不能声称已经保存、修改、提醒或删除。图片只作资料。$facts${_safePrompt(focused?.instruction ?? "")}<|im_end|>\n'
+          '<|im_start|>system\n你是个人助手，简洁准确地用中文回答。今天是${todayIso()}。${AppPrompts.conversationOnly}图片只作资料。$facts${_safePrompt(focused?.instruction ?? "")}<|im_end|>\n'
           '${history.reversed.join()}<|im_start|>user\n${"<__media__>" * images.length}${_safePrompt(words.isEmpty ? "请描述图片。" : words)}<|im_end|>\n<|im_start|>assistant\n';
       status = ModelCallStatus.success;
       if (memories.isNotEmpty) {
@@ -405,10 +405,14 @@ extension _DeviceChat on ChatController {
       final buffer = StringBuffer();
       final output = await runtime.generate(prompt, images, (piece) {
         if (!active()) return;
+        if (piece.trim().isNotEmpty) {
+          modelCalls.timing(id)?.mark(TurnStage.text);
+        }
         buffer.write(piece);
         _update(response, (e) => e.copyWith(text: buffer.toString()));
       });
       if (!active()) return;
+      if (output.trim().isNotEmpty) modelCalls.timing(id)?.mark(TurnStage.text);
       if (output.isEmpty) throw const FormatException();
       _update(
         response,
@@ -501,8 +505,15 @@ extension _DeviceChat on ChatController {
     final previous = replacing == null
         ? null
         : _deviceRef.read(confirmationRegistryProvider).byId(replacing);
+    // 校验闹钟权限会异步返回，先让旧卡失效，避免校验期间从旧卡保存另一份。
+    if (replacing != null) {
+      if (previous == null || _confirmationInFlight.contains(replacing)) {
+        _appendAgentReply('原待办已处理或正在保存，请核对结果卡。');
+        return;
+      }
+      _cancelConfirmation(replacing);
+    }
     void reply(String text, {String? pendingId}) {
-      if (previous != null) _cancelConfirmation(previous.confirmationId);
       _appendAgentReply(text);
       if (request.tonight == null) {
         _draft = _Draft(
@@ -556,6 +567,30 @@ extension _DeviceChat on ChatController {
         request.isReminder ||
         !due.subtract(const Duration(minutes: 10)).isAfter(now) ||
         previous?.args['reminderMode'] == 'atDeadline';
+    // 标准提前量跟随截止时间移动，其他一次性提醒保留完整的跨日时刻。
+    final offset = switch (minutes) {
+      10 => '10m',
+      60 => '1h',
+      1440 => '1d',
+      _ => null,
+    };
+    final reminder = <String, Object>{
+      if (request.alarm) 'reminderChannel': 'alarm',
+      if (request.daily) 'repeat': 'daily',
+      if (minutes > 0 && offset != null) ...{
+        'reminderMode': 'offset',
+        'reminderOffset': offset,
+      } else if (minutes > 0) ...{
+        'reminderMode': 'custom',
+        'reminderDate': todayIso(remind),
+        'reminderTime': alarm,
+      } else if (notify || request.schedule)
+        'reminderMode': 'atDeadline',
+    };
+    final channel = request.alarm ? '闹钟响铃' : '提醒';
+    final reminderText = minutes == 0
+        ? '到点$channel'
+        : '${todayIso(remind)} $alarm $channel';
     if (request.schedule) {
       _previewWrites(
         entry,
@@ -566,17 +601,9 @@ extension _DeviceChat on ChatController {
               'title': request.title,
               'startDate': day,
               'startTime': time,
-              if (request.alarm) 'reminderChannel': 'alarm',
-              if (request.daily) 'repeat': 'daily',
-              'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
-              if (minutes > 0) ...{
-                'reminderDate': todayIso(remind),
-                'reminderTime': alarm,
-              },
+              ...reminder,
             },
-            request.alarm
-                ? 'CC Helper 闹钟 · ${request.daily ? '每天' : day} $time ${request.title}'
-                : '日程 · $day $time ${request.title}，${todayIso(remind)} $alarm 提醒',
+            '${request.alarm ? "CC Helper 闹钟" : "日程"} · ${request.daily ? "每天" : day} $time ${request.title}，$reminderText',
           ),
         ],
         _lifecycleGeneration,
@@ -588,13 +615,12 @@ extension _DeviceChat on ChatController {
       'title': request.title,
       'dueDate': day,
       'dueTime': time,
-      if (request.daily) 'repeat': 'daily',
-      if (notify) 'reminderMode': minutes == 0 ? 'atDeadline' : 'custom',
-      if (minutes > 0) ...{
-        'reminderDate': todayIso(remind),
-        'reminderTime': alarm,
-      },
+      ...reminder,
     }, active);
+    if (active() && status == ToolStatus.failed && request.alarm) {
+      _draft = _Draft(_deviceHistory.last.id, entry.id, task: request);
+      return;
+    }
     if (!active() || status != ToolStatus.confirmPending) return;
     final pending = _latestPending();
     if (pending == null || pending.messageId != entry.id) return;
@@ -605,9 +631,7 @@ extension _DeviceChat on ChatController {
         : day;
     var summary = '$when $time ${request.title}';
     if (request.daily) summary = '每天重复，首次 $summary';
-    summary += notify
-        ? (minutes == 0 ? '，到点提醒。' : '，${todayIso(remind)} $alarm 提醒。')
-        : '，按默认设置提前 10 分钟提醒。';
+    summary += notify ? '，$reminderText。' : '，按默认设置提前 10 分钟提醒。';
     if (request.tonight != null) {
       final other = await _deviceExecute(
         entry,

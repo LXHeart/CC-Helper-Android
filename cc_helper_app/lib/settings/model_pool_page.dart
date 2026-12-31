@@ -646,7 +646,9 @@ class ModelCallsPage extends StatelessWidget {
                   description: counts.isEmpty
                       ? '暂无用量回执'
                       : '${counts.length} 次有回执 · 共 ${counts.fold<int>(0, (a, b) => a + b)} Token',
-                  trailing: operationId != null || calls.isEmpty
+                  trailing:
+                      operationId != null ||
+                          (calls.isEmpty && modelCalls.timings.isEmpty)
                       ? null
                       : TextButton(
                           onPressed: modelCalls.clear,
@@ -665,6 +667,24 @@ class ModelCallsPage extends StatelessWidget {
                   ),
               ],
             ),
+            if (operationId == null
+                ? modelCalls.timings.isNotEmpty
+                : modelCalls.timing(operationId) != null)
+              SettingsGroup(
+                title: '对话耗时',
+                note: '从发送或松手开始计时。确认等待和保存耗时单独计算。',
+                children: [
+                  for (final timing
+                      in operationId == null
+                          ? modelCalls.timings.take(5)
+                          : [modelCalls.timing(operationId)!])
+                    SettingsRow(
+                      title: timing.input.label,
+                      description: timing.summary,
+                      showChevron: false,
+                    ),
+                ],
+              ),
             SettingsGroup(
               title: operationId == null ? '最近记录' : '本次操作 · 按完成顺序',
               children: [

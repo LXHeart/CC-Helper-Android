@@ -25,9 +25,13 @@ class AsrRequest {
   const AsrRequest({
     required this.audio,
     required this.format,
+    this.operationId,
     this.canSend,
     this.cancelled,
   });
+
+  /// 只在本机关联本次对话的计时。
+  final String? operationId;
 
   /// 仅在取消时完成，用于中断仍在传输的录音。
   final Future<void>? cancelled;

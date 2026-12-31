@@ -14,6 +14,56 @@ class _CompletedRecorder extends FakeVoiceRecorder
 
 void main() {
   final now = DateTime(2026, 12, 29, 10, 1);
+  test('同一句话提及待办和提前闹钟，方式和时间顺序可交换', () {
+    for (final text in [
+      '设置待办，今天下午四点领取物品，提前十分钟用闹钟',
+      '帮我设个代办今天下午4点领取物品 用闹钟 提前10分钟',
+      '今天下午四点提醒我领取物品，然后设置闹钟，提前十分钟',
+      '我今天下午四点要领取物品，帮我设个闹钟，提前十分钟',
+      '我今天下午四点要领取物品，提前十分钟用闹钟提醒',
+      '帮我创建一条待办领取物品，今天下午四点，提前10分钟，设个闹钟',
+    ]) {
+      final task = ReminderRequest.parse(text);
+      expect(task?.title, '领取物品', reason: text);
+      expect(task?.dueAt(now), DateTime(2026, 12, 29, 16), reason: text);
+      expect(task?.schedule, isFalse);
+      expect(task?.alarm, isTrue);
+      expect(task?.minutes, 10);
+    }
+  });
+  test('否定、讨论、含糊或夹带其他操作时不猜测待办和闹钟', () {
+    for (final text in [
+      '怎么设置待办闹钟',
+      '设置待办需要什么权限',
+      '设置待办的方法',
+      '他说下午四点去领取物品',
+      '别设置待办，提前十分钟用闹钟',
+      '今天下午四点不用领取物品',
+      '提醒我下午四点领取物品，别用闹钟',
+      '今天下午四点去取快递或者五点开会',
+      '设置待办领取物品然后记一笔午餐十元',
+      '明天下午四点领取物品，提前十分钟或半小时',
+    ]) {
+      expect(ReminderRequest.draft(text), isNull, reason: text);
+      expect(ReminderRequest.statement(text), isNull, reason: text);
+    }
+  });
+
+  test('明确重设提前量才替换前一句单独提到的响铃时间', () {
+    const text = '我今天下午四点要领取物品，想在三点五十响闹钟';
+    expect(ReminderRequest.statement(text), isNull);
+    final previous = ReminderRequest.statement(text, replaceAlarm: true)!;
+    final current = previous.followUp('就是让你设置待办 然后待办设置闹钟 提前十分钟')!;
+    expect(current.title, '领取物品');
+    expect(current.dueAt(now), DateTime(2026, 12, 29, 16));
+    expect(current.minutes, 10);
+    expect(current.alarm, isTrue);
+    expect(
+      ReminderRequest.statement('我下午四点领取物品，五点还得开会', replaceAlarm: true),
+      isNull,
+    );
+  });
+
   test('定闹钟只匹配明确的创建指令，裸时刻先问时段', () {
     for (final text in [
       '帮我设个明早七点的闹钟',

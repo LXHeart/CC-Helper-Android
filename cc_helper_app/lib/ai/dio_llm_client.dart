@@ -46,6 +46,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../settings/model_calls.dart';
 import 'llm_client.dart';
 import 'sse_parser.dart';
 
@@ -179,6 +180,9 @@ class DioLlmClient implements LlmClient {
         RequestOptions(
           path: '$baseUrl/chat/completions',
           data: _buildBody(req),
+          onSendProgress: modelCalls
+              .timing(req.operationId)
+              ?.startRequest(req.tools.length),
           method: 'POST',
           followRedirects: false,
           headers: <String, Object>{
@@ -291,6 +295,9 @@ class DioLlmClient implements LlmClient {
         RequestOptions(
           path: _alternatePath(req.model),
           data: _alternateBody(req),
+          onSendProgress: modelCalls
+              .timing(req.operationId)
+              ?.startRequest(req.tools.length),
           method: 'POST',
           followRedirects: false,
           headers: {

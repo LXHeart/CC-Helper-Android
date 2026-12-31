@@ -1,3 +1,5 @@
+import 'package:cc_helper_app/notify/todo_alarm_bridge.dart'
+    show kTodoAlarmChannel;
 import 'package:cc_helper_app/chat/nav_intent.dart';
 
 import 'dart:async';
@@ -878,6 +880,133 @@ void main() {
   Iterable<ChatEntry> pending() =>
       entries().where((e) => e.card?.confirm != null);
   String pendingId() => pending().single.card!.confirm!.confirmationId;
+
+  const correction = '就是让你设置待办 然后待办设置闹钟 提前十分钟';
+  for (final selected in _Choice.values) {
+    test('语音纠正待办响铃，只有最后一张卡能执行 $selected', () async {
+      await mode(selected);
+      await say('下午四点提醒我领取物品');
+      final first = pendingId();
+      await say(correction);
+      final second = pendingId();
+      expect(pending().single.card!.confirm!.scope, contains('提前 10 分钟 · 闹钟'));
+      expect(entries().last.text, contains('15:50 闹钟响铃'));
+      await say('算了，改成五点');
+      expect(entries().last.text, contains('17:00 领取物品'));
+      expect(entries().last.text, contains('16:50 闹钟响铃'));
+      final todo = c.read(toolServicesProvider).todo;
+      expect(await chat.confirmAndRun(first), isFalse);
+      expect(await chat.confirmAndRun(second), isFalse);
+      expect(await todo.list(), isEmpty);
+      final id = pendingId();
+      expect(await chat.confirmAndRun(id), isTrue);
+      expect(await chat.confirmAndRun(id), isFalse);
+      final record = (await todo.list()).single;
+      expect(record.title, '领取物品');
+      expect(record.dueTime, '17:00');
+      expect(record.reminder?['channel'], 'alarm');
+      expect(record.reminder?['mode'], 'offset');
+      expect(record.reminder?['offset'], '10m');
+      expect(device.prompts, isEmpty);
+      expect(remote.requests, isEmpty);
+    });
+  }
+
+  test('明确口语更改提醒方式优先作用于当前待办，时间不变', () async {
+    await say('明天下午四点提醒我领取物品');
+    await say('设置闹钟');
+    expect(pending().single.card!.confirm!.scope, contains('截止时 · 闹钟'));
+    await say('改成用通知');
+    expect(entries().last.text, contains('到点提醒'));
+    expect(pending(), hasLength(1));
+  });
+
+  test('没有固定动作词时使用已选的本机意图模型，未确认不写入', () async {
+    await say('帮我把下周那几条待办理一理');
+    expect(device.classifications, 1);
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('连续口语单独补提前量和方式，切回通知仍保留时间', () async {
+    await say('下午四点提醒我领取物品');
+    await say('提前十分钟');
+    await say('用闹钟，别用通知');
+    expect(entries().last.text, contains('15:50 闹钟响铃'));
+    await say('算了 改成五点');
+    expect(entries().last.text, contains('16:50 闹钟响铃'));
+    await say('改用通知');
+    expect(entries().last.text, contains('16:50 提醒'));
+    expect(await chat.confirmAndRun(pendingId()), isTrue);
+    final record = (await c.read(toolServicesProvider).todo.list()).single;
+    expect(record.reminder?['channel'], isNot('alarm'));
+    expect(record.reminder?['offset'], '10m');
+  });
+
+  test('只在本机续接上一轮用户语音，忽略助手生成的标题和时间', () async {
+    await mode(_Choice.cloud);
+    remote.responses[0] = const [TextDelta('下午五点去取快递'), Done()];
+    await say('我今天下午四点要领取物品');
+    expect(pending(), isEmpty);
+    await say(correction);
+    expect(entries().last.text, contains('16:00 领取物品'));
+    expect(entries().last.text, contains('15:50 闹钟响铃'));
+    expect(pending(), hasLength(1));
+    expect(remote.requests, hasLength(1));
+  });
+
+  test('没有上下文先补事项，再补日期，取消后不能带回旧内容', () async {
+    await say(correction);
+    expect(pending(), isEmpty);
+    expect(entries().last.text, contains('什么'));
+    await say('领取物品');
+    expect(entries().last.text, contains('几点'));
+    await say('今天下午四点');
+    expect(entries().last.text, contains('15:50 闹钟响铃'));
+    await say('取消');
+    await say(correction);
+    expect(pending(), isEmpty);
+    expect(entries().last.text, isNot(contains('领取物品')));
+    await say('明天下午三点看电影');
+    expect(entries().last.text, contains('14:50 闹钟响铃'));
+  });
+
+  test('系统拒绝响铃时旧提议失效，可以明确改用通知', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      kTodoAlarmChannel,
+      (call) async => false,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(kTodoAlarmChannel, null),
+    );
+    await say('下午四点提醒我领取物品');
+    final old = pendingId();
+    await say(correction);
+    expect(pending(), isEmpty);
+    expect(await chat.confirmAndRun(old), isFalse);
+    expect(entries().any((e) => e.card?.summary == '闹钟未保存'), isTrue);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+    await say('用通知');
+    expect(entries().last.text, contains('15:50 提醒'));
+    expect(pending(), hasLength(1));
+  });
+
+  test('日程改待办只保留新的确认，跨日提醒算到前一晚', () async {
+    await say('帮我设置日程明天00:05取文件');
+    final old = entries().last.id;
+    await say(correction);
+    expect(entries().last.text, contains('23:55 闹钟响铃'));
+    expect(pending(), hasLength(1));
+    expect(entries().any((e) => e.id == old && e.localAnswer != null), isFalse);
+    expect(await chat.confirmAndRun(pendingId()), isTrue);
+    expect(
+      (await c.read(toolServicesProvider).todo.list()).single.title,
+      '取文件',
+    );
+  });
 
   test('只说事项，分三次补时间，今天不被导航截走', () async {
     await say('帮我提醒一下买菜');
