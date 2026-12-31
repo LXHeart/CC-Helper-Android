@@ -76,6 +76,7 @@ extension _DeviceChat on ChatController {
     String? replacing,
     _Draft? bill,
     LocalRow? followQuery,
+    _Focus? business,
   }) async {
     final id = entry.id;
     final text = entry.text;
@@ -129,6 +130,10 @@ extension _DeviceChat on ChatController {
         }
       }
       if (entry.attachments.isEmpty && focused == null && !notes.authorized) {
+        if (business != null) {
+          await _runBusiness(entry, business, active, generation);
+          return;
+        }
         if (_latestPending() != null &&
             (_isConfirmIntent(text) || _isCancelIntent(text))) {
           await _handleRuleMessage(id, text, entry.source);
@@ -717,13 +722,11 @@ extension _DeviceChat on ChatController {
     final now = DateTime.now();
     final diff = <String, int>{};
     var current = 0, last = 0;
+    final snapshot = await repo.list(direction: LedgerDirection.out);
     for (final offset in [0, 1]) {
       final month = todayIso(DateTime(now.year, now.month - offset))
           .substring(0, 7);
-      final rows = await repo.list(
-        monthKey: month,
-        direction: LedgerDirection.out,
-      );
+      final rows = snapshot;
       if (!active()) return true;
       for (final r in rows) {
         if (r.direction != LedgerDirection.out ||

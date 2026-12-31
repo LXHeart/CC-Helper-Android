@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cc_helper_app/agent/date_utils.dart' show todayIso;
+
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
@@ -52,13 +54,13 @@ void main() {
                 'amount': 35.0,
                 'category': '餐饮',
                 'direction': 'out',
-                'date': '2026-12-05',
+                'date': todayIso(),
               }).where((event) => event is! Done),
               ...toolCallEvents('second', 'ledger.add', <String, Object>{
                 'amount': 6.0,
                 'category': '交通',
                 'direction': 'out',
-                'date': '2026-12-05',
+                'date': todayIso(),
               }),
             ],
             const <LlmEvent>[TextDelta('记好了'), Done()],

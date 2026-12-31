@@ -583,7 +583,10 @@ class NotesQueryTool extends _NotesTool {
               value: formatStamp(note.updatedAt),
               // ⚠️ 查询卡（CardKind.query）不参与候选重放（无 candidates_confirm
               //   动作、点行只置选中态）→ 只带 id，无需 originToolId/originArgs。
-              payload: <String, Object>{'id': note.id},
+              payload: <String, Object>{
+                'id': note.id,
+                'updatedAt': note.updatedAt,
+              },
             ),
         ],
         pageHint: hits.length > shown.length

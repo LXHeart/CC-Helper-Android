@@ -96,6 +96,7 @@ import '../agent/daily_ritual.dart'
 
 import '../agent/data_repositories.dart';
 import '../agent/date_utils.dart';
+import '../agent/schedule_rules.dart' show scheduleOccurrencesInRange;
 import '../agent/domain_models.dart';
 import '../agent/execution_ledger.dart';
 import '../agent/expiry_rules.dart';
@@ -111,7 +112,9 @@ import '../agent/tool_executor.dart';
 import '../agent/tool_policy.dart';
 import '../agent/tool_registry.dart';
 import '../agent/tools/ledger_tools.dart' show parseLedgerAmountFen;
-import '../agent/tools/notes_tools.dart' show NotesNoteView;
+import '../agent/tools/notes_tools.dart' show NotesNoteView, NotesQueryTool;
+import '../agent/tools/schedule_tools.dart' show ScheduleQueryTool;
+import '../storage/envelope.dart' show ScheduleEvent;
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/memory/preference_candidate_rules.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
@@ -148,7 +151,7 @@ import '../notify/scheduled_task_engine.dart' show buildScheduledTaskEngine;
 import '../settings/settings_store.dart';
 import '../settings/model_pool.dart';
 import '../settings/secure_secret_store.dart';
-import '../storage/storage_service.dart' show NotesStore;
+import '../storage/storage_service.dart' show NotesStore, LedgerBudgetStore;
 import '../storage/storage_session.dart';
 import 'attachment.dart';
 import 'attachment_cache.dart';
@@ -178,6 +181,7 @@ export '../storage/storage_session.dart' show storageSessionProvider;
 import 'action_constraints.dart';
 
 part 'device_chat.dart';
+part 'business_follow_up.dart';
 part 'turn_models.dart';
 part 'special_models.dart';
 part 'chat_delivery.dart';
@@ -192,7 +196,9 @@ class _Draft {
     this.item,
     this.pendingId,
     this.query,
+    this.focus,
   });
+  final _Focus? focus;
   final LocalRow? query;
   final String replyId, userId;
   final ReminderRequest? task;
@@ -205,6 +211,8 @@ class _Draft {
     rows: rows,
     item: item,
     pendingId: pendingId,
+    query: query,
+    focus: focus,
   );
 }
 
@@ -643,7 +651,8 @@ class ChatController extends Notifier<ChatState> {
   _Draft? _draft;
 
   // 排队发送时，上一轮回复可能出现在下一条用户气泡之后，以处理顺序绑定。
-  _Draft? _currentDraft({String? before}) {
+  final _businessGuards = <String, _Focus>{};
+  _Draft? _currentDraft({String? before, String? confirming}) {
     final draft = _draft;
     if (draft == null) return null;
     final lastUser = state.entries
@@ -660,7 +669,8 @@ class ChatController extends Notifier<ChatState> {
         now.difference(reply.createdAt) >= const Duration(minutes: 10) ||
         (pending != null &&
             (_latestPending()?.confirmationId != pending ||
-                _confirmationInFlight.contains(pending)))) {
+                (_confirmationInFlight.contains(pending) &&
+                    pending != confirming)))) {
       return null;
     }
     if (draft.rows != null && reply.localAnswer == null) return null;
@@ -975,6 +985,7 @@ class ChatController extends Notifier<ChatState> {
     _deviceTurn = null;
     _draft = null;
     _deviceProposal = null;
+    _businessGuards.clear();
     _submittedPools.clear();
     _localOnlyTurns.clear();
     _voicePreviewTurns.clear();
@@ -1539,6 +1550,10 @@ class ChatController extends Notifier<ChatState> {
       if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
       if (LocalCommand.cancel(text)) {
         if (prior.pendingId != null) _cancelConfirmation(prior.pendingId!);
+        if (prior.focus?.saved == true) {
+          _appendAgentReply('已结束接续，之前保存的记录保留。', private: true);
+          return;
+        }
         _clearLocal();
         _appendAgentReply('已取消这次操作，没有保存。', private: true);
       } else {
@@ -1665,6 +1680,20 @@ class ChatController extends Notifier<ChatState> {
         ? ReminderRequest.draft(text)
         : null;
     if (plain) {
+      if (focusedMaterialTask(text) == null &&
+          !NotesIntentGate.detect(text).authorized) {
+        final business = _businessIntent(text, prior);
+        if (business != null) {
+          await _deviceChat(
+            entry,
+            const {},
+            generation,
+            null,
+            business: business,
+          );
+          return;
+        }
+      }
       if (followQuery != null) {
         await _deviceChat(
           entry,
@@ -3708,6 +3737,27 @@ class ChatController extends Notifier<ChatState> {
                       call.toolId == 'notes.query' &&
                           result.status == ToolStatus.ok);
               _onToolResult(result, userId: id, bindTodo: single && pending);
+              if (answered &&
+                  call.toolId == 'notes.query' &&
+                  result.card.rows.isNotEmpty &&
+                  state.entries
+                          .where((e) => e.role == ChatRole.user)
+                          .lastOrNull
+                          ?.id ==
+                      id) {
+                final items = [
+                  for (final row in result.card.rows)
+                    _Choice(row.payload['id'] as String, row.title, [
+                      row.payload['updatedAt'],
+                      row.title,
+                    ]),
+                ];
+                _draft = _Draft(
+                  state.entries.last.id,
+                  id,
+                  focus: _Focus(_Kind.notes, items: items),
+                );
+              }
             },
             notesAuthorized: _notesAuthorizedTurns.contains(id),
           );
@@ -4171,6 +4221,25 @@ class ChatController extends Notifier<ChatState> {
               )) {
         return false;
       }
+      final guard = _businessGuards[confirmationId];
+      if (guard != null) {
+        var valid = false;
+        try {
+          valid =
+              await _unchanged(guard) &&
+              _currentDraft(confirming: confirmationId)?.focus == guard;
+        } on Object {
+          valid = false;
+        }
+        if (!_isCurrentLifecycle(generation)) return false;
+        _businessGuards.remove(confirmationId);
+        if (!valid) {
+          _confirmationInFlight.remove(confirmationId);
+          _cancelConfirmation(confirmationId);
+          _appendAgentReply('记录或对话已变化，请重新查询后确认。', private: true);
+          return false;
+        }
+      }
       final timing = modelCalls.timing(pending.messageId);
       timing?.mark(TurnStage.confirm);
       final args = Map<String, Object>.of(pending.args);
@@ -4203,6 +4272,12 @@ class ChatController extends Notifier<ChatState> {
         timing.failures++;
       }
       _onToolResult(result, confirmationId: confirmationId);
+      if (guard != null &&
+          result.status == ToolStatus.ok &&
+          guard.kind == _Kind.task) {
+        final key = result.data?['id'];
+        if (key is String) await _rememberTask(key, guard, generation);
+      }
       return result.status == ToolStatus.ok;
     } finally {
       if (_isCurrentLifecycle(generation)) {
@@ -4217,6 +4292,7 @@ class ChatController extends Notifier<ChatState> {
     final registry = ref.read(confirmationRegistryProvider);
     final pending = registry.byId(confirmationId);
     if (pending == null) return;
+    _businessGuards.remove(confirmationId);
     registry.consume(confirmationId);
     final executor = ref.read(toolExecutorProvider);
     final spec = executor.registry.byId(pending.toolId);

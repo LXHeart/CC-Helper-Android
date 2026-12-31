@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/agent/date_utils.dart';
+
 import 'package:cc_helper_app/settings/model_calls.dart';
 
 import 'dart:convert';
@@ -213,6 +216,285 @@ void main() {
     fail('处理未结束，未获得稳定的对话终态');
   }
 
+  Future<void> approve(List<ChatEntry> rows) async {
+    expect(
+      rows.last.localAnswer?.actions,
+      contains('确认执行'),
+      reason: rows.last.text,
+    );
+    await chat.chooseLocal(rows.last.id, '确认执行');
+    expect(c.read(chatControllerProvider).entries.last.text, contains('已保存'));
+    expect(
+      c
+          .read(chatControllerProvider)
+          .entries
+          .lastWhere((e) => e.card != null)
+          .card!
+          .status
+          .name,
+      'ok',
+    );
+  }
+
+  final now = DateTime.now();
+  final monday = addDays(now, 8 - now.weekday);
+  final previous = todayIso(DateTime(now.year, now.month - 1));
+  test('接续 分类切换保留比较与分', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider);
+    for (final row in [
+      (todayIso(), 103, 'food', '餐饮'),
+      (previous, 102, 'food', '餐饮'),
+      (previous, 321, 'transport', '交通'),
+    ]) {
+      await db.ledger.add(
+        LedgerRecord(
+          id: 'l${row.$2}',
+          amountCents: row.$2,
+          direction: LedgerDirection.out,
+          categoryId: row.$3,
+          categoryName: row.$4,
+          dateKey: row.$1,
+        ),
+      );
+    }
+    expect((await send('本月餐饮多少钱')).last.text, contains('1.03'));
+    expect((await send('跟上月比呢')).last.text, contains('多 0.01'));
+    expect((await send('只看交通')).last.text, contains('少 3.21'));
+    expect((await send('预算就按上个月的来')).last.text, contains('总预算'));
+    expect(requests, isEmpty);
+  });
+  test('接续 重名组会跨日移动并转待办', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider);
+    final schedule = db.scheduleCommands!;
+    for (final i in [0, 1]) {
+      expect(
+        (await schedule.add(
+          title: '组会',
+          startDate: todayIso(addDays(monday, i)),
+          endDate: todayIso(addDays(monday, i + 1)),
+          startTime: '23:00',
+          endTime: '01:00',
+          note: '保留$i',
+        )).ok,
+        isTrue,
+      );
+    }
+    expect((await send('下周组会')).last.text, contains('序号'));
+    await send('挪到周四');
+    await approve(await send('第二场'));
+    final event = (await schedule.store.loadState()).events.singleWhere(
+      (e) => e.note == '保留1',
+    );
+    expect(event.startDate, todayIso(addDays(monday, 3)));
+    expect(event.endDate, todayIso(addDays(monday, 4)));
+    expect(event.endTime, '01:00');
+    final rows = await send('再转待办');
+    await approve(rows);
+    await chat.chooseLocal(rows.last.id, '确认执行');
+    expect((await db.todo.list()).single.title, '组会');
+    expect(requests, isEmpty);
+  });
+  test('接续 笔记保留正文和展示顺序', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).notesCommands!;
+    for (final n in ['甲', '乙']) {
+      await db.add(title: '充电器$n', body: '原文$n');
+    }
+    final list = await send('找充电器');
+    final title = list.last.text.split('2. ').last;
+    await approve(await send('第二条补一句放在抽屉'));
+    final notes = (await db.store.loadState()).notes;
+    expect(notes.singleWhere((v) => v.title == title).body, contains('放在抽屉'));
+    expect(notes.every((v) => v.body.startsWith('原文')), isTrue);
+    expect(requests, isEmpty);
+  });
+  test('接续 云端检索后只向本机追加', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).notesCommands!;
+    await db.add(title: '充电器甲', body: '私密内容');
+    await db.add(title: '充电器乙', body: '私密内容');
+    final rows = await send('找一下充电器');
+    final id = rows
+        .lastWhere((e) => e.card != null)
+        .card!
+        .rows[1]
+        .payload['id'];
+    await approve(await send('第二条补一句放在抽屉'));
+    expect(
+      (await db.store.loadState()).notes.singleWhere((n) => n.id == id).body,
+      contains('放在抽屉'),
+    );
+    expect(requests, hasLength(1));
+    await send('帮我查一下前一周的日程安排');
+    expect(requests.length, greaterThan(1));
+    for (final req in requests) {
+      expect(jsonEncode(req.body), isNot(matches('私密内容|充电器甲|充电器乙|放在抽屉')));
+    }
+  });
+  test('接续 订阅只暂停不记账', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider);
+    final service = db.ledgerBudgetCommands!;
+    expect(
+      (await service.addSubscription(
+        name: '报纸',
+        amountCents: 800,
+        startMonthKey: todayIso().substring(0, 7),
+        dayOfMonth: 1,
+      )).ok,
+      isTrue,
+    );
+    await approve(await send('暂停报纸订阅'));
+    expect(
+      (await service.store.loadState()).subscriptions.single.active,
+      isFalse,
+    );
+    expect(await db.ledger.list(), isEmpty);
+    expect(requests, isEmpty);
+  });
+  test('接续 饮水改量与取消和保存后避免累加', () async {
+    await prepare();
+    final old = await send('今天喝水300毫升');
+    await send('取消');
+    await chat.chooseLocal(old.last.id, '确认执行');
+    await send('今天喝水300毫升');
+    await approve(await send('改为200'));
+    expect((await send('改为100')).last.text, contains('未再次增加'));
+    expect(
+      (await c.read(toolServicesProvider).habitsCommands!.store.loadState())
+          .checkins
+          .single
+          .amount,
+      200,
+    );
+    expect(requests, isEmpty);
+  });
+  test('接续 物品按序号选择后外部改动禁止写入', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).expiry;
+    final cat = await db.addCategory('奶制品');
+    for (final n in [1, 2]) {
+      await db.add(
+        ExpiryRecord(
+          id: 'milk$n',
+          name: '牛奶$n',
+          categoryId: cat.id,
+          categoryName: cat.name,
+          directExpiryDate: todayIso(addDays(now, n)),
+        ),
+      );
+    }
+    expect((await send('快到期的牛奶')).last.text, contains('序号'));
+    final selected = (await send('第二盒')).last.text;
+    final v = (await db.list()).singleWhere((v) => selected.contains(v.name));
+    final preview = await send('改到周五');
+    await db.update(v.copyWith(name: '已改名'));
+    await chat.chooseLocal(preview.last.id, '确认执行');
+    expect(c.read(chatControllerProvider).entries.last.localAnswer, isNull);
+    expect((await db.find(v.id))!.directExpiryDate, v.directExpiryDate);
+    expect((await db.find(v.id))!.name, '已改名');
+    expect(requests, isEmpty);
+  });
+  test('接续 重复日程参与消歧', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).scheduleCommands!;
+    expect(
+      (await db.add(
+        title: '组会',
+        startDate: todayIso(addDays(monday, -7)),
+        repeat: 'weekly',
+      )).ok,
+      isTrue,
+    );
+    expect(
+      (await db.add(title: '组会', startDate: todayIso(addDays(monday, 1)))).ok,
+      isTrue,
+    );
+    final rows = await send('下周组会');
+    expect(rows.last.text, contains('重复日程'));
+    expect(rows.last.text, contains('序号'));
+    expect((await send('第一场挪到周四')).last.text, contains('详情'));
+    expect(requests, isEmpty);
+  });
+  test('接续 换业务要澄清，新增并列使旧确认失效', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).weight;
+    await db.add(WeightEntry(id: 'high', grams: 65000, dateKey: previous));
+    await send('本月餐饮多少钱');
+    expect((await send('删上月最高那条')).last.text, contains('明确对象'));
+    expect(c.read(confirmationRegistryProvider).pending, isEmpty);
+    await send('把上个月体重记录里最高的那条删掉');
+    final token = c.read(confirmationRegistryProvider).pending.single;
+    await db.add(
+      WeightEntry(
+        id: 'tied',
+        grams: 65000,
+        dateKey: todayIso(addDays(parseIsoDate(previous)!, 1)),
+      ),
+    );
+    expect(await chat.confirmAndRun(token.confirmationId), isFalse);
+    expect(await db.list(), hasLength(2));
+    expect(requests, isEmpty);
+  });
+  test('接续 上月体重最高并列再删除', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).weight;
+    for (final i in [0, 1, 2]) {
+      await db.add(
+        WeightEntry(
+          id: 'w$i',
+          grams: i == 0 ? 60000 : 65000,
+          dateKey: todayIso(addDays(parseIsoDate(previous)!, i)),
+        ),
+      );
+    }
+    expect((await send('删上月最高那条')).last.text, contains('序号'));
+    await send('第二条');
+    final token = c.read(confirmationRegistryProvider).pending.single;
+    expect(token.toolId, 'weight.delete');
+    expect(await chat.confirmAndRun(token.confirmationId), isTrue);
+    expect(await db.find(token.args['id'] as String), isNull);
+    expect(await db.list(), hasLength(2));
+    expect(requests, isEmpty);
+  });
+  test('接续 睡眠凌晨按前夜归属', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).sleep!;
+    for (final i in [0, 1]) {
+      await db.add(
+        SleepEntry(
+          id: 's$i',
+          dateKey: todayIso(addDays(monday, i - 8)),
+          bedtime: i == 0 ? '23:30' : '01:30',
+          wakeTime: '07:00',
+          minutes: i == 0 ? 450 : 330,
+        ),
+      );
+    }
+    expect((await send('上周最晚哪天睡')).last.text, contains('01:30'));
+    expect((await send('那天睡了多久')).last.text, contains('5 小时 30'));
+    expect(requests, isEmpty);
+  });
+  test('接续 每周一启用暂停恢复', () async {
+    await prepare();
+    final db = c.read(toolServicesProvider).scheduledTaskCommands!;
+    await send('每周一09:00提醒我开会');
+    Future<void> confirm(String tool) async {
+      final token = c.read(confirmationRegistryProvider).pending.single;
+      expect(token.toolId, tool);
+      expect(await chat.confirmAndRun(token.confirmationId), isTrue);
+    }
+
+    await confirm('scheduled_task.add');
+    expect((await db.list()).tasks.single.trigger.weekday, 1);
+    await approve(await send('暂停'));
+    expect((await db.list()).tasks.single.status, 'paused');
+    await approve(await send('恢复'));
+    expect((await db.list()).tasks.single.status, 'active');
+    expect(requests, isEmpty);
+  });
   for (final restricted in [true, false]) {
     test('核对预算范围并读回总额 $restricted', () async {
       await prepare(
@@ -454,7 +736,7 @@ void main() {
   });
   test('调整组会仅需查和改', () async {
     await prepare(replies: [fixture.sseText('请确认时间')]);
-    await send('帮我把下周日程里的组会挪到周四');
+    await send('帮我把下周日程里的项目评审挪到周四');
     final tools = requests.single.body['tools'] as List;
     expect(tools, hasLength(2));
     expect(jsonEncode(tools), contains('schedule.query'));
@@ -1006,15 +1288,15 @@ void main() {
 
   for (final words in [
     '麻烦你把取快递加到我的待办里面，周五日落前叫我',
-    '帮我把下周日程里的组会挪到周四',
+    '帮我把下周日程里的项目评审挪到周四',
 
     '帮我把这周的采购支出记到另一笔账单',
     '麻烦你把门锁的说明写进备忘录',
     '我想查一下睡眠记录里最晚入睡的一天',
     '把水果保质期改到下周五',
-    '把上个月体重记录里最高的那条删掉',
+    '把上个月体重记录里最早的那条删掉',
 
-    '帮我暂停报纸订阅',
+    '帮我暂停上个月新增的订阅服务',
     '帮我找一下每天早上的定时任务',
   ]) {
     test('跨业务口语交给工具模型且不能虚构权限 $words', () async {
