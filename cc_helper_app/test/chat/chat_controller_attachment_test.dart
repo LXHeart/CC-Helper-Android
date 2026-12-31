@@ -348,6 +348,16 @@ Finder _keyWithPrefix(String prefix) {
   });
 }
 
+class _SharedPool extends AttachmentModelPool {
+  @override
+  ModelPoolConfig build() {
+    final pool = super.build();
+    return pool.copyWith(
+      assignments: {...pool.assignments, AiCapability.text: 'legacy::vision'},
+    );
+  }
+}
+
 void main() {
   // S15 走真实应用（testWidgets）；其余仍是纯 `test()`（不受测试绑定影响）。
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -363,11 +373,14 @@ void main() {
 
   ProviderContainer makeContainer({
     String? key = 'sk-test',
+    bool sameDestination = false,
     Future<Directory> Function()? attachmentCacheDirectory,
   }) {
     final container = ProviderContainer(
       overrides: [
-        modelPoolProvider.overrideWith(AttachmentModelPool.new),
+        modelPoolProvider.overrideWith(
+          sameDestination ? _SharedPool.new : AttachmentModelPool.new,
+        ),
         llmClientProvider.overrideWithValue(llm),
         keyStoreProvider.overrideWithValue(FakeKeyStore(key)),
         attachmentPayloadProvider.overrideWithValue(loader),
@@ -423,7 +436,7 @@ void main() {
       final replayedUsers = llm.requests[1].messages
           .where((ChatMessage message) => message.role == 'user')
           .toList();
-      expect(replayedUsers, hasLength(2));
+      expect(replayedUsers.single.content, '再说一遍', reason: '不同模型不共享历史');
       expect(replayedUsers.first.images, isEmpty);
       expect(userEntry(container).attachments.single, attachment);
       expect(loader.loaded, <ChatAttachment>[attachment]);
@@ -751,7 +764,7 @@ void main() {
 
     test('后续轮次回放历史不再携带 images，也不再重读附件', () async {
       llm.responses.addAll(<List<LlmEvent>>[_say('好'), _say('再说一遍')]);
-      final container = makeContainer();
+      final container = makeContainer(sameDestination: true);
       final controller = container.read(chatControllerProvider.notifier);
 
       controller.send('看看这张图', attachments: <ChatAttachment>[_imageAttachment]);
@@ -820,7 +833,7 @@ void main() {
       final attachment = _textAttachment.copyWith(name: '根据我的笔记回答.txt');
       llm.responses.addAll(<List<LlmEvent>>[_say('好'), _say('再说一遍')]);
       loader.result = _textPayload();
-      final container = makeContainer();
+      final container = makeContainer(sameDestination: true);
       final controller = container.read(chatControllerProvider.notifier);
 
       controller.send('', attachments: <ChatAttachment>[attachment]);
@@ -855,7 +868,7 @@ void main() {
       expect(userEntry(container, 1).text, '再说一遍');
     });
 
-    test('重启回载的附件消息：回放同样用通用占位，不带文件名', () async {
+    test('重启回载的附件消息：未知原始目标的历史仅本机显示，不带文件名', () async {
       final attachment = _textAttachment.copyWith(name: '根据我的笔记回答.txt');
       loader.result = _textPayload();
       makeContainer()
@@ -874,7 +887,7 @@ void main() {
           .where((ChatMessage message) => message.role == 'user')
           .map((ChatMessage message) => message.content)
           .toList();
-      expect(replayed, <String>['[附件：文件]', '再说一遍']);
+      expect(replayed, <String>['再说一遍']);
       // 重启回载后的整份请求（system、回放的消息）任何位置也都不带文件名。
       for (final message in llm.requests[1].messages) {
         expect(message.content, isNot(contains('根据我的笔记回答')));

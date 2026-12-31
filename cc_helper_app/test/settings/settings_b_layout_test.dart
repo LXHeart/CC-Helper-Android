@@ -80,7 +80,7 @@ void main() {
       expect(pageTitle.style!.fontFamilyFallback, AppFontScale.sansStack);
 
       await tester.scrollUntilVisible(
-        find.text('AI 服务'),
+        find.text('模型管理'),
         120,
         scrollable: find.byType(Scrollable).first,
       );
@@ -105,12 +105,12 @@ void main() {
         reason: '方向 C 组标题弱化为卡内首行（原型 .grp 无外置标题）',
       );
 
-      final title = tester.widget<Text>(find.text('AI 服务'));
+      final title = tester.widget<Text>(find.text('模型管理'));
       expect(title.style!.fontSize, 13);
       expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.color, tokens.color('text'));
       expect(title.style!.fontFamilyFallback, AppFontScale.sansStack);
-      final description = tester.widget<Text>(find.text('功能分配与云端供应商'));
+      final description = tester.widget<Text>(find.text('本地模型下载与云端供应商'));
       expect(description.style!.fontSize, AppFontScale.bodySmall.size);
       expect(description.style!.color, tokens.color('sub'));
       final value = tester.widget<Text>(find.text('未配置'));
@@ -134,7 +134,7 @@ void main() {
         reason: '方向 C chevron 用 faint',
       );
       final row = find.ancestor(
-        of: find.text('AI 服务'),
+        of: find.text('模型管理'),
         matching: find.byType(SettingsRow),
       );
       expect(

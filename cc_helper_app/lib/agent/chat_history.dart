@@ -57,6 +57,7 @@ class ChatHistoryEntry {
     required this.role,
     required this.text,
     required this.createdAt,
+    this.destination,
     this.notesDerived = false,
     this.memoryDerived = false,
     this.proactiveDerived = false,
@@ -80,6 +81,9 @@ class ChatHistoryEntry {
 
   /// 创建时刻。
   final DateTime createdAt;
+
+  /// 实际成功发送的模型端点指纹。缺失时仅留在本机，备份不继承。
+  final String? destination;
 
   /// 是否为「按笔记生成」的**派生回复**（批 9 S7 · AD-024）。
   ///
@@ -732,6 +736,9 @@ class PersistedChatHistorySource
           role: role,
           text: text,
           createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt.toInt()),
+          destination: item['destination'] is String
+              ? item['destination'] as String
+              : null,
           notesDerived: item['notesDerived'] == true,
           memoryDerived: item['memoryDerived'] == true,
           proactiveDerived: item['proactiveDerived'] == true,
@@ -823,6 +830,7 @@ class PersistedChatHistorySource
           'role': entry.role,
           'text': entry.text,
           'createdAt': entry.createdAt.millisecondsSinceEpoch,
+          if (entry.destination != null) 'destination': entry.destination,
           if (entry.notesDerived) 'notesDerived': true,
           if (entry.memoryDerived) 'memoryDerived': true,
           if (entry.proactiveDerived) 'proactiveDerived': true,

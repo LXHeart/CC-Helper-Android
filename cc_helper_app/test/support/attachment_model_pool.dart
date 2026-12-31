@@ -11,13 +11,29 @@ class AttachmentModelPool extends ModelPoolNotifier {
         baseUrl: 'https://example.invalid',
         protocol: AiProtocol.chatCompletions,
         models: [
-          PoolModel(id: 'text'),
-          PoolModel(id: 'vision'),
-          PoolModel(id: 'voice'),
+          PoolModel(
+            id: 'text',
+            features: {ModelFeature.text, ModelFeature.tools},
+          ),
+          PoolModel(
+            id: 'vision',
+            features: {
+              ModelFeature.text,
+              ModelFeature.vision,
+              ModelFeature.tools,
+            },
+          ),
+          PoolModel(id: 'voice', features: {ModelFeature.asr}),
         ],
       ),
     ],
     assignments: {
+      AiCapability.tools: 'legacy::text',
+      AiCapability.preference: 'legacy::text',
+      AiCapability.pdf: 'legacy::vision',
+      AiCapability.document: 'legacy::vision',
+      AiCapability.noteQa: 'legacy::vision',
+      AiCapability.noteSummary: 'legacy::vision',
       AiCapability.text: 'legacy::text',
       AiCapability.vision: 'legacy::vision',
       AiCapability.asr: 'legacy::voice',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'dio_llm_client.dart' show kLlmModel;
 import 'llm_client.dart';
+import '../settings/model_pool.dart';
 import 'prompts.dart' show AppPrompts;
 
 /// A component that streams progressively polished voice transcript text.
@@ -30,7 +31,10 @@ class PolisherError implements Exception {
 /// Polishes transcripts through the configured [LlmClient].
 class LlmVoicePolisher implements VoicePolisher {
   /// Creates a polisher backed by an [LlmClient].
-  LlmVoicePolisher({required this._client});
+  LlmVoicePolisher({required this._client, this.pool});
+
+  /// 为本次请求锁定分配，避免延迟订阅时改发到新服务。
+  final ModelPoolConfig Function()? pool;
 
   final LlmClient _client;
 
@@ -39,6 +43,7 @@ class LlmVoicePolisher implements VoicePolisher {
     String text, {
     Duration timeout = const Duration(seconds: 8),
   }) {
+    final snapshot = pool?.call();
     late final StreamController<String> output;
     StreamSubscription<LlmEvent>? subscription;
     Timer? timeoutTimer;
@@ -72,7 +77,9 @@ class LlmVoicePolisher implements VoicePolisher {
           unawaited(failAndCancel('整理超时，请重试。'));
         });
         final request = LlmRequest(
-          model: kLlmModel,
+          model: snapshot?.modelFor(AiCapability.polish) ?? kLlmModel,
+          capability: AiCapability.polish,
+          pinnedPool: snapshot,
           messages: <ChatMessage>[
             const ChatMessage(
               role: 'system',

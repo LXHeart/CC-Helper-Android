@@ -83,6 +83,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/fake_raw_store.dart';
 import '../support/fake_secure_secret_store.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 构造一个**内存后端**的存储会话。
 Future<StorageSession> _buildSession(FakeRawStore store) async {
@@ -127,6 +128,7 @@ FakeRawStore _storeWithChatEntries(int count) {
         for (var i = 0; i < count; i++)
           <String, dynamic>{
             'id': 'm$i',
+            'destination': scriptedEndpoint.fingerprint,
             'role': i.isEven ? 'user' : 'agent',
             'text': '第${i + 1}条消息内容',
             'createdAt': 1700000000000 + i * 1000,
@@ -199,6 +201,7 @@ Future<void> _pumpApp(
     ProviderScope(
       overrides: [
         llmClientProvider.overrideWithValue(llm ?? ScriptedLlmClient()),
+        scriptedChatModels,
         keyStoreProvider.overrideWithValue(FakeKeyStore('test-key')),
         storageSessionProvider.overrideWithValue(session),
         secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
@@ -391,6 +394,7 @@ _createControllerHarness({
   final container = ProviderContainer(
     overrides: [
       llmClientProvider.overrideWithValue(llm),
+      scriptedChatModels,
       keyStoreProvider.overrideWithValue(FakeKeyStore('test-key')),
       storageSessionProvider.overrideWithValue(session),
       if (outboundGuard != null)
@@ -1266,6 +1270,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('test-key')),
           storageSessionProvider.overrideWithValue(session),
           settingsPrefsProvider.overrideWith((_) => prefsCompleter.future),
@@ -1915,6 +1920,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('test-key')),
           storageSessionProvider.overrideWithValue(session),
           secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
@@ -1968,6 +1974,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('test-key')),
             storageSessionProvider.overrideWithValue(session),
             secureSecretStoreProvider.overrideWithValue(
@@ -2196,6 +2203,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('test-key')),
           storageSessionProvider.overrideWithValue(session),
           secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),

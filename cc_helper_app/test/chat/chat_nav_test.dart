@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// Let controller-owned unawaited queue and history work finish.
 Future<void> _settle() async {
@@ -36,6 +37,7 @@ ProviderContainer _container({
   return ProviderContainer(
     overrides: [
       llmClientProvider.overrideWithValue(llm),
+      scriptedChatModels,
       keyStoreProvider.overrideWithValue(keyStore),
       chatHistoryProvider.overrideWithValue(history),
       ruleEngineProvider.overrideWithValue(ruleEngine),

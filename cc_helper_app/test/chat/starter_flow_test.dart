@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notify/notify_fakes.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 class _PhotoChannel implements AttachmentChannel {
   @override
@@ -69,6 +70,7 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
     overrides: [
       briefingClockProvider.overrideWithValue(() => DateTime(2026, 12, 23, 8)),
       llmClientProvider.overrideWithValue(llm),
+      scriptedChatModels,
       keyStoreProvider.overrideWithValue(
         FakeKeyStore(hasKey ? 'sk-test' : null),
       ),

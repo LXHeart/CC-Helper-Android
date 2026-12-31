@@ -13,6 +13,18 @@ class BackgroundUsage {
   /// Only a fixed source category, never a prompt or record identifier.
   String? lastReviewSource;
 
+  /// 只记录调用分支与模型标识，跨后台引擎查看用量归属。
+  String? lastCapability;
+
+  /// 服务商和模型标识，不含原文、地址或密钥。
+  String? lastModel;
+
+  /// 最近一次调用的总用量。
+  int? lastTokens;
+
+  /// 最近一次调用是否仍在等待回执。
+  bool lastPending = false;
+
   /// Total token count for this request, estimated until settlement.
   int? lastReviewTokens;
 
@@ -79,6 +91,8 @@ class _Entry {
     this.outputPrice,
     this.pending,
     this.source,
+    this.capability,
+    this.model,
   );
 
   factory _Entry.decode(Map<String, dynamic> row) {
@@ -90,6 +104,8 @@ class _Entry {
       (row['outputPrice'] as num?)?.toDouble(),
       row['pending'] as bool,
       _sources.contains(row['source']) ? row['source'] as String? : null,
+      row['capability'] as String?,
+      _safeModel(row['model'] as String?),
     );
     final day = entry.day;
     if (!row.containsKey('inputPrice') ||
@@ -107,6 +123,15 @@ class _Entry {
   }
 
   static const _sources = {'reviewHistory', 'reviewNotes', 'reviewSummary'};
+  static String? _safeModel(String? id) =>
+      id != null &&
+          id.length <= 160 &&
+          RegExp(r'^[a-zA-Z0-9._-]+::[a-zA-Z0-9_./-]+$').hasMatch(id) &&
+          !id.toLowerCase().contains('sk-')
+      ? id
+      : null;
+  final String? capability;
+  final String? model;
   final String? source;
   final int day;
   final int input;
@@ -124,6 +149,8 @@ class _Entry {
     'output': output,
     'pending': pending,
     if (source != null) 'source': source,
+    if (capability != null) 'capability': capability,
+    if (model != null) 'model': model,
     'inputPrice': inputPrice,
     'outputPrice': outputPrice,
   };
@@ -170,6 +197,12 @@ class BackgroundBudgetLedger {
     for (final row in rows.values) {
       if (row.day ~/ 100 != day ~/ 100) continue;
       if (row.day == day) usage.today++;
+      if (row.capability != null) {
+        usage.lastCapability = row.capability;
+        usage.lastModel = row.model;
+        usage.lastTokens = row.tokens;
+        usage.lastPending = row.pending;
+      }
       if (row.source != null) {
         usage.lastReviewSource = row.source;
         usage.lastReviewTokens = row.tokens;
@@ -202,10 +235,14 @@ class BackgroundBudgetLedger {
     required String endpoint,
     required bool dataAuthorized,
     String? source,
+    String? capability,
+    String? model,
     required int input,
     required int maxOutput,
   }) async {
-    if (source != null && !_Entry._sources.contains(source) ||
+    if (capability != null &&
+            !const {'review', 'opener'}.contains(capability) ||
+        source != null && !_Entry._sources.contains(source) ||
         !dataAuthorized ||
         requestId <= 0 ||
         !validTokenCount(input) ||
@@ -229,6 +266,8 @@ class BackgroundBudgetLedger {
           config.outputPricePerMillion,
           true,
           source,
+          capability,
+          _Entry._safeModel(model),
         );
         if (!_sum(rows, now)._allows(config, entry)) return false;
         // 保留上月及本月的明细。更早的未结请求仍可按原费率核对。
@@ -275,6 +314,8 @@ class BackgroundBudgetLedger {
             row.outputPrice,
             false,
             row.source,
+            row.capability,
+            row.model,
           );
         }
         return _write(rows);

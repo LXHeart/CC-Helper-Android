@@ -34,6 +34,8 @@ import 'package:cc_helper_app/storage/storage_service.dart';
 
 import 'voice_fakes.dart';
 
+enum _Choice { none, local, cloud }
+
 class _MemoryStore extends FakeRawStore {
   int? remaining;
   @override
@@ -117,11 +119,29 @@ void main() {
     fail('队列没有结束');
   }
 
-  ModelPoolConfig choices(AiMode choice) => ModelPoolConfig(
-    preferences: {for (final cap in AiCapability.values) cap: choice},
+  ModelPoolConfig choices(_Choice choice) => ModelPoolConfig(
+    providers: [legacyProvider],
+    assignments: switch (choice) {
+      _Choice.local => {
+        for (final cap in [
+          AiCapability.text,
+          AiCapability.polish,
+          AiCapability.intent,
+          AiCapability.noteSummary,
+          AiCapability.noteQa,
+        ])
+          cap: 'local::vl',
+        AiCapability.asr: 'local::asr',
+        AiCapability.semantic: 'local::bge',
+      },
+      _Choice.cloud => {
+        AiCapability.text: 'legacy::${legacyProvider.models.first.id}',
+      },
+      _Choice.none => {},
+    },
   );
 
-  Future<void> mode(AiMode choice) async {
+  Future<void> mode(_Choice choice) async {
     expect(
       await c.read(modelPoolProvider.notifier).save(choices(choice)),
       isTrue,
@@ -133,7 +153,7 @@ void main() {
     hasLocal = true;
     device = _Device();
     prefs = MemorySettingsPrefs({
-      kModelPoolPref: choices(AiMode.local).encode(),
+      kModelPoolPref: choices(_Choice.local).encode(),
     });
     ledger = InMemoryLedgerRepository();
     remote = ScriptedLlmClient(
@@ -157,7 +177,10 @@ void main() {
         storageSessionProvider.overrideWithValue(session),
         briefingClockProvider.overrideWithValue(() => clock),
         activeModelsProvider.overrideWith(
-          (_) async => hasLocal ? {'vl', 'asr', if (device.hasBge) 'bge'} : <String>{},
+          (_) async => {
+            if (hasLocal) ...['vl', 'asr'],
+            if (device.hasBge) 'bge',
+          },
         ),
         localRuntimeProvider.overrideWithValue(device),
         settingsPrefsProvider.overrideWith((_) async => prefs),
@@ -191,8 +214,8 @@ void main() {
     await settle();
     expect(device.prompts.last, contains('私密回复'));
     expect(remote.requests, isEmpty);
-    expect(await prepareReview(prefs), isNull);
-    await mode(AiMode.cloud);
+    expect(await prepareReview(prefs, capability: AiCapability.review), isNull);
+    await mode(_Choice.cloud);
     c.invalidate(chatControllerProvider);
     chat = c.read(chatControllerProvider.notifier);
     await chat.initHistory();
@@ -294,7 +317,9 @@ void main() {
     chat.send('查记忆户外');
     await settle();
     expect(device.embeddings, 103);
-    final shown = records.firstWhere((m) => entries().last.text.contains('${m.title} ·'));
+    final shown = records.firstWhere(
+      (m) => entries().last.text.contains('${m.title} ·'),
+    );
     await store.setEnabled(shown, false);
     chat.send('查记忆远足');
     await settle();
@@ -375,31 +400,24 @@ void main() {
     expect(remote.requests, isEmpty);
   });
 
-  test('自动选择优先本机，复杂请求不携带先前本机对话', () async {
-    await mode(AiMode.auto);
+  test('未分配模型时，不从安装状态或复杂关键词推断目标', () async {
+    await mode(_Choice.none);
     chat.send('私密提问');
     chat.send('请深度分析月球形成原因');
     await settle();
-    expect(device.prompts, hasLength(1));
-    expect(
-      remote.requests.single.messages.map((e) => e.content).join(),
-      isNot(contains('私密')),
-    );
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
   });
 
   test('按文字分配处理，指定本机的长文不会被后来的云端对话回放', () async {
-    await mode(AiMode.auto);
+    await mode(_Choice.none);
     final pool = c.read(modelPoolProvider.notifier);
-    await pool.save(
-      const ModelPoolConfig(preferences: {AiCapability.text: AiMode.local}),
-    );
+    await pool.save(choices(_Choice.local));
     chat.send('请深度分析私密内容');
     await settle();
     expect(device.prompts, hasLength(1));
     expect(remote.requests, isEmpty);
-    await pool.save(
-      const ModelPoolConfig(preferences: {AiCapability.text: AiMode.cloud}),
-    );
+    await pool.save(choices(_Choice.cloud));
     chat.send('你好');
     await settle();
     expect(
@@ -409,15 +427,10 @@ void main() {
   });
 
   test('仅云端没有文字模型时保留快捷规则，普通请求给出配置提示', () async {
-    await mode(AiMode.cloud);
+    await mode(_Choice.cloud);
     await c
         .read(modelPoolProvider.notifier)
-        .save(
-          const ModelPoolConfig(
-            providers: [legacyProvider],
-            preferences: {AiCapability.text: AiMode.cloud},
-          ),
-        );
+        .save(const ModelPoolConfig(providers: [legacyProvider]));
     chat.send('请推荐一部电影');
     await settle();
     expect(entries().last.text, contains('文字对话'));
@@ -507,10 +520,10 @@ void main() {
     expect(remote.requests, isEmpty);
   });
 
-  for (final selected in AiMode.values) {
-    test('定时指令走确认卡，改口后旧卡不可执行，${selected.label}', () async {
+  for (final selected in _Choice.values) {
+    test('定时指令走确认卡，改口后旧卡不可执行，${selected.name}', () async {
       await mode(selected);
-      if (selected == AiMode.cloud) {
+      if (selected == _Choice.cloud) {
         hasLocal = false;
         c.invalidate(activeModelsProvider);
       }
@@ -974,10 +987,10 @@ void main() {
     expect(pendingId(), id);
     await say('午餐十二元');
     final first = entries().last.id;
-    await mode(AiMode.cloud);
+    await mode(_Choice.cloud);
     await chat.chooseLocal(first, '确认执行');
     expect(await ledger.list(), isEmpty);
-    await mode(AiMode.local);
+    await mode(_Choice.local);
     await say('晚餐二十五元');
     final next = entries().last.id;
     expect(chat.send('打开设置'), isNotNull);
@@ -1093,7 +1106,7 @@ void main() {
     expect(await polisher.polish('转写原文').single, '私密回复');
     expect(device.prompts.single, contains('转写原文'));
     expect(remote.requests, isEmpty);
-    await mode(AiMode.cloud);
+    await mode(_Choice.cloud);
     expect(c.read(localVoicePolisherProvider), isNull);
   });
 
@@ -1120,27 +1133,45 @@ void main() {
     expect(polisher.callCount, 0);
   });
 
-  test('仅装语音模型时，按住说话和整理不应提前走云端', () {
-    expect(allowCloudVoice(AiMode.auto, {'asr'}), isFalse);
-    expect(allowCloudVoice(AiMode.auto, {'vl'}), isFalse);
-    expect(allowCloudVoice(AiMode.local, {}), isFalse);
-    expect(allowCloudVoice(AiMode.cloud, {'vl', 'asr'}), isTrue);
-    expect(allowCloudVoice(AiMode.auto, {'bge'}), isTrue);
+  test('明确拒绝外发优先于已选云端，后续历史也不携带这句', () async {
+    await mode(_Choice.cloud);
+    for (final text in ['请不要用云端', '不要上传我的资料', '只在本机处理', '别联网']) {
+      chat.send(text);
+      await settle();
+      expect(entries().last.text, contains('没有发送'));
+    }
+    expect(remote.requests, isEmpty);
+    chat.send('写一首诗');
+    await settle();
+    expect(
+      remote.requests.single.messages
+          .where((m) => m.role == 'user')
+          .single
+          .content,
+      '写一首诗',
+    );
+    expect(device.prompts, isEmpty);
   });
 
-  test('自动选择四种安装组合和断网回退', () {
-    TurnRoute route(bool vl, bool key, {bool offline = false}) => routeTurn(
-      AiMode.auto,
-      hasCloud: key,
-      hasLocal: vl,
-      text: '你好',
-      document: false,
-      offline: offline,
-    );
-    expect(route(false, false), TurnRoute.rules);
-    expect(route(true, false), TurnRoute.device);
-    expect(route(false, true), TurnRoute.remote);
-    expect(route(true, true), TurnRoute.device);
-    expect(route(true, true, offline: true), TurnRoute.device);
+  test('只选择 BGE 且未装 VL 时可以检索，未分配时只用关键词', () async {
+    device.hasBge = true;
+    hasLocal = false;
+    c.invalidate(activeModelsProvider);
+    await c.read(activeModelsProvider.future);
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          const ModelPoolConfig(
+            assignments: {AiCapability.semantic: 'local::bge'},
+          ),
+        );
+    await say('查找记忆：旅行');
+    expect(entries().last.text, contains('没有找到'));
+    expect(entries().last.text, isNot(contains('关键词')));
+    await mode(_Choice.none);
+    await say('查找记忆：旅行');
+    expect(entries().last.text, contains('关键词'));
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
   });
 }

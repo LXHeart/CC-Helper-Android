@@ -151,3 +151,9 @@ abstract class AsrClient {
   /// 失败一律抛 [AsrError] 的某个子类。
   Future<AsrResult> recognize(AsrRequest req);
 }
+
+/// 录音控制器用来判断按下与松手间接收方是否发生变更。
+abstract interface class RoutedAsrClient implements AsrClient {
+  /// 仅作当前分配的身份比较，不保存密钥。
+  Object get destination;
+}

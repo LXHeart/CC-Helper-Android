@@ -1,5 +1,3 @@
-import 'package:cc_helper_app/settings/settings_store.dart'
-    show cloudAsrProvider;
 // ============================================================================
 // test/chat/voice_composer_widget_test.dart —— 语音输入的**界面层**断言
 // ----------------------------------------------------------------------------
@@ -44,11 +42,13 @@ import 'package:cc_helper_app/chat/widgets/result_card.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
+import '../support/attachment_model_pool.dart';
 import '../support/mocks.dart';
 import 'voice_fakes.dart';
 
@@ -65,7 +65,7 @@ Widget _host(
 }) {
   return ProviderScope(
     overrides: [
-      cloudAsrProvider.overrideWithValue(true),
+      modelPoolProvider.overrideWith(AttachmentModelPool.new),
       voicePolisherProvider.overrideWithValue(polisher ?? FakeVoicePolisher()),
       if (attachmentChannel != null)
         attachmentChannelProvider.overrideWithValue(attachmentChannel),
@@ -186,7 +186,7 @@ void main() {
   test('无密钥时 polisher provider 可安全构造且不发起请求', () {
     final container = ProviderContainer(
       overrides: [
-        cloudAsrProvider.overrideWithValue(true),
+        modelPoolProvider.overrideWith(AttachmentModelPool.new),
         keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
       ],
     );
@@ -310,7 +310,7 @@ void main() {
       expect(_inputText(tester), isEmpty);
     });
 
-    testWidgets('无密钥时即使偏好是云端，也只能使用本机语音', (tester) async {
+    testWidgets('旧版云识别缺少密钥时不打开麦克风，也不改用本机语音', (tester) async {
       final recorder = FakeVoiceRecorder();
       final asr = FakeAsrClient();
       await tester.pumpWidget(
@@ -332,9 +332,9 @@ void main() {
       );
       await tester.pump(kVoiceHoldDelay);
       await tester.pump();
-      expect(recorder.startCalls, 1);
+      expect(recorder.startCalls, 0);
       expect(asr.callCount, 0);
-      expect(find.text(ChatCopy.voiceBlockedNoKey), findsNothing);
+      expect(find.text(ChatCopy.voiceBlockedNoKey), findsOneWidget);
       await gesture.up();
       await tester.pumpAndSettle();
       expect(asr.callCount, 0);
@@ -496,7 +496,7 @@ void main() {
 
     testWidgets('按住 500ms 后启动一次录音并触发一次 haptic', (tester) async {
       final recorder = FakeVoiceRecorder();
-      final asr = FakeAsrClient(text: '记一笔 午餐 35');
+      final asr = FakeAsrClient(text: '寄一笔 午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final sent = <String>[];
       var hapticCalls = 0;
@@ -1252,7 +1252,7 @@ void main() {
 
   group('D-B5-01（C1 · P1）· 整理在途销毁控件', () {
     testWidgets('整理在途时移除输入区 → 整理完成不发送、不抛', (tester) async {
-      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final asr = FakeAsrClient(text: '寄一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35')
         ..gate = Completer<void>();
       await tester.pumpWidget(
@@ -1317,7 +1317,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1390,7 +1390,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1443,7 +1443,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1502,7 +1502,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1544,7 +1544,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
-          cloudAsrProvider.overrideWithValue(true),
+          modelPoolProvider.overrideWith(AttachmentModelPool.new),
           // 规则模式（零网络）：语音路径与键盘路径走**同一条**工具链。
           keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
           toolServicesProvider.overrideWithValue(services),
@@ -1579,7 +1579,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             toolServicesProvider.overrideWithValue(services),
@@ -1656,7 +1656,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             llmClientProvider.overrideWithValue(llm),
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             chatHistoryProvider.overrideWithValue(history),

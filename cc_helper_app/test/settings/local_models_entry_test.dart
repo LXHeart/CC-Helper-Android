@@ -4,6 +4,7 @@ import 'package:cc_helper_app/agent/persisted_data.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/memory/personal_memory_page.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
@@ -21,6 +22,10 @@ import '../support/fake_secure_secret_store.dart';
 
 void main() {
   const channel = MethodChannel('cc/local_models');
+  final bgeInstall = find.descendant(
+    of: find.widgetWithText(ListTile, '语义查找 · BGE-small-zh-v1.5'),
+    matching: find.text('安装'),
+  );
   Future<void> open(
     WidgetTester tester,
     SettingsPage page,
@@ -58,12 +63,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('模型管理'));
+    await tester.pumpAndSettle();
     final entry = find.text('本地模型');
     expect(entry.hitTestable(), findsOneWidget);
-    expect(
-      tester.getTopLeft(entry).dy,
-      greaterThan(tester.getTopLeft(find.text('AI 服务')).dy),
-    );
     await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(find.text('本地模型'), findsOneWidget);
@@ -130,10 +133,56 @@ void main() {
     );
     await tester.tap(find.text('找记忆'));
     await tester.pumpAndSettle();
-    expect(find.text('关键词和语义查找'), findsOneWidget);
+    expect(find.text('按关键词查找'), findsOneWidget);
+    expect(find.text('关键词和语义查找'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('本地模型'), findsOneWidget);
+  });
+
+  testWidgets('停用和删除会解除该模型的全部分配，再启用不恢复，保留其他模型', (tester) async {
+    final models = {'bge': true, 'vl': true, 'asr': true, 'zipformer': true};
+    await open(tester, const SettingsPage.overview(), (call) async {
+      if (call.method == 'status') return Map.of(models);
+      if (call.method == 'delete') {
+        models[(call.arguments as Map)['key'] as String] = false;
+      }
+      return null;
+    });
+    final c = ProviderScope.containerOf(
+      tester.element(find.text('本地模型')),
+      listen: false,
+    );
+    await c
+        .read(modelPoolProvider.notifier)
+        .save(
+          const ModelPoolConfig(
+            assignments: {
+              AiCapability.semantic: 'local::bge',
+              AiCapability.vision: 'local::vl',
+              AiCapability.text: 'local::vl',
+              AiCapability.captions: 'local::zipformer',
+            },
+          ),
+        );
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(c.read(modelPoolProvider).localFor(AiCapability.semantic), isNull);
+      expect(c.read(modelPoolProvider).localFor(AiCapability.vision), 'vl');
+    }
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, '对话和看图 · Qwen3-VL-2B'),
+        matching: find.text('删除'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    c.invalidate(modelPoolProvider);
+    expect(c.read(modelPoolProvider).assignments, {
+      AiCapability.captions: 'local::zipformer',
+    });
   });
 
   testWidgets('CC-0126 待校验模型损坏时只修复该模型，通过后可启用', (tester) async {
@@ -152,7 +201,7 @@ void main() {
       return null;
     });
     expect(find.text('待校验'), findsOneWidget);
-    expect(find.text('安装'), findsNothing);
+    expect(bgeInstall, findsNothing);
     models.remove('pending_bge');
     models['invalid_bge'] = true;
     verify.complete(Map.of(models));
@@ -210,7 +259,7 @@ void main() {
         if (call.method == 'install') return pending.future;
         return null;
       });
-      await tester.tap(find.text('安装'));
+      await tester.tap(bgeInstall);
       await tester.pump();
       await tester.ensureVisible(find.text(action));
       await tester.pump();
@@ -221,7 +270,7 @@ void main() {
       expect(calls, ['status', 'install', 'cancel', 'status']);
       expect(find.textContaining('下载已暂停'), findsOneWidget);
       expect(find.textContaining('本次操作已停止'), findsNothing);
-      expect(find.text('安装'), findsOneWidget);
+      expect(bgeInstall, findsOneWidget);
     });
   }
 
@@ -239,16 +288,19 @@ void main() {
       }
       return null;
     });
-    await tester.tap(find.text('安装'));
+    await tester.tap(bgeInstall);
     await tester.pump();
     Future<void> phase(String stage, int value) async {
       await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
         channel.name,
-        channel.codec.encodeMethodCall(MethodCall('phase', [ticket!, stage, value])),
+        channel.codec.encodeMethodCall(
+          MethodCall('phase', [ticket!, stage, value]),
+        ),
         (_) {},
       );
       await tester.pump(const Duration(seconds: 1));
     }
+
     await phase('download', 78);
     expect(find.text('暂停 78%'), findsOneWidget);
     await phase('digest', 0);
@@ -276,7 +328,7 @@ void main() {
       if (call.method == 'install') return pending.future;
       return null;
     });
-    await tester.tap(find.text('安装'));
+    await tester.tap(bgeInstall);
     await tester.pump();
     installed = true;
     await tester.tap(find.text('暂停 0%'));

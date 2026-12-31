@@ -36,7 +36,10 @@ void main() {
             protocol: AiProtocol.chatCompletions,
             models: const [
               PoolModel(id: 'first'),
-              PoolModel(id: 'second'),
+              PoolModel(
+                id: 'second',
+                features: {ModelFeature.text, ModelFeature.vision},
+              ),
             ],
           ),
       ],
@@ -45,7 +48,6 @@ void main() {
         AiCapability.vision: 'b::second',
         AiCapability.polish: 'b::first',
       },
-      preferences: const {AiCapability.polish: AiMode.cloud},
     );
     final prefs = MemorySettingsPrefs({kModelPoolPref: config.encode()});
     final secrets = FakeSecureSecretStore({
@@ -96,8 +98,10 @@ void main() {
           .read(modelPoolProvider.notifier)
           .save(
             config.copyWith(
-              preferences: {
-                for (final cap in AiCapability.values) cap: AiMode.local,
+              assignments: {
+                AiCapability.text: 'local::vl',
+                AiCapability.vision: 'local::vl',
+                AiCapability.polish: 'local::vl',
               },
             ),
           ),

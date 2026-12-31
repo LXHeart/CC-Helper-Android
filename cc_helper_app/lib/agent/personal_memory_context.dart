@@ -216,6 +216,9 @@ LlmRequest withCurrentPersonalMemory(
   }
   return LlmRequest(
     model: request.model,
+    capability: request.capability,
+    pinnedPool: request.pinnedPool,
+    beforeDispatch: request.beforeDispatch,
     stream: request.stream,
     tools: request.tools,
     personalMemorySnapshot: snapshot,

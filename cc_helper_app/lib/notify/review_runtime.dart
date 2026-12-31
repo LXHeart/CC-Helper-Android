@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import '../local_agent/routing.dart';
-
 import 'dart:isolate';
 import 'dart:ui' show IsolateNameServer;
 
@@ -70,45 +68,41 @@ Future<SettingsPrefs> _prefs() async {
   return SharedSettingsPrefs(prefs);
 }
 
-/// 按已确认的文字模型读取加密槽。网络可用性由 WorkManager 的联网约束检查。
+/// 只读取本次分支的加密槽。准备和发送之间仍可能发生撤权或目标变化。
 Future<ReviewCall?> prepareReview(
   SettingsPrefs prefs, {
+  AiCapability capability = AiCapability.review,
   SecureSecretStore? secrets,
 }) async {
-  bool allowsReview() =>
-      ModelPoolConfig.read(prefs).preference(AiCapability.text) != AiMode.local;
-  if (!allowsReview()) return null;
+  if (capability != AiCapability.review && capability != AiCapability.opener) {
+    return null;
+  }
   final budget = readBackgroundBudget(prefs);
   if (budget.reviewVersion == null || !isCurrentBudgetModel(prefs, budget)) {
     return null;
   }
-  final pool = ModelPoolConfig.decode(prefs.getString(kModelPoolPref));
-  final provider = pool.providerFor(AiCapability.text);
-  final root = provider?.baseUrl ?? kLlmBaseUrl;
-  final uri = Uri.tryParse(root);
-  if (uri == null ||
-      uri.scheme != 'https' ||
-      uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty ||
-      uri.hasQuery ||
-      uri.hasFragment) {
-    return null;
+  final pool = ModelPoolConfig.read(prefs);
+  final provider = pool.providerFor(capability);
+  final model = pool.modelFor(capability);
+  if (provider == null || model == null) return null;
+  Future<bool> current() async {
+    if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
+    return readBackgroundBudget(prefs).reviewVersion == budget.reviewVersion &&
+        isCurrentBudgetModel(prefs, budget);
   }
-  final slot = provider == null || provider.id == 'legacy'
+
+  final slot = provider.id == 'legacy'
       ? kSecureApiKey
       : '$kModelPoolSecretPrefix${provider.id}';
   final secret = await (secrets ?? FlutterSecureStorageSecretStore()).read(
     slot,
   );
-  if (secret == null || secret.trim().isEmpty) return null;
+  if (secret == null || secret.trim().isEmpty || !await current()) return null;
   final client = DioLlmClient(
-    keyProvider: () async {
-      if (prefs is SharedSettingsPrefs) await prefs.prefs.reload();
-      return allowsReview() ? secret : null;
-    },
-    baseUrl: root,
-    model: pool.modelFor(AiCapability.text) ?? kLlmModel,
-    protocol: (provider?.protocol ?? AiProtocol.chatCompletions).name,
+    keyProvider: () async => await current() ? secret : null,
+    baseUrl: provider.baseUrl,
+    model: model,
+    protocol: provider.protocol.name,
     receiveTimeout: const Duration(seconds: 30),
   );
   return client.reviewOnce;
@@ -180,7 +174,8 @@ Future<void> runHeadlessReview(int version) async {
   final store = FileRawStore(await getApplicationDocumentsDirectory());
   await ProactiveReview(store, _prefs).run(
     version: version,
-    prepare: prepareReview,
+    prepare: (prefs, capability) =>
+        prepareReview(prefs, capability: capability),
     notify: _notify,
     foreground: () => ReviewForeground.active,
   );

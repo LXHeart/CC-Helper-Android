@@ -30,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cc_helper_app/agent/chat_history.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 假历史源（分页可编排）。
 class _FakeHistorySource implements ChatHistorySource {
@@ -365,6 +366,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -389,6 +391,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -427,6 +430,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -493,6 +497,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -566,6 +571,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -746,6 +752,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             chatHistoryProvider.overrideWithValue(_FakeHistorySource(entries)),
           ],
@@ -839,6 +846,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
         ],
       );
@@ -869,6 +877,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('test')),
             chatHistoryProvider.overrideWithValue(history),
           ],
@@ -980,9 +989,9 @@ void main() {
       await tester.tap(find.byKey(const Key('connect-ai-button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('AI 服务'), findsOneWidget);
+      expect(find.text('模型管理'), findsOneWidget);
       expect(find.text('运行模式'), findsNothing);
-      expect(find.text('文字对话'), findsOneWidget);
+      expect(find.text('AI 能力'), findsOneWidget);
       // 返回。
       await tester.binding.handlePopRoute();
       for (var i = 0; i < 4; i++) {
@@ -1027,6 +1036,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             chatHistoryProvider.overrideWithValue(history),
           ],
@@ -1125,6 +1135,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -1166,6 +1177,7 @@ void main() {
           ChatHistoryEntry(
             id: 'h$i',
             role: i.isOdd ? 'user' : 'agent',
+            destination: scriptedEndpoint.fingerprint,
             text: '历史第$i条',
             createdAt: DateTime(2026, 11, 22, 15, i),
           ),
@@ -1173,6 +1185,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           chatHistoryProvider.overrideWithValue(_FakeHistorySource(entries)),
         ],
@@ -1206,6 +1219,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
         ],
       );
@@ -1243,6 +1257,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),
@@ -1269,6 +1284,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
             chatHistoryProvider.overrideWithValue(_ThrowingHistorySource()),
           ],
@@ -1301,6 +1317,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: const CcHelperApp(),

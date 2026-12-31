@@ -72,6 +72,7 @@ class DioLlmClient implements LlmClient {
   /// 且**明文只在内存**（不进日志、不回显，OV-7）。
   DioLlmClient({
     required this.keyProvider,
+    this.canSend,
     this.baseUrl = kLlmBaseUrl,
     this.model = kLlmModel,
     this.protocol = 'chatCompletions',
@@ -82,6 +83,9 @@ class DioLlmClient implements LlmClient {
 
   /// 密钥读取口（返回 null / 空串 = 未配置 → 不发请求）。
   final FutureOr<String?> Function() keyProvider;
+
+  /// 读取密钥后，重新确认本轮目的地仍有效。
+  final bool Function()? canSend;
 
   /// 服务商基址。
   final String baseUrl;
@@ -127,7 +131,31 @@ class DioLlmClient implements LlmClient {
     CancelToken cancelToken,
     bool Function() cancelled,
   ) async {
-    final key = await keyProvider();
+    if (protocol == 'googleInteractions' &&
+        (req.tools.isNotEmpty ||
+            req.messages.any(
+              (m) =>
+                  m.images.isNotEmpty ||
+                  m.toolCalls.isNotEmpty ||
+                  m.role == 'tool',
+            ))) {
+      controller.add(const Fail(OutboundBlocked()));
+      await controller.close();
+      return;
+    }
+    String? key;
+    try {
+      key = await keyProvider();
+    } on Object {
+      controller.add(const Fail(LlmError.noKey));
+      await controller.close();
+      return;
+    }
+    if (canSend?.call() == false) {
+      controller.add(const Fail(OutboundBlocked()));
+      await controller.close();
+      return;
+    }
     if (key == null || key.trim().isEmpty) {
       // DoD 98：未配 key 不发任何请求。
       controller.add(const Fail(LlmError.noKey));
@@ -152,6 +180,7 @@ class DioLlmClient implements LlmClient {
           path: '$baseUrl/chat/completions',
           data: _buildBody(req),
           method: 'POST',
+          followRedirects: false,
           headers: <String, Object>{
             'Authorization': 'Bearer $key',
             'Content-Type': 'application/json',
@@ -244,6 +273,7 @@ class DioLlmClient implements LlmClient {
           path: _alternatePath(req.model),
           data: _alternateBody(req),
           method: 'POST',
+          followRedirects: false,
           headers: {
             ..._alternateHeaders(key),
             'Content-Type': 'application/json',
@@ -268,14 +298,14 @@ class DioLlmClient implements LlmClient {
         await controller.close();
         return;
       }
-      final events = _alternateEvents(body);
+      final events = _alternateEvents(body, req.messages.length);
       if (events.isEmpty) {
         controller.add(const Fail(LlmError.badResponse));
       } else {
         for (final event in events) {
           controller.add(event);
         }
-        controller.add(const Done());
+        controller.add(Done(tokens: _usage(body)));
       }
       await controller.close();
     } on DioException catch (error) {
@@ -301,6 +331,11 @@ class DioLlmClient implements LlmClient {
 
   Map<String, Object?> _alternateBody(LlmRequest req) {
     final selectedModel = req.model.isEmpty ? model : req.model;
+    final lastUser = req.messages.lastIndexWhere(
+      (message) => message.role == 'user',
+    );
+    List<String> images(int i) =>
+        i == lastUser ? req.messages[i].images : const [];
     if (protocol == 'anthropicMessages') {
       final system = req.messages
           .where((message) => message.role == 'system')
@@ -311,35 +346,35 @@ class DioLlmClient implements LlmClient {
         'max_tokens': 4096,
         if (system.isNotEmpty) 'system': system,
         'messages': [
-          for (final message in req.messages.where(
-            (message) => message.role != 'system',
-          ))
-            if (message.role == 'tool')
-              {
-                'role': 'user',
-                'content': [
-                  {
-                    'type': 'tool_result',
-                    'tool_use_id': message.toolCallId,
-                    'content': message.content,
-                  },
-                ],
-              }
-            else
-              {
-                'role': message.role == 'assistant' ? 'assistant' : 'user',
-                'content': [
-                  {'type': 'text', 'text': message.content},
-                  for (final image in message.images) _anthropicImage(image),
-                  for (final call in message.toolCalls)
+          for (final (i, message) in req.messages.indexed)
+            if (message.role != 'system')
+              if (message.role == 'tool')
+                {
+                  'role': 'user',
+                  'content': [
                     {
-                      'type': 'tool_use',
-                      'id': call.id,
-                      'name': call.name,
-                      'input': jsonDecode(call.arguments),
+                      'type': 'tool_result',
+                      'tool_use_id': message.toolCallId,
+                      'content': message.content,
                     },
-                ],
-              },
+                  ],
+                }
+              else
+                {
+                  'role': message.role == 'assistant' ? 'assistant' : 'user',
+                  'content': [
+                    if (message.content.isNotEmpty)
+                      {'type': 'text', 'text': message.content},
+                    for (final image in images(i)) _anthropicImage(image),
+                    for (final call in message.toolCalls)
+                      {
+                        'type': 'tool_use',
+                        'id': call.id,
+                        'name': call.name,
+                        'input': jsonDecode(call.arguments),
+                      },
+                  ],
+                },
         ],
         if (req.tools.isNotEmpty)
           'tools': [
@@ -364,32 +399,7 @@ class DioLlmClient implements LlmClient {
               {'text': system},
             ],
           },
-        'contents': [
-          for (final message in req.messages.where(
-            (message) => message.role != 'system',
-          ))
-            {
-              'role': message.role == 'assistant' ? 'model' : 'user',
-              'parts': [
-                {'text': message.content},
-                for (final image in message.images) _googleInlineImage(image),
-                for (final call in message.toolCalls)
-                  {
-                    'functionCall': {
-                      'name': call.name,
-                      'args': jsonDecode(call.arguments),
-                    },
-                  },
-                if (message.role == 'tool')
-                  {
-                    'functionResponse': {
-                      'name': message.name ?? 'tool',
-                      'response': {'result': message.content},
-                    },
-                  },
-              ],
-            },
-        ],
+        'contents': _googleContents(req.messages, lastUser),
         if (req.tools.isNotEmpty)
           'tools': [
             {
@@ -417,7 +427,7 @@ class DioLlmClient implements LlmClient {
     return {
       'model': selectedModel,
       'input': [
-        for (final message in req.messages)
+        for (final (i, message) in req.messages.indexed)
           if (message.role == 'tool')
             {
               'type': 'function_call_output',
@@ -435,7 +445,7 @@ class DioLlmClient implements LlmClient {
                       : 'input_text',
                   'text': message.content,
                 },
-                for (final image in message.images)
+                for (final image in images(i))
                   {'type': 'input_image', 'image_url': image},
               ],
             },
@@ -459,6 +469,51 @@ class DioLlmClient implements LlmClient {
             },
         ],
     };
+  }
+
+  List<Map<String, Object>> _googleContents(
+    List<ChatMessage> messages,
+    int lastUser,
+  ) {
+    final contents = <Map<String, Object>>[];
+    List<Map<String, Object>>? responses;
+    for (final (index, message) in messages.indexed) {
+      if (message.role == 'system') continue;
+      if (message.role == 'tool') {
+        // Parallel calls share one result turn. Never send the result as raw
+        // user text a second time, especially when it contains personal data.
+        if (responses == null) {
+          responses = [];
+          contents.add({'role': 'user', 'parts': responses});
+        }
+        responses.add({
+          'functionResponse': {
+            'id': message.toolCallId,
+            'name': message.name,
+            'response': {'result': message.content},
+          },
+        });
+        continue;
+      }
+      responses = null;
+      contents.add({
+        'role': message.role == 'assistant' ? 'model' : 'user',
+        'parts': [
+          if (message.content.isNotEmpty) {'text': message.content},
+          if (index == lastUser)
+            for (final image in message.images) _googleInlineImage(image),
+          for (final call in message.toolCalls)
+            {
+              'functionCall': {
+                'id': call.id,
+                'name': call.name,
+                'args': jsonDecode(call.arguments),
+              },
+            },
+        ],
+      });
+    }
+    return contents;
   }
 
   Map<String, Object> _alternateHeaders(String key) => switch (protocol) {
@@ -502,7 +557,7 @@ class DioLlmClient implements LlmClient {
     };
   }
 
-  List<LlmEvent> _alternateEvents(Map<dynamic, dynamic> body) {
+  List<LlmEvent> _alternateEvents(Map<dynamic, dynamic> body, int round) {
     if (protocol == 'anthropicMessages') {
       final content = body['content'];
       if (content is! List) return const [];
@@ -527,17 +582,24 @@ class DioLlmClient implements LlmClient {
     }
     if (protocol == 'googleGenerateContent') {
       final candidates = body['candidates'];
-      if (candidates is! List || candidates.isEmpty || candidates.first is! Map)
+      if (candidates is! List ||
+          candidates.isEmpty ||
+          candidates.first is! Map) {
         return const [];
+      }
       final content = (candidates.first as Map)['content'];
       if (content is! Map || content['parts'] is! List) return const [];
       final events = <LlmEvent>[];
+      final ids = <String>{};
       for (final part in content['parts'] as List) {
-        if (part is Map && part['text'] is String)
+        if (part is Map && part['text'] is String) {
           events.add(TextDelta(part['text'] as String));
+        }
         final call = part is Map ? part['functionCall'] : null;
         if (call is Map && call['name'] is String) {
-          const callId = 'google-tool';
+          final callId =
+              call['id'] as String? ?? 'google-tool-$round-${ids.length}';
+          if (callId.isEmpty || !ids.add(callId)) return const [];
           events.add(
             ToolCallStart(callId: callId, toolId: call['name'] as String),
           );
@@ -547,7 +609,7 @@ class DioLlmClient implements LlmClient {
               argsDelta: jsonEncode(call['args'] ?? {}),
             ),
           );
-          events.add(const ToolCallEnd(callId: callId));
+          events.add(ToolCallEnd(callId: callId));
         }
       }
       return events;
@@ -555,8 +617,9 @@ class DioLlmClient implements LlmClient {
     final choices = body['choices'];
     if (choices is List && choices.isNotEmpty && choices.first is Map) {
       final message = (choices.first as Map)['message'];
-      if (message is Map && message['content'] is String)
+      if (message is Map && message['content'] is String) {
         return [TextDelta(message['content'] as String)];
+      }
     }
     final output = body['output_text'];
     if (output is String) return [TextDelta(output)];
@@ -568,8 +631,9 @@ class DioLlmClient implements LlmClient {
         final content = item['content'];
         if (content is List) {
           for (final part in content) {
-            if (part is Map && part['text'] is String)
+            if (part is Map && part['text'] is String) {
               events.add(TextDelta(part['text'] as String));
+            }
           }
         }
         if (item['type'] == 'function_call' && item['name'] is String) {
@@ -589,7 +653,7 @@ class DioLlmClient implements LlmClient {
       }
       return events;
     }
-    final interactionOutput = body['output'];
+    final interactionOutput = body['outputs'] ?? body['output'];
     if (interactionOutput is List) {
       return [
         for (final item in interactionOutput)
@@ -667,11 +731,18 @@ class DioLlmClient implements LlmClient {
     return body;
   }
 
+  int? _usage(Map<Object?, Object?> body) {
+    final usage = body['usage'] ?? body['usageMetadata'];
+    if (usage is! Map) return null;
+    final total = usage['total_tokens'] ?? usage['totalTokenCount'];
+    return total is int && total >= 0 ? total : null;
+  }
+
   /// 把一条 SSE 帧映射成 0..n 个 [LlmEvent]。
   List<LlmEvent> _mapFrame(SseFrame frame, _ToolCallTracker tracker) {
     final data = frame.data.trim();
     if (data.isEmpty) return const <LlmEvent>[];
-    if (data == kSseDone) return const <LlmEvent>[Done()];
+    if (data == kSseDone) return [Done(tokens: tracker.tokens)];
 
     Object? decoded;
     try {
@@ -683,7 +754,11 @@ class DioLlmClient implements LlmClient {
     if (decoded is! Map<String, Object?>) {
       return const <LlmEvent>[Fail(LlmError.badResponse)];
     }
+    tracker.tokens = _usage(decoded) ?? tracker.tokens;
     final choices = decoded['choices'];
+    if (choices is List && choices.isEmpty && tracker.tokens != null) {
+      return const [];
+    }
     if (choices is! List<Object?> || choices.isEmpty) {
       return const <LlmEvent>[Fail(LlmError.badResponse)];
     }
@@ -756,12 +831,12 @@ class DioLlmClient implements LlmClient {
       if (callId != null) {
         events.add(ToolCallEnd(callId: callId));
         // MiniMax M2.7 可用 finish_reason 结束 SSE，不再追加 [DONE]。
-        events.add(const Done());
+        events.add(Done(tokens: tracker.tokens));
       } else {
         events.add(const Fail(LlmError.badResponse));
       }
     } else if (finishReason == 'stop') {
-      events.add(const Done());
+      events.add(Done(tokens: tracker.tokens));
     }
     return events;
   }
@@ -796,6 +871,7 @@ LlmError mapDioError(DioException error) {
 ///   · 也可能把名字**拆成多片**（分片拼接）；
 ///   · 也可能**整名重复下发**（重复分片按「重复」忽略，不叠加成 `kit.kit.lunar`）。
 class _ToolCallTracker {
+  int? tokens;
   final Map<int, String> _callIds = <int, String>{};
 
   /// 累计函数名（`index` → 累计后的完整名字）。

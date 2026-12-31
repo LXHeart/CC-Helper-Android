@@ -2,6 +2,10 @@
 
 > **工程边界更新（2026-11-30）**：本仓清理了小程序页面、微信 IDE 工程配置（本机忽略文件除外）、旧 Node 页面回归套件和专属工具链。Android L1 金样本所需的纯逻辑 JS 与词表已归档至 `cc_helper_app/tool/l1_golden/source/`，Node 生成器和 fixtures 均位于 `cc_helper_app/tool/l1_golden/`。这份快照只服务兼容性对照；历史小程序规则继续由 `docs/requirements/` 中的 PRD/F-AC 提供，不代表小程序工程仍在本仓运行。
 
+## 模型管理与调用（2026-12-31）
+
+设置中通过模型管理安装模型或接入供应商，再到 AI 能力为 19 项用途直接选择模型。旧自动模式和单密钥配置需要重新分配。Zipformer 已改为按需下载。升级、隐私边界和复测入口见[模型管理与调用验收](../testing/2026-12-31-model-routing.md)。
+
 ## 曜石灵岛当前设计（2026-12-23）
 
 本轮原型和需求待用户确认。入口、图片和单正式包安排见[开发计划](../development/plans/2026-12-20-obsidian-island-development-plan.md)，E 款早晚报见[主动能力需求](requirements/proactive.md#2-早报与晚报待确认)。新版移除不记模式及其状态、指令、历史或记忆写入分支，个人记忆仍可单条查看、停用和忘记。真机验收在确认并完成 Flutter 开发后执行，目标包为 `com.cchelper.app`。下方隔离包授权、旧入口与计数属于历史记录。

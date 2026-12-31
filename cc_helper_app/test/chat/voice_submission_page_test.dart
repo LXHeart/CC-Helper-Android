@@ -7,17 +7,21 @@ import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
 import 'package:cc_helper_app/chat/composer_rules.dart';
+import 'package:cc_helper_app/chat/voice_capture_page.dart';
 import 'package:cc_helper_app/chat/voice_polish_providers.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/data_center/data_center_controller.dart';
 import 'package:cc_helper_app/notify/notify_prefs.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/local_agent/routing.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/attachment_model_pool.dart';
 import '../notify/notify_fakes.dart';
 import '../support/mocks.dart';
 import 'voice_fakes.dart';
@@ -35,9 +39,11 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
   );
   final container = ProviderContainer(
     overrides: [
+      if (cloud) modelPoolProvider.overrideWith(AttachmentModelPool.new),
       keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
       llmClientProvider.overrideWithValue(llm),
       chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
+      activeModelsProvider.overrideWith((_) async => {'zipformer'}),
       voiceRecorderProvider.overrideWithValue(recorder),
       asrClientProvider.overrideWithValue(asrClient),
       voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
@@ -46,7 +52,13 @@ Future<(ProviderContainer, ScriptedLlmClient)> _pumpApp(
       settingsPrefsProvider.overrideWith(
         (ref) async => MemorySettingsPrefs({
           SettingsPrefKeys.briefingEnabled: false,
-          SettingsPrefKeys.cloudAsr: cloud,
+          if (!cloud)
+            kModelPoolPref: const ModelPoolConfig(
+              assignments: {
+                AiCapability.asr: 'local::zipformer',
+                AiCapability.captions: 'local::zipformer',
+              },
+            ).encode(),
         }),
       ),
     ],
@@ -79,6 +91,65 @@ void main() {
   setUp(() {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  testWidgets('桌面语音入口缺少分配时不申请麦克风或调用云服务', (tester) async {
+    final recorder = FakeVoiceRecorder(granted: false);
+    final asr = FakeAsrClient();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsPrefsProvider.overrideWith(
+            (_) async => MemorySettingsPrefs(),
+          ),
+          voiceRecorderProvider.overrideWithValue(recorder),
+          asrClientProvider.overrideWithValue(asr),
+          keyStoreProvider.overrideWithValue(FakeKeyStore('test')),
+        ],
+        child: const MaterialApp(home: VoiceCapturePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('选择语音识别模型'), findsOneWidget);
+    expect(recorder.requestCalls, 0);
+    expect(recorder.startCalls, 0);
+    expect(asr.callCount, 0);
+  });
+
+  testWidgets('桌面语音入口按本机分配录音，补授麦克风权限后可重试', (tester) async {
+    final recorder = FakeVoiceRecorder(granted: false);
+    final asr = FakeAsrClient();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsPrefsProvider.overrideWith(
+            (_) async => MemorySettingsPrefs({
+              kModelPoolPref: const ModelPoolConfig(
+                assignments: {AiCapability.asr: 'local::zipformer'},
+              ).encode(),
+            }),
+          ),
+          activeModelsProvider.overrideWith((_) async => {'zipformer'}),
+          voiceRecorderProvider.overrideWithValue(recorder),
+          asrClientProvider.overrideWithValue(asr),
+          keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+        ],
+        child: const MaterialApp(home: VoiceCapturePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(recorder.requestCalls, 1);
+    expect(recorder.startCalls, 0);
+    recorder.granted = true;
+    await tester.tap(find.text('重新录音'));
+    await tester.pumpAndSettle();
+    expect(recorder.startCalls, 1);
+    expect(find.text('正在聆听'), findsOneWidget);
+    recorder.emitTranscript!('隐去字幕');
+    await tester.pump();
+    expect(find.text('隐去字幕'), findsNothing);
+    expect(asr.callCount, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('按住时持续转写，停顿保留全文，再说接着显示，松手只提交一次', (tester) async {

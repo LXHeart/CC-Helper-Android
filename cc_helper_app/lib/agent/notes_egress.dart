@@ -14,7 +14,7 @@
 //   不冒称用户逐项已选；首次说明本身（U8）是已定项。
 //
 // 【身份口径】
-//   指纹 = 服务商 id + 基址 + 模型的 FNV-1a 64 位摘要（十六进制）。
+//   指纹 = 服务商 id + 基址 + 协议 + 模型的 FNV-1a 64 位摘要（十六进制）。
 //   ⚠️ **密钥不参与指纹**（需求稿 §6.7「不记录 API key 明文作为说明身份」）；
 //   换 key 不触发重新说明，换服务商 / 端点 / 模型触发。
 // ============================================================================
@@ -28,6 +28,7 @@ class NotesEgressEndpoint {
     required this.providerId,
     required this.baseUrl,
     required this.model,
+    this.protocol = 'chatCompletions',
   });
 
   /// 服务商标识（如 `minimax`）。
@@ -39,22 +40,27 @@ class NotesEgressEndpoint {
   /// 模型标识（换模型 = 换端点身份，重新说明）。
   final String model;
 
+  /// 不同协议对应不同的发送路径。
+  final String protocol;
+
   /// 端点指纹（**不含密钥**；FNV-1a 64 位十六进制摘要）。
-  String get fingerprint => fnv1a64Hex('$providerId|$baseUrl|$model');
+  String get fingerprint =>
+      fnv1a64Hex(jsonEncode([providerId, baseUrl, protocol, model]));
 
   /// 面向用户的端点摘要（说明卡用；不含密钥、不含完整基址查询参数）。
   String get label =>
-      '$providerId · ${Uri.tryParse(baseUrl)?.host ?? baseUrl} · $model';
+      '$providerId · ${Uri.tryParse(baseUrl)?.host ?? '未知地址'} · $model · $protocol';
 
   @override
   bool operator ==(Object other) =>
       other is NotesEgressEndpoint &&
       other.providerId == providerId &&
       other.baseUrl == baseUrl &&
-      other.model == model;
+      other.model == model &&
+      other.protocol == protocol;
 
   @override
-  int get hashCode => Object.hash(providerId, baseUrl, model);
+  int get hashCode => Object.hash(providerId, baseUrl, model, protocol);
 }
 
 /// FNV-1a 64 位摘要（十六进制；仅作**身份标记**，非安全摘要）。

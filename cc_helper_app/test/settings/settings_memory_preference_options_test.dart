@@ -54,6 +54,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/fake_raw_store.dart';
 import '../support/fake_secure_secret_store.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 内存后端的存储会话（候选提议落盘 / 设置装载都走真实写通道）。
 Future<StorageSession> _storageSession(FakeRawStore raw) async {
@@ -75,6 +76,7 @@ ProviderContainer _container(StorageSession session, LlmClient llm) {
     overrides: <Override>[
       storageSessionProvider.overrideWithValue(session),
       llmClientProvider.overrideWithValue(llm),
+      scriptedChatModels,
       keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
       secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
     ],

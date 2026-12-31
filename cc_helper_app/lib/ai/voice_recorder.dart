@@ -24,10 +24,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show rootBundle;
-import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../local_agent/runtime.dart';
 import 'streaming_asr.dart';
 
 /// 单次录音时长上限（秒）—— AD-012 ⑫ 档位值 **60**（开发期可调）。
@@ -79,7 +78,10 @@ abstract interface class FinalizedTranscription {
 ///   （Riverpod 3 的 provider 失败会自动重试 → 批 3 裁定 #6 的坑）。
 class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
   /// 构造（[recorder] 可注入；不注入则**懒创建**平台句柄）。
-  RecordVoiceRecorder({this.recorder});
+  RecordVoiceRecorder({this.recorder, Future<Directory> Function()? directory})
+    : _modelDirectory = directory ?? LocalRuntime().streamingDirectory;
+
+  final Future<Directory> Function() _modelDirectory;
 
   /// 注入的平台句柄（null = **懒创建**）。
   final AudioRecorder? recorder;
@@ -242,22 +244,15 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
   Future<Uint8List> stop() async {
     _recording = false;
     final handle = recorder ?? _owned;
-    var stopped = false;
     if (handle != null) {
       try {
-        // Keep consuming until the platform stop has flushed and closed its
-        // stream. record documents that the final stream-close event contains
-        // the complete capture; cancelling first loses stop-time tail chunks.
+        // 停录时平台还会交付最后一批数据。未正常收尾的音频不能用于识别或执行命令。
         await handle.stop();
-        stopped = true;
+        await _streamClosed?.future.timeout(const Duration(seconds: 3));
       } on Object {
-        // 停不下来也**不丢已收到的字节**（如实把手上有的交出去）。
+        await cancel();
+        throw const VoiceRecorderStreamFailed();
       }
-    }
-    if (stopped) {
-      // Observe our own completion signal instead of StreamSubscription.asFuture,
-      // which replaces onDone/onError handlers and can fail before cleanup.
-      await _streamClosed?.future;
     }
     final subscription = _subscription;
     _subscription = null;
@@ -288,10 +283,10 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
     final rate = _sampleRate;
     if (live != null) {
       final text = await live.finish();
-      if (stopped) _finalTranscript = text;
+      _finalTranscript = text;
       onTranscript?.call(text);
     }
-    final result = _wav(bytes, rate);
+    final result = pcmToWav(bytes, rate);
     bytes.fillRange(0, bytes.length, 0);
     return result;
   }
@@ -341,30 +336,8 @@ class RecordVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
   }
 }
 
-// sherpa-onnx 要求提供文件路径。缓存只包含随包发布的静态模型和词表。
-// https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01.tar.bz2
-Future<Directory> _modelDirectory() async {
-  final root = await getTemporaryDirectory();
-  final dir = Directory('${root.path}/zipformer-zh-int8-2025-04-01');
-  await dir.create(recursive: true);
-  for (final name in ['model.int8.onnx', 'tokens.txt']) {
-    final target = File('${dir.path}/$name');
-    if (await target.exists()) continue;
-    final asset = await rootBundle.load('assets/asr/$name');
-    final temp = await dir.createTemp();
-    try {
-      final file = File('${temp.path}/$name');
-      await file.writeAsBytes(Uint8List.sublistView(asset));
-      await file.rename(target.path);
-    } finally {
-      await temp.delete(recursive: true);
-    }
-  }
-  return dir;
-}
-
-// 为单声道 PCM 加上标准 WAV 文件头，回放与语音接口共用一份内存音频。
-Uint8List _wav(Uint8List pcm, int rate) {
+/// 为单声道 PCM 加上标准 WAV 文件头，回放与语音接口共用一份内存音频。
+Uint8List pcmToWav(Uint8List pcm, int rate) {
   final wav = Uint8List(44 + pcm.length);
   final header = ByteData.sublistView(wav);
   wav.setAll(0, 'RIFF'.codeUnits);

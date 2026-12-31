@@ -129,4 +129,3 @@ flutter:
   # 整卡圆角方品牌图：对话页顶部浮层 / 空态 hero / 语音浮层头像 / 入口页大头像共用。
   assets:
     - assets/brand/
-    - assets/asr/

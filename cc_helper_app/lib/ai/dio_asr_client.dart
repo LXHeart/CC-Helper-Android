@@ -69,6 +69,7 @@ class DioAsrClient implements AsrClient {
   /// 构造 dio 版 ASR 客户端。
   DioAsrClient({
     required this.keyProvider,
+    this.canSend,
     this.baseUrl = kAsrBaseUrl,
     this.model = kAsrModel,
     this.path = '/speech_to_text',
@@ -81,6 +82,9 @@ class DioAsrClient implements AsrClient {
 
   /// 密钥读取口（返回 null / 空串 = 未配置 → **不发请求**）。
   final FutureOr<String?> Function() keyProvider;
+
+  /// 密钥读取完成后，上传前再核对录音目的地。
+  final bool Function()? canSend;
 
   /// 服务商基址。
   final String baseUrl;
@@ -108,7 +112,7 @@ class DioAsrClient implements AsrClient {
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
     final key = await keyProvider();
-    if (key == null || key.trim().isEmpty) {
+    if (key == null || key.trim().isEmpty || canSend?.call() == false) {
       // DoD 98：未配 key 不发任何请求（连麦克风都不申请——置灰态在 UI 层拦）。
       throw const NoKey();
     }
@@ -140,6 +144,7 @@ class DioAsrClient implements AsrClient {
         options: Options(
           headers: <String, Object>{'Authorization': 'Bearer $key'},
           contentType: 'multipart/form-data',
+          followRedirects: false,
           // ⚠️ **自己解 JSON**：dio 的自动解析失败会抛 dio 异常（→ Unknown），
           //   而「响应结构不可解析」应归 [BadResponse]（可读分类）。
           responseType: ResponseType.plain,

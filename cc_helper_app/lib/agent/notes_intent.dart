@@ -69,7 +69,12 @@ abstract final class NotesIntentGate {
   /// 判定一句话是否构成「明确按笔记回答」授权；授权时给出问题文本。
   static NotesIntentVerdict detect(String raw) {
     final text = raw.trim();
-    if (text.isEmpty) return NotesIntentVerdict.denied;
+    if (text.isEmpty ||
+        RegExp(
+          '(?:不(?:要|用|许|能|必|想)?|别|禁止|拒绝).{0,12}笔记|笔记.{0,6}(?:不要|别|禁止)(?:发|传|用|读)',
+        ).hasMatch(text)) {
+      return NotesIntentVerdict.denied;
+    }
     final lead = _explicitLead.firstMatch(text);
     if (lead != null) {
       return NotesIntentVerdict(

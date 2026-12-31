@@ -14,10 +14,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_secure_secret_store.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 Widget _app(ScriptedLlmClient? llm) => ProviderScope(
   overrides: [
     llmClientProvider.overrideWithValue(llm ?? ScriptedLlmClient()),
+    scriptedChatModels,
     keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
     secureSecretStoreProvider.overrideWithValue(FakeSecureSecretStore()),
   ],
@@ -27,6 +29,7 @@ Widget _app(ScriptedLlmClient? llm) => ProviderScope(
 Widget _routedApp(_RouteRecorder recorder) => ProviderScope(
   overrides: [
     llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+    scriptedChatModels,
     keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
   ],
   child: MaterialApp(

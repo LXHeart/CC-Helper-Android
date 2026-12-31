@@ -1,5 +1,3 @@
-import 'package:cc_helper_app/settings/settings_store.dart'
-    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_composer_attachment_test.dart —— 输入区多附件（**界面层**）
 // ----------------------------------------------------------------------------
@@ -37,10 +35,12 @@ import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/widgets/line_icons.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 import 'package:material_ui/material_ui.dart';
 
+import '../support/attachment_model_pool.dart';
 import 'voice_fakes.dart';
 
 /// 一张 1×1 的 PNG（缩略图文件在的场景用；不断言解码结果）。
@@ -275,7 +275,7 @@ Widget _host(
 }) {
   return ProviderScope(
     overrides: [
-      cloudAsrProvider.overrideWithValue(true),
+      modelPoolProvider.overrideWith(AttachmentModelPool.new),
       voicePolisherProvider.overrideWithValue(FakeVoicePolisher()),
       attachmentChannelProvider.overrideWithValue(channel),
       attachmentAlbumProvider.overrideWithValue(album ?? _FakeAlbumChannel()),

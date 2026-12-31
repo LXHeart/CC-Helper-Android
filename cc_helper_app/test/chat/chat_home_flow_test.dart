@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 ToolServices _services(InMemoryTodoRepository todo) => ToolServices(
   ledger: InMemoryLedgerRepository(),
@@ -33,6 +34,7 @@ ToolServices _services(InMemoryTodoRepository todo) => ToolServices(
 Widget _draftHost() => ProviderScope(
   overrides: <Override>[
     llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+    scriptedChatModels,
     keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
     chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
   ],
@@ -95,6 +97,7 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
           toolServicesProvider.overrideWithValue(_services(todo)),

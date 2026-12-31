@@ -38,7 +38,8 @@
 // ============================================================================
 
 import 'dart:async';
-import 'dart:io' show Platform;
+
+import '../settings/model_calls.dart';
 
 import 'dart:convert';
 
@@ -56,9 +57,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/connectivity.dart';
-import '../ai/asr_client.dart' show AsrClient, AsrRequest, AsrResult, AsrError;
+import '../ai/asr_client.dart'
+    show AsrClient, RoutedAsrClient, AsrRequest, AsrResult, AsrError;
 import '../ai/dio_asr_client.dart';
-import '../ai/dio_llm_client.dart';
 import '../ai/key_store.dart';
 import '../ai/llm_client.dart';
 import '../ai/prompts.dart';
@@ -174,6 +175,7 @@ import 'voice_submission.dart';
 export '../storage/storage_session.dart' show storageSessionProvider;
 
 part 'device_chat.dart';
+part 'turn_models.dart';
 part 'chat_delivery.dart';
 
 /// 只在当前会话中使用，绝不从模型输出或历史快照恢复操作。
@@ -279,9 +281,12 @@ final llmClientProvider = Provider<LlmClient>((ref) {
 /// 输入框可能先于偏好加载，识别时再读取本次使用的模型和供应商。
 final asrClientProvider = Provider<AsrClient>(_PoolAsrClient.new);
 
-class _PoolAsrClient implements AsrClient {
+class _PoolAsrClient implements RoutedAsrClient {
   _PoolAsrClient(this.ref);
   final Ref ref;
+
+  @override
+  Object get destination => ref.read(modelPoolProvider);
 
   @override
   Future<AsrResult> recognize(AsrRequest req) async {
@@ -289,11 +294,7 @@ class _PoolAsrClient implements AsrClient {
     bool allowed() =>
         ref.mounted &&
         identical(config, ref.read(modelPoolProvider)) &&
-        config.canUseVoiceCloud(
-          AiCapability.asr,
-          ref.read(activeModelsProvider).value,
-          legacyAsr: ref.read(cloudAsrProvider),
-        );
+        config.hasCloudModel(AiCapability.asr);
     if (!allowed()) throw AsrError.noKey;
     final provider = config.providerFor(AiCapability.asr);
     final secrets = ref.read(secureSecretStoreProvider);
@@ -302,11 +303,7 @@ class _PoolAsrClient implements AsrClient {
       return allowed() ? value : null;
     }
 
-    if (provider == null) {
-      if (config.providers.isNotEmpty) throw AsrError.noKey;
-      return DioAsrClient(keyProvider: () => readKey(kSecureApiKey))
-          .recognize(req);
-    }
+    if (provider == null) throw AsrError.noKey;
     final legacy = provider.id == 'legacy';
     final slot = legacy
         ? kSecureApiKey
@@ -314,9 +311,8 @@ class _PoolAsrClient implements AsrClient {
     return DioAsrClient(
       baseUrl: provider.baseUrl,
       model: config.modelFor(AiCapability.asr)!,
-      path: legacy || provider.name.toLowerCase().contains('minimax')
-          ? '/speech_to_text'
-          : '/audio/transcriptions',
+      path: provider.asrAdapter.path,
+      canSend: allowed,
       keyProvider: () => readKey(slot),
     ).recognize(req);
   }
@@ -329,7 +325,9 @@ class _PoolAsrClient implements AsrClient {
 ///   （授权读不到 = false、启动失败 = 抛不可用错误），**不得**让异常冒到
 ///   provider 层（Riverpod 3 会自动重试）。
 final voiceRecorderProvider = Provider<VoiceRecorder>((ref) {
-  final recorder = RecordVoiceRecorder();
+  final recorder = RecordVoiceRecorder(
+    directory: ref.read(localRuntimeProvider).streamingDirectory,
+  );
   ref.onDispose(() => unawaited(recorder.dispose()));
   return recorder;
 });
@@ -457,36 +455,6 @@ final agentLoopProvider = Provider<AgentLoop>((ref) {
 
 /// 出站守卫（请求组装出口的**最终防线**；失败默认不放行 · §6.2）。
 final outboundGuardProvider = Provider<OutboundGuard>((ref) => OutboundGuard());
-
-/// 当前出网端点身份（首次出网说明的**说明身份**；§6.3）。
-///
-/// ⚠️ 身份 = 服务商标识 + 基址 + 模型 → 端点指纹；**不以 API key 明文作身份**
-///   （换 key 不触发重新说明，换服务商 / 端点 / 模型触发）。
-/// 测试用非 Dio 客户端时按默认常量端点计（可整体覆盖本 provider）。
-final notesEgressEndpointProvider = Provider<NotesEgressEndpoint>((ref) {
-  final client = ref.read(llmClientProvider);
-  final pool = ref.watch(modelPoolProvider);
-  final configured = pool.providerFor(AiCapability.text);
-  if (configured != null) {
-    return NotesEgressEndpoint(
-      providerId: configured.id,
-      baseUrl: configured.baseUrl,
-      model: pool.modelFor(AiCapability.text) ?? kLlmModel,
-    );
-  }
-  if (client is DioLlmClient) {
-    return NotesEgressEndpoint(
-      providerId: kLlmProviderId,
-      baseUrl: client.baseUrl,
-      model: client.model,
-    );
-  }
-  return const NotesEgressEndpoint(
-    providerId: kLlmProviderId,
-    baseUrl: kLlmBaseUrl,
-    model: kLlmModel,
-  );
-});
 
 /// 降级状态机（Riverpod 包装；转移逻辑在 `ai/connectivity.dart`）。
 final connectivityProvider =
@@ -725,6 +693,10 @@ class ChatController extends Notifier<ChatState> {
     if (!_disposed) _onToolResult(result);
   }
 
+  final _submittedPools = <String, ModelPoolConfig>{};
+  final _modelTurns = <String, _ModelTurn>{};
+  final _destinations = <String, String>{};
+  final _blockedTurns = <String, String>{};
   final _lockedLocal = <String>{};
   final _remoteTurns = <String, Completer<void>>{};
 
@@ -898,6 +870,10 @@ class ChatController extends Notifier<ChatState> {
     _deviceTurn = null;
     _draft = null;
     _deviceProposal = null;
+    _submittedPools.clear();
+    _modelTurns.clear();
+    _destinations.clear();
+    _blockedTurns.clear();
     _lockedLocal.clear();
     _activeVoiceTurns.clear();
     _cancelledTurns.clear();
@@ -943,39 +919,42 @@ class ChatController extends Notifier<ChatState> {
       },
       prepareForSend: (message, request) {
         _requireLifecycle(generation);
-        return _preparePersonalMemory(message, request);
+        return _prepareTurn(message, request);
       },
     );
     _queue = queue;
     final runtime = ref.read(localRuntimeProvider);
-    void applyRoutingLimits() {
-      if (_disposed) return;
-      final pool = ref.read(modelPoolProvider);
-      for (final item in state.entries.toList()) {
+    ref.listen(activeModelsProvider, (previous, next) {
+      _deviceVectors.clear();
+      final id = _deviceTurn;
+      if (id != null &&
+          previous?.hasValue == true &&
+          next.hasValue &&
+          previous!.requireValue.difference(next.requireValue).isNotEmpty) {
+        abandon(id);
+        _displayLocal(const LocalAnswer('本机模型已停用，已停止处理。'));
+      }
+    });
+    ref.listen(modelPoolProvider, (previous, next) {
+      _deviceVectors.clear();
+      _draft = null;
+      if (_deviceProposal != null && !_localWriting) _clearLocal();
+      // 在说明卡等待、排队、流式生成、执行工具期间均不允许改投新目标。
+      final stopped = <String>[];
+      for (final item in state.entries) {
         if (item.role != ChatRole.user ||
             (item.status != ChatStatus.queued &&
                 item.status != ChatStatus.streaming)) {
           continue;
         }
-        final capability = _capability(item.attachments);
-        final mode = pool.preference(capability);
-        if (mode == AiMode.local || !pool.hasCloudModel(capability)) {
-          _lockedLocal.add(item.id);
-          if (_messageOf(item.id) != null) abandon(item.id);
-        }
-        if (mode == AiMode.cloud && _deviceTurn == item.id) abandon(item.id);
+        final pinned = _modelTurns[item.id]?.pool ?? _submittedPools[item.id];
+        if (pinned != null && !identical(pinned, next)) stopped.add(item.id);
       }
-    }
-
-    ref.listen(activeModelsProvider, (_, _) => _deviceVectors.clear());
-    ref.listen(modelPoolProvider, (previous, next) {
-      _deviceVectors.clear();
-      if (previous?.preference(AiCapability.text) !=
-          next.preference(AiCapability.text)) {
-        _draft = null;
-        if (_deviceProposal != null && !_localWriting) _clearLocal();
+      for (final id in stopped) {
+        if (_activeToolRounds.containsKey(id)) _activeToolRounds[id] = true;
+        abandon(id);
       }
-      applyRoutingLimits();
+      if (stopped.isNotEmpty) _displayLocal(const LocalAnswer(_changedTarget));
     });
     final eventSub = queue.events.listen((event) {
       if (_isCurrentLifecycle(generation)) _onQueueEvent(event);
@@ -1107,7 +1086,7 @@ class ChatController extends Notifier<ChatState> {
     final text = raw.trim().isEmpty && attachments.isNotEmpty
         ? attachmentMessagePlaceholder(attachments)
         : raw.trim();
-    final id = _submissionId(attachments);
+    final id = _submissionId(attachments, words: raw.trim());
     final now = DateTime.now();
     _append(
       ChatEntry(
@@ -1308,7 +1287,11 @@ class ChatController extends Notifier<ChatState> {
               }
               if (_isCurrentLifecycle(generation)) target = navigation.target;
             } else {
-              await _dispatchEntry(entry);
+              try {
+                await _dispatchEntry(entry);
+              } finally {
+                _submittedPools.remove(entry.id);
+              }
             }
           }
         } on Object {
@@ -1454,7 +1437,10 @@ class ChatController extends Notifier<ChatState> {
     // PA-1B（设计 1.3.6 / 工单裁决 5）：规则路候选检测**先跑**——命中即结束
     //   本轮检测；检测内部消化
     //   一切异常，绝不会让本轮对话失败。
-    if (focused == null) await _detectRulePreferenceCandidate(entry);
+    if (focused == null &&
+        ref.read(modelPoolProvider).hasCloudModel(AiCapability.preference)) {
+      await _detectRulePreferenceCandidate(entry);
+    }
     // 检测在途期间被放弃 / 控制器重建 → 不再入队（消息已不在等待队列里）。
     if (!_isCurrentLifecycle(generation) ||
         _turnCancelled(id, generation: generation)) {
@@ -1518,75 +1504,106 @@ class ChatController extends Notifier<ChatState> {
         return;
       }
     }
-    // Read current availability at dispatch, after an earlier voice has settled.
-    //   （原读 `state.availability` 副本 → 会话内配 key 后副本仍滞留 noKey →
-    //   首条发送**静默**走规则路径：零 LLM 尝试、offline 永不触发、
-    //   规则兜底**不带降级前缀**、消息**不标失败**）。
     final models = await ref.read(activeModelsProvider.future);
     if (_turnCancelled(id, generation: generation)) return;
-    final availability = ref.read(connectivityProvider);
-    final capability = _capability(entry.attachments);
-    final mode = _modeFor(capability);
-    final hasCloud =
-        !_lockedLocal.contains(id) &&
-        availability != AgentAvailability.noKey &&
-        ref.read(modelPoolProvider).hasCloudModel(capability);
-    final route = routeTurn(
-      mode,
-      hasCloud: hasCloud,
-      hasLocal: models.contains('vl'),
-      text: text,
-      document: entry.attachments.any((a) => !a.isImage()),
-      offline: availability == AgentAvailability.offline,
-    );
-    // 没有安装对话模型时，仅本机仍可用明确命令和预览。
-    if (route == TurnRoute.device ||
-        route == TurnRoute.rules &&
-            focused == null &&
-            entry.attachments.isEmpty &&
-            (direct != null ||
-                LocalCommand.writing(text) != null ||
-                LocalCommand.missingAmount(text) != null ||
-                LocalCommand.query(text) != null ||
-                mode == AiMode.local &&
-                    (ref.read(ruleEngineProvider).respond(text)
-                            is RuleToolCall ||
-                        LocalCommand.expenses(
-                              text,
-                              ref.read(ruleEngineProvider),
-                            ) !=
-                            null))) {
-      await _deviceChat(entry, models, generation, focused, reminder: direct);
+    final pool = ref.read(modelPoolProvider);
+    final words = _wordsOf(entry);
+    final capability = _taskFor(words, entry.attachments, pool, focused);
+    final local = pool.localFor(capability);
+    final selected = pool.assignmentFor(capability);
+    final cloud =
+        pool.hasCloudModel(capability) &&
+        (pool.providerFor(capability)?.id != 'legacy' ||
+            ref.read(connectivityProvider) != AgentAvailability.noKey);
+    final plain = focused == null && entry.attachments.isEmpty;
+    final engine = ref.read(ruleEngineProvider);
+    final useDeviceRules = plain && pool.localFor(AiCapability.text) == 'vl';
+    final rule = plain && (!cloud || useDeviceRules)
+        ? engine.respond(text)
+        : null;
+    final shortcut =
+        useDeviceRules &&
+        (direct != null ||
+            LocalCommand.writing(text) != null ||
+            LocalCommand.missingAmount(text) != null ||
+            LocalCommand.query(text) != null ||
+            rule is RuleToolCall ||
+            LocalCommand.expenses(text, engine) != null);
+    void stop(
+      String reason, [
+      ModelCallStatus status = ModelCallStatus.blocked,
+    ]) {
+      modelCalls.record(pool, capability, status);
+      _lockedLocal.add(id);
+      _update(id, (e) => e.copyWith(status: ChatStatus.done));
+      _activeVoiceTurns.remove(id);
+      if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
+      _cleanRuleModeAttachment(id, entry.attachments);
+      _displayLocal(LocalAnswer(reason));
+    }
+
+    if (_submittedPools[id] case final submitted?) {
+      if (!identical(pool, submitted)) return stop(_changedTarget);
+    }
+    if (cloud && refusesCloud(words)) {
+      return stop('你要求不外发，本次没有发送。请到设置的 AI 能力中为${capability.label}选择本机模型。');
+    }
+    if (capability == AiCapability.receipt &&
+        (entry.attachments.length != 1 ||
+            RegExp('不|别|取消|退款|收入').hasMatch(words.replaceAll('识别', '')))) {
+      return stop('未记账。请一次提供一张支出小票，并说明是否要记账。');
+    }
+    final image = entry.attachments.any((a) => a.isImage() || a.isPdf());
+    if (cloud &&
+        image &&
+        (selected == null || !pool.supports(AiCapability.vision, selected))) {
+      return stop('${capability.label}所选模型不能看图，请更换模型或分开发送。');
+    }
+    final fileCapabilities = {
+      for (final a in entry.attachments)
+        a.isImage()
+            ? AiCapability.vision
+            : a.isPdf()
+            ? AiCapability.pdf
+            : AiCapability.document,
+    };
+    if (capability != AiCapability.receipt &&
+        fileCapabilities.any(
+          (cap) => cap != capability && pool.assignmentFor(cap) != selected,
+        )) {
+      return stop('这些附件分配给不同模型，请分开发送或为它们选择同一个模型。');
+    }
+    if (capability == AiCapability.semantic ||
+        local != null && models.contains(local) ||
+        shortcut && (!cloud || capability == AiCapability.tools)) {
+      await _deviceChat(
+        entry,
+        models,
+        generation,
+        focused,
+        reminder: direct,
+        capability: capability,
+      );
       return;
     }
-    if (route == TurnRoute.rules) {
-      final missingCloud =
-          mode == AiMode.cloud ||
-          (mode == AiMode.auto && availability != AgentAvailability.noKey);
-      if ((mode == AiMode.local || missingCloud) &&
-          (entry.attachments.isNotEmpty ||
-              ref.read(ruleEngineProvider).respond(text)
-                  is RuleNotUnderstood)) {
-        _update(id, (e) => e.copyWith(status: ChatStatus.done));
-        _activeVoiceTurns.remove(id);
-        if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
-        _cleanRuleModeAttachment(id, entry.attachments);
-        _displayLocal(
-          missingCloud
-              ? LocalAnswer(
-                  '请到设置的 AI 服务中为${capability == AiCapability.vision ? "图片理解" : "文字对话"}分配可用的云端模型。',
-                )
-              : const LocalAnswer('对话和看图模型暂不可用。请到设置中的本地模型安装或启用，仍可使用快捷记账和待办。'),
+    if (!cloud) {
+      if (pool.providerFor(capability) == null &&
+          (rule == null || rule is RuleNotUnderstood)) {
+        return stop(
+          local == null
+              ? '请到设置的 AI 能力中为${capability.label}选择可用模型。'
+              : '${capability.label}所选模型暂不可用，请到模型管理中安装或启用。',
+          ModelCallStatus.unavailable,
         );
-        return;
       }
-      // 本地规则模式：完全本地，**零网络请求**。
+      _lockedLocal.add(id);
+      modelCalls.record(pool, capability, ModelCallStatus.rules);
       _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
       try {
         if (focused == null) {
           await _handleRuleMessage(id, text, entry.source);
         } else {
-          _displayLocal(const LocalAnswer('当前是本地模式，暂时无法处理这段文字。'));
+          _displayLocal(const LocalAnswer('请先在 AI 能力中选择模型。'));
         }
       } finally {
         if (_isCurrentLifecycle(generation)) _activeVoiceTurns.remove(id);
@@ -1597,6 +1614,8 @@ class ChatController extends Notifier<ChatState> {
       }
       return;
     }
+    final turn = _modelTurns[id] = _ModelTurn(pool, capability);
+    if (!turn.standalone) _destinations[id] = turn.destination;
     // 重复派发不得覆盖原请求的完成信号，失败重试仍走 retry。
     if (_messageOf(id) != null) return;
     final message = ChatMessage(
@@ -2029,11 +2048,7 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     final message = _messageOf(entryId);
-    if (message != null &&
-        (_modeFor(_capability(entry.attachments)) == AiMode.local ||
-            _lockedLocal.contains(entryId))) {
-      return;
-    }
+    if (message != null && _lockedLocal.contains(entryId)) return;
     if (message == null) {
       // 规则模式下的失败 → 重新走一次规则解析（同一消息 id → 同一幂等作用域）。
       _update(
@@ -2077,6 +2092,7 @@ class ChatController extends Notifier<ChatState> {
     // already awaiting storage. Preserve any commit already in progress, but
     // prevent its late reply and every subsequent tool or fallback action.
     _cancelledTurns.add(entryId);
+    _submittedPools.remove(entryId);
     if (_draft?.userId == entryId) _draft = null;
     if (_deviceTurn == entryId) {
       unawaited(ref.read(localRuntimeProvider).cancel());
@@ -2180,6 +2196,9 @@ class ChatController extends Notifier<ChatState> {
             if (!_isCurrentLifecycle(generation)) return;
             continue;
           }
+        }
+        if (item.destination case final destination?) {
+          _destinations[item.id] = destination;
         }
         older.add(
           ChatEntry(
@@ -2312,41 +2331,6 @@ class ChatController extends Notifier<ChatState> {
     return readChatContextWindow(await _readSettingsPrefs(generation));
   }
 
-  /// 供应商高级设置使用 token 上限。没有供应商配置时继续使用旧版消息条数档位，
-  /// 这样升级后的旧配置不会改变请求行为。
-  ({int? contextWindow, int? compressionThreshold}) _providerContextSettings(
-    AiCapability capability,
-  ) {
-    final pool = ref.read(modelPoolProvider);
-    final provider = pool.providerFor(capability);
-    return (
-      contextWindow: provider?.contextWindow,
-      compressionThreshold: provider?.compressionThreshold,
-    );
-  }
-
-  List<ChatEntry> _trimEntriesToTokenWindow(
-    List<ChatEntry> entries, {
-    required int contextWindow,
-    required int compressionThreshold,
-  }) {
-    if (entries.isEmpty) return entries;
-    var estimated = entries.fold<int>(
-      0,
-      (sum, entry) => sum + estimateTokens(_outboundTextOf(entry)),
-    );
-    if (estimated <= compressionThreshold) return entries;
-    final target = compressionThreshold < contextWindow
-        ? compressionThreshold
-        : contextWindow;
-    var first = 0;
-    while (first < entries.length && estimated > target) {
-      estimated -= estimateTokens(_outboundTextOf(entries[first]));
-      first++;
-    }
-    return first == 0 ? entries : entries.sublist(first);
-  }
-
   /// 组装 LLM 请求（**上下文最小化**：只带 persona + 最近若干条相关记录）。
   ///
   /// 工具清单由 C-6 注册表投影而来（**单一注册源**）。
@@ -2379,11 +2363,16 @@ class ChatController extends Notifier<ChatState> {
   ///    [OutboundViolation] → 队列结算 `OutboundBlocked`，**默认不放行**。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final generation = _lifecycleGeneration;
-    final currentId = _entryIdByMessage[message];
+    final currentId = _entryIdByMessage[message]!;
+    final turn = _modelTurns[currentId]!;
+    _checkTurn(currentId, turn);
     final focused = _focusedReplies[currentId];
     if (focused != null) {
       final request = LlmRequest(
-        model: kLlmModel,
+        model: turn.model,
+        capability: turn.capability,
+        pinnedPool: turn.pool,
+        beforeDispatch: () => _verifyConsent(currentId, turn),
         messages: [
           ChatMessage(role: 'system', content: focused.instruction),
           ChatMessage(role: 'user', content: message.content),
@@ -2392,38 +2381,35 @@ class ChatController extends Notifier<ChatState> {
       ref.read(outboundGuardProvider).verify(request, notesAuthorized: false);
       return request;
     }
-    final currentContext = _providerContextSettings(
-      currentId == null
-          ? AiCapability.text
-          : _capability(_find(currentId)?.attachments ?? const []),
-    );
-    final windowLimit = currentContext.contextWindow == null
-        ? await _readContextWindowLimit(generation)
-        : null;
-    final currentIndex = currentId == null
-        ? state.entries.length - 1
-        : state.entries.indexWhere((entry) => entry.id == currentId);
-    final cutoff = currentIndex < 0 ? state.entries.length : currentIndex + 1;
+    final windowLimit = await _readContextWindowLimit(generation);
+    _requireLifecycle(generation);
+    final cutoff =
+        state.entries.indexWhere((entry) => entry.id == currentId) + 1;
+    if (cutoff == 0) _stopSend(currentId, '消息已移除，未发送。');
+    final standalone =
+        turn.capability == AiCapability.preference ||
+        turn.capability == AiCapability.receipt;
     final dialogEntries = state.entries
         .take(cutoff)
         .where(
           (entry) =>
               entry.localAnswer == null &&
               (entry.id == currentId ||
-                  (!isPrivateChatId(entry.id) &&
+                  (!standalone &&
+                      entry.status == ChatStatus.done &&
+                      (_destinations[entry.id] == turn.destination ||
+                          validReviewId(entry.id) &&
+                              !entry.memoryDerived &&
+                              turn.shares(AiCapability.review) &&
+                              turn.shares(AiCapability.opener)) &&
+                      !isPrivateChatId(entry.id) &&
                       !_lockedLocal.contains(entry.id))) &&
               (entry.role == ChatRole.user || entry.role == ChatRole.agent) &&
               entry.voiceStatus != VoiceMessageStatus.processing &&
               entry.voiceStatus != VoiceMessageStatus.failed,
         )
         .toList();
-    final recent = windowLimit == null
-        ? _trimEntriesToTokenWindow(
-            dialogEntries,
-            contextWindow: currentContext.contextWindow!,
-            compressionThreshold: currentContext.compressionThreshold!,
-          )
-        : dialogEntries.length <= windowLimit
+    final recent = dialogEntries.length <= windowLimit
         ? dialogEntries
         : dialogEntries.sublist(dialogEntries.length - windowLimit);
 
@@ -2432,13 +2418,14 @@ class ChatController extends Notifier<ChatState> {
     // 回放时只带原话，**不再携带图片**。正文与图片**不写历史**。
     // 原话为空的附件条目文本是「[附件：文件名]」占位 → 回放出网换成通用占位
     // 「[附件：文件]」（文件名不进入出网正文；见 [_outboundTextOf]）。
-    final currentEntry = currentId == null
-        ? null
-        : dialogEntries.where((entry) => entry.id == currentId).firstOrNull;
+    final currentEntry = dialogEntries.last;
+    if (currentEntry.id != currentId || currentEntry.role != ChatRole.user) {
+      _stopSend(currentId, '未找到本轮问题，未发送。');
+    }
     final payload = await _loadTurnPayload(currentEntry);
     _requireLifecycle(generation);
-    final attachments = currentEntry?.attachments ?? const <ChatAttachment>[];
-    if (payload != null && currentId != null && attachments.isNotEmpty) {
+    final attachments = currentEntry.attachments;
+    if (payload != null && attachments.isNotEmpty) {
       // 读取在途时这条消息可能已被放弃：队列对它不再发任何事件，直接清理产物。
       if (_find(currentId)?.status == ChatStatus.abandoned) {
         unawaited(_deleteAttachmentArtifacts(currentId, attachments));
@@ -2450,11 +2437,9 @@ class ChatController extends Notifier<ChatState> {
     // ① 意图门（保守白名单；模型自发索取不构成授权，NOTE-AC-15）。
     //    读的是用户**原话**（[_outboundTextOf]）：只发了附件、原话为空时是通用
     //    占位「[附件：文件]」—— 文件名是附件带来的数据，长得像授权句也不算授权。
-    final intent = NotesIntentGate.detect(
-      currentEntry == null ? message.content : _outboundTextOf(currentEntry),
-    );
+    final intent = NotesIntentGate.detect(_wordsOf(currentEntry));
     final notesAuthorized = intent.authorized;
-    if (notesAuthorized && currentId != null) {
+    if (notesAuthorized) {
       _notesAuthorizedTurns.add(currentId);
     }
 
@@ -2463,11 +2448,14 @@ class ChatController extends Notifier<ChatState> {
       //   + 设备今天（每次组装**现取**，跨日 / 改设备日期后下一请求即带新日期）。
       ChatMessage(
         role: 'system',
-        content:
-            AppPrompts.persona +
-            AppPrompts.toolRules +
-            AppPrompts.preferenceCandidateRule +
-            AppPrompts.todayBlock(todayIso()),
+        content: turn.capability == AiCapability.receipt
+            ? _receiptInstruction
+            : AppPrompts.persona +
+                  (turn.useTools
+                      ? AppPrompts.toolRules
+                      : '\n没有业务工具权限，不能声称已执行操作。') +
+                  (turn.preferences ? AppPrompts.preferenceCandidateRule : '') +
+                  AppPrompts.todayBlock(todayIso()),
       ),
       // ⓪ 当轮附件：user 内容 = 原话 + 附件内容；图片 / PDF 走 images。
       //    其余条目（含带过附件的）回放出网一律取 [_outboundTextOf]：原话为空的
@@ -2486,16 +2474,10 @@ class ChatController extends Notifier<ChatState> {
             role: entry.role == ChatRole.user ? 'user' : 'assistant',
             content: personalMemoryHistoryPlaceholder,
           )
-        else if (entry.notesDerived && !notesAuthorized)
+        else if (entry.notesDerived)
           ChatMessage(
             role: entry.role == ChatRole.user ? 'user' : 'assistant',
             content: kNotesDerivedPlaceholder,
-          )
-        else if (entry.notesDerived && notesAuthorized)
-          ChatMessage(
-            role: entry.role == ChatRole.user ? 'user' : 'assistant',
-            content: _outboundTextOf(entry),
-            notesDerived: true,
           )
         else
           ChatMessage(
@@ -2506,25 +2488,18 @@ class ChatController extends Notifier<ChatState> {
 
     // ③ 授权轮：本机命中 → 首次出网说明（端点指纹）→ notesContext 注入段。
     if (notesAuthorized) {
+      final revision = _localNotesRevision;
       final matchSet = await _buildNotesMatchSet(intent.queryText);
       _requireLifecycle(generation);
       if (matchSet.items.isNotEmpty) {
-        final pool = ref.read(modelPoolProvider);
-        final vision = payload?.images.isNotEmpty == true
-            ? pool.providerFor(AiCapability.vision)
-            : null;
-        final endpoint = vision == null
-            ? ref.read(notesEgressEndpointProvider)
-            : NotesEgressEndpoint(
-                providerId: vision.id,
-                baseUrl: vision.baseUrl,
-                model: pool.modelFor(AiCapability.vision)!,
-              );
+        _checkTurn(currentId, turn);
+        final endpoint = turn.endpoint;
         final store = await ref.read(notesEgressStoreProvider.future);
         _requireLifecycle(generation);
         var allowed = true;
         final explained = await store.isExplained(endpoint.fingerprint);
         _requireLifecycle(generation);
+        _checkTurn(currentId, turn);
         if (!explained) {
           final decision = await _requestNotesEgressConsent(message, endpoint);
           _requireLifecycle(generation);
@@ -2534,11 +2509,15 @@ class ChatController extends Notifier<ChatState> {
           }
           allowed = decision == NotesEgressDecision.allow;
           if (allowed) {
+            _checkTurn(currentId, turn);
             await store.markExplained(endpoint.fingerprint);
             _requireLifecycle(generation);
           }
         }
         if (allowed) {
+          turn.notesFingerprint = endpoint.fingerprint;
+          turn.notesRevision = revision;
+          _checkTurn(currentId, turn);
           messages.add(
             ChatMessage(
               role: 'system',
@@ -2555,17 +2534,24 @@ class ChatController extends Notifier<ChatState> {
     //   续跑请求经 `withCurrentPersonalMemory` 重建时保留 `request.tools`
     //   （personal_memory_context.dart 的 `tools: request.tools`）→ 内部 schema
     //   自动继承，无需二次附加。
-    final request = LlmRequest(
-      model: kLlmModel,
-      messages: messages,
-      tools: <ToolSchema>[
-        ...AgentLoop.toolSchemas(registry),
-        kPreferenceCandidateSchema,
-      ],
-      stream: true,
-      purpose: payload?.images.isNotEmpty == true
-          ? LlmPurpose.vision
-          : LlmPurpose.text,
+    final request = _fitRequest(
+      currentId,
+      turn,
+      LlmRequest(
+        model: turn.model,
+        capability: turn.capability,
+        pinnedPool: turn.pool,
+        beforeDispatch: () => _verifyConsent(currentId, turn),
+        messages: messages,
+        tools: <ToolSchema>[
+          if (turn.useTools) ...AgentLoop.toolSchemas(registry),
+          if (turn.preferences) kPreferenceCandidateSchema,
+        ],
+        stream: true,
+        purpose: payload?.images.isNotEmpty == true
+            ? LlmPurpose.vision
+            : LlmPurpose.text,
+      ),
     );
     // ④ 出站最终防线（失败默认不放行；违规 → OutboundBlocked 诚实结算）。
     ref
@@ -2577,13 +2563,13 @@ class ChatController extends Notifier<ChatState> {
     //    「本轮」，且须位于 OutboundGuard.verify 之后）。
     state = state.copyWith(
       contextReport: ContextWindowReport(
-        included: recent.length,
+        included: recent.length - (messages.length - request.messages.length),
         available: dialogEntries.length,
-        estimatedTokens: messages.fold<int>(
+        estimatedTokens: request.messages.fold<int>(
           0,
           (sum, item) => sum + estimateTokens(item.content),
         ),
-        limit: windowLimit ?? currentContext.contextWindow!,
+        limit: windowLimit,
       ),
     );
     return request;
@@ -2612,8 +2598,9 @@ class ChatController extends Notifier<ChatState> {
       //   也不进上下文；偏好未就绪 / 脏值回退默认档（见
       //   `readPreferenceConfidenceThreshold`）。
       final threshold = await _readPreferenceConfidenceThreshold(generation);
-      if (memoryRevision != _memoryRevision)
+      if (memoryRevision != _memoryRevision) {
         throw const PersonalMemoryChanged();
+      }
       if (id != null && _turnCancelled(id, generation: generation)) {
         throw const _SupersededTurn();
       }
@@ -2816,7 +2803,7 @@ class ChatController extends Notifier<ChatState> {
         text: '',
         status: ChatStatus.done,
         createdAt: DateTime.now(),
-        card: notesEgressConsentCard(endpoint),
+        card: notesEgressConsentCard(endpoint, cardId: cardEntryId),
       ),
     );
     final cardEntry = state.entries.last;
@@ -2924,6 +2911,7 @@ class ChatController extends Notifier<ChatState> {
         _update(id, (entry) => entry.copyWith(status: ChatStatus.streaming));
         final agentId = _nextId();
         _agentEntryByUserEntry[id] = agentId;
+        if (_destinations[id] case final dest?) _destinations[agentId] = dest;
         _append(
           ChatEntry(
             id: agentId,
@@ -2970,7 +2958,13 @@ class ChatController extends Notifier<ChatState> {
           ),
         );
         final voiceEntry = _find(id);
-        if (voiceEntry?.voiceStatus != null) _persistVoiceEntry(voiceEntry!);
+        if (voiceEntry?.voiceStatus != null) {
+          _persistVoiceEntry(voiceEntry!);
+        } else if (event is Succeeded &&
+            voiceEntry != null &&
+            _destinations.containsKey(id)) {
+          _rememberDestination(voiceEntry);
+        }
         final attachments = _pendingAttachmentCleanup.remove(id);
         if (attachments != null) {
           unawaited(_deleteAttachmentArtifacts(id, attachments));
@@ -2987,7 +2981,9 @@ class ChatController extends Notifier<ChatState> {
         // 附件读不出来（组装失败，请求没发出）→ 原因写附件的那句，不走规则兜底。
         final attachmentFailure = _attachmentFailures.remove(id);
         final memoryFailure = _memoryFailures.remove(id);
+        final blocked = _blockedTurns.remove(id);
         final reason =
+            blocked ??
             memoryFailure ??
             attachmentFailure?.message ??
             AppPrompts.failureReason(kind);
@@ -3022,7 +3018,9 @@ class ChatController extends Notifier<ChatState> {
           }
         }
         state = state.copyWith(processing: false);
-        if (_focusedReplies.containsKey(id) ||
+        if (blocked != null ||
+            error is OutboundBlocked ||
+            _focusedReplies.containsKey(id) ||
             attachmentFailure != null ||
             memoryFailure != null ||
             (error is HttpOther && error.statusCode == 429)) {
@@ -3044,6 +3042,8 @@ class ChatController extends Notifier<ChatState> {
         );
       case Abandoned(:final message):
         final id = _entryIdByMessage[message];
+        _modelTurns.remove(id);
+        _blockedTurns.remove(id);
         if (id == null) return;
         _memoryUsedTurns.remove(id);
         _focusedReplies.remove(id);
@@ -3098,6 +3098,12 @@ class ChatController extends Notifier<ChatState> {
         //   若照常 `copyWith(text: '')` 会**清空**已流式累积的正文，生成一条
         //   空白气泡（真机实测：发消息后只见空白气泡）。空串时保留现有文本、
         //   只把状态收口为 done。
+        final turn = _modelTurns.remove(id);
+        if (turn?.capability == AiCapability.receipt) {
+          _dropAgentEntry(id);
+          _showReceipt(_find(id)!, rawReply, _lifecycleGeneration);
+          return;
+        }
         final request = _find(id)?.text ?? '';
         final toolExecuted = _turnsWithToolExecution.remove(id);
         final onlyEmpty = _emptyArrangementTurns.remove(id) && !toolExecuted;
@@ -3192,6 +3198,13 @@ class ChatController extends Notifier<ChatState> {
     final generation = _lifecycleGeneration;
     final id = _entryIdByMessage[message];
     if (id == null || _focusedReplies.containsKey(id)) return null;
+    final turn = _modelTurns[id]!;
+    _checkTurn(id, turn);
+    if (calls.any(
+      (call) => !request.tools.any((schema) => schema.id == call.toolId),
+    )) {
+      _stopSend(id, '模型返回了本次未开放的工具，已停止处理。');
+    }
     if (_turnCancelled(id, generation: generation)) return null;
     final entry = _find(id);
     final ctx = _toolContext(
@@ -3235,6 +3248,7 @@ class ChatController extends Notifier<ChatState> {
               if (_turnCancelled(id, generation: generation)) {
                 throw const _TurnCancelled();
               }
+              _checkTurn(id, turn);
               if (request.personalMemorySnapshot == null) return;
               final current = await ref
                   .read(storageSessionProvider)
@@ -3252,6 +3266,7 @@ class ChatController extends Notifier<ChatState> {
               if (_turnCancelled(id, generation: generation)) {
                 throw const _TurnCancelled();
               }
+              _checkTurn(id, turn);
               withCurrentPersonalMemory(
                 request,
                 current,
@@ -3530,10 +3545,12 @@ class ChatController extends Notifier<ChatState> {
         _cancelConfirmation(confirmationId);
         return;
       case 'notes_egress_allow':
+        if (action.payload['cardId'] != _pendingEgressCardEntryId) return;
         // 首次出网说明 · 允许（NOTE-AC-14 候选口径；§6.3）。
         _resolveNotesEgress(NotesEgressDecision.allow);
         return;
       case 'notes_egress_deny':
+        if (action.payload['cardId'] != _pendingEgressCardEntryId) return;
         // 首次出网说明 · 本次不发（取消则不发已存笔记内容）。
         _resolveNotesEgress(NotesEgressDecision.deny);
         return;
@@ -3973,8 +3990,9 @@ class ChatController extends Notifier<ChatState> {
   /// 更新一条消息。
   void _update(String id, ChatEntry Function(ChatEntry entry) transform) {
     final entries = MessageUpdate.apply(state.entries, id, transform);
-    if (!identical(entries, state.entries))
+    if (!identical(entries, state.entries)) {
       state = state.copyWith(entries: entries);
+    }
   }
 
   /// 删除一条消息。
@@ -4064,10 +4082,30 @@ class ChatController extends Notifier<ChatState> {
             role: role,
             text: text,
             createdAt: createdAt,
+            destination: _destinations[id],
             notesDerived: notesDerived,
             memoryDerived: memoryDerived,
             attachments: attachments,
             card: card?.historySnapshot(),
+          ),
+        ),
+      );
+    }
+  }
+
+  /// 保存成功轮次的目标。失败、取消或仅本机处理的消息不能在重启后自动外发。
+  void _rememberDestination(ChatEntry entry) {
+    final source = ref.read(chatHistoryProvider);
+    if (source case final ChatHistoryUpdater updater) {
+      unawaited(
+        updater.replace(
+          ChatHistoryEntry(
+            id: entry.id,
+            role: 'user',
+            text: entry.text,
+            createdAt: entry.createdAt,
+            destination: _destinations[entry.id],
+            attachments: [for (final a in entry.attachments) a.toJson()],
           ),
         ),
       );
@@ -5096,7 +5134,10 @@ enum NotesEgressDecision {
 }
 
 /// 首次出网**说明卡**（本机 UI；不含任何笔记内容 · §6.3）。
-CardPayload notesEgressConsentCard(NotesEgressEndpoint endpoint) {
+CardPayload notesEgressConsentCard(
+  NotesEgressEndpoint endpoint, {
+  required String cardId,
+}) {
   return CardPayload(
     kind: CardKind.result,
     module: CardModule.notes,
@@ -5109,8 +5150,16 @@ CardPayload notesEgressConsentCard(NotesEgressEndpoint endpoint) {
       const CardDisclosure(text: '普通检索与本机记录不受影响；同端点不重复说明，换服务商或端点会重新说明。'),
     ],
     actions: <CardAction>[
-      const CardAction(id: 'notes_egress_allow', label: '允许发送'),
-      const CardAction(id: 'notes_egress_deny', label: '本次不发'),
+      CardAction(
+        id: 'notes_egress_allow',
+        label: '允许发送',
+        payload: {'cardId': cardId},
+      ),
+      CardAction(
+        id: 'notes_egress_deny',
+        label: '本次不发',
+        payload: {'cardId': cardId},
+      ),
     ],
   );
 }

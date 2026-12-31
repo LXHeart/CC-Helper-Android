@@ -28,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/review_models.dart';
 import '../support/fake_raw_store.dart';
 
 void main() {
@@ -62,6 +63,8 @@ void main() {
       ProviderScope(
         overrides: [
           storageSessionProvider.overrideWithValue(session),
+          if (prefs != null)
+            settingsPrefsProvider.overrideWith((_) async => prefs),
           if (prefs != null)
             strictUiPreferencesProvider.overrideWith((_) async => prefs),
         ],
@@ -109,6 +112,45 @@ void main() {
     );
   });
 
+  testWidgets('安装 BGE 和 VL 不会自动调用，单独选择记忆分类后只允许体验', (tester) async {
+    await initialize();
+    final prefs = MemorySettingsPrefs();
+    const channel = MethodChannel('cc/local_models');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final requests = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return {'bge': true, 'vl': true};
+      if (['vocab','embed','plan'].contains(call.method)) requests.add(call.method);
+      if (call.method == 'plan') return 'preference';
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await service.personalMemoryStore.save(title:'晨练',content:'湖边骑行',enabled:true);
+    await open(tester, prefs:prefs);
+    Future<void> press(Finder button) async {
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+    await press(find.byTooltip('本机助手'));
+    await tester.enterText(find.byType(TextField), '出门');
+    await tester.pumpAndSettle();
+    await press(find.text('按关键词查找'));
+    await press(find.text('识别体验'));
+    expect(find.text('试着识别'), findsNothing);
+    expect(requests, isEmpty);
+    final notifier = ProviderScope.containerOf(tester.element(find.text('识别体验')),listen:false).read(modelPoolProvider.notifier);
+    expect(await notifier.save(const ModelPoolConfig(assignments:{AiCapability.memoryClassify: 'local::vl'})),isTrue);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '我喜欢湖边骑行');
+    await tester.pumpAndSettle();
+    await press(find.text('试着识别'));
+    expect(requests,['plan']);
+    expect((await service.personalMemoryStore.loadState()).items,hasLength(1));
+    await press(find.text('办事情'));
+    expect(find.text('试着识别'), findsNothing);
+  });
+
   testWidgets('页面只重算新增记录，撤权后不再展示或编码旧内容', (tester) async {
     await initialize();
     final store = service.personalMemoryStore;
@@ -127,7 +169,9 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    await open(tester);
+    await open(tester, prefs: MemorySettingsPrefs({
+      kModelPoolPref: const ModelPoolConfig(assignments: {AiCapability.semantic: 'local::bge'}).encode(),
+    }));
     await tester.tap(find.byTooltip('本机助手'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '出门');
@@ -166,7 +210,9 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    await open(tester);
+    await open(tester, prefs: MemorySettingsPrefs({
+      kModelPoolPref: const ModelPoolConfig(assignments: {AiCapability.intent: 'local::vl'}).encode(),
+    }));
     Future<void> press(Finder target) async {
       await tester.ensureVisible(target);
       await tester.tap(target);
@@ -210,7 +256,7 @@ void main() {
   testWidgets('G4 L3 手工笔记外发单独确认，取消不授权，撤销不关闭本机查阅', (tester) async {
     await initialize();
     final prefs = MemorySettingsPrefs();
-    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    final model = await selectReviewModels(prefs);
     await writeBackgroundBudget(
       prefs,
       BackgroundBudgetConfig(
@@ -283,7 +329,7 @@ void main() {
     await initialize();
     final state = OutreachState(raw);
     final prefs = MemorySettingsPrefs();
-    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    final model = await selectReviewModels(prefs);
     await writeBackgroundBudget(
       prefs,
       BackgroundBudgetConfig(

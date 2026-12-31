@@ -16,7 +16,6 @@ import 'package:cc_helper_app/outreach/conversation.dart';
 import 'package:cc_helper_app/outreach/notices.dart';
 import 'package:cc_helper_app/outreach/planning.dart';
 import 'package:cc_helper_app/settings/background_budget.dart';
-import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/settings/data_ops.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
@@ -30,6 +29,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_secure_secret_store.dart';
+import '../support/review_models.dart';
 import '../support/fake_raw_store.dart';
 
 void main() {
@@ -1373,10 +1373,7 @@ void main() {
   for (final done in [false, true]) {
     test('L5 S6 约好面试跟进或同一待办已完成时零调用 done=$done', () async {
       final prefs = MemorySettingsPrefs();
-      final model = budgetModel(
-        const ModelPoolConfig(),
-        legacyConfigured: true,
-      )!;
+      final model = await selectReviewModels(prefs);
       final config = BackgroundBudgetConfig(
         enabled: true,
         modelAssignment: model.assignment,
@@ -1417,7 +1414,7 @@ void main() {
       final result = await ProactiveReview(raw, () async => prefs, now: clock)
           .run(
             version: config.reviewVersion!,
-            prepare: (_) async {
+            prepare: (_, _) async {
               calls++;
               return null;
             },

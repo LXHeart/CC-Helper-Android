@@ -33,7 +33,14 @@ internal object LocalNative {
 }
 
 private const val BGE = "lyf219/bge-small-zh-v1.5-onnx/resolve/master/"
+private const val ZIPFORMER = "https://hf-mirror.com/csukuangfj/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/resolve/763e4e5169ede1a08c65ee03b20ee6adb797ad0a/"
 private val bundles = mapOf(
+    "zipformer" to listOf(
+        Artifact("model.int8.onnx", 26342340, "68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a",
+            ZIPFORMER + "model.int8.onnx"),
+        Artifact("tokens.txt", 13366, "6fed8c6c248516f38e7faa19404b57413e8ce259f1cbc1fa4aebc86eac32fdfd",
+            ZIPFORMER + "tokens.txt")
+    ),
     "bge" to listOf(
         Artifact("bge.onnx", 94835369, "e256a606233996478f0eb6c99c9814e3797043d4a5563b4646b10929546196e5",
             BGE + "bge-small-zh-v1.5.onnx"),
@@ -256,7 +263,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                         throw ModelFailure("integrity")
                     }
                 }
-                report(if (key == "asr") "finish" else "load", 100)
+                report(if (key == "asr" || key == "zipformer") "finish" else "load", 100)
                 val test = File(stage, files.first().name).absolutePath
                 checkActive(id)
                 if (key == "bge") {
@@ -293,7 +300,7 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
                 LocalNative.embed(path, ids) ?: throw ModelFailure("runtime")
             }
             "asr" -> {
-                require(key == "asr")
+                require(key == "asr" || key == "zipformer")
                 LocalNative.release()
                 dir.absolutePath
             }
@@ -349,7 +356,8 @@ internal class LocalModels(private val context: Context, messenger: BinaryMessen
             val network = connectivity.activeNetwork ?: throw ModelFailure("wifi")
             if (connectivity.getNetworkCapabilities(network)
                     ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) throw ModelFailure("wifi")
-            val conn = network.openConnection(URL("https://modelscope.cn/models/" + file.source)) as HttpsURLConnection
+            val url = if (file.source.startsWith(ZIPFORMER)) file.source else "https://modelscope.cn/models/" + file.source
+            val conn = network.openConnection(URL(url)) as HttpsURLConnection
             transfer.receive(conn, part, file.bytes, { checkActive(id) }) { wifi(); progress() }
         }
     }

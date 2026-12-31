@@ -113,7 +113,9 @@ Map<String, Object?> _toolChunk(
 void main() {
   group('DioLlmClient', () {
     test('CC-0068 未闭合大帧终止请求，同一原始输入可立即重试', () async {
-      final adapter = _FakeAdapter(bytes: utf8.encode('data:${'x' * (1 << 20)}'));
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode('data:${'x' * (1 << 20)}'),
+      );
       final request = _request();
       final result = await _client(adapter).chat(request).toList();
       expect(((result.single as Fail).error as BadResponse).tooLarge, isTrue);
@@ -366,6 +368,192 @@ void main() {
         '{"amount":35}',
       );
       expect(events.last, isA<Done>());
+    });
+
+    test('不支持图像与工具的 Interactions 在读取密钥前拒发', () async {
+      final adapter = _FakeAdapter();
+      var reads = 0;
+      final client = DioLlmClient(
+        keyProvider: () {
+          reads++;
+          return 'fixture';
+        },
+        protocol: 'googleInteractions',
+        dio: Dio()..httpClientAdapter = adapter,
+      );
+      for (final req in const [
+        LlmRequest(
+          model: 'selected',
+          messages: [
+            ChatMessage(
+              role: 'user',
+              content: '图片',
+              images: ['data:image/png;base64,YQ=='],
+            ),
+          ],
+        ),
+        LlmRequest(
+          model: 'selected',
+          messages: [ChatMessage(role: 'user', content: '工具')],
+          tools: [ToolSchema(id: 'query', description: '查', jsonSchema: {})],
+        ),
+      ]) {
+        final event = await client.chat(req).single;
+        expect((event as Fail).error, isA<OutboundBlocked>());
+      }
+      expect(adapter.callCount, 0);
+      expect(reads, 0);
+    });
+
+    test('Google 并行工具调用逐个回填，工具结果与上传图片各出现一次', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    for (var i = 0; i < 3; i++)
+                      {
+                        'functionCall': {
+                          'name': 'query',
+                          if (i == 0) 'id': 'remote',
+                          'args': {'n': i},
+                        },
+                      },
+                  ],
+                },
+              },
+            ],
+            'usageMetadata': {'totalTokenCount': 45},
+          }),
+        ),
+      );
+      final client = DioLlmClient(
+        keyProvider: () => 'fixture',
+        protocol: 'googleGenerateContent',
+        dio: Dio()..httpClientAdapter = adapter,
+      );
+      final events = await client.chat(_request()).toList();
+      final ids = events
+          .whereType<ToolCallStart>()
+          .map((event) => event.callId)
+          .toList();
+      expect(ids.first, 'remote');
+      expect(ids.toSet(), hasLength(3));
+      expect(events.whereType<ToolCallEnd>().map((e) => e.callId), ids);
+      expect(events.whereType<Done>().single.tokens, 45);
+      final args = events
+          .whereType<ToolCallArgsDelta>()
+          .map((e) => e.argsDelta)
+          .toList();
+      expect(args, ['{"n":0}', '{"n":1}', '{"n":2}']);
+      await client
+          .chat(
+            LlmRequest(
+              model: 'selected',
+              messages: [
+                const ChatMessage(
+                  role: 'user',
+                  content: '旧问题',
+                  images: ['data:image/png;base64,b2xk'],
+                ),
+                const ChatMessage(
+                  role: 'user',
+                  content: '本轮问题',
+                  images: ['data:image/png;base64,bmV3'],
+                ),
+                ChatMessage(
+                  role: 'assistant',
+                  content: '',
+                  toolCalls: [
+                    for (final (i, id) in ids.indexed)
+                      ChatToolCall(id: id, name: 'query', arguments: args[i]),
+                  ],
+                ),
+                for (final (i, id) in ids.indexed)
+                  ChatMessage(
+                    role: 'tool',
+                    name: 'query',
+                    toolCallId: id,
+                    content: 'result-$i',
+                  ),
+              ],
+            ),
+          )
+          .drain<void>();
+      final options = adapter.lastOptions!;
+      expect(options.followRedirects, isFalse);
+      final data = options.data! as Map<String, Object?>;
+      final rows = data['contents']! as List<Object?>;
+      final wire = jsonEncode(rows);
+      expect(wire, isNot(contains('b2xk')));
+      expect('bmV3'.allMatches(wire), hasLength(1));
+      expect(rows, hasLength(4));
+      expect(rows.last, {
+        'role': 'user',
+        'parts': [
+          for (final (i, id) in ids.indexed)
+            {
+              'functionResponse': {
+                'name': 'query',
+                'id': id,
+                'response': {'result': 'result-$i'},
+              },
+            },
+        ],
+      });
+      for (var i = 0; i < 3; i++) {
+        expect('result-$i'.allMatches(wire), hasLength(1));
+      }
+    });
+
+    test('重复工具编号不执行，结构异常返回失败', () async {
+      final adapter = _FakeAdapter(
+        bytes: utf8.encode(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    for (final name in ['query', 'add'])
+                      {
+                        'functionCall': {'name': name, 'id': 'same'},
+                      },
+                  ],
+                },
+              },
+            ],
+          }),
+        ),
+      );
+      final client = DioLlmClient(
+        keyProvider: () => 'fixture',
+        protocol: 'googleGenerateContent',
+        dio: Dio()..httpClientAdapter = adapter,
+      );
+      expect(await client.chat(_request()).single, isA<Fail>());
+    });
+
+    test('流式请求禁止重定向，记录服务端返回的总用量', () async {
+      final adapter = _FakeAdapter(
+        bytes: _sseBytes([
+          {
+            'choices': [
+              {
+                'delta': {'content': 'ok'},
+              },
+            ],
+          },
+          {
+            'choices': [],
+            'usage': {'total_tokens': 9},
+          },
+        ]),
+      );
+      final events = await _client(adapter).chat(_request()).toList();
+      expect(adapter.lastOptions!.followRedirects, isFalse);
+      expect(events.whereType<Done>().single.tokens, 9);
     });
 
     test('Google generateContent 解析函数调用', () async {

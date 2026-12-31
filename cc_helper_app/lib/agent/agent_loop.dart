@@ -204,6 +204,9 @@ class AgentLoop {
     ];
     final next = LlmRequest(
       model: request.model,
+      capability: request.capability,
+      pinnedPool: request.pinnedPool,
+      beforeDispatch: request.beforeDispatch,
       messages: messages,
       tools: request.tools,
       stream: request.stream,

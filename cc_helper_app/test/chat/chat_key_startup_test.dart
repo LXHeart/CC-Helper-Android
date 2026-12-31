@@ -13,6 +13,7 @@ import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
 import 'package:cc_helper_app/core_logic/core/core.dart';
 import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/settings/secure_secret_store.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
 import 'package:cc_helper_app/storage/queue.dart';
@@ -38,7 +39,7 @@ void main() {
     return session;
   }
 
-  testWidgets('D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报', (tester) async {
+  testWidgets('冷启动迁移旧密钥后仍要选择文字模型', (tester) async {
     setDB(null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final store = FakeRawStore();
@@ -72,12 +73,71 @@ void main() {
       isA<FileKeyStore>(),
       reason: '生产接线：密钥口必须解析到文件实现（D-B3-03 根因）',
     );
+    expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
     expect(
       find.textContaining('本地规则模式（能力受限）'),
       findsNothing,
       reason: '已配 key 冷启动不应误报降级横幅（D-B3-03）',
     );
   });
+
+  for (final item in [
+    (title: '仅分配语音', cap: AiCapability.asr, key: true),
+    (title: '文字模型缺少对应密钥', cap: AiCapability.text, key: false),
+    (title: '文字模型和密钥均可用', cap: AiCapability.text, key: true),
+  ]) {
+    testWidgets('冷启动按文字分配判断：${item.title}', (tester) async {
+      setDB(null);
+      final pool = ModelPoolConfig(
+        providers: const [
+          PoolProvider(
+            id: 'chosen',
+            name: '测试服务',
+            baseUrl: 'https://example.invalid',
+            protocol: AiProtocol.chatCompletions,
+            models: [
+              PoolModel(
+                id: 'm',
+                features: {ModelFeature.text, ModelFeature.asr},
+              ),
+            ],
+          ),
+        ],
+        assignments: {item.cap: 'chosen::m'},
+      );
+      SharedPreferences.setMockInitialValues({kModelPoolPref: pool.encode()});
+      final session = await buildSession(FakeRawStore());
+      const slot = '${kModelPoolSecretPrefix}chosen';
+      final store = FakeSecureSecretStore({if (item.key) slot: 'fake'});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageSessionProvider.overrideWithValue(session),
+            secureSecretStoreProvider.overrideWithValue(store),
+            keyStoreProvider.overrideWith(
+              (ref) => ref.read(fileKeyStoreProvider),
+            ),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      final ready = item.cap == AiCapability.text && item.key;
+      expect(
+        find.byKey(const Key('connect-ai-card')),
+        ready ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('chat-empty-title')),
+        ready ? findsOneWidget : findsNothing,
+      );
+      if (item.cap == AiCapability.asr) {
+        expect(store.readLog, isNot(contains(slot)));
+      }
+    });
+  }
 
   testWidgets('未配 key 冷启动 → 首屏显示连接 AI 卡，不再显示降级横幅', (tester) async {
     setDB(null);

@@ -82,7 +82,12 @@ abstract final class SettingsBackup {
       try {
         final budget = BackgroundBudgetConfig.fromJson(jsonDecode(saved));
         if (!budget.valid) return null;
-        values[kBackgroundBudgetPref] = jsonEncode(budget.disabled().toJson());
+        // 仅迁移估算和上限，模型标识、服务地址指纹与授权均留在本机。
+        values[kBackgroundBudgetPref] = jsonEncode({
+          ...budget.disabled().toJson(),
+          'modelAssignment': 'unassigned',
+          'endpointId': 'unassigned',
+        });
       } on FormatException {
         return null;
       }

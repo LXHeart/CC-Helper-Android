@@ -33,6 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../support/review_models.dart';
 import '../support/fake_raw_store.dart';
 import '../support/fake_secure_secret_store.dart';
 
@@ -61,7 +62,7 @@ void main() {
     int start = 1380,
     int end = 480,
   }) async {
-    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    final model = await selectReviewModels(prefs);
     config = BackgroundBudgetConfig(
       enabled: true,
       modelAssignment: model.assignment,
@@ -88,7 +89,7 @@ void main() {
     ReviewSubmission submission = ReviewSubmission.submitted,
   }) => (engine ?? review).run(
     version: version ?? config.reviewVersion ?? 1,
-    prepare: (_) async {
+    prepare: (_, _) async {
       await before?.call();
       return (String prompt, int output) async {
         prompts.add(prompt);
@@ -328,13 +329,18 @@ void main() {
             name: '受控模型',
             baseUrl: 'https://example.test/v1',
             protocol: protocol,
-            models: const [PoolModel(id: 'chosen')],
+            models: const [
+              PoolModel(
+                id: 'chosen',
+                features: {ModelFeature.text, ModelFeature.usage},
+              ),
+            ],
           ),
         ],
-        assignments: const {AiCapability.text: 'fixture::chosen'},
+        assignments: const {AiCapability.review: 'fixture::chosen'},
       );
       await prefs.setString(kModelPoolPref, pool.encode());
-      final model = budgetModel(pool, legacyConfigured: false)!;
+      final model = budgetModel(pool)!;
       config = BackgroundBudgetConfig(
         enabled: true,
         modelAssignment: model.assignment,
@@ -381,7 +387,7 @@ void main() {
       );
       final result = await review.run(
         version: config.reviewVersion!,
-        prepare: (_) async => client.reviewOnce,
+        prepare: (_, _) async => client.reviewOnce,
         notify: (m) async {
           messages.add(m);
           return ReviewSubmission.submitted;
@@ -452,13 +458,21 @@ void main() {
                   name: '另一家',
                   baseUrl: 'https://other.test/v1',
                   protocol: AiProtocol.chatCompletions,
-                  models: [PoolModel(id: 'other')],
+                  models: [
+                    PoolModel(
+                      id: 'other',
+                      features: {ModelFeature.text, ModelFeature.usage},
+                    ),
+                  ],
                 ),
               ],
-              assignments: {AiCapability.text: 'new::other'},
+              assignments: {
+                AiCapability.review: 'new::other',
+                AiCapability.opener: 'new::other',
+              },
             );
             await prefs.setString(kModelPoolPref, pool.encode());
-            final model = budgetModel(pool, legacyConfigured: false)!;
+            final model = budgetModel(pool)!;
             config = BackgroundBudgetConfig(
               enabled: true,
               modelAssignment: model.assignment,
@@ -1508,7 +1522,14 @@ void main() {
     expect(await run(), ReviewResult.skipped);
     await allow();
     final secrets = FakeSecureSecretStore();
-    expect(await prepareReview(prefs, secrets: secrets), isNull);
+    expect(
+      await prepareReview(
+        prefs,
+        capability: AiCapability.review,
+        secrets: secrets,
+      ),
+      isNull,
+    );
     expect(secrets.readLog, [kSecureApiKey]);
     expect(await run(version: 2), ReviewResult.skipped);
     foreground = true;

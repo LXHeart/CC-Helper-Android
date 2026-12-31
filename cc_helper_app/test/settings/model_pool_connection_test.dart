@@ -144,6 +144,31 @@ List<CheckboxListTile> _tiles(WidgetTester tester) =>
     tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
 
 void main() {
+  testWidgets('纯语音供应商手动添加后发送合成静音，保存后可选作语音识别，不出现在文字选项', (tester) async {
+    final server = await _open(tester, AiProtocol.chatCompletions);
+    await _tap(tester, '手动添加模型');
+    await tester.enterText(find.byType(TextField).last, 'audio-only');
+    await _tap(tester, '语音识别');
+    await tester.tap(find.widgetWithText(FilterChip, '文字'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '确定');
+    server.replies.add({'text': ''});
+    await _tap(tester, '测试连接');
+    expect(server.requests.single.uri.path, '/audio/transcriptions');
+    await _tap(tester, 'audio-only');
+    await tester.ensureVisible(find.text('保存供应商修改'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '保存供应商修改');
+    await _tap(tester, 'AI 能力');
+    await _tap(tester, '文字对话');
+    expect(find.textContaining('audio-only'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _tap(tester, '语音识别');
+    expect(find.text('云端 · audio-only · 供应商'), findsOneWidget);
+    expect(find.textContaining('云端 · alpha'), findsNothing);
+  });
+
   testWidgets('CC-0040 离线、拒绝、协议错误和空清单分别提示，不回显响应', (tester) async {
     final server = await _open(tester, AiProtocol.chatCompletions);
     final request = RequestOptions(path: _root);
@@ -372,6 +397,7 @@ void main() {
 
   testWidgets('编辑供应商更换域名后，必须重新填写密钥才能连接', (tester) async {
     final server = await _open(tester, AiProtocol.chatCompletions);
+    await tester.enterText(find.byType(TextField).at(2), 'not-yet-saved');
     await tester.enterText(
       find.byType(TextField).at(1),
       'https://other.invalid/v1',

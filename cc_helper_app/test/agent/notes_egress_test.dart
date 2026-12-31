@@ -57,7 +57,7 @@ void main() {
       expect(endpoint.label.contains('sk-'), isFalse);
     });
 
-    test('密钥不影响指纹（指纹输入只有 服务商|基址|模型）', () {
+    test('密钥不影响指纹（指纹输入只有 服务商、基址、协议和模型）', () {
       const endpoint = NotesEgressEndpoint(
         providerId: 'minimax',
         baseUrl: 'https://api.minimaxi.com/v1',
@@ -66,7 +66,9 @@ void main() {
       // 指纹不消费 key：构造函数根本没有 key 字段（结构性保证），此处钉死行为。
       expect(
         endpoint.fingerprint,
-        fnv1a64Hex('minimax|https://api.minimaxi.com/v1|M'),
+        fnv1a64Hex(
+          '["minimax","https://api.minimaxi.com/v1","chatCompletions","M"]',
+        ),
       );
     });
   });

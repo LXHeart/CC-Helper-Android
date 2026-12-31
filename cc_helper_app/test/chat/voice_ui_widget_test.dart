@@ -15,11 +15,13 @@ import 'package:cc_helper_app/chat/widgets/message_bubble.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../support/attachment_model_pool.dart';
 import 'voice_fakes.dart';
 import '../support/mocks.dart';
 
@@ -144,6 +146,7 @@ class _ComposerHostState extends State<_ComposerHost> {
 
 Widget _app(Widget child, {bool reducedMotion = false}) => ProviderScope(
   overrides: [
+    modelPoolProvider.overrideWith(AttachmentModelPool.new),
     llmClientProvider.overrideWithValue(ScriptedLlmClient()),
     keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
     chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
@@ -159,6 +162,7 @@ Widget _app(Widget child, {bool reducedMotion = false}) => ProviderScope(
 );
 
 Future<TestGesture> _hold(WidgetTester tester) async {
+  await tester.pump();
   final gesture = await tester.startGesture(
     tester.getCenter(find.byKey(const Key('chat-input'))),
   );

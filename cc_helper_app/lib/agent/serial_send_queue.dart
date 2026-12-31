@@ -371,7 +371,11 @@ class SerialSendQueue implements SendQueue {
     int generation,
   ) async {
     final buffer = StringBuffer();
-    var round = 0;
+    // 重试从上次失败的续轮继续，保留已完成的工具结果和轮数。
+    var round = request.messages
+        .skip(request.messages.lastIndexWhere((m) => m.role == 'user') + 1)
+        .where((m) => m.toolCalls.isNotEmpty)
+        .length;
     while (true) {
       if (!_isCurrent(message, generation)) return;
       final prepare = prepareForSend;
@@ -385,6 +389,8 @@ class SerialSendQueue implements SendQueue {
           ]);
           if (!_isCurrent(message, generation) || prepared == null) return;
           request = prepared;
+        } on OutboundViolation {
+          rethrow;
         } on Object {
           if (_isCurrent(message, generation)) {
             _settleFailure(message, const Unknown());
@@ -427,7 +433,7 @@ class SerialSendQueue implements SendQueue {
         _finish(message, Succeeded(message), text: buffer.toString());
         return;
       }
-      request = next;
+      _requestCache[message] = request = next;
     }
   }
 

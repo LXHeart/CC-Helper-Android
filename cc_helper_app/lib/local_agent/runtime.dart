@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'speech.dart';
@@ -81,13 +82,21 @@ class LocalRuntime {
     }
   }
 
-  /// 使用已校验的本机语音模型转写 PCM 录音。
-  Future<String> recognize(Uint8List audio) async {
+  /// 整段识别和实时字幕都只能读取已经过原生校验的模型。
+  Future<String> _speechPath(String key) async {
     final path = await _tracked((ticket) =>
-        _channel.invokeMethod<String>('asr', {'key': 'asr', 'ticket': ticket}));
-    if (path == null) throw const FormatException();
-    return transcribeWav(path, audio);
+        _channel.invokeMethod<String>('asr', {'key': key, 'ticket': ticket}));
+    if (path == null || path.isEmpty) throw const FormatException();
+    return path;
   }
+
+  /// 返回已校验的 Zipformer 模型和词表路径。
+  Future<Directory> streamingDirectory() async =>
+      Directory(await _speechPath('zipformer'));
+
+  /// 使用 Qwen3-ASR 对整段录音进行转写。
+  Future<String> recognize(Uint8List audio) async =>
+      transcribeWav(await _speechPath('asr'), audio);
 
   /// 查询模型在本机的安装状态。
   Future<Map<String, bool>> status() async =>
@@ -189,6 +198,7 @@ String localFailure(Object error) => switch (error) {
   PlatformException(code: 'space') => '可用空间不足，请清理空间后重试。',
   PlatformException(code: 'integrity') => '文件校验失败，请到本地模型页修复或重新安装。',
   PlatformException(code: 'hot') => '设备温度较高，已暂停本机模型。',
+  PlatformException(code: 'rateLimit') => '下载服务暂时限流，请稍后重试。已下载的部分会保留。',
   PlatformException(code: 'download') => '下载或自检失败，未安装。请检查网络后重试。',
   PlatformException(code: 'delete') => '文件未完全删除，请重试。',
   PlatformException(code: 'cancelled') => '本次操作已停止。',

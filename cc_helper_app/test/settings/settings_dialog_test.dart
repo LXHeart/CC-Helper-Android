@@ -50,7 +50,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('AI 服务'));
+    await tester.tap(find.text('模型管理'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('添加供应商').last);
     await tester.pumpAndSettle();

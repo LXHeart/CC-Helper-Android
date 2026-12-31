@@ -34,6 +34,8 @@
 
 import 'dart:async';
 
+import '../settings/model_pool.dart' show AiCapability, ModelPoolConfig;
+
 /// 一次工具调用（assistant 消息的 `tool_calls` 项；OpenAI 兼容口径）。
 ///
 /// 【契约版本】C-3 **2026-11-22-2**（批 0 冻结版 2026-11-22-1）：
@@ -155,6 +157,9 @@ class LlmRequest {
     this.stream = true,
     this.personalMemorySnapshot,
     this.purpose = LlmPurpose.text,
+    this.capability,
+    this.pinnedPool,
+    this.beforeDispatch,
   });
 
   /// 模型标识（照搬 ai.js 实测口径）。
@@ -175,6 +180,15 @@ class LlmRequest {
 
   /// Semantic route used to select a configured model pool assignment.
   final LlmPurpose purpose;
+
+  /// 首轮确定的功能及模型池快照。仅在进程内传递，不发给服务商。
+  final AiCapability? capability;
+
+  /// 续轮和重试均须沿用原快照，切换模型后原请求失效。
+  final ModelPoolConfig? pinnedPool;
+
+  /// 读取密钥等异步操作之后、真正发送之前再次核对资料许可。仅用于本次请求。
+  final Future<void> Function()? beforeDispatch;
 }
 
 /// Request purpose for per-capability model routing.
@@ -261,7 +275,10 @@ class ToolCallEnd extends LlmEvent {
 /// 正常结束。
 class Done extends LlmEvent {
   /// 构造结束事件。
-  const Done();
+  const Done({this.tokens});
+
+  /// 供应商回执中的总用量。没有明确数字时保持为空。
+  final int? tokens;
 }
 
 /// 失败（携带错误分类）。

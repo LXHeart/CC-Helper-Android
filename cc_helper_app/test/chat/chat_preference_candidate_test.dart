@@ -76,6 +76,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 真实存储会话（FakeRawStore 承载）——候选提议要断言「落没落盘 / 落了几条」，
 /// 必须走 `PreferenceStore` 的真实写通道。
@@ -98,6 +99,7 @@ ProviderContainer _container(StorageSession session, LlmClient llm) {
     overrides: <Override>[
       storageSessionProvider.overrideWithValue(session),
       llmClientProvider.overrideWithValue(llm),
+      scriptedChatModels,
       keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
     ],
   );
@@ -1727,6 +1729,7 @@ void main() {
         overrides: <Override>[
           storageSessionProvider.overrideWithValue(session),
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           attachmentPayloadProvider.overrideWithValue(
             const _TextPayloadLoader(),

@@ -3,12 +3,13 @@ import 'dart:math' as math;
 
 import '../agent/notes_egress.dart' show fnv1a64Hex;
 import '../agent/schedule_rules.dart' show scheduleDayBlocksOf;
-import '../ai/dio_llm_client.dart' show ReviewReply;
+import '../ai/dio_llm_client.dart' show ReviewReply, ReviewNotSent;
 import '../memory/personal_memory_store.dart';
 import '../memory/personal_memory.dart';
 import '../memory/memory_policy.dart';
 import '../outreach/experience_rules.dart';
 import '../settings/background_budget.dart';
+import '../settings/model_pool.dart';
 import '../settings/settings_store.dart';
 import '../storage/background_budget_ledger.dart';
 import '../storage/envelope.dart';
@@ -32,7 +33,10 @@ typedef ReviewCall = Future<ReviewReply> Function(
 );
 
 /// 先在本机核对服务商、网络和密钥，尚未发送请求。
-typedef PrepareReview = Future<ReviewCall?> Function(SettingsPrefs prefs);
+typedef PrepareReview = Future<ReviewCall?> Function(
+  SettingsPrefs prefs,
+  AiCapability capability,
+);
 
 /// 待展示的消息与预算回执分开保存，不将正文写入检查日志。
 typedef ReviewMessage = ({
@@ -726,8 +730,6 @@ class ProactiveReview {
           checked.endpointId != config.endpointId) {
         return ReviewResult.skipped;
       }
-      final call = await prepare(latest);
-      if (call == null) return ReviewResult.skipped;
       final topic = context.source?.topic;
       final period = time.hour < 12
           ? '上午'
@@ -741,6 +743,15 @@ class ProactiveReview {
           context.source?.revision.startsWith('care-') == true ||
           context.source?.revision.startsWith('shift-') == true;
       final localInvitation = fixed == invitationReviewQuestion;
+      // 含资料片段的请求必须由已授权的后台思考模型处理。
+      final capability =
+          context.fragment != null || fixed != null && !localProgress
+          ? AiCapability.review
+          : AiCapability.opener;
+      final pool = ModelPoolConfig.read(latest);
+      if (pool.providerFor(capability) == null) return ReviewResult.skipped;
+      final call = await prepare(latest, capability);
+      if (call == null) return ReviewResult.skipped;
       final prompt = context.fragment != null
           ? '$period。以下是过去的情况，不代表当前状态。${context.fragment}。只判断是否适合轻声问候，合适仅输出 ASK，否则输出 SILENT。'
           : localOnlyCare || localInvitation
@@ -760,6 +771,8 @@ class ProactiveReview {
         endpoint: config.endpointId!,
         dataAuthorized: true,
         source: context.scope,
+        capability: capability.name,
+        model: pool.assignmentFor(capability),
         input: utf8.encode(prompt).length + 96,
         maxOutput: output,
       );
@@ -776,20 +789,26 @@ class ProactiveReview {
         if (!sent) await ledger.releaseUnsent(id);
       }
       // 超时只停止等待展示，迟到的可信用量仍按原请求结算一次。
-      final reply = await call(prompt, output)
-          .then((reply) async {
-            if (reply.input == null ||
-                reply.output == null ||
-                !await ledger.settle(
-                  id,
-                  input: reply.input!,
-                  output: reply.output!,
-                )) {
-              return null;
-            }
-            return reply;
-          })
-          .timeout(const Duration(seconds: 45));
+      final ReviewReply? reply;
+      try {
+        reply = await call(prompt, output)
+            .then((reply) async {
+              if (reply.input == null ||
+                  reply.output == null ||
+                  !await ledger.settle(
+                    id,
+                    input: reply.input!,
+                    output: reply.output!,
+                  )) {
+                return null;
+              }
+              return reply;
+            })
+            .timeout(const Duration(seconds: 45));
+      } on ReviewNotSent {
+        await ledger.releaseUnsent(id);
+        return ReviewResult.skipped;
+      }
       if (reply == null) return ReviewResult.uncertain;
       final text = context.fragment != null
           ? (reply.text?.trim() == 'ASK' ? fixed : null)

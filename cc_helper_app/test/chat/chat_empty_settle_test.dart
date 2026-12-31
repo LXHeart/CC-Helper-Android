@@ -37,6 +37,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 【8A 可注入桩】逐帧异步下发的 fake LLM 通道（流式累积 → 空串结算）。
 ///
@@ -90,6 +91,7 @@ ProviderContainer _harness(LlmClient llm, InMemoryChatHistorySource history) {
   return ProviderContainer(
     overrides: [
       llmClientProvider.overrideWithValue(llm),
+      scriptedChatModels,
       keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
       toolServicesProvider.overrideWithValue(
         ToolServices(

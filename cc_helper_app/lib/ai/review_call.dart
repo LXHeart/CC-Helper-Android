@@ -3,12 +3,18 @@ part of 'dio_llm_client.dart';
 /// 回顾不走对话流，也不向模型开放工具。没有可信回执时用量保留为未知。
 typedef ReviewReply = ({String? text, int? input, int? output});
 
-/// 复用文字模型的协议、地址和请求头，显式限制输出，单次请求不重试。
+/// 密钥读取或预算复核没有通过，网络请求尚未开始。
+class ReviewNotSent implements Exception {
+  /// 只有能够确定未发出请求时，才允许释放预留。
+  const ReviewNotSent();
+}
+
+/// 使用所选后台模型的协议、地址和请求头，显式限制输出，单次请求不重试。
 extension BackgroundReviewCall on DioLlmClient {
   /// 收到非文本或工具请求时只核算用量，不展示。
   Future<ReviewReply> reviewOnce(String prompt, int maxOutput) async {
     final secret = await keyProvider();
-    if (secret == null || secret.isEmpty) throw StateError('未配置文字模型');
+    if (secret == null || secret.isEmpty) throw const ReviewNotSent();
     final request = LlmRequest(
       model: model,
       stream: false,

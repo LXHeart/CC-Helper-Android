@@ -742,7 +742,7 @@ void main() {
     await tester.tap(find.text('清空全部数据'));
     await tester.pumpAndSettle();
     expect(find.text('不会被清掉：本机自动备份，可能仍含清空前的个人记忆、笔记等数据。'), findsOneWidget);
-    expect(find.text('保留应用和模型密钥。如需删除密钥，请进入 AI 连接。'), findsOneWidget);
+    expect(find.text('保留应用和模型密钥。如需删除密钥，请进入模型管理。'), findsOneWidget);
     await tester.tap(find.byKey(const Key('strong-confirm-cancel')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('已归档的话题'));

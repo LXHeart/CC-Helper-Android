@@ -142,6 +142,18 @@ class LocalModelsTest {
         override fun disconnect() = disconnected.countDown()
     }
 
+    @Test fun rateLimitLeavesDownloadedBytesForRetry() {
+        val part = temp.newFile().apply { writeText("ab") }
+        val transfer = ModelTransfer { it.run() }
+        val error = assertThrows(ModelFailure::class.java) {
+            transfer.receive(Connection("slow down".byteInputStream(), 429), part, 3, {}, {})
+        }
+        assertEquals("rateLimit", error.code)
+        assertEquals("ab", part.readText())
+        transfer.receive(Connection("c".byteInputStream(), 206), part, 3, {}, {})
+        assertTrue(ModelFiles().matches(part, files.single()) {})
+    }
+
     @Test fun cancellationInterruptsBlockedReadAndPreservesResumeRange() {
         val part = temp.newFile()
         val waiting = CountDownLatch(1)

@@ -300,15 +300,18 @@ void main() {
           .toList();
       expect(topOffsets, orderedEquals(<double>[...topOffsets]..sort()));
       expect(find.text('桌面小组件'), findsOneWidget, reason: '无标题的独立卡也保留');
-      expect(find.text('AI 服务'), findsOneWidget);
+      expect(find.text('模型管理'), findsOneWidget);
       expect(find.text('未配置'), findsOneWidget);
-      await tester.tap(find.text('AI 服务'));
+      await tester.tap(find.text('模型管理'));
       await tester.pumpAndSettle();
-      expect(find.text('AI 服务'), findsOneWidget);
+      expect(find.text('模型管理'), findsOneWidget);
       expect(find.text('运行模式'), findsNothing);
-      expect(find.text('文字对话'), findsOneWidget);
       expect(find.text('已接入的供应商'), findsOneWidget);
-      expect(find.text('功能分配'), findsOneWidget);
+      expect(find.text('本地模型'), findsOneWidget);
+      await tester.tap(find.text('AI 能力'));
+      await tester.pumpAndSettle();
+      expect(find.text('文字对话'), findsOneWidget);
+      expect(find.text('对话与操作'), findsOneWidget);
     });
   });
 

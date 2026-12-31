@@ -351,7 +351,7 @@ class ChatCopy {
   static const String voiceRateLimited = '请求太频繁或套餐用量到了上限，识别没成功。稍后再试，或直接打字。';
 
   /// 识别失败 · 额度类（余额不足）。
-  static const String voiceBalanceFailed = 'MiniMax 账户余额不足，识别没成功。充值后再试，或直接打字。';
+  static const String voiceBalanceFailed = '语音服务余额不足，识别没成功。充值后再试，或直接打字。';
 
   /// 识别失败 · 其它（结构错 / 未知）。
   static const String voiceFailed = '语音识别没成功。再按住说一次，或直接打字。';

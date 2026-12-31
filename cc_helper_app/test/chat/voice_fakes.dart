@@ -19,7 +19,7 @@ import 'package:cc_helper_app/ai/voice_recorder.dart';
 import 'package:cc_helper_app/chat/voice_input.dart';
 
 /// 假录音器（**可编排**）。
-class FakeVoiceRecorder implements VoiceRecorder {
+class FakeVoiceRecorder implements VoiceRecorder, FinalizedTranscription {
   /// 构造（[granted] = 授权结果；[audio] = 停止时交出的字节）。
   FakeVoiceRecorder({this.granted = true, this.audio});
 
@@ -56,6 +56,10 @@ class FakeVoiceRecorder implements VoiceRecorder {
   /// 驱动当前录音的实时转写。
   void Function(String? text)? emitTranscript;
 
+  String? _lastText;
+  @override
+  String? get finalTranscript => stopCalls > 0 ? _lastText : null;
+
   /// 模型预加载次数。
   int prepareCalls = 0;
 
@@ -66,8 +70,14 @@ class FakeVoiceRecorder implements VoiceRecorder {
   Future<void> start({void Function(String? text)? onTranscript}) async {
     final error = startError;
     if (error != null) throw error;
-    emitTranscript = onTranscript;
-    startCalls += 1;
+    final id = ++startCalls;
+    _lastText = null;
+    emitTranscript = onTranscript == null
+        ? null
+        : (text) {
+            if (id == startCalls) _lastText = text;
+            onTranscript(text);
+          };
   }
 
   @override

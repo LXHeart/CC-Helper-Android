@@ -1,0 +1,400 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cc_helper_app/agent/chat_history.dart';
+import 'package:cc_helper_app/agent/notes_egress.dart';
+import 'package:cc_helper_app/chat/attachment.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:cc_helper_app/chat/notes_egress_prefs.dart';
+import 'package:cc_helper_app/local_agent/routing.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
+import 'package:cc_helper_app/settings/settings_store.dart';
+import 'package:cc_helper_app/storage/memory_raw_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_secure_secret_store.dart';
+import 'notes_sentinel_test.dart' as fixture;
+
+// Exercise the production queue, model-pool client, HTTP serialization and
+// attachment reader together. All user data and model replies are synthetic.
+void main() {
+  late ProviderContainer c;
+  late ChatController chat;
+  late FakeSecureSecretStore store;
+  late MemoryNotesEgressConsentStore consent;
+  final requests = <({String path, Map<String, Object?> body})>[];
+  late Directory dir;
+
+  Future<void> prepare({
+    int window = kDefaultContextWindow,
+    int threshold = kDefaultCompressionThreshold,
+    bool old = false,
+    bool sameDocument = false,
+  }) async {
+    dir = await Directory.systemTemp.createTemp('cc-test-artifacts-');
+    addTearDown(() => dir.delete(recursive: true));
+    requests.clear();
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((r) async {
+      final body =
+          jsonDecode(await utf8.decoder.bind(r).join()) as Map<String, Object?>;
+      requests.add((path: r.uri.path, body: body));
+      r.response.headers.contentType = ContentType('text', 'event-stream');
+      r.response.add(switch (body['model']) {
+        'receipt' => fixture.sseText('测试商店|13.25|2025-01-02|购物'),
+        'tools' when requests.length == 1 => fixture.sseToolCall(
+          'first',
+          'notes.query',
+          {'keyword': '充电器'},
+        ),
+        _ => fixture.sseText('已回复'),
+      });
+      await r.response.close();
+    });
+    final providers = [
+      for (final id in ['a', 'b'])
+        PoolProvider(
+          id: id,
+          name: id,
+          baseUrl: 'http://127.0.0.1:${server.port}/$id',
+          protocol: AiProtocol.chatCompletions,
+          contextWindow: window,
+          compressionThreshold: threshold,
+          models: const [
+            PoolModel(id: 'chat'),
+            PoolModel(id: 'notes'),
+            PoolModel(id: 'document'),
+            PoolModel(id: 'interview'),
+            PoolModel(id: 'announcement'),
+            PoolModel(
+              id: 'extract',
+              features: {ModelFeature.text, ModelFeature.tools},
+            ),
+            PoolModel(
+              id: 'scan',
+              features: {ModelFeature.text, ModelFeature.vision},
+            ),
+            PoolModel(
+              id: 'receipt',
+              features: {
+                ModelFeature.text,
+                ModelFeature.vision,
+                ModelFeature.tools,
+              },
+            ),
+            PoolModel(
+              id: 'vision',
+              features: {ModelFeature.text, ModelFeature.vision},
+            ),
+            PoolModel(
+              id: 'tools',
+              features: {ModelFeature.text, ModelFeature.tools},
+            ),
+          ],
+        ),
+    ];
+    final raw = old
+        ? jsonEncode({
+            'routingVersion': 2,
+            'providers': [
+              {
+                ...providers.first.toJson(),
+                'models': [
+                  {'id': 'chat'},
+                ],
+              },
+            ],
+            'assignments': {'text': 'a::chat'},
+            'preferences': {'text': 'cloud'},
+          })
+        : ModelPoolConfig(
+            providers: providers,
+            assignments: {
+              AiCapability.text: 'a::chat',
+              AiCapability.interview: 'b::interview',
+              AiCapability.announcement: 'b::announcement',
+              AiCapability.preference: 'b::extract',
+              AiCapability.pdf: 'b::scan',
+              AiCapability.tools: 'b::tools',
+              AiCapability.noteSummary: 'a::notes',
+              AiCapability.noteQa: 'a::notes',
+              AiCapability.vision: 'a::vision',
+              AiCapability.receipt: 'b::receipt',
+              AiCapability.document: sameDocument ? 'a::notes' : 'b::document',
+            },
+          ).encode();
+    final prefs = MemorySettingsPrefs({kModelPoolPref: raw});
+    consent = MemoryNotesEgressConsentStore();
+    await consent.markExplained(
+      NotesEgressEndpoint(
+        providerId: 'a',
+        baseUrl: providers.first.baseUrl,
+        model: 'notes',
+      ).fingerprint,
+    );
+    store = FakeSecureSecretStore({
+      for (final id in ['a', 'b']) '$kModelPoolSecretPrefix$id': 'fixture',
+    });
+    final session = await fixture.buildSession(MemoryRawStore());
+    c = ProviderContainer(
+      overrides: [
+        notesEgressStoreProvider.overrideWith((_) async => consent),
+        settingsPrefsProvider.overrideWith((_) async => prefs),
+        activeModelsProvider.overrideWith((_) async => <String>{}),
+        secureSecretStoreProvider.overrideWithValue(store),
+        storageSessionProvider.overrideWithValue(session),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c.read(settingsPrefsProvider.future);
+    await c.read(activeModelsProvider.future);
+    chat = c.read(chatControllerProvider.notifier);
+  }
+
+  Future<ChatAttachment> file(String data, {bool image = false}) async {
+    final name = image ? 'fixture.jpg' : 'fixture.txt';
+    final file = await File('${dir.path}/$name')
+        .writeAsBytes(utf8.encode(data));
+    return ChatAttachment(
+      kind: image ? AttachmentKind.image : AttachmentKind.text,
+      name: name,
+      bytes: await file.length(),
+      path: file.path,
+      width: 1,
+      height: 1,
+    );
+  }
+
+  Future<List<ChatEntry>> send(
+    String words, {
+    ChatAttachment? attachment,
+    ChatAttachment? second,
+  }) async {
+    chat.send(words, attachments: [?attachment, ?second]);
+    for (var i = 0; i < 300; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final entries = c.read(chatControllerProvider).entries;
+      if (entries.any((e) => e.role == ChatRole.user) &&
+          entries.every(
+            (e) =>
+                e.status != ChatStatus.queued &&
+                e.status != ChatStatus.streaming,
+          )) {
+        await fixture.settle();
+        return c.read(chatControllerProvider).entries;
+      }
+    }
+    fail('处理未结束，未获得稳定的对话终态');
+  }
+
+  test('冷启动后只发送同目标历史，其他服务、同服务其他模型与未知来源只留在本机', () async {
+    await prepare();
+    final providers = c.read(modelPoolProvider).providers;
+    final history = c.read(chatHistoryProvider) as ChatHistoryWriter;
+    String fingerprint(PoolProvider provider, String model) =>
+        NotesEgressEndpoint(
+          providerId: provider.id,
+          baseUrl: provider.baseUrl,
+          model: model,
+        ).fingerprint;
+    final rows = {
+      'UNKNOWN_ORIGIN': null,
+      'OTHER_PROVIDER': fingerprint(providers.last, 'chat'),
+      'OTHER_MODEL': fingerprint(providers.first, 'notes'),
+      'SAME_TARGET': fingerprint(providers.first, 'chat'),
+    };
+    for (final (index, row) in rows.entries.indexed) {
+      await history.append(
+        ChatHistoryEntry(
+          id: 'row-$index',
+          role: 'user',
+          text: row.key,
+          destination: row.value,
+          createdAt: DateTime(2026, 10, 1, 10, index),
+        ),
+      );
+    }
+    await chat.initHistory();
+    final entries = await send('接着上次聊吧');
+    expect(entries.map((e) => e.text), containsAll(rows.keys));
+    expect(requests.single.path, '/a/chat/completions');
+    final wire = jsonEncode(requests.single.body);
+    expect(wire, contains('SAME_TARGET'));
+    expect(wire, contains('接着上次聊吧'));
+    for (final forbidden in rows.keys.take(3)) {
+      expect(wire, isNot(contains(forbidden)));
+    }
+  });
+
+  for (final same in [false, true]) {
+    test('笔记与文档目标${same ? "一致时仅发给授权方" : "不同时两家均不发送"}', () async {
+      await prepare(sameDocument: same);
+      final commands = c.read(toolServicesProvider).notesCommands!;
+      expect(
+        (await commands.add(title: null, body: fixture.kSentinelJ1)).ok,
+        isTrue,
+      );
+      final entries = await send(
+        '根据我的笔记总结体检日期',
+        attachment: await file('DOCUMENT_MARKER'),
+      );
+      if (same) {
+        expect(requests.single.path, '/a/chat/completions');
+        expect(requests.single.body['model'], 'notes');
+        final wire = jsonEncode(requests.single.body);
+        expect(wire, contains('SENJ1'));
+        expect(wire, contains('DOCUMENT_MARKER'));
+        expect(wire, isNot(contains('fixture.txt')));
+      } else {
+        expect(requests, isEmpty);
+        expect(store.readLog, isEmpty);
+        expect(entries.last.text, contains('分开'));
+      }
+      expect(await consent.explainedCount(), 1);
+    });
+  }
+
+  test('当轮附件与问题无法一起放入上下文，密钥和网络均不触碰', () async {
+    await prepare(window: 1024, threshold: 800);
+    final entries = await send('请检查文档', attachment: await file('中' * 4800));
+    expect(
+      entries.firstWhere((e) => e.role == ChatRole.user).reason,
+      contains('分段'),
+    );
+    expect(requests, isEmpty);
+    expect(store.readLog, isEmpty);
+  });
+
+  for (final phrase in ['先别记账，识别小票', '识别小票但不要记账']) {
+    test('小票否定指令触发保护，未上传图片 $phrase', () async {
+      await prepare();
+      final entries = await send(
+        phrase,
+        attachment: await file('IMAGE_MARKER', image: true),
+      );
+      expect(requests, isEmpty);
+      expect(store.readLog, isEmpty);
+      expect(entries.last.text, contains('未记账'));
+    });
+  }
+
+  test('小票只发给专用视觉模型，不附工具声明，收到识别结果仍需确认', () async {
+    await prepare();
+    final entries = await send(
+      '识别小票',
+      attachment: await file('IMAGE_MARKER', image: true),
+    );
+    final request = requests.single;
+    expect(request.path, '/b/chat/completions');
+    expect(request.body['model'], 'receipt');
+    expect(request.body, isNot(contains('tools')));
+    expect(
+      jsonEncode(request.body),
+      contains(base64Encode(utf8.encode('IMAGE_MARKER'))),
+    );
+    expect(entries.last.text, contains('确认后保存'));
+    expect(entries.last.text, contains('13.25'));
+  });
+
+  test('只讨论概念不会把普通文字发给另一家工具供应商', () async {
+    await prepare();
+    await send('为什么良好的习惯有助于控制体重？');
+    expect(requests.single.path, '/a/chat/completions');
+    expect(requests.single.body['model'], 'chat');
+    expect(requests.single.body, isNot(contains('tools')));
+  });
+
+  test('工具首轮和结果回填都发给工具模型，文字模型零请求', () async {
+    await prepare();
+    await send('找一下充电器');
+    expect(requests, hasLength(2));
+    for (final request in requests) {
+      expect(request.path, '/b/chat/completions');
+      expect(request.body['model'], 'tools');
+      expect(request.body['tools'], isNotEmpty);
+    }
+    final rows = (requests.last.body['messages']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    expect(
+      rows.singleWhere((r) => r['role'] == 'tool')['tool_call_id'],
+      'first',
+    );
+    expect(rows.singleWhere((r) => r['role'] == 'user')['content'], '找一下充电器');
+  });
+
+  for (final (words, target) in [
+    ('帮我复盘面试，我当时回答：缓存可以减少数据库读取次数。', 'interview'),
+    ('请精简公告：本店将于周一上午十点重新营业。', 'announcement'),
+    ('请提取偏好：我想吃清淡些。', 'extract'),
+  ]) {
+    test('专用任务 $target 仅收到当次材料，普通文字模型不接收专用请求', () async {
+      await prepare();
+      await send('给我讲一个关于海边的故事');
+      await send(words);
+      expect(requests, hasLength(2));
+      expect(requests.first.path, '/a/chat/completions');
+      expect(requests.first.body['model'], 'chat');
+      expect(requests.first.body, isNot(contains('tools')));
+      expect(requests.last.path, '/b/chat/completions');
+      final body = requests.last.body;
+      expect(body['model'], target);
+      expect(jsonEncode(body), isNot(contains('海边的故事')));
+      final rows = (body['messages']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(rows.singleWhere((m) => m['role'] == 'user')['content'], words);
+      if (target == 'extract') {
+        expect(body['tools'], hasLength(1));
+        expect(jsonEncode(body['tools']), contains('preference.candidate'));
+      } else {
+        expect(body, isNot(contains('tools')));
+      }
+    });
+  }
+
+  for (final mix in [false, true]) {
+    test(mix ? 'PDF 与照片的分配冲突时不投递' : '单独 PDF 使用扫描件模型，不切换为图片模型', () async {
+      await prepare();
+      final page = await file('PAGE_MARKER', image: true);
+      final pdf = ChatAttachment(
+        kind: AttachmentKind.pdf,
+        name: 'scan.pdf',
+        bytes: page.bytes,
+        totalPages: 1,
+        pages: [AttachmentPage(path: page.path!, width: 1, height: 1)],
+      );
+      final entries = await send(
+        '总结这份材料',
+        attachment: pdf,
+        second: mix ? page : null,
+      );
+      if (mix) {
+        expect(requests, isEmpty);
+        expect(store.readLog, isEmpty);
+        expect(entries.last.text, contains('分开'));
+      } else {
+        expect(requests.single.path, '/b/chat/completions');
+        expect(requests.single.body['model'], 'scan');
+        expect(
+          jsonEncode(requests.single.body),
+          contains(base64Encode(utf8.encode('PAGE_MARKER'))),
+        );
+      }
+    });
+  }
+
+  test('旧版显式云端选择与默认 272/200 迁移后原问题完整到达', () async {
+    await prepare(window: 272, threshold: 200, old: true);
+    final question = '问题' * 420;
+    await send(question);
+    final request = requests.single;
+    expect(request.path, '/a/chat/completions');
+    expect(request.body['model'], 'chat');
+    final rows = (request.body['messages']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    expect(rows.singleWhere((r) => r['role'] == 'user')['content'], question);
+  });
+}

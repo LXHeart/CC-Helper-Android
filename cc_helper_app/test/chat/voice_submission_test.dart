@@ -18,9 +18,11 @@ import 'package:cc_helper_app/chat/voice_input.dart';
 import 'package:cc_helper_app/chat/voice_submission.dart';
 import 'package:cc_helper_app/chat/voice_playback_service.dart';
 import 'package:cc_helper_app/storage/memory_raw_store.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
+import '../support/attachment_model_pool.dart';
 import '../support/mocks.dart';
 import 'voice_fakes.dart';
 
@@ -42,6 +44,7 @@ class _Harness {
     this.history = history ?? InMemoryChatHistorySource();
     container = ProviderContainer(
       overrides: [
+        modelPoolProvider.overrideWith(AttachmentModelPool.new),
         keyStoreProvider.overrideWithValue(FakeKeyStore(key)),
         llmClientProvider.overrideWithValue(llm),
         chatHistoryProvider.overrideWithValue(this.history),
@@ -146,11 +149,7 @@ class _AttachmentLoader extends AttachmentPayloadLoader {
       notes.addAll(payload.notes);
     }
     return AttachmentLoadResult.loaded(
-      AttachmentPayload(
-        text: texts.join('\n\n'),
-        images: images,
-        notes: notes,
-      ),
+      AttachmentPayload(text: texts.join('\n\n'), images: images, notes: notes),
     );
   }
 
@@ -303,7 +302,11 @@ void main() {
     final h = _Harness();
     final recorder = _SlowStopRecorder();
     final client = FakeAsrClient(text: '帮我计划午餐')..gate = Completer<void>();
-    final voice = VoiceInputController(useCloud:()=>true,recorder: recorder, asrClient: client);
+    final voice = VoiceInputController(
+      useCloud: () => true,
+      recorder: recorder,
+      asrClient: client,
+    );
     addTearDown(h.container.dispose);
     addTearDown(voice.dispose);
     var submitted = 0;
@@ -346,7 +349,8 @@ void main() {
     () async {
       final clock = FakeVoiceClock();
       final recorder = _SlowStopRecorder();
-      final voice = VoiceInputController(useCloud:()=>true,
+      final voice = VoiceInputController(
+        useCloud: () => true,
         recorder: recorder,
         asrClient: FakeAsrClient(),
         timerFactory: clock.factory,
@@ -371,9 +375,10 @@ void main() {
       final h = _Harness();
       final gate = Completer<void>();
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35', gate: gate);
-      final voice = VoiceInputController(useCloud:()=>true,
+      final voice = VoiceInputController(
+        useCloud: () => true,
         recorder: FakeVoiceRecorder(),
-        asrClient: FakeAsrClient(text: '记一笔午餐 35'),
+        asrClient: FakeAsrClient(text: '寄一笔午餐 35'),
         polisher: polisher,
       );
       addTearDown(h.container.dispose);
@@ -401,7 +406,11 @@ void main() {
   test('disposing voice while stop is pending settles submission without cancelling stop twice', () async {
     final recorder = _SlowStopRecorder();
     final client = FakeAsrClient();
-    final voice = VoiceInputController(useCloud:()=>true,recorder: recorder, asrClient: client);
+    final voice = VoiceInputController(
+      useCloud: () => true,
+      recorder: recorder,
+      asrClient: client,
+    );
     VoiceSubmission? submission;
     voice.onSubmitted = (s) => submission = s;
     await voice.press();
@@ -416,7 +425,8 @@ void main() {
 
   test('permission failure and gesture cancellation do not submit', () async {
     for (final granted in [false, true]) {
-      final voice = VoiceInputController(useCloud:()=>true,
+      final voice = VoiceInputController(
+        useCloud: () => true,
         recorder: FakeVoiceRecorder(granted: granted),
         asrClient: FakeAsrClient(),
       );
@@ -434,7 +444,8 @@ void main() {
     'ASR failure settles the existing bubble and cannot retry its placeholder',
     () async {
       final h = _Harness();
-      final voice = VoiceInputController(useCloud:()=>true,
+      final voice = VoiceInputController(
+        useCloud: () => true,
         recorder: FakeVoiceRecorder(),
         asrClient: FakeAsrClient(error: const asr.Network()),
       );

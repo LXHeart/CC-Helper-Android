@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 class _PagedHistory implements ChatHistorySource {
   int calls = 0;
@@ -74,6 +75,7 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('test')),
           chatHistoryProvider.overrideWithValue(history),
         ],

@@ -9,7 +9,7 @@ enum _InputEnd { finish, cancel }
 
 /// 一次按住期间的中文听写。每次回调都是当前整段文字，停顿只分句。
 class StreamingAsr {
-  /// 加载模型时先收下开头的音频。模型目录只包含应用自带的模型和词表。
+  /// 加载模型时先收下开头的音频。加载前由原生端校验已下载的模型和词表。
   StreamingAsr(Future<Directory> directory, this._onText) {
     _result = _run(directory);
   }

@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 让事件循环把挂起的微任务跑完（控制器内部有 `unawaited` 的异步路径）。
 Future<void> settle() async {
@@ -57,6 +58,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(store),
         ],
       );
@@ -92,6 +94,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(store),
         ],
       );
@@ -165,6 +168,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(store),
         ],
       );

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 import 'notes_sentinel_test.dart' show CapturingSseAdapter, sseText, settle;
 
 Future<StorageSession> sessionFor(FakeRawStore raw) async {
@@ -35,6 +36,7 @@ ProviderContainer harness(StorageSession session, LlmClient client) =>
       overrides: [
         storageSessionProvider.overrideWithValue(session),
         llmClientProvider.overrideWithValue(client),
+        scriptedChatModels,
         keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
       ],
     );

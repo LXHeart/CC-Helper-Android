@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 const _record = LedgerRecord(
   id: 'recent',
@@ -42,6 +43,7 @@ ProviderContainer _harness(
     if (attachmentLoader != null)
       attachmentPayloadProvider.overrideWithValue(attachmentLoader),
     llmClientProvider.overrideWithValue(llm),
+    scriptedChatModels,
     keyStoreProvider.overrideWithValue(FakeKeyStore(key)),
     chatHistoryProvider.overrideWithValue(InMemoryChatHistorySource()),
     toolServicesProvider.overrideWithValue(

@@ -1,5 +1,3 @@
-import 'package:cc_helper_app/settings/settings_store.dart'
-    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_page_shell_test.dart —— 对话页**页面外壳**断言（无顶栏）
 // ----------------------------------------------------------------------------
@@ -33,6 +31,10 @@ import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
 import 'package:cc_helper_app/chat/widgets/voice_recording_overlay.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
+import 'package:cc_helper_app/local_agent/routing.dart';
+import 'package:cc_helper_app/settings/secure_secret_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +42,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/attachment_model_pool.dart';
 import '../support/mocks.dart';
+import '../support/fake_secure_secret_store.dart';
 import 'voice_fakes.dart';
 
 const String _emptyTitle = '你好，今天想先处理什么？';
@@ -73,6 +77,8 @@ Widget _app({FakeKeyStore? keyStore, ScriptedLlmClient? llm}) {
   return ProviderScope(
     overrides: <Override>[
       llmClientProvider.overrideWithValue(llm ?? ScriptedLlmClient()),
+      if (keyStore == null)
+        modelPoolProvider.overrideWith(AttachmentModelPool.new),
       keyStoreProvider.overrideWithValue(keyStore ?? FakeKeyStore('sk-test')),
     ],
     child: const CcHelperApp(),
@@ -201,7 +207,7 @@ void main() {
           llm: llm,
           overrides: [
             voiceRecorderProvider.overrideWithValue(recorder),
-            cloudAsrProvider.overrideWithValue(true),
+            modelPoolProvider.overrideWith(AttachmentModelPool.new),
             asrClientProvider.overrideWithValue(asr),
             voicePolisherProvider.overrideWithValue(polisher),
           ],
@@ -570,7 +576,7 @@ void main() {
       expect(find.byKey(const Key('island-capsule')), findsOneWidget);
     });
 
-    testWidgets('有密钥：两句引导与灵动岛同样在场', (tester) async {
+    testWidgets('文字已分配且密钥可用：两句引导与灵动岛同样在场', (tester) async {
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();
 
@@ -580,8 +586,21 @@ void main() {
       expect(find.text('去设置'), findsNothing, reason: '有密钥不需要去设置入口');
     });
 
-    testWidgets('配好 key 返回后显示已连接卡，不自动进入对话', (tester) async {
-      await tester.pumpWidget(_app(keyStore: FakeKeyStore(null)));
+    testWidgets('安装本地模型仍需分配文字对话，保存返回后显示已连接卡，不自动进入对话', (tester) async {
+      _useDprOne(tester);
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            activeModelsProvider.overrideWith((_) async => {'vl'}),
+            keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+            secureSecretStoreProvider.overrideWithValue(
+              FakeSecureSecretStore(),
+            ),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('connect-ai-card')), findsOneWidget);
       final container = ProviderScope.containerOf(
@@ -589,11 +608,22 @@ void main() {
       );
 
       await tester.tap(find.byKey(const Key('connect-ai-button')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      container.read(connectivityProvider.notifier).reportKeyConfigured();
-      await tester.pump();
-
+      await tester.pumpAndSettle();
+      expect(find.text('模型管理'), findsOneWidget);
+      await tester.tap(find.text('AI 能力'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('文字对话'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('本机 · '));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(modelPoolProvider).localFor(AiCapability.text),
+        'vl',
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 120));

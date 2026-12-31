@@ -12,7 +12,6 @@ import 'package:cc_helper_app/notify/proactive_review.dart';
 import 'package:cc_helper_app/notify/review_evidence.dart';
 import 'package:cc_helper_app/notify/review_runtime.dart';
 import 'package:cc_helper_app/settings/background_budget.dart';
-import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/storage/background_budget_ledger.dart';
 import 'package:cc_helper_app/storage/envelope.dart';
@@ -27,6 +26,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:cc_helper_app/chat/chat_page.dart';
 
 import '../notify/notify_fakes.dart';
+import '../support/review_models.dart';
 import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
 
@@ -68,7 +68,7 @@ void main() {
     time = invitation || progress
         ? DateTime(today.year, today.month, today.day, 11)
         : DateTime(2027, 1, 9, 11);
-    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    final model = await selectReviewModels(prefs);
     config = BackgroundBudgetConfig(
       enabled: true,
       modelAssignment: model.assignment,
@@ -181,7 +181,7 @@ void main() {
     expect(
       await review.run(
         version: config.reviewVersion!,
-        prepare: (_) async =>
+        prepare: (_, _) async =>
             (prompt, limit) async => (
               text: shift || wish || invitation ? 'ASK' : _question,
               input: 50,

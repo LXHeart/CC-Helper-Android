@@ -4,8 +4,6 @@
 
 import 'dart:async';
 
-import '../../local_agent/routing.dart';
-
 import 'dart:io';
 
 import '../../widgets/anchored_panel.dart';
@@ -163,24 +161,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   void initState() {
     super.initState();
     _controller.addListener(_onChanged);
-    _voice = VoiceInputController(
-      recorder: widget.voiceRecorder ?? ref.read(voiceRecorderProvider),
-      useCloud: () => _useCloud,
-      canUpload: () => mounted && ref.read(voiceRoutingProvider).asr,
-      canPolish: () => mounted && ref.read(voiceRoutingProvider).polish,
-      localPolisher: () =>
-          mounted ? ref.read(localVoicePolisherProvider) : null,
-      localRecognition: (audio) async {
-        final models = await ref.read(activeModelsProvider.future);
-        if (!mounted ||
-            ref.read(voiceRoutingProvider).requiresAsr ||
-            !models.contains('asr')) {
-          return null;
-        }
-        return ref.read(localRuntimeProvider).recognize(audio);
-      },
-      asrClient: widget.asrClient ?? ref.read(asrClientProvider),
-      polisher: widget.voicePolisher ?? ref.read(voicePolisherProvider),
+    _voice = createVoiceInput(
+      ref,
+      recorder: widget.voiceRecorder,
+      asrClient: widget.asrClient,
+      polisher: widget.voicePolisher,
     )..addListener(_onVoiceStateChanged);
     _voice!.onRecognized = _onVoiceRecognized;
     _voice!.onTranscript = (text) => widget.onTranscript?.call(text);
@@ -1043,19 +1028,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     widget.onRecordingChanged?.call(display);
   }
 
-  bool get _useCloud {
-    final route = ref.read(voiceRoutingProvider);
-    return route.asr &&
-        (route.requiresAsr ||
-            widget.voiceAvailability != AgentAvailability.noKey);
-  }
-
   VoiceBlockReason get _voiceBlock => resolveVoiceBlock(
-    availability: ref.read(voiceRoutingProvider).missingAsr
-        ? AgentAvailability.noKey
-        : _useCloud
-        ? widget.voiceAvailability
-        : AgentAvailability.normal,
+    availability: voiceAvailability(
+      ref.read(voiceRoutingProvider),
+      widget.voiceAvailability,
+    ),
     origin: _origin,
     permissionDenied: _permissionDenied,
   );
@@ -1207,9 +1184,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                         _origin != DraftOrigin.voice ||
                         _controller.selection.isCollapsed,
                     onTap: () => _focusNode.requestFocus(),
-                    onPrepare: _useCloud
-                        ? null
-                        : _voice?.recorder.prepareTranscription,
+                    onPrepare: ref.read(voiceRoutingProvider).streaming
+                        ? _voice?.recorder.prepareTranscription
+                        : null,
                     onHold: _onVoiceHold,
                     onRelease: _onVoiceRelease,
                     onCancel: _onVoiceCancel,
@@ -1436,7 +1413,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     VoiceBlockReason.none => '',
     VoiceBlockReason.noKey =>
       ref.read(voiceRoutingProvider).missingAsr
-          ? '请到设置的 AI 服务中为语音识别分配云端模型。'
+          ? ref.read(voiceRoutingProvider).missingMessage
           : ChatCopy.voiceBlockedNoKey,
     VoiceBlockReason.offline => ChatCopy.voiceBlockedOffline,
     VoiceBlockReason.permissionDenied => ChatCopy.voiceBlockedPermission,

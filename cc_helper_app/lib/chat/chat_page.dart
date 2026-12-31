@@ -26,7 +26,6 @@ import 'dart:async';
 import '../local_agent/local_assistant_page.dart' show LocalActionEditor;
 import '../agent/tool_registry.dart' show ToolResult;
 import '../memory/personal_memory_page.dart' show LocalAssistantEntry;
-import '../local_agent/routing.dart';
 
 import 'dart:math' as math;
 
@@ -207,8 +206,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
         if (box is! RenderBox ||
             !box.hasSize ||
             viewport is! RenderBox ||
-            !viewport.hasSize)
+            !viewport.hasSize) {
           continue;
+        }
         final top = box.localToGlobal(Offset.zero).dy;
         final viewTop = viewport.localToGlobal(Offset.zero).dy;
         final first = math.max(viewTop, screen.padding.top + 64);
@@ -817,13 +817,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
     Navigator.of(context).pushNamed(route);
   }
 
-  /// 打开 AI 服务配置；返回后只在已配密钥时把卡片切到「已连接」。
+  /// 从模型管理返回时，仅在文字对话已有可用模型时提示已连接。
   Future<void> _openConnectAi() async {
     FocusManager.instance.primaryFocus?.unfocus();
     await Navigator.of(context)
         .push<void>(IslandRoute<void>(builder: (_) => const ModelPoolPage()));
     if (!mounted) return;
-    if (ref.read(connectivityProvider) != AgentAvailability.noKey) {
+    final ready = await ref.read(textModelReadyProvider.future);
+    if (mounted && ready) {
       setState(() {
         _connectCardDismissed = false;
         _showConnectedCard = true;
@@ -936,6 +937,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
     // The automatic daily briefing can be the first entry. It must not hide
     // the first-use examples before the user has sent their first message.
     final showGuide = _showEmptyGuide(state);
+    final textReady =
+        showGuide && ref.watch(textModelReadyProvider).asData?.value == true;
     final waitingForVoice = state.entries.any(
       (e) => e.voiceStatus != null && e.status == ChatStatus.queued,
     );
@@ -973,7 +976,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
       itemBuilder: (context, index) {
         if (index == 0) {
           return showGuide
-              ? _buildEmptyGuide(availability, tokens)
+              ? _buildEmptyGuide(textReady, availability, tokens)
               : _buildHistoryHeader(state, tokens);
         }
         final slot = index - 1;
@@ -1047,8 +1050,9 @@ class _ChatPageState extends ConsumerState<ChatPage>
                                           ),
                                         ),
                                       );
-                                  if (result != null && mounted)
+                                  if (result != null && mounted) {
                                     controller.showEditorResult(result);
+                                  }
                                 },
                                 child: Text(label),
                               ),
@@ -1434,10 +1438,12 @@ class _ChatPageState extends ConsumerState<ChatPage>
     return const SizedBox(height: 12);
   }
 
-  Widget _buildEmptyGuide(AgentAvailability availability, AppTokenSet tokens) {
-    if (availability == AgentAvailability.noKey &&
-        !_connectCardDismissed &&
-        !(ref.watch(activeModelsProvider).value?.contains('vl') ?? false)) {
+  Widget _buildEmptyGuide(
+    bool textReady,
+    AgentAvailability availability,
+    AppTokenSet tokens,
+  ) {
+    if (!textReady && !_connectCardDismissed) {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: ConnectAiCard(
@@ -1452,9 +1458,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
         ),
       );
     }
-    if (availability != AgentAvailability.noKey &&
-        _showConnectedCard &&
-        !_connectCardDismissed) {
+    if (textReady && _showConnectedCard && !_connectCardDismissed) {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: ConnectAiCard(
@@ -1497,7 +1501,8 @@ class _ChatPageState extends ConsumerState<ChatPage>
           const SizedBox(height: AppSpacing.sp4),
           StarterScenarios(
             scenarios: starterScenarios(
-              fullConversation: availability == AgentAvailability.normal,
+              fullConversation:
+                  textReady && availability == AgentAvailability.normal,
               today: coreNow(),
             ),
             disabled:

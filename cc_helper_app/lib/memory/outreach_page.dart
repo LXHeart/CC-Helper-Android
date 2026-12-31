@@ -79,7 +79,7 @@ class OutreachPage extends ConsumerWidget {
                   !ready
                       ? '请先开启进展问候和对应的本机查阅许可。'
                       : destination == null
-                      ? '请先在后台思考预算中确认当前模型和预算。'
+                      ? '请先在「AI 能力」选择后台思考模型，并在预算页确认和开启回顾。'
                       : '${destination.label}。只发送核对进展所需的普通片段。',
                 ),
                 value: ready && allowed,

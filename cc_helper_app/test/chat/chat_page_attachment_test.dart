@@ -1,5 +1,3 @@
-import 'package:cc_helper_app/settings/settings_store.dart'
-    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_page_attachment_test.dart —— 对话页**接缝**的附件用例
 // ----------------------------------------------------------------------------
@@ -68,7 +66,7 @@ final Finder _bar = _keyWithPrefix('chat-attachment-bar-');
 final Finder _remove = _keyWithPrefix('chat-attachment-remove-');
 
 const String _typed = '帮我看看';
-const String _voiceText = '记一笔午餐 35';
+const String _voiceText = '描述一下这张图片';
 const String _dataUrl = 'data:image/jpeg;base64,AAAA';
 
 /// 假通道交出的图片（缓存文件不存在 → 附件条退回类型图标，不依赖图片解码）。
@@ -208,7 +206,6 @@ Future<_Rig> _pumpApp(WidgetTester tester, {bool voice = false}) async {
     recorder = FakeVoiceRecorder();
     overrides.addAll(<Override>[
       voiceRecorderProvider.overrideWithValue(recorder),
-      cloudAsrProvider.overrideWithValue(true),
       asrClientProvider.overrideWithValue(FakeAsrClient(text: _voiceText)),
       voicePolisherProvider.overrideWithValue(
         FakeVoicePolisher(text: _voiceText),

@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ai/dio_asr_client.dart' show kAsrLanguage, kAsrResponseFormat;
+import '../ai/voice_recorder.dart' show pcmToWav;
 import 'model_pool.dart';
 
 /// 同一表单复用连接，离开表单后关闭。
@@ -110,6 +113,37 @@ class ModelPoolService {
     } while (cursor != null);
     if (models.isEmpty) throw const EmptyModelList();
     return models.toList();
+  });
+
+  /// 使用一秒合成静音验证转写端点，不访问麦克风或用户录音。
+  Future<bool> testAsrModel({
+    required String baseUrl,
+    required AsrAdapter adapter,
+    required String key,
+    required String model,
+    CancelToken? cancelToken,
+  }) => _bounded(cancelToken, (token) async {
+    final root = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    final response = await _dio.post<Object?>(
+      '$root${adapter.path}',
+      data: FormData.fromMap({
+        'file': MultipartFile.fromBytes(
+          pcmToWav(Uint8List(32000), 16000),
+          filename: 'silence.wav',
+        ),
+        'model': model,
+        'language': kAsrLanguage,
+        'response_format': kAsrResponseFormat,
+      }),
+      options: _options(AiProtocol.chatCompletions, key),
+      cancelToken: token,
+    );
+    final body = response.data;
+    if (body is! Map || body['text'] is! String || body['error'] != null) {
+      return false;
+    }
+    final base = body['base_resp'];
+    return base == null || (base is Map && base['status_code'] == 0);
   });
 
   /// 仅在对应协议确实返回非空文本时通过。

@@ -11,6 +11,8 @@ import '../chat/chat_controller.dart';
 import '../chat/widgets/result_card.dart';
 import '../memory/personal_memory.dart';
 import '../memory/personal_memory_controller.dart';
+import '../settings/model_calls.dart';
+import '../settings/model_pool.dart';
 import '../settings/settings_widgets.dart';
 import '../storage/change_signal.dart';
 import 'confirmed_action.dart';
@@ -81,19 +83,44 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
   bool _enabled(String key) =>
       enabled(ref.read(settingsPrefsProvider).value, key);
 
-  Future<void> _save(Future<bool> Function(SettingsPrefs) write) async {
-    final saved = await write(await ref.read(settingsPrefsProvider.future));
-    if (!mounted) return;
+  Future<bool> _unassign(String key) async {
+    final pool = ref.read(modelPoolProvider);
+    final remaining = {...pool.assignments}
+      ..removeWhere((_, target) => target == 'local::$key');
+    if (remaining.length == pool.assignments.length) return true;
+    final saved = await ref
+        .read(modelPoolProvider.notifier)
+        .save(pool.copyWith(assignments: remaining));
+    if (!saved && mounted) _message = '无法解除模型分配，请重试。';
+    return saved;
+  }
+
+  Future<void> _toggleModel(String key, bool value) => _run((active) async {
+    if (!value && !await _unassign(key)) return;
+    if (!active()) return;
+    final prefs = await ref.read(settingsPrefsProvider.future);
+    if (!active()) return;
+    final saved = await prefs.trySetBool('local_enabled_$key', value);
+    if (!active()) return;
     if (!saved) {
-      setState(() => _message = '设置未保存，请重试。');
+      _message = '开关未保存，请重试。';
       return;
     }
     ref.invalidate(activeModelsProvider);
     _dropCache();
-    setState(() => _message = null);
+  });
+
+  AiCapability get _capability => switch (_mode) {
+    _Mode.memory => AiCapability.memoryClassify,
+    _Mode.tools => AiCapability.intent,
+    _ => AiCapability.semantic,
+  };
+
+  bool _ready(ModelPoolConfig pool) {
+    final model = pool.localFor(_capability);
+    return model != null && _canTry(model) && _enabled(model);
   }
 
-  bool _semantic = true;
   String? _message;
   List<MemoryHit> _hits = [];
   LocalAction? _proposal;
@@ -247,15 +274,38 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
       );
     }
     List<MemoryHit> hits;
-    var fallback = false;
+    final pool = ref.read(modelPoolProvider);
+    const cap = AiCapability.semantic;
+    var fallback = pool.localFor(cap) != null && !_ready(pool);
+    var used = false;
+    Embed? encoder;
     try {
       hits = await search(
-        _semantic && _canTry('bge') && _enabled('bge')
-            ? await _runtime.encoder()
+        _ready(pool)
+            ? (term) async {
+                if (!active()) throw StateError('检索已取消');
+                encoder ??= await _runtime.encoder();
+                if (!active() || !_ready(ref.read(modelPoolProvider))) {
+                  throw StateError('语义检索已关闭');
+                }
+                used = true;
+                return encoder!(term);
+              }
             : null,
+      );
+      if (!active()) return;
+      modelCalls.record(
+        pool,
+        cap,
+        used
+            ? ModelCallStatus.success
+            : fallback
+            ? ModelCallStatus.unavailable
+            : ModelCallStatus.rules,
       );
     } catch (_) {
       if (!active()) return;
+      modelCalls.record(pool, cap, ModelCallStatus.failed);
       hits = await search(null);
       fallback = true;
     }
@@ -287,7 +337,25 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
 
   Future<void> _identify(bool Function() active) async {
     final text = _input.text.trim();
-    final planner = LocalPlanner(_runtime.classify);
+    final pool = ref.read(modelPoolProvider);
+    final cap = _capability;
+    if (!_ready(pool)) {
+      _message = '请先在「AI 能力」中选择可用的${cap.label}模型。';
+      modelCalls.record(pool, cap, ModelCallStatus.unavailable);
+      return;
+    }
+    var inferred = false;
+    final planner = LocalPlanner((prompt, grammar) async {
+      inferred = true;
+      try {
+        final result = await _runtime.classify(prompt, grammar);
+        if (active()) modelCalls.record(pool, cap, ModelCallStatus.success);
+        return result;
+      } catch (_) {
+        if (active()) modelCalls.record(pool, cap, ModelCallStatus.failed);
+        rethrow;
+      }
+    });
     if (_mode == _Mode.memory) {
       final kind = await planner.memory(text);
       if (!active()) return;
@@ -306,6 +374,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
         _ => '建议操作，请先核对范围和内容。',
       };
     }
+    if (!inferred) modelCalls.record(pool, cap, ModelCallStatus.rules);
   }
 
   Future<void> _open(LocalAction action) async {
@@ -396,6 +465,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
 
   Future<void> _deleteModel(String key) => _run((active) async {
     _dropCache();
+    if (!await _unassign(key) || !active()) return;
     await _runtime.delete(key);
     if (!active()) return;
     ref.invalidate(activeModelsProvider);
@@ -447,9 +517,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
       leading: installed && key != 'legacy'
           ? Switch(
               value: _enabled(key),
-              onChanged: _busy
-                  ? null
-                  : (v) => _save((p) => p.trySetBool('local_enabled_$key', v)),
+              onChanged: _busy ? null : (v) => _toggleModel(key, v),
             )
           : null,
       title: Text(label),
@@ -527,7 +595,15 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
     final actionStyle = TextStyle(
       color: _busy ? colors.onSurfaceVariant : colors.onSurface,
     );
-    final enabled = search || _canTry('vl') && _enabled('vl');
+    final pool = ref.watch(modelPoolProvider);
+    ref.listen(modelPoolProvider, (before, after) {
+      if (!models &&
+          before?.localFor(_capability) != after.localFor(_capability)) {
+        setState(_release);
+      }
+    });
+    final ready = _ready(pool);
+    final enabled = search || ready;
     return Scaffold(
       appBar: SettingsTopBar(title: widget.showModels ? '本地模型' : '本机助手'),
       body: SafeArea(
@@ -562,22 +638,15 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                 ],
               ),
             const SizedBox(height: 16),
-            if (search && _canTry('bge') && _enabled('bge'))
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('用语义查找补充关键词结果'),
-                value: _semantic,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _clear();
-                        if (!value) _dropCache();
-                        _semantic = value;
-                      }),
+            if (search && pool.localFor(_capability) != null)
+              Text(
+                ready
+                    ? 'BGE-small-zh 仅在关键词结果不足时补充查找。'
+                    : '已选的 BGE-small-zh 不可用，当前只按关键词查找。',
               ),
             if (models) ...[
               const Text(
-                '按需从 ModelScope 下载，仅限 Wi-Fi。安装后回到首页即可使用。离开会暂停下载，再点安装可继续。',
+                'Zipformer 从 HF Mirror 下载，其他模型来自 ModelScope。仅限 Wi-Fi，离开页面会暂停下载。安装后请在 AI 能力中选择模型。停用或删除会解除对应分配。',
               ),
               if (_storage.containsKey('free'))
                 Text(
@@ -595,9 +664,10 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                 TextButton(onPressed: _refresh, child: const Text('重新检查')),
               ] else if (_models.isEmpty)
                 const Text('当前设备未提供本机推理，仍可使用关键词和手动选择。'),
-              _model('bge', '语义查找 · BGE small zh', '约 95 MB · 中文记忆检索 · MIT'),
+              _model('bge', '语义查找 · BGE-small-zh-v1.5', '约 95 MB · 中文记忆检索 · MIT'),
               _model('vl', '对话和看图 · Qwen3-VL-2B', '约 1.55 GB · Q4_K_M + Q8'),
               _model('asr', '语音转文字 · Qwen3-ASR-0.6B', '约 987 MB · INT8'),
+              _model('zipformer', '中文听写 · Zipformer', '约 26 MB · 实时字幕与语音识别'),
               if (!_checking &&
                   _statusError == null &&
                   _models['asr'] != null &&
@@ -618,7 +688,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                   child: const Text('安装推荐组合（仅下载缺少的模型）'),
                 ),
               if (!_checking &&
-                  ['vl', 'asr', 'bge'].any(
+                  ['vl', 'asr', 'bge', 'zipformer'].any(
                     (k) => _models[k] == true || _models['invalid_$k'] == true,
                   ))
                 TextButton(
@@ -635,7 +705,12 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                     ? '试辨认偏好、经历、心愿和进展。不会保存或主动联系你。'
                     : '选择要办的事，也可以先让本机模型试着识别。不会自动执行。',
               ),
-              if (!enabled) const Text('到「模型」安装 Qwen 后可试用识别。'),
+              if (!enabled)
+                Text(
+                  pool.localFor(_capability) == null
+                      ? '在「AI 能力」中为${_capability.label}选择模型后即可试用。'
+                      : '已选模型不可用，请先到「模型管理」安装或启用。',
+                ),
               if (enabled) ...[
                 const SizedBox(height: 14),
                 TextField(
@@ -659,11 +734,7 @@ class _LocalAssistantState extends ConsumerState<LocalAssistantPage>
                       ? null
                       : () => _run(search ? _search : _identify),
                   child: Text(
-                    search
-                        ? (_semantic && _canTry('bge') && _enabled('bge')
-                              ? '关键词和语义查找'
-                              : '按关键词查找')
-                        : '试着识别',
+                    search ? (ready ? '关键词和语义查找' : '按关键词查找') : '试着识别',
                   ),
                 ),
               ],

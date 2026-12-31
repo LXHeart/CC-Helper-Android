@@ -167,6 +167,7 @@ internal class ModelTransfer(private val closer: Executor) {
             val code = conn.responseCode
             active()
             check(conn.url.protocol == "https")
+            if (code == 429) throw ModelFailure("rateLimit")
             if (code == 200) total = 0
             else check(code == 206 && conn.getHeaderField("Content-Range") ==
                 "bytes $total-${bytes - 1}/$bytes")

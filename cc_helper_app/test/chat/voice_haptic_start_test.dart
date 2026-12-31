@@ -6,10 +6,12 @@ import 'package:cc_helper_app/chat/widgets/chat_composer.dart';
 import 'package:cc_helper_app/settings/settings_store.dart';
 import 'package:cc_helper_app/settings/strict_ui_preferences.dart';
 import 'package:cc_helper_app/settings/voice_haptics.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/attachment_model_pool.dart';
 import 'voice_fakes.dart';
 
 class _GatedRecorder extends FakeVoiceRecorder {
@@ -45,6 +47,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          modelPoolProvider.overrideWith(AttachmentModelPool.new),
           strictUiPreferencesProvider.overrideWith(
             (_) async =>
                 MemorySettingsPrefs({voiceHapticStrengthKey: strength}),

@@ -117,7 +117,7 @@ void main() {
     }
   });
 
-  test('只对停录后确认完整的定时指令跳过再次识别及润色', () async {
+  test('字幕识别出定时指令，所选整段模型仍须定稿并保留取消意图', () async {
     for (final finalText in ['你提醒我早上十点半吃饭', null, '你提醒我早上十点半吃饭 不用了']) {
       final recorder = _CompletedRecorder(finalText);
       final polisher = FakeVoicePolisher();
@@ -136,16 +136,15 @@ void main() {
       await ctrl.press();
       recorder.emitTranscript!('你提醒我早上十点半吃饭');
       await ctrl.release();
-      final quick = finalText == '你提醒我早上十点半吃饭';
-      expect(calls, quick ? 0 : 1);
+      expect(calls, 1);
       // 完整录音识别为取消时也不能用润色改写意图。
       expect(polisher.callCount, 0);
-      expect(sent, quick ? finalText : '不用了');
+      expect(sent, '不用了');
       ctrl.dispose();
     }
   });
 
-  test('本机停录时只纠正定时命令里的时一点，不重跑识别或润色', () async {
+  test('选择流式模型定稿时校正时间，不重跑识别或润色', () async {
     for (final sample in {
       '提醒我时一点半吃饭': '提醒我十一点半吃饭',
       '我刚才不是说了吗提醒我时一点半吃饭那就是今天的十一点半今天的早上十一点半':
@@ -161,7 +160,6 @@ void main() {
         asrClient: FakeAsrClient(),
         canPolish: () => false,
         localPolisher: () => polisher,
-        localRecognition: (_) async => fail('不应重复识别'),
       )..onRecognized = (s) => sent = s;
       await ctrl.press();
       await ctrl.release();
@@ -198,7 +196,7 @@ void main() {
     }
   });
 
-  test('完整常用命令和短补充跳过二次识别，普通问题仍走原流程', () async {
+  test('完整常用命令和短补充使用指定的整段模型定稿，只跳过润色', () async {
     for (final text in [
       '十分钟后提醒我关火',
       '添加待办买菜',
@@ -227,7 +225,7 @@ void main() {
       );
       await voice.press();
       await voice.release();
-      expect(calls, 0, reason: text);
+      expect(calls, 1, reason: text);
       expect(polish.callCount, 0, reason: text);
       voice.dispose();
     }

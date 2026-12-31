@@ -43,6 +43,7 @@ class _FakeAudioRecorder extends AudioRecorder {
 
   /// Stop-time final chunk, emitted while stop is completing.
   Uint8List? stopTail;
+  bool stopFails = false;
 
   @override
   Future<bool> hasPermission({bool request = true}) async => granted;
@@ -57,6 +58,7 @@ class _FakeAudioRecorder extends AudioRecorder {
   @override
   Future<String?> stop() async {
     stopCalls += 1;
+    if (stopFails) throw StateError('stop failed');
     final tail = stopTail;
     if (tail != null) controller.add(tail);
     await controller.close();
@@ -141,6 +143,23 @@ void main() {
         await recorder.dispose();
       },
     );
+
+    test('停录失败时丢弃已收到的半段录音，不交付识别', () async {
+      final fake = _FakeAudioRecorder()..stopFails = true;
+      final recorder = RecordVoiceRecorder(recorder: fake);
+      await recorder.start();
+      fake.controller.add(Uint8List.fromList([1, 2, 3, 4]));
+      await pumpEventQueue();
+      await expectLater(
+        recorder.stop(),
+        throwsA(isA<VoiceRecorderStreamFailed>()),
+      );
+      expect(fake.cancelCalls, 1);
+      expect(recorder.finalTranscript, isNull);
+      fake.stopFails = false;
+      expect(await recorder.stop(), isEmpty);
+      await recorder.dispose();
+    });
 
     test('取消：丢弃音频（**停止后取不到任何字节**）', () async {
       final fake = _FakeAudioRecorder();

@@ -1,5 +1,3 @@
-import 'package:cc_helper_app/settings/settings_store.dart'
-    show cloudAsrProvider;
 // ============================================================================
 // test/chat/chat_nav_command_test.dart —— 对话页导航命令的**界面层**断言
 // ----------------------------------------------------------------------------
@@ -32,12 +30,14 @@ import 'package:cc_helper_app/data_center/data_center_page.dart';
 import 'package:cc_helper_app/settings/settings_page.dart';
 import 'package:cc_helper_app/storage/queue.dart';
 import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:cc_helper_app/settings/model_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/attachment_model_pool.dart';
 import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
 import 'voice_fakes.dart';
@@ -317,6 +317,7 @@ void main() {
       ];
       await tester.pumpWidget(
         _app(<Override>[
+          modelPoolProvider.overrideWith(AttachmentModelPool.new),
           llmClientProvider.overrideWithValue(llm),
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           chatHistoryProvider.overrideWithValue(history),
@@ -417,7 +418,7 @@ void main() {
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           chatHistoryProvider.overrideWithValue(history),
           voiceRecorderProvider.overrideWithValue(recorder),
-          cloudAsrProvider.overrideWithValue(true),
+          modelPoolProvider.overrideWith(AttachmentModelPool.new),
           asrClientProvider.overrideWithValue(asr),
           voicePolisherProvider.overrideWithValue(polisher),
         ]),
@@ -433,7 +434,7 @@ void main() {
 
       expect(recorder.startCalls, 1, reason: '前提：长按确实启动了录音');
       expect(asr.callCount, 1, reason: '前提：识别确实跑过');
-      expect(polisher.callCount, 1, reason: '前提：整理器确实被调用（假整理器，零出网）');
+      expect(polisher.callCount, 0, reason: '完整导航指令可直接执行，跳过润色');
       expect(
         find.byType(SettingsPage),
         findsOneWidget,

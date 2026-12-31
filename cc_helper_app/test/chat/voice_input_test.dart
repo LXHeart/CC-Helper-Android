@@ -122,7 +122,7 @@ void main() {
     test('到点自动收尾（**无需松手**）→ 识别、整理后交付一次', () async {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder(audio: _audio());
-      final asr = FakeAsrClient();
+      final asr = FakeAsrClient(text: '寄一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         useCloud: () => true,
@@ -255,7 +255,7 @@ void main() {
 
     test('整理中 dispose → 取消整理且不回调', () async {
       final recorder = FakeVoiceRecorder(audio: _audio());
-      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final asr = FakeAsrClient(text: '寄一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35')
         ..gate = Completer<void>();
       final controller = VoiceInputController(
@@ -549,7 +549,7 @@ void main() {
     test('60s 自动收尾与松手同拍 → 只走一路（stop 只调一次）', () async {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder(audio: _audio());
-      final asr = FakeAsrClient();
+      final asr = FakeAsrClient(text: '寄一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         useCloud: () => true,
@@ -597,7 +597,7 @@ void main() {
     test('自动收尾与松手同拍 → 成功交付不被「没听清」覆盖', () async {
       final clock = FakeVoiceClock();
       final recorder = FakeVoiceRecorder(audio: _audio());
-      final asr = FakeAsrClient(text: '记一笔午餐 35');
+      final asr = FakeAsrClient(text: '寄一笔午餐 35');
       final polisher = FakeVoicePolisher(text: '记一笔午餐 35');
       final controller = VoiceInputController(
         useCloud: () => true,

@@ -1,15 +1,12 @@
 import 'dart:async';
 
-import '../local_agent/routing.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/llm_client.dart' show AgentAvailability;
 import '../tokens/app_tokens.dart';
 import 'chat_controller.dart';
-import 'composer_rules.dart'
-    show DraftOrigin, VoiceBlockReason, resolveVoiceBlock;
+import 'prompts.dart';
 import 'voice_input.dart';
 import 'voice_permission.dart';
 import 'voice_polish_providers.dart';
@@ -35,25 +32,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
   @override
   void initState() {
     super.initState();
-    _voice = VoiceInputController(
-      recorder: ref.read(voiceRecorderProvider),
-      useCloud: () => _useCloud,
-      canUpload: () => mounted && ref.read(voiceRoutingProvider).asr,
-      canPolish: () => mounted && ref.read(voiceRoutingProvider).polish,
-      localPolisher: () =>
-          mounted ? ref.read(localVoicePolisherProvider) : null,
-      localRecognition: (audio) async {
-        final models = await ref.read(activeModelsProvider.future);
-        if (!mounted ||
-            ref.read(voiceRoutingProvider).requiresAsr ||
-            !models.contains('asr')) {
-          return null;
-        }
-        return ref.read(localRuntimeProvider).recognize(audio);
-      },
-      asrClient: ref.read(asrClientProvider),
-      polisher: ref.read(voicePolisherProvider),
-    )..addListener(_onVoiceChanged);
+    _voice = createVoiceInput(ref)..addListener(_onVoiceChanged);
     _voice.onTranscript = (text) {
       if (mounted) setState(() => _transcript = text);
     };
@@ -97,13 +76,6 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     if (mounted) setState(() {});
   }
 
-  bool get _useCloud {
-    final route = ref.read(voiceRoutingProvider);
-    return route.asr &&
-        (route.requiresAsr ||
-            ref.read(connectivityProvider) != AgentAvailability.noKey);
-  }
-
   void _startRecording({bool userInitiated = false}) {
     if (!mounted ||
         _submitting ||
@@ -116,13 +88,14 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
       return;
     }
     if (_voice.state.permissionDenied && !userInitiated) return;
-    final availability = ref.read(connectivityProvider);
-    final block = resolveVoiceBlock(
-      availability: _useCloud ? availability : AgentAvailability.normal,
-      origin: DraftOrigin.none,
-      permissionDenied: _voice.state.permissionDenied,
+    final availability = voiceAvailability(
+      ref.read(voiceRoutingProvider),
+      ref.read(connectivityProvider),
     );
-    if (block != VoiceBlockReason.none) return;
+    if (availability == AgentAvailability.noKey ||
+        availability == AgentAvailability.offline) {
+      return;
+    }
     _transcript = null;
     unawaited(_voice.press());
   }
@@ -155,6 +128,11 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     ref.listen<AgentAvailability>(connectivityProvider, (previous, next) {
       _startRecording();
     });
+    ref.listen(voiceRoutingProvider, (previous, next) {
+      if (!next.missingAsr && _voice.state.phase == VoiceInputPhase.idle) {
+        _startRecording();
+      }
+    });
     final phase = _voice.state.phase;
     final recording = phase == VoiceInputPhase.recording;
     final processing =
@@ -162,16 +140,22 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
         phase == VoiceInputPhase.polishing ||
         _submitting;
     final failed = phase == VoiceInputPhase.failed;
-    final status =
-        ref.watch(voiceRoutingProvider).missingAsr && !recording && !processing
-        ? '请到设置的 AI 服务中为语音识别分配云端模型。'
-        : recording
-        ? '正在聆听'
-        : processing
-        ? '请稍候'
-        : failed
-        ? (_voice.state.message ?? '没有听清，请再试一次')
-        : '准备开始';
+    final route = ref.watch(voiceRoutingProvider);
+    final availability = voiceAvailability(
+      route,
+      ref.watch(connectivityProvider),
+    );
+    final status = switch (phase) {
+      VoiceInputPhase.recording => '正在聆听',
+      _ when processing => '请稍候',
+      VoiceInputPhase.failed => _voice.state.message ?? '没有听清，请再试一次',
+      _ when route.missingAsr => route.missingMessage,
+      _ when availability == AgentAvailability.noKey =>
+        ChatCopy.voiceBlockedNoKey,
+      _ when availability == AgentAvailability.offline =>
+        ChatCopy.voiceBlockedOffline,
+      _ => '准备开始',
+    };
     final transcript = _transcript?.trim() ?? '';
     return PopScope(
       canPop: false,
@@ -226,6 +210,7 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
                 const SizedBox(height: AppSpacing.sp5),
                 Text(
                   status,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: AppFontScale.h3.size,
                     fontWeight: AppFontScale.h3.weight,

@@ -48,10 +48,19 @@ ModelPoolConfig _pool({
       name: '测试模型服务',
       baseUrl: url,
       protocol: AiProtocol.chatCompletions,
-      models: [PoolModel(id: model, enabled: enabled)],
+      models: [
+        PoolModel(
+          id: model,
+          enabled: enabled,
+          features: {ModelFeature.text, ModelFeature.usage},
+        ),
+      ],
     ),
   ],
-  assignments: {AiCapability.text: 'provider::$model'},
+  assignments: {
+    AiCapability.review: 'provider::$model',
+    AiCapability.opener: 'provider::$model',
+  },
 );
 
 Finder _field(String label) => find.byWidgetPredicate(
@@ -124,7 +133,7 @@ Future<void> _rates(WidgetTester tester, String input, String output) async {
 }
 
 void main() {
-  test('L4 切换文字服务商后切回，旧的外发许可不能恢复', () async {
+  test('L4 切换后台服务商后切回，旧的外发许可不能恢复', () async {
     final prefs = MemorySettingsPrefs();
     final container = ProviderContainer(
       overrides: [settingsPrefsProvider.overrideWith((_) async => prefs)],
@@ -133,7 +142,7 @@ void main() {
     await container.read(settingsPrefsProvider.future);
     final notifier = container.read(modelPoolProvider.notifier);
     expect(await notifier.save(_pool()), isTrue);
-    final model = budgetModel(_pool(), legacyConfigured: false)!;
+    final model = budgetModel(_pool())!;
     final budget = BackgroundBudgetConfig(
       enabled: true,
       modelAssignment: model.assignment,
@@ -149,7 +158,8 @@ void main() {
     expect(await notifier.save(_pool(url: 'https://other.test/v1')), isTrue);
     expect(reviewDestination(prefs), isNull);
     expect(await notifier.save(_pool()), isTrue);
-    expect(reviewDestination(prefs)!.id, isNot(original));
+    expect(reviewDestination(prefs), isNull);
+    expect(isCurrentBudgetModel(prefs, budget), isFalse);
   });
   test('按模型计费和每日上限估算整月金额与 Token', () {
     final estimate = estimateBackgroundBudget(
@@ -305,23 +315,75 @@ void main() {
     );
   });
 
-  test('禁用或未分配文字模型不回退，旧版单密钥可用；同名模型不同地址不能沿用预算', () {
-    expect(budgetModel(_pool(enabled: false), legacyConfigured: true), isNull);
+  test('禁用或未分配后台模型不回退，旧版单密钥不隐式开启后台；同名模型不同地址不能沿用预算', () {
+    expect(budgetModel(_pool(enabled: false)), isNull);
+    expect(budgetModel(const ModelPoolConfig()), isNull);
     expect(
-      budgetModel(const ModelPoolConfig(), legacyConfigured: false),
+      budgetModel(
+        _pool().copyWith(
+          assignments: const {AiCapability.text: 'provider::model'},
+        ),
+      ),
       isNull,
     );
-    expect(
-      budgetModel(const ModelPoolConfig(), legacyConfigured: true)?.assignment,
-      startsWith('legacy::'),
-    );
-    final a = budgetModel(_pool(), legacyConfigured: false)!;
-    final b = budgetModel(
-      _pool(url: 'https://other.test'),
-      legacyConfigured: false,
-    )!;
+    final a = budgetModel(_pool())!;
+    final b = budgetModel(_pool(url: 'https://other.test'))!;
     expect(a.assignment, b.assignment);
     expect(a.endpoint, isNot(b.endpoint));
+  });
+
+  testWidgets('两项后台模型各自显示目标，使用合计 Token，总额与授权不随前台模型改变', (tester) async {
+    final prefs = MemorySettingsPrefs();
+    final container = await _page(tester, prefs: prefs);
+    final notifier = container.read(modelPoolProvider.notifier);
+    final pool = _pool().copyWith(
+      providers: [
+        ..._pool().providers,
+        const PoolProvider(
+          id: 'other',
+          name: '另一家',
+          baseUrl: 'https://b.example.test/v1',
+          protocol: AiProtocol.chatCompletions,
+          models: [
+            PoolModel(
+              id: 'model',
+              features: {ModelFeature.text, ModelFeature.usage},
+            ),
+          ],
+        ),
+      ],
+      assignments: {
+        ..._pool().assignments,
+        AiCapability.opener: 'other::model',
+      },
+    );
+    expect(await notifier.save(pool), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('后台思考 · model · 测试模型服务'), findsOneWidget);
+    expect(find.textContaining('主动聊天 · model · 另一家'), findsOneWidget);
+    expect(_field('输入价格 / 百万 Token'), findsNothing);
+    await _tap(tester, '关闭后台回顾');
+    await tester.tap(find.text('仅在应用内显示').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, '确认预算并允许后台回顾');
+    final expected = reviewDestination(prefs)!;
+    expect(expected.label, contains('测试模型服务'));
+    expect(expected.label, isNot(contains('另一家')));
+    expect(
+      await notifier.save(
+        pool.copyWith(
+          assignments: {...pool.assignments, AiCapability.text: 'local::vl'},
+        ),
+      ),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(reviewDestination(prefs), expected);
+    expect(await notifier.save(_pool()), isTrue);
+    await tester.pumpAndSettle();
+    expect(reviewDestination(prefs), isNull);
+    expect(find.textContaining('原预算已暂停'), findsOneWidget);
+    expect(find.text('关闭后台回顾'), findsOneWidget);
   });
 
   testWidgets('预算和后台授权分开，选择渠道和资料后才允许回顾，关闭立即撤销', (tester) async {
@@ -350,7 +412,7 @@ void main() {
   testWidgets('AK2 首次展示不保存，支持接受建议、降低金额、关闭及暂不开启', (tester) async {
     final prefs = MemorySettingsPrefs();
     final container = await _page(tester, prefs: prefs);
-    expect(find.text('model · 测试模型服务'), findsOneWidget);
+    expect(find.textContaining('model · 测试模型服务'), findsOneWidget);
     expect(find.text('确认的每月 Token 上限'), findsOneWidget);
     expect(prefs.getString(kBackgroundBudgetPref), isNull);
     await _rates(tester, '10', '40');

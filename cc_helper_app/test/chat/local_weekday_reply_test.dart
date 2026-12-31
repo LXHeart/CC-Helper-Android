@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 Future<void> _settle() async {
   for (var i = 0; i < 30; i++) {
@@ -68,6 +69,7 @@ void main() {
       final history = InMemoryChatHistorySource();
       final container = ProviderContainer(
         overrides: [
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore(key)),
           llmClientProvider.overrideWithValue(llm),
           chatHistoryProvider.overrideWithValue(history),
@@ -106,6 +108,7 @@ void main() {
     final history = InMemoryChatHistorySource();
     final container = ProviderContainer(
       overrides: [
+        scriptedChatModels,
         keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
         llmClientProvider.overrideWithValue(llm),
         chatHistoryProvider.overrideWithValue(history),
@@ -139,6 +142,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        scriptedChatModels,
         keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
         llmClientProvider.overrideWithValue(llm),
       ],

@@ -1,40 +1,65 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ai/asr_client.dart';
+import '../ai/llm_client.dart' show AgentAvailability;
 import '../ai/voice_polisher.dart';
+import '../ai/voice_recorder.dart';
+import 'voice_input.dart';
 import '../ai/prompts.dart';
 import '../local_agent/runtime.dart';
 import '../local_agent/routing.dart';
 import '../settings/model_pool.dart';
-import '../settings/settings_store.dart';
 import 'chat_controller.dart';
 
-/// 首页和桌面小组件共用录音、转写文字两项独立的传输决定。
-final voiceRoutingProvider =
-    Provider<({bool asr, bool polish, bool missingAsr, bool requiresAsr})>((
-      ref,
-    ) {
-      final pool = ref.watch(modelPoolProvider);
-      final models = ref.watch(activeModelsProvider).value;
-      final asr = pool.canUseVoiceCloud(
-        AiCapability.asr,
-        models,
-        legacyAsr: ref.watch(cloudAsrProvider),
-      );
-      return (
-        asr: asr,
-        requiresAsr: pool.preference(AiCapability.asr) == AiMode.cloud,
-        polish: pool.canUseVoiceCloud(AiCapability.polish, models),
-        missingAsr: !asr && pool.preference(AiCapability.asr) == AiMode.cloud,
-      );
-    });
+/// 不以文字对话的可用性或其他已安装模型代替语音分配。
+final voiceRoutingProvider = Provider<VoiceRouting>((ref) {
+  final pool = ref.watch(modelPoolProvider);
+  final models = ref.watch(activeModelsProvider).value;
+  final asr = pool.hasCloudModel(AiCapability.asr);
+  bool available(AiCapability cap) =>
+      models?.contains(pool.localFor(cap)) == true;
+  return (
+    pool: pool,
+    asr: asr,
+    missingAsr: !asr && !available(AiCapability.asr),
+    captions: available(AiCapability.captions),
+    polish: pool.hasCloudModel(AiCapability.polish),
+    localPolish: available(AiCapability.polish),
+  );
+});
 
-/// 只有本机模型已启用且允许本机处理时才可用，不会向云端重试。
-final localVoicePolisherProvider = Provider<VoicePolisher?>((ref) {
-  final mode = ref.watch(modelPoolProvider).preference(AiCapability.polish);
-  if (mode == AiMode.cloud ||
-      ref.watch(activeModelsProvider).value?.contains('vl') != true) {
-    return null;
+/// 单密钥版仍依赖旧密钥。独立供应商由识别客户端单独核对密钥。
+AgentAvailability voiceAvailability(
+  VoiceRouting route,
+  AgentAvailability chat,
+) {
+  if (route.missingAsr) return AgentAvailability.noKey;
+  if (!route.asr) return AgentAvailability.normal;
+  if (chat == AgentAvailability.noKey &&
+      route.pool.providerFor(AiCapability.asr)?.id != 'legacy') {
+    return AgentAvailability.normal;
   }
+  return chat;
+}
+
+/// 两个入口使用同一套识别、字幕及润色授权检查。
+VoiceInputController createVoiceInput(
+  WidgetRef ref, {
+  VoiceRecorder? recorder,
+  AsrClient? asrClient,
+  VoicePolisher? polisher,
+}) => VoiceInputController(
+  recorder: recorder ?? ref.read(voiceRecorderProvider),
+  asrClient: asrClient ?? ref.read(asrClientProvider),
+  routing: () => ref.read(voiceRoutingProvider),
+  localRecognition: (audio) => ref.read(localRuntimeProvider).recognize(audio),
+  localPolisher: () => ref.read(localVoicePolisherProvider),
+  polisher: polisher ?? ref.read(voicePolisherProvider),
+);
+
+/// 只允许已分配并启用的本机模型进行润色。
+final localVoicePolisherProvider = Provider<VoicePolisher?>((ref) {
+  if (!ref.watch(voiceRoutingProvider).localPolish) return null;
   return _LocalVoicePolisher(ref.watch(localRuntimeProvider));
 });
 
@@ -63,7 +88,10 @@ class _LocalVoicePolisher implements VoicePolisher {
 /// Configured transcript polisher; construction is safe even without a key.
 final voicePolisherProvider = Provider<VoicePolisher>((ref) {
   try {
-    return LlmVoicePolisher(client: ref.read(llmClientProvider));
+    return LlmVoicePolisher(
+      client: ref.read(llmClientProvider),
+      pool: () => ref.read(modelPoolProvider),
+    );
   } on Object {
     // Construction remains failure-safe; VoiceInputController locally cleans
     // the transcript when no remote polisher can be created.

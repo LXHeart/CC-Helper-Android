@@ -75,6 +75,38 @@ void main() {
     ledger = open(raw);
   });
 
+  test('跨引擎用量只记录功能和用量，隐藏带参数或疑似密钥的模型名', () async {
+    var request = 0;
+    for (final model in [
+      'vendor::secret?private=value',
+      'vendor::SK-sample',
+      'vendor::a\nprivate',
+    ]) {
+      expect(
+        await ledger.reserve(
+          requestId: ++request,
+          assignment: 'vendor::one',
+          endpoint: 'host',
+          dataAuthorized: true,
+          capability: 'review',
+          model: model,
+          input: 10,
+          maxOutput: 30,
+        ),
+        isTrue,
+      );
+      expect(await ledger.settle(request, input: 8, output: 12), isTrue);
+      final usage = await open(raw).usage();
+      expect(usage.lastModel, isNull);
+      expect(usage.lastTokens, 20);
+      expect(usage.lastCapability, 'review');
+      expect(
+        raw.disk[BackgroundBudgetLedger.storageName],
+        isNot(contains('vendor::')),
+      );
+    }
+  });
+
   test('AK2、AK5 未确认、无授权、端点或模型不符时不占额度', () async {
     config = config.disabled();
     expect(await _reserve(ledger, 1), isFalse);
@@ -206,6 +238,8 @@ void main() {
     );
     expect(draft.enabled, isFalse);
     expect(draft.confirmedAt, isNull);
+    expect(draft.modelAssignment, 'unassigned');
+    expect(draft.endpointId, 'unassigned');
     expect(draft.monthlyTokenLimit, 1000);
     expect(readBackgroundBudget(prefs).enabled, isTrue);
     expect(backup.json, isNot(contains(BackgroundBudgetLedger.storageName)));

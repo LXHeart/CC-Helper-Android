@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
 import 'background_budget.dart';
-import 'model_pool.dart';
-import 'settings_controller.dart' show settingsProvider;
 import 'strict_ui_preferences.dart';
 
 /// 后台预算只控制自主回顾，不替用户授权资料外发。
@@ -14,13 +12,7 @@ class BackgroundBudgetPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pool = ref.watch(modelPoolProvider);
-    final model = budgetModel(
-      pool,
-      legacyConfigured:
-          pool.providers.isEmpty &&
-          (ref.watch(settingsProvider).value?.keyConfigured ?? false),
-    );
+    final model = ref.watch(budgetModelProvider);
     return Scaffold(
       backgroundColor: AppTokens.of(Theme.of(context).brightness).color('bg'),
       appBar: AppBar(title: const Text('后台思考预算')),
@@ -233,13 +225,13 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        _section('当前文字模型', [
-          Text(widget.model?.label ?? '未分配文字模型，请先配置 AI 服务'),
+        _section('后台使用的模型', [
+          Text(widget.model?.label ?? '请在「AI 能力」为后台思考或主动聊天选择可用的模型。'),
           if (_config.hasLimit)
             Text(
               '${_config.enabled ? '已确认' : '上次设置'}的每月上限为 ${_limitLabel(_config)}',
             ),
-          if (stale) const Text('文字模型或服务地址已更换。原预算已暂停，请核对新价格并重新确认。'),
+          if (stale) const Text('后台模型或服务地址已更换。原预算已暂停，请核对新价格并重新确认。'),
           const Text('估算只在本机完成，不读取个人内容或调用模型。是否允许后台调用模型和使用兴趣标签，请在下方单独选择。'),
           if (_config.hasLimit) _usage(),
         ]),
@@ -266,8 +258,12 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
             ),
             _field('每次输入 Token', _input),
             _field('每次输出 Token', _output),
-            _field('输入价格 / 百万 Token', _inputPrice, decimal: true),
-            _field('输出价格 / 百万 Token', _outputPrice, decimal: true),
+            if (widget.model!.multiple)
+              const Text('两项功能选用了不同模型，按合计 Token 限制用量，避免混用单价。')
+            else ...[
+              _field('输入价格 / 百万 Token', _inputPrice, decimal: true),
+              _field('输出价格 / 百万 Token', _outputPrice, decimal: true),
+            ],
             OutlinedButton(
               onPressed: _saving ? null : () => setState(_calculate),
               child: const Text('重新估算'),
@@ -308,7 +304,9 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
             'reviewSummary' => '近期进展摘要',
             _ => null,
           };
+          final last = usage.lastCapability == 'opener' ? '主动聊天' : '后台思考';
           final summary =
+              "${usage.lastCapability == null ? '' : '最近一次$last · ${usage.lastModel ?? '模型标识已隐藏'} · ${usage.lastPending ? '预留' : '用量'} ${usage.lastTokens} Token。\n'}"
               "${source == null ? '' : '本月最近一次进展问候使用了$source片段，${usage.lastReviewPending ? "预留" : "用量"} ${usage.lastReviewTokens} Token。\n'}"
               '今日已用或预留 ${usage.today}/${_config.dailyThoughtLimit} 次'
               '，本月 ${usage.pending} 笔待核实。\n';
@@ -380,7 +378,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
         onChanged: _saving ? null : (mode) => setState(() => _mode = mode!),
       ),
       if (_mode != ReviewMode.off) ...[
-        const Text('确认后，CC 可以在后台调用当前文字模型，默认只发送星期和时段。没有合适的话题时，CC 会保持安静。'),
+        const Text('后台思考判断何时问候，主动聊天生成新话题。每次只调用对应的一个模型，未分配则跳过。默认只发送星期和时段。'),
         if (_mode == ReviewMode.notify)
           const Text('普通闲聊可在锁屏上显示原话。涉及个人兴趣或无法判断时只提示有新消息。未获通知权限时只在应用内显示。'),
         DropdownButtonFormField<int>(
@@ -392,15 +390,18 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
           ],
           onChanged: _saving ? null : (n) => setState(() => _openings = n!),
         ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _interests,
-          title: const Text('允许用兴趣标签主动聊天'),
-          subtitle: const Text('仅向当前模型提供已允许 AI 使用的单个兴趣标签，如摄影、阅读或音乐。不会发送记忆原文。'),
-          onChanged: _saving
-              ? null
-              : (value) => setState(() => _interests = value!),
-        ),
+        if (widget.model!.canOpen)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _interests,
+            title: const Text('允许用兴趣标签主动聊天'),
+            subtitle: const Text(
+              '仅向主动聊天模型提供已允许 AI 使用的单个兴趣标签，如摄影、阅读或音乐。不会发送记忆原文。',
+            ),
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _interests = value!),
+          ),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           value: _calendar,

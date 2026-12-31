@@ -39,6 +39,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_raw_store.dart';
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// 发一条用户消息并等工具流跑完。
 Future<void> _send(WidgetTester tester, String text) async {
@@ -89,6 +90,7 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           toolServicesProvider.overrideWithValue(services),
         ],
@@ -151,6 +153,7 @@ void main() {
       ProviderScope(
         overrides: [
           llmClientProvider.overrideWithValue(llm),
+          scriptedChatModels,
           keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           toolServicesProvider.overrideWithValue(services),
         ],
@@ -212,6 +215,7 @@ void main() {
         ProviderScope(
           overrides: [
             llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
           ],
           child: MaterialApp(theme: buildTheme(tokens), home: const ChatPage()),

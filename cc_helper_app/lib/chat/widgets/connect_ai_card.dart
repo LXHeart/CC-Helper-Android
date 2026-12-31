@@ -1,7 +1,38 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../local_agent/routing.dart';
+import '../../settings/model_pool.dart';
+import '../../settings/secure_secret_store.dart';
 import '../../tokens/app_tokens.dart';
 import '../../widgets/line_icons.dart';
+import '../chat_controller.dart' show connectivityProvider, keyStoreProvider;
+
+/// 只检查已分配的文字模型，不发起联网测试，也不保留密钥。
+final FutureProvider<bool> textModelReadyProvider =
+    FutureProvider.autoDispose<bool>((ref) async {
+      final pool = ref.watch(modelPoolProvider);
+      const cap = AiCapability.text;
+      final local = pool.localFor(cap);
+      if (local != null) {
+        return (await ref.watch(activeModelsProvider.future)).contains(local);
+      }
+      final provider = pool.providerFor(cap);
+      if (provider == null) return false;
+      try {
+        if (provider.id == 'legacy') {
+          ref.watch(connectivityProvider);
+          final keys = ref.watch(keyStoreProvider);
+          await keys.ensureLoaded();
+          return keys.hasKey;
+        }
+        final store = ref.watch(secureSecretStoreProvider);
+        final slot = '$kModelPoolSecretPrefix${provider.id}';
+        return (await store.read(slot))?.trim().isNotEmpty == true;
+      } on Object {
+        return false;
+      }
+    });
 
 /// 空对话首屏的 AI 连接引导卡。
 ///
@@ -17,7 +48,7 @@ class ConnectAiCard extends StatelessWidget {
     this.onLocal,
   });
 
-  /// 密钥是否已配置。
+  /// 文字对话是否分配了可用的模型。
   final bool connected;
 
   /// 主按钮动作：未连接时去配置，已连接时进入对话。
@@ -31,9 +62,9 @@ class ConnectAiCard extends StatelessWidget {
     final tokens = AppTokens.of(Theme.of(context).brightness);
     final title = connected ? '已连接' : '连接 AI';
     final description = connected
-        ? 'AI 服务已配置，可以直接在下方输入，或开始使用应用。'
-        : '连接后可以用自然语言记录、查询和安排事情。密钥只保存在本机。';
-    final primaryLabel = connected ? '开始使用' : '连接 AI';
+        ? '已为文字对话选择模型，可以在下方输入问题。'
+        : '在模型管理中安装本地模型或添加供应商，再到 AI 能力为文字对话选择模型。';
+    final primaryLabel = connected ? '开始使用' : '模型管理';
     return Container(
       key: const Key('connect-ai-card'),
       padding: const EdgeInsets.all(20),
@@ -112,7 +143,7 @@ class ConnectAiCard extends StatelessWidget {
             child: Text(primaryLabel),
           ),
           if (!connected && onLocal != null)
-            OutlinedButton(onPressed: onLocal,child: const Text('安装本地模型')),
+            OutlinedButton(onPressed: onLocal, child: const Text('安装本地模型')),
           if (!connected && onSkip != null) ...<Widget>[
             const SizedBox(height: 4),
             TextButton(

@@ -18,8 +18,8 @@
 //
 // 【纪律】
 //   · **本页不产生任何业务记录**（aux-ui §2）；
-//   · 密钥管理与检查位于独立 AI 服务页，**只显示掩码**（OV-7 / AUX-AC-01/02）；
-//   · AI 服务页提供可展开的**备份排除说明**（AF-3：密钥不随系统自动备份迁移）；
+//   · 密钥管理与检查位于模型管理页，已有密钥不回显（OV-7 / AUX-AC-01/02）；
+//   · 模型管理页提供**备份排除说明**（AF-3：密钥不随系统自动备份迁移）；
 //   · 单位切换 = **显示换算不重算**（B1.2/B1.7 / AUX-AC-04）；
 //   · 失败**就地报错**，不用成功提示假装（OV-2 / design-spec §3.4）；
 //   · 「使用数据」开关**不出现**（OQ-12：不虚设）。
@@ -74,10 +74,7 @@ import 'data_ops.dart';
 import 'cross_domain_links_page.dart';
 import 'health_settings_page.dart';
 import 'key_store.dart';
-import 'ai_service_controller.dart';
 import 'model_pool_page.dart';
-import '../local_agent/routing.dart';
-import 'model_pool.dart';
 import 'background_budget.dart';
 import 'background_budget_page.dart';
 import 'app_update_rows.dart';
@@ -355,7 +352,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   List<Widget> _groups(AppTokenSet tokens, SettingsState state) =>
       switch (widget._section) {
         _Section.overview => [
-          _aiGroup(tokens, state),
+          _aiGroup(),
           SettingsGroup(
             title: '提醒',
             children: [
@@ -390,7 +387,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         _Section.chat => [_chatGroup(tokens, state)],
         _Section.privacy => [_aboutGroup()],
         null => [
-          _aiGroup(tokens, state),
+          _aiGroup(),
           _personalizationGroup(tokens, state),
           _scheduledTaskGroup(),
           _notifyGroup(tokens, state),
@@ -544,23 +541,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
 
   // ── AI 服务 ────────────────────────────────────────────────────────────
 
-  Widget _aiGroup(AppTokenSet tokens, SettingsState state) {
-    final check = ref.watch(aiServiceProvider);
-    final availability = ref.watch(connectivityProvider);
-    final pool = ref.watch(modelPoolProvider);
-    final model = budgetModel(pool, legacyConfigured: state.keyConfigured);
-    // ⚠️ **方向 C（原型「个人记忆 3 条」）**：右值显示**已存条数**；
-    //   读失败 / 未读到 / 非可读态一律**不显示计数**（OV-3：不显示假计数）。
+  Widget _aiGroup() {
+    final pool = ref.watch(visibleModelPoolProvider);
+    final model = ref.watch(budgetModelProvider);
     return SettingsGroup(
       title: '智能助手',
       children: <Widget>[
         SettingsRow(
-          title: 'AI 服务',
-          icon: 'spark',
-          description: '功能分配与云端供应商',
-          valueText: pool.providers.isEmpty
-              ? check.statusLabel(state.keyConfigured, availability)
-              : '${pool.providers.length} 个供应商',
+          title: '模型管理',
+          icon: 'brain',
+          description: '本地模型下载与云端供应商',
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
@@ -568,23 +558,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                 ),
         ),
         SettingsRow(
-          title: '本地模型',
-          icon: 'brain',
-          description: '下载、启用或删除模型，查看存储空间',
+          title: 'AI 能力',
+          icon: 'spark',
+          description: '为每项功能选择模型或关闭',
+          valueText: pool.assignments.isEmpty
+              ? '未配置'
+              : '已选 ${pool.assignments.length} 项',
           onTap: _busy
               ? null
               : () => Navigator.of(context).push<void>(
-                  IslandRoute<void>(
-                    builder: (_) => const LocalAssistantEntry(showModels: true),
-                  ),
+                  IslandRoute<void>(builder: (_) => const AiCapabilitiesPage()),
+                ),
+        ),
+        SettingsRow(
+          title: '模型用量与调用记录',
+          icon: 'history',
+          description: '查看本次运行使用的模型和处理结果',
+          onTap: _busy
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  IslandRoute<void>(builder: (_) => const ModelCallsPage()),
                 ),
         ),
         SettingsRow(
           title: '后台思考预算',
           icon: 'wallet',
-          description: pool.preference(AiCapability.text) == AiMode.local
-              ? '文字对话仅在本机处理，后台思考已暂停'
-              : '按文字模型估算每月费用或用量',
+          description: model == null
+              ? '请先为后台思考或主动聊天选择模型'
+              : '按后台模型估算每月费用或用量',
           valueText: switch (ref.watch(backgroundBudgetProvider)) {
             AsyncData(:final value) when value.enabled =>
               value.usableFor(model?.assignment, model?.endpoint)
@@ -1639,6 +1640,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   }
 
   // ── 数据 ──────────────────────────────────────────────────────────────
+  static const _restoreModelNote = '模型、分配和密钥沿用本机设置，请在 AI 能力中核对。导入的后台预算需重新确认。';
   static const _restoreWarning = '恢复将覆盖下列对应数据。写入前自动保存回滚快照，失败时用它还原。';
 
   /// 数据组（**导出 + 恢复 + 自动备份 + 每条笔记标签上限 + 模块级清空九行 + 清空对话历史 +
@@ -1930,7 +1932,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
           SettingsRow(
             title: '密钥与缓存',
             icon: 'settings',
-            description: '前往 AI 连接管理密钥，附件和语音缓存可单独清理',
+            description: '前往模型管理设置密钥，附件和语音缓存可单独清理',
             onTap: _busy
                 ? null
                 : () => Navigator.of(context).push(
@@ -2373,6 +2375,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         title: '要恢复这份备份吗？',
         scopeLines: <String>[
           _restoreWarning,
+          _restoreModelNote,
           if (preview.willRestoreChat) '当前对话将被整体替换，备份之后的新消息也会被覆盖。',
           time == null
               ? '导出时间：备份中未记录'
@@ -2398,10 +2401,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         builder: (_) => _RestoreResultDialog(restoring),
       );
     } finally {
-      if (mounted) setState(() {
-        _busy = false;
-        _readingBackup = false;
-      });
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _readingBackup = false;
+        });
+      }
     }
   }
 
@@ -2807,7 +2812,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
       title: '要清空全部数据吗？',
       scopeLines: const <String>[
         '会被清掉：物品、记账、待办、体重记录、笔记、习惯（含全部打卡）、日程、睡眠、预算与订阅、定时任务、每日规划草稿、记录图片、个人记忆、联动记录、对话历史、归档话题、临时状态与附件缓存文件。',
-        '保留应用和模型密钥。如需删除密钥，请进入 AI 连接。',
+        '保留应用和模型密钥。如需删除密钥，请进入模型管理。',
         '不会被清掉：设置与偏好（显示单位、临期阈值、免打扰、各开关）。',
         '不会被清掉：本机自动备份，可能仍含清空前的个人记忆、笔记等数据。',
         '此操作不可撤销。',
@@ -3089,7 +3094,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             //   出网面已扩到语音、笔记与附件 → 常驻披露必须跟上，否则用户按旧文案
             //   以为「只有打的字会出去」。
             description:
-                '你发的消息与相关上下文会发给你自配的模型服务商，设备直连、不经过我们的服务器。'
+                '选用云端模型时，消息与相关上下文由设备直接发给所选服务商。'
                 '当次附上的照片、PDF 页面图和文档正文也会随问题发送；只带当次问题需要的上下文。'
                 '个人记忆默认仅在本机保存，只有你逐条启用后，相关内容才会用于 AI 对话。',
           ),
@@ -3100,9 +3105,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             title: '语音出网口径',
             icon: 'mic',
             description:
-                '按住说话时，手机会实时将普通话转成文字。上滑取消会丢弃本次录音和文字。'
-                '已发送的录音保存在本机供回放，清理缓存会删除录音。默认在本机识别，只有选择云端识别时才上传录音。'
-                '识别出的文字会交给你配置的模型整理后发送，超长时回到输入框由你编辑。',
+                '开启实时语音字幕后，录音过程中会显示临时文字。上滑取消会丢弃本次录音和文字。'
+                '已发送的录音保存在本机供回放，清理缓存会删除录音。只有为语音识别选择云端模型时才上传录音。'
+                '转写文字按语音润色和对话等功能各自的设置处理，超长时回到输入框由你编辑。',
           ),
         ),
         const _Row(
@@ -3112,8 +3117,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             icon: 'note',
             // AD-024：默认本地、明确请求（「按笔记回答」）才按命中出网、首次说明。
             description:
-                '已存笔记默认只在本机；只有你明确要求「按笔记回答」时，'
-                '命中的笔记内容才会随问题发给你配置的模型服务商，首次会先说明再发送。'
+                '已存笔记默认只在本机。你明确要求「按笔记回答」并选用云端模型时，'
+                '只有命中的笔记内容才会随问题发给所选服务商，首次会先说明再发送。'
                 '存笔记本身不上传。',
           ),
         ),
@@ -3294,6 +3299,8 @@ class _RestoreResultDialog extends StatelessWidget {
                   padding: EdgeInsets.symmetric(vertical: AppSpacing.sp2),
                   child: Text('密钥不在备份中，本机密钥已保留'),
                 ),
+                if (result?.ok == true)
+                  const Text(_SettingsPageState._restoreModelNote),
                 if (result != null)
                   for (final line in result.lines)
                     Padding(

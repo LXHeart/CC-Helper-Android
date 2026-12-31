@@ -33,7 +33,9 @@ void main() {
             name: id,
             baseUrl: 'https://asr.example/v1',
             protocol: AiProtocol.chatCompletions,
-            models: const [PoolModel(id: 'voice')],
+            models: const [
+              PoolModel(id: 'voice', features: {ModelFeature.asr}),
+            ],
           ),
         ],
         assignments: {AiCapability.asr: '$id::voice'},
@@ -56,14 +58,24 @@ void main() {
           name: 'Qwen',
           baseUrl: 'https://qwen.example/v1',
           protocol: AiProtocol.chatCompletions,
-          models: [PoolModel(id: 'vision-model')],
+          models: [
+            PoolModel(
+              id: 'vision-model',
+              features: {ModelFeature.text, ModelFeature.vision},
+            ),
+          ],
         ),
         PoolProvider(
           id: 'glm',
           name: 'GLM',
           baseUrl: 'https://glm.example/v1',
           protocol: AiProtocol.chatCompletions,
-          models: [PoolModel(id: 'vision-model')],
+          models: [
+            PoolModel(
+              id: 'vision-model',
+              features: {ModelFeature.text, ModelFeature.vision},
+            ),
+          ],
         ),
       ],
       assignments: {AiCapability.vision: 'glm::vision-model'},
@@ -90,6 +102,7 @@ void main() {
               ],
             },
           ],
+          'preferences': {'text': 'cloud'},
           'assignments': {'text': 'MiniMax-M2.7'},
         }),
       );

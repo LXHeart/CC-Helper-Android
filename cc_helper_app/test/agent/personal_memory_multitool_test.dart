@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 /// Hold the first real executor call so the user can revoke memory between
 /// two tools in the same model response. The ledger's normal writes still run.
@@ -67,6 +68,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             llmClientProvider.overrideWithValue(llm),
+            scriptedChatModels,
             keyStoreProvider.overrideWithValue(FakeKeyStore('test-only')),
             toolServicesProvider.overrideWithValue(
               ToolServices(

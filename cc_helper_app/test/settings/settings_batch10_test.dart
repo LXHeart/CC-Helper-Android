@@ -234,8 +234,8 @@ void main() {
 
       // 语音（音频出网）。
       expect(find.text('语音出网口径'), findsOneWidget);
-      expect(find.textContaining('只有选择云端识别时才上传录音'), findsOneWidget);
-      expect(find.textContaining('手机会实时将普通话转成文字'), findsOneWidget);
+      expect(find.textContaining('只有为语音识别选择云端模型时才上传录音'), findsOneWidget);
+      expect(find.textContaining('开启实时语音字幕后，录音过程中会显示临时文字'), findsOneWidget);
 
       // 笔记（AD-024：默认本地、明确请求才出网、首次说明）。
       expect(find.text('笔记出网口径'), findsOneWidget);

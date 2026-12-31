@@ -42,6 +42,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 import '../support/mocks.dart';
+import '../support/scripted_chat_models.dart';
 
 // ── 哨兵数据 ────────────────────────────────────────────────────────────────
 
@@ -240,12 +241,10 @@ class Harness {
     final container = ProviderContainer(
       overrides: [
         llmClientProvider.overrideWithValue(recording),
+        scriptedChatAt(endpoint ?? scriptedEndpoint),
         keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
         storageSessionProvider.overrideWithValue(session),
         notesEgressStoreProvider.overrideWith((ref) async => egressStore),
-        // 端点身份可注入（换端点重新说明的对照实验用；默认 = 真实常量端点）。
-        if (endpoint != null)
-          notesEgressEndpointProvider.overrideWithValue(endpoint),
       ],
     );
     return Harness._(adapter, recording, container, egressStore);
@@ -282,10 +281,7 @@ class Harness {
     final entry = consentCardEntry();
     if (entry == null) fail('没有找到出网说明卡');
     controller.onCardAction(
-      CardAction(
-        id: allow ? 'notes_egress_allow' : 'notes_egress_deny',
-        label: allow ? '允许发送' : '本次不发',
-      ),
+      entry.card!.actions.singleWhere((action) => action.id == (allow ? 'notes_egress_allow' : 'notes_egress_deny')),
     );
   }
 
@@ -840,10 +836,10 @@ void main() {
     expect(harnessAgain.adapter.bodies.length, 1);
 
     // 换端点 B（换模型即换身份）→ 重新说明。
-    const endpointB = NotesEgressEndpoint(
-      providerId: 'minimax',
-      baseUrl: 'https://api.minimaxi.com/v1',
-      model: 'MiniMax-Other',
+    final endpointB = NotesEgressEndpoint(
+      providerId: scriptedEndpoint.providerId,
+      baseUrl: scriptedEndpoint.baseUrl,
+      model: 'other',
     );
     final harnessB = await Harness.build(
       responses: <List<int>?>[sseText('SENJ1。')],

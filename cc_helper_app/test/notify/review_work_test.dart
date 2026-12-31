@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../support/review_models.dart';
+
 class _Scheduler extends WorkmanagerPlatform {
   final registered = <String>[];
   final cancelled = <String>[];
@@ -109,7 +111,7 @@ void main() {
     await syncReviewWork();
     expect(scheduler.registered, isEmpty);
     expect(scheduler.cancelled, [reviewTaskName]);
-    final model = budgetModel(const ModelPoolConfig(), legacyConfigured: true)!;
+    final model = await selectReviewModels(prefs);
     final config = BackgroundBudgetConfig(
       modelAssignment: model.assignment,
       endpointId: model.endpoint,
