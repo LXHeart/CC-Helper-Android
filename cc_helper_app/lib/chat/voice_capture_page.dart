@@ -53,18 +53,19 @@ class _VoiceCapturePageState extends ConsumerState<VoiceCapturePage> {
     };
     _voice.onSubmitted = (submission) {
       _sent = true;
+      final message = Completer<ChatNavTarget?>();
       final send = ref
           .read(chatControllerProvider.notifier)
-          .sendVoice(submission);
+          .sendVoice(submission, onMessage: () => message.complete(null));
       // 普通消息定稿后即返回对话。导航必须等控制器按提交顺序核对完目标。
-      final destination = send.onError((Object _, StackTrace _) => null);
+      final destination = Future.any([send, message.future])
+          .onError((Object _, StackTrace _) => null);
       unawaited(
         submission.result.then<void>(
-          (result) async {
+          (_) async {
             if (!mounted || !_stillVisible()) return;
-            final navigate = parseNavIntent(result.text) != null;
-            if (navigate) setState(() => _waitingForRoute = true);
-            final target = !navigate ? null : await destination;
+            setState(() => _waitingForRoute = true);
+            final target = await destination;
             if (!mounted || !_stillVisible()) return;
             if (_voice.warning.isNotEmpty) {
               ScaffoldMessenger.of(context)

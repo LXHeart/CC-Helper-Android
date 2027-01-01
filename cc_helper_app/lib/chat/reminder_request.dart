@@ -34,7 +34,7 @@ class ReminderRequest {
 
   /// 补标题或修改提前量时，不能从第二次发话起重新倒计时。
   ReminderRequest startingAt(DateTime now) {
-    if (delay == null || _since != null) return this;
+    if (_since != null) return this;
     return ReminderRequest._(
       title,
       day,
@@ -45,10 +45,14 @@ class ReminderRequest {
       isReminder,
       schedule: schedule,
       alarm: alarm,
+      daily: daily,
       delay: delay,
       since: now,
     );
   }
+
+  /// 解析相对日期、时间的统一起点。
+  DateTime anchor(DateTime now) => _since ?? now;
 
   /// 明确的定时操作不需要等待模型。
   bool get hasTime => _time.isNotEmpty || delay != null;
@@ -59,7 +63,7 @@ class ReminderRequest {
 
   /// 无时间时保留用户指定的日期。
   String? dateAt(DateTime now) {
-    final parsed = resolveDateArg(day, todayIso(now));
+    final parsed = resolveDateArg(day, todayIso(_since ?? now));
     return parsed is DateArgResolved ? parsed.iso : null;
   }
 
@@ -104,7 +108,7 @@ class ReminderRequest {
   static const _clock =
       r'(?:[零一二两三四五六七八九十0-9]{1,3}点(?:半|钟|一刻|三刻|[零一二三四五六七八九十0-9]{1,3}分|[零一二三四五]十[一二三四五六七八九]?|零[一二三四五六七八九]|[0-5]\d)?|\d{1,2}[:：]\d{2})';
   static const _number = r'(?:\d{1,3}|[一二两三四五六七八九]?十[一二三四五六七八九]?|[一二两三四五六七八九])';
-  static const _duration = '(?:半小时|$_number(?:分钟|个?半?小时))';
+  static const _duration = '(?:半个?小时|$_number *(?:分钟|个?半?小时))';
   static const _relative = '(?:再?过?$_duration(?:以?后|之后)|过$_duration)';
   static const _when =
       '(?:(?<delay>$_relative)|(?:(?<day>$_day)的?)? *(?<time>(?:$_period)? *$_clock))';
@@ -129,8 +133,37 @@ class ReminderRequest {
     '$_channelVerb'
     r'(?:(闹钟)(?:提醒我?|响铃)?(?:别用通知|不要通知)?|(通知)(?:栏)?(?:提醒我?)?(?:别用闹钟|不要闹钟)?)$',
   );
-  static final _advance = RegExp('(?:改成|改为)?提前($_duration)(?:提醒我?)?');
+  static final _advance = RegExp('(?:改成|改为)?提前 *($_duration)(?:提醒我?)?');
   static final _modifierStart = RegExp('提前|$_channelVerb(?:闹钟|通知)');
+  static final _recordClause = RegExp(
+    r'(?:^|[，,]) *(?:请)?(?:帮我|给我) *记(?:一下|下来) *(?:[，,]|$)',
+  );
+
+  /// 只接住明确新增但未解析的语音，避免把咨询或管理旧记录当作新建。
+  static String? incompleteVoiceQuestion(String text) {
+    final words = _spoken(text);
+    if (words.contains(
+      RegExp(
+        r'[？?「」\u201c\u201d\r\n]|怎么|如何|能不能|可以吗|如果|假如|他说|她说|取消|不用|不要|别提醒|删除',
+      ),
+    )) {
+      return null;
+    }
+    final command = _command.firstMatch(words);
+    if (command == null) {
+      // 事项先说、记事请求另成一句时，只追问明确要求响铃的口述。
+      if (!_recordClause.hasMatch(words) || !words.contains('响铃')) return null;
+      return '还没有保存。请再说一次要记的事项、什么时候截止，以及要提前多久响铃。';
+    }
+    if (command.namedGroup('correction') != null) return null;
+    if (words.contains('提前')) {
+      return '还没有保存。请再说一次事项、截止时间、要提前多久，以及用闹钟还是通知。';
+    }
+    return '还没有保存。请再说一次要记的事项和时间，例如明天上午九点提醒我交表。';
+  }
+
+  /// 检查原话是否包含清楚的提前量，提醒草稿不能静默丢掉这个要求。
+  static bool mentionsAdvance(String words) => _advance.hasMatch(words);
   static final _asTodo = RegExp(
     '$_prefix(?:设置|设|添加|新建|创建|改成|换成)(?:一个|个|一条|条)?[待代]办(?:事项)?[，, ]*',
   );
@@ -146,6 +179,11 @@ class ReminderRequest {
         return null;
       }
       value = value.replaceRange(lead.start, lead.end, '');
+    }
+    // 提前量已经限定了提醒上下文。单独的「闹钟」可能只是要买的物品。
+    if (minutes != null &&
+        RegExp(r'^是?(?:闹钟|通知)(?:提醒我?)?$|^响铃$').hasMatch(value)) {
+      return (alarm: !value.contains('通知'), minutes: minutes);
     }
     final channel = _channel.matchAsPrefix(value);
     if (channel == null && (value.isNotEmpty || minutes == null)) return null;
@@ -269,19 +307,22 @@ class ReminderRequest {
 
   static final _rename = RegExp(r'^(?:标题|事项|内容|名字)(?:改成|改为|换成)(.+)$');
   static final _change = RegExp('^不是($_clock)[，, ]*是(.+)\$');
-  static final _relativeOnly = RegExp('^(?:改成|改到|改为)?($_relative)\$');
+  static final _shift = RegExp('^(往后推迟|往后推|往后挪|往前挪|推迟|延后|提早) *($_duration)\$');
+  static final _relativeOnly = RegExp(
+    '^(?:改成|改到|改为)?(?:从现在起|从现在开始)?($_relative)\$',
+  );
 
   /// 模型已提取的时长必须完整匹配，不能从混合字段截取一部分。
   static int? durationMinutes(String value) =>
-      RegExp(_duration).matchAsPrefix(value)?.end == value.length
-          ? _minutes(value)
-          : null;
+      RegExp(_duration).matchAsPrefix(value.trim())?.end == value.trim().length
+      ? _minutes(value.trim())
+      : null;
 
   static int? _minutes(String value) {
     final match = RegExp(_duration).firstMatch(value);
     if (match == null) return null;
     final raw = match[0]!;
-    if (raw == '半小时') return 30;
+    if (raw.startsWith('半')) return 30;
     final amount = coreCnToNum(RegExp(_number).firstMatch(raw)?[0]);
     if (amount == null || amount < 1) return null;
     final n = raw.endsWith('分钟')
@@ -329,6 +370,13 @@ class ReminderRequest {
   static ReminderRequest? draft(String text) {
     if (text.length > 140 || text.contains('\n')) return null;
     text = _spoken(text);
+    // 只在命令开头折叠双动词，保留正文中的「代办」。
+    final prefix = _command.firstMatch(text);
+    if (prefix != null &&
+        RegExp('[待代]办').hasMatch(prefix.namedGroup('verb')!) &&
+        text.startsWith(RegExp('提醒(?:我|一下|下)'), prefix.end)) {
+      text = text.substring(prefix.end);
+    }
     // 事项在前、指令在句尾时，仍走同一套安全检查和缺失时间追问。
     final trailingRequest = RegExp(
       r'^([^，,。；;！？!?]{1,40}?)这件事[，, ]*(今天|明天|后天)[，, ]*(?:(?:帮我|给我)?提醒(?:我|一下我?|下我?)|帮我设个提醒)[。！!]*$',
@@ -345,6 +393,21 @@ class ReminderRequest {
       final partial = first.namedGroup('partial');
       text = '${first[1]}$verb$partial ${text.substring(first.end)}';
     }
+    // 处理口述中放在命令前面的提醒方式和提前量，只接受完整分句。
+    for (final split in RegExp('[，, ]+').allMatches(text)) {
+      final body = text.substring(split.end);
+      if (!_command.hasMatch(body)) continue;
+      final options = _options(text.substring(0, split.start));
+      if (options == null) continue;
+      final base = draft(body);
+      if (base == null ||
+          base.minutes > 0 ||
+          base.alarm ||
+          base.tonight != null) {
+        return null;
+      }
+      return base._withOptions(options);
+    }
     final start = _modifierStart.firstMatch(text);
     if (start != null && start.start > 0) {
       final options = _options(text.substring(start.start));
@@ -356,12 +419,17 @@ class ReminderRequest {
           return null;
         }
         final request = draft(base) ?? statement(base);
-        if (request == null || request.alarm || request.tonight != null) {
+        if (request == null ||
+            request.alarm ||
+            request.minutes > 0 ||
+            request.tonight != null) {
           return null;
         }
         return request._withOptions(options);
       }
     }
+    // 已经出现方式或提前量却没有完整解析，不能当作标题的一部分。
+    if (start != null && !_lead.hasMatch(text)) return null;
     final dailyPrefix = RegExp(
       '^($_prefix(?:提醒我|提醒一下|提醒下)?)(每天|每日)(?=(?:$_period|$_clock))',
     ).firstMatch(text);
@@ -591,7 +659,8 @@ class ReminderRequest {
     );
     if (draft(corrected) != null) return corrected;
     text = _spoken(text);
-    if (_relativeOnly.hasMatch(text) ||
+    if (_shift.hasMatch(text) ||
+        _relativeOnly.hasMatch(text) ||
         _details(text) != null ||
         _options(text) != null ||
         reminderChange(text, null) != null ||
@@ -607,6 +676,27 @@ class ReminderRequest {
   ReminderRequest? followUp(String text) {
     if (text.isEmpty || text.length > 100 || text.contains('\n')) return null;
     text = _spoken(text).replaceFirst(RegExp(r'[。！!]+$'), '');
+    final shift = _shift.firstMatch(text);
+    if (shift != null) {
+      final old = _since == null ? null : dueAt(_since);
+      final amount = _minutes(shift[2]!);
+      if (old == null || amount == null || daily || tonight != null) {
+        return null;
+      }
+      final earlier = shift[1] == '往前挪' || shift[1] == '提早';
+      final due = old.add(Duration(minutes: earlier ? -amount : amount));
+      return ReminderRequest._(
+        title,
+        todayIso(due),
+        due.toIso8601String().substring(11, 16),
+        minutes,
+        null,
+        true,
+        isReminder,
+        schedule: schedule,
+        alarm: alarm,
+      );
+    }
     final revised = reminderChange(text, this);
     if (revised != null) return revised;
     // 只替换用户明确指出的原事项，不改动日期、提醒时间和提前量。
@@ -720,6 +810,7 @@ class ReminderRequest {
       schedule: schedule,
       alarm: alarm,
       daily: daily,
+      since: detail.day == null ? _since : null,
     );
   }
 
@@ -755,8 +846,9 @@ class ReminderRequest {
 
   /// 未说日期时，只在确认卡中建议最近一次。明确说了今天就不自动顺延。
   DateTime? dueAt(DateTime now) {
+    now = anchor(now);
     if (delay != null) {
-      final due = (_since ?? now).add(Duration(minutes: delay!));
+      final due = now.add(Duration(minutes: delay!));
       return DateTime(due.year, due.month, due.day, due.hour, due.minute);
     }
     final today = todayIso(now);

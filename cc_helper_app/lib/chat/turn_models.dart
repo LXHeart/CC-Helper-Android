@@ -81,6 +81,29 @@ AiCapability _taskFor(
   return AiCapability.text;
 }
 
+// 只接受本机能确认的指令开头同音字，问句、引文及多分句不能借清洗变成命令。
+String? _voiceCommand(String raw, String cleaned) {
+  if (RegExp(r'[？?「」\u201c\u201d\n]|[。！!；;].+').hasMatch(raw)) return null;
+  if (RegExp(
+    r'^寄一笔 *(?:早餐|早饭|午饭|午餐|晚饭|晚餐|打车|公交|地铁|咖啡) *[0-9]+(?:\.[0-9]{1,2})?[元块]?钱?$',
+  ).hasMatch(cleaned)) {
+    return cleaned.replaceFirst('寄一笔', '记一笔');
+  }
+  return LocalCommand.transcript(cleaned);
+}
+
+// 只做发送前的保护。业务授权和是否能接续仍由正式分派核对。
+bool _keepTranscript(String words) =>
+    preserveVoiceWords(words) ||
+    _asksForAction(words) ||
+    _explicitTool.hasMatch(words) ||
+    _preferenceRequest.hasMatch(words) ||
+    _memoryQuery.hasMatch(words) ||
+    focusedMaterialTask(words) != null ||
+    BriefingChange.matches(words) ||
+    refusesCloud(words) ||
+    ChatRuleEngine.matchesSecret(words);
+
 const _changedTarget = '模型或服务配置已变，本次处理已停止。已完成的操作仍保留。请核对 AI 能力和结果卡，再重新提问。';
 const _tooLong = '本次问题和资料超出模型的上下文上限，请分段发送或减少附件。已完成的操作仍保留。';
 

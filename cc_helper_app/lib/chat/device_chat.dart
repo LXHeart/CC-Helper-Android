@@ -571,7 +571,6 @@ extension _DeviceChat on ChatController {
     String? replacing,
   ) async {
     final now = _deviceRef.read(briefingClockProvider)();
-    request = request.startingAt(now);
     final previous = replacing == null
         ? null
         : _deviceRef.read(confirmationRegistryProvider).byId(replacing);
@@ -626,42 +625,25 @@ extension _DeviceChat on ChatController {
       reply(request.timeQuestion);
       return;
     }
-    final minutes = request.minutes;
-    final remind = due.subtract(Duration(minutes: minutes));
-    if (!remind.isAfter(now)) {
-      reply('「${request.title}」的提醒时间已经过去了，想改到什么时候？');
+    final draft = ReminderDraft.local(
+      request,
+      due,
+      now,
+      keepAtDeadline: previous?.args['reminderMode'] == 'atDeadline',
+    );
+    final plan = draft.check(now);
+    if (plan.question case final question?) {
+      reply('「${request.title}」$question');
       return;
     }
+    final remind = plan.remindAt!;
     final today = todayIso(now);
     final day = todayIso(due);
     final time = due.toIso8601String().substring(11, 16);
     final alarm = remind.toIso8601String().substring(11, 16);
-    final notify =
-        request.isReminder ||
-        !due.subtract(const Duration(minutes: 10)).isAfter(now) ||
-        previous?.args['reminderMode'] == 'atDeadline';
-    // 标准提前量跟随截止时间移动，其他一次性提醒保留完整的跨日时刻。
-    final offset = switch (minutes) {
-      10 => '10m',
-      60 => '1h',
-      1440 => '1d',
-      _ => null,
-    };
-    final reminder = <String, Object>{
-      if (request.alarm) 'reminderChannel': 'alarm',
-      if (request.daily) 'repeat': 'daily',
-      if (minutes > 0 && offset != null) ...{
-        'reminderMode': 'offset',
-        'reminderOffset': offset,
-      } else if (minutes > 0) ...{
-        'reminderMode': 'custom',
-        'reminderDate': todayIso(remind),
-        'reminderTime': alarm,
-      } else if (notify || request.schedule)
-        'reminderMode': 'atDeadline',
-    };
+    final notify = plan.args.containsKey('reminderMode');
     final channel = request.alarm ? '闹钟响铃' : '提醒';
-    final reminderText = minutes == 0
+    final reminderText = request.minutes == 0
         ? '到点$channel'
         : '${todayIso(remind)} $alarm $channel';
     if (request.schedule) {
@@ -671,23 +653,25 @@ extension _DeviceChat on ChatController {
           (
             'schedule.add',
             {
-              'title': request.title,
+              ...(Map.of(plan.args)
+                ..remove('dueDate')
+                ..remove('dueTime')),
               'startDate': day,
               'startTime': time,
-              ...reminder,
             },
             '${request.alarm ? "CC Helper 闹钟" : "日程"} · ${request.daily ? "每天" : day} $time ${request.title}，$reminderText',
           ),
         ],
         _lifecycleGeneration,
         task: request,
+        timeGuard: draft,
       );
       return;
     }
     final status = await _deviceExecute(
       entry,
       'todo.add',
-      {'title': request.title, 'dueDate': day, 'dueTime': time, ...reminder},
+      plan.args,
       active,
       replaceCardId: replaceCardId,
     );
@@ -698,6 +682,7 @@ extension _DeviceChat on ChatController {
     if (!active() || status != ToolStatus.confirmPending) return;
     final pending = _latestPending();
     if (pending == null || pending.messageId != entry.id) return;
+    _reminderGuards[pending.confirmationId] = draft;
     final when = day == today
         ? '今天（$day）'
         : day == todayIso(DateTime(now.year, now.month, now.day + 1))
@@ -880,6 +865,7 @@ extension _DeviceChat on ChatController {
     List<LocalRow> rows,
     int generation, {
     ReminderRequest? task,
+    ReminderDraft? timeGuard,
     ActionDraft? draft,
   }) {
     final day = todayIso();
@@ -904,12 +890,13 @@ extension _DeviceChat on ChatController {
           bool active() =>
               !_turnCancelled(entry.id, generation: generation) &&
               todayIso() == day;
-          if (draft != null) {
+          final guard = timeGuard ?? draft;
+          if (guard != null) {
             final now = _deviceRef.read(briefingClockProvider)();
-            final issue = draft.check(now).question;
+            final issue = guard.check(now).question;
             if (issue != null ||
-                todayIso(draft.anchor) != todayIso(now) ||
-                draft.anchor.timeZoneOffset != now.timeZoneOffset) {
+                todayIso(guard.anchor) != todayIso(now) ||
+                guard.anchor.timeZoneOffset != now.timeZoneOffset) {
               return LocalAnswer(issue ?? '日期或时区已变化，请重新核对。');
             }
             if (draft is _HealthDraft && !await _healthCurrent(draft)) {
@@ -983,7 +970,9 @@ extension _DeviceChat on ChatController {
         '取消': () async => const LocalAnswer('已取消，没有写入。'),
       },
     );
-    modelCalls.timing(entry.id)?.mark(TurnStage.card);
+    modelCalls.timing(entry.id)
+      ?..mark(TurnStage.card)
+      ..mark(TurnStage.preview);
     _displayLocal(answer, proposal: true);
     _draft = _Draft(
       _deviceHistory.last.id,

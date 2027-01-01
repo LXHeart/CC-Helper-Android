@@ -38,11 +38,13 @@ abstract final class LocalCommand {
     final day = m.namedGroup('day');
     final period = m.namedGroup('period');
     if (day?.endsWith('晚') == true && period != null) return null;
-    // 没有日期时，句末要有明确指令，或同时说了金额单位和消费、记账动作。
+    // 没有日期时，要求明确指令，或同时说了金额单位和消费动作、支付方式之一。
     if (day == null &&
         m.namedGroup('suffix') == null &&
         (m.namedGroup('unit') == null ||
-            m.namedGroup('prefix') == null && m.namedGroup('spent') == null)) {
+            m.namedGroup('prefix') == null &&
+                m.namedGroup('spent') == null &&
+                m.namedGroup('payment') == null)) {
       return null;
     }
     var amount = m.namedGroup('amount');
@@ -127,7 +129,7 @@ abstract final class LocalCommand {
   }
 
   static final _stop = RegExp(
-    r'^(?:先)?(?:取消|算了|不用了?|不要了?|别|不记了|不加了|取消这条|不用提醒了|别提醒了|不要提醒了|取消提醒|取消这次提醒)[吧。！! ]*$',
+    r'^(?:先)?(?:取消|算了|不用了?|不要了?|别|不记了|不加了|取消这条|取消刚才的?[待代]办|不用提醒了|别提醒了|不要提醒了|取消提醒|取消这次提醒)[吧。！! ]*$',
   );
   static final _accept = RegExp(r'^(?:确认执行|确认|确定|好|好的|可以|同意|执行|是的?)[。！! ]*$');
   static final _unsafe = RegExp(

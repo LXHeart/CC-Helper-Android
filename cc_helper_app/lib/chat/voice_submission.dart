@@ -34,6 +34,9 @@ class VoiceSubmission {
   /// Completes once with a transcript or a readable failure.
   final Future<VoiceSubmissionResult> result;
 
+  /// 由接收队列在开始识别前绑定。非空结果直接交付，空结果才允许尝试润色。
+  Future<String?> Function(String raw, String cleaned)? selectTranscript;
+
   void Function(Uint8List audio)? _audioReceiver;
 
   /// Registers the playback receiver before capture stops.
@@ -71,7 +74,7 @@ class VoiceSubmissionResult {
       original = null,
       tooLong = false;
 
-  /// 识别定稿，不受可选润色影响。
+  /// 未清洗、未润色的识别原文，只用于当前提交。
   final String? original;
 
   /// Final validated transcript, or an empty string on recognition failure.

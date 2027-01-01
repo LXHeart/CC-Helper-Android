@@ -14,6 +14,17 @@ class _CompletedRecorder extends FakeVoiceRecorder
 
 void main() {
   final now = DateTime(2026, 12, 29, 10, 1);
+  test('口述数字带空格时本机和模型均保留提前量', () {
+    const words = '提醒我 30 分钟以后吃饭，提前 10 分钟响铃';
+    expect(ReminderRequest.mentionsAdvance(words), isTrue);
+    final request = ReminderRequest.parse(words)!;
+    expect(request.dueAt(now), DateTime(2026, 12, 29, 10, 31));
+    expect(request.minutes, 10);
+    expect(request.alarm, isTrue);
+    expect(ReminderRequest.durationMinutes('30 分钟'), 30);
+    expect(ReminderRequest.durationMinutes('30 分钟或十分钟'), isNull);
+  });
+
   test('提醒方式后带提醒我，保留待办标题、截止时间和提前量', () {
     final start = DateTime(2027, 1, 1, 8, 23);
     for (final sample in {
@@ -51,6 +62,10 @@ void main() {
   test('否定、讨论、含糊或夹带其他操作时不猜测待办和闹钟', () {
     for (final text in [
       '怎么设置待办闹钟',
+      '别给我设闹钟',
+      '他说半小时后吃饭',
+      '提前十分钟，不是提前一小时',
+      '提醒我半小时后吃饭，提前十分钟，不是提前一小时',
       '设置待办需要什么权限',
       '设置待办的方法',
       '他说下午四点去领取物品',

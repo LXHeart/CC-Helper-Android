@@ -81,6 +81,7 @@ extension _ActionTurn on ChatController {
         await _offlineAction(
           entry,
           scope,
+          submittedAt,
           generation,
           () => !_turnCancelled(id, generation: generation),
         );
@@ -116,6 +117,7 @@ extension _ActionTurn on ChatController {
   Future<void> _offlineAction(
     ChatEntry entry,
     ActionScope scope,
+    DateTime submittedAt,
     int generation,
     bool Function() active,
   ) async {
@@ -175,7 +177,7 @@ extension _ActionTurn on ChatController {
       return;
     }
     if (scope == ActionScope.ledger) {
-      final meal = LocalCommand.meal(entry.text, entry.createdAt);
+      final meal = LocalCommand.meal(entry.text, submittedAt);
       final rows = meal != null
           ? [meal]
           : LocalCommand.expenses(
@@ -194,7 +196,7 @@ extension _ActionTurn on ChatController {
       _appendAgentReply('本机未能识别完整安排，请补充事项和时间，或手动添加。', private: true);
       return;
     }
-    await _reminderPlan(entry, request, active, null);
+    await _reminderPlan(entry, request.startingAt(submittedAt), active, null);
   }
 
   Future<void> _modelAction(
@@ -260,7 +262,7 @@ extension _ActionTurn on ChatController {
       } else if (_explicitTool.hasMatch(entry.text)) {
         _appendAgentReply('工具模型不可用，本次未执行。', private: true);
       } else {
-        await _offlineAction(entry, scope, generation, valid);
+        await _offlineAction(entry, scope, submittedAt, generation, valid);
       }
     }
 
@@ -371,6 +373,8 @@ extension _ActionTurn on ChatController {
         result,
         submittedAt,
         previous: previous as ReminderDraft?,
+        explicitReminder: entry.text.contains('提醒我'),
+        explicitAdvance: ReminderRequest.mentionsAdvance(entry.text),
       ),
       ActionScope.notes || ActionScope.expiry => _RecordDraft.decode(
         result,

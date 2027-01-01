@@ -114,9 +114,10 @@ class _Device extends LocalRuntime {
   ) async {
     prompts.add(prompt);
     onText('私密');
+    final response = result;
     await gate?.future;
     onText('回复');
-    return result;
+    return response;
   }
 }
 
@@ -978,6 +979,268 @@ void main() {
     remote.responses[0] = const [TextDelta(proposal), Done()];
   }
 
+  const eat = '帮我设置代办 提醒我半个小时以后吃饭 提前十分钟是闹钟提醒我';
+  const simple = '提醒我半小时以后吃饭';
+  for (final (name, words, fields) in [
+    ('待办理解关闭仍能处理口述代办', eat, ''),
+    ('保留模型原话半个小时', eat, '{"待办":"吃饭","倒计时":"半个小时","提前":"十分钟","方式":"闹钟"}'),
+    ('兼容半小时', eat, '{"待办":"吃饭","倒计时":"半小时","提前":"十分钟","方式":"闹钟"}'),
+    ('本机按松手时间计算', simple, ''),
+    ('模型标注到点', simple, '{"待办":"吃饭","倒计时":"半小时","提醒设置":"到点"}'),
+    ('明确提醒不能套用普通待办默认值', simple, '{"待办":"吃饭","倒计时":"半小时"}'),
+    ('本机按提前量响铃', wake, ''),
+    ('改口不重复润色', wake, proposal),
+    ('本机半个小时', '提醒我半个小时以后吃饭', ''),
+  ]) {
+    test('语音全流程 · $name', () async {
+      if (fields.isNotEmpty) {
+        await enable();
+        device.result = fields;
+      } else {
+        await configure(AiCapability.intent, local: true);
+      }
+      clock = DateTime(
+        today.year,
+        today.month,
+        today.day,
+        words == wake ? 8 : 12,
+        words == wake ? 23 : 30,
+        55,
+      );
+      final polish = FakeVoicePolisher(error: TimeoutException('synthetic'));
+      final recorder = FakeVoiceRecorder();
+      late Future<ChatNavTarget?> delivered;
+      var source = words;
+      final controller = VoiceInputController(
+        recorder: recorder,
+        asrClient: FakeAsrClient(),
+        routing: () => (
+          pool: c.read(modelPoolProvider),
+          asr: false,
+          missingAsr: false,
+          polish: true,
+          captions: true,
+          localPolish: false,
+        ),
+        polisher: polish,
+        localRecognition: (_) async {
+          clock = clock.add(const Duration(seconds: 10));
+          return source;
+        },
+      );
+      addTearDown(controller.dispose);
+      controller.onSubmitted = (submission) {
+        delivered = chat.sendVoice(submission);
+      };
+      Future<void> speak() async {
+        await controller.press();
+        recorder.emitTranscript?.call('临时字幕');
+        await controller.release();
+        expect(await delivered, isNull);
+        await settle();
+      }
+
+      await speak();
+      final edit = fields == proposal;
+      if (edit) {
+        final old = pendingId();
+        source = '往后推迟半小时';
+        device.result = shift;
+        await speak();
+        expect(await chat.confirmAndRun(old), isFalse);
+      }
+      final todo = c.read(toolServicesProvider).todo;
+      expect(await todo.list(), isEmpty);
+      expect(remote.requests, isEmpty);
+      expect(polish.callCount, 0);
+      expect(device.classifications, 0);
+      expect(
+        device.prompts.length,
+        fields.isEmpty
+            ? 0
+            : edit
+            ? 2
+            : 1,
+      );
+      final user = entries().lastWhere((e) => e.role == ChatRole.user);
+      final timing = modelCalls.timing(user.id)!;
+      expect(timing.summary, contains('松手到待确认'));
+      expect(timing.summary, contains('转写后到待确认'));
+      expect(timing[TurnStage.saved], isNull);
+      final scope = pending().single.card!.confirm!.scope;
+      final due = words == wake ? (edit ? '10:30' : '10:00') : '13:00';
+      final alarm = words == eat || words == wake;
+      expect(scope, contains(due));
+      expect(
+        scope,
+        contains(
+          words == wake
+              ? (edit ? '10:20' : '09:50')
+              : alarm
+              ? '12:50'
+              : '截止时',
+        ),
+      );
+      final id = pendingId();
+      expect(await chat.confirmAndRun(id), isTrue);
+      expect(await chat.confirmAndRun(id), isFalse);
+      final saved = (await todo.list()).single;
+      expect(saved.title, words == wake ? '起床' : '吃饭');
+      expect(saved.dueTime, due);
+      expect(saved.reminder?['mode'], alarm ? 'offset' : 'atDeadline');
+      if (alarm) {
+        expect(saved.reminder?['channel'], 'alarm');
+        expect(saved.reminder?['offset'], '10m');
+      }
+    });
+  }
+
+  test('上一句提取未完成时录入标题，按顺序补齐且不润色', () async {
+    await enable();
+    final gate = device.gate = Completer<void>();
+    device.result = '{"kind":"clarify","action":"todo.add","fields":{"delayMinutes":30,"reminderMode":"atDeadline"},"missing":"title"}';
+    final recorder = FakeVoiceRecorder();
+    final polish = FakeVoicePolisher(text: '去买苹果');
+    var source = '半小时后提醒我';
+    final delivered = <Future<ChatNavTarget?>>[];
+    final input = VoiceInputController(
+      recorder: recorder,
+      asrClient: FakeAsrClient(),
+      routing: () => (
+        pool: c.read(modelPoolProvider),
+        asr: false,
+        missingAsr: false,
+        polish: true,
+        captions: false,
+        localPolish: false,
+      ),
+      polisher: polish,
+      localRecognition: (_) async => source,
+    );
+    addTearDown(input.dispose);
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    input.onSubmitted = (s) => delivered.add(chat.sendVoice(s));
+    await input.press();
+    await input.release();
+    for (var i = 0; i < 80 && device.prompts.isEmpty; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(device.prompts, hasLength(1));
+    final todo = c.read(toolServicesProvider).todo;
+    clock = clock.add(const Duration(minutes: 5));
+    source = '给兰花浇水';
+    await input.press();
+    final secondRecording = input.release();
+    expect(delivered, hasLength(2));
+    await Future<void>.delayed(Duration.zero);
+    expect(polish.callCount, 0);
+    expect(pending(), isEmpty);
+    expect(await todo.list(), isEmpty);
+    device.result = '{"kind":"patch","changes":{"title":"给兰花浇水"}}';
+    gate.complete();
+    await delivered.first;
+    expect(entries().any((e) => e.text == '这条待办要记什么？'), isTrue);
+    await secondRecording;
+    expect(await delivered.last, isNull);
+    await settle();
+    expect(device.prompts, hasLength(2));
+    expect(device.prompts.last, contains(source));
+    expect(polish.callCount, 0);
+    expect(await todo.list(), isEmpty);
+    final id = pendingId();
+    expect(await chat.confirmAndRun(id), isTrue);
+    expect(await chat.confirmAndRun(id), isFalse);
+    final saved = (await todo.list()).single;
+    expect(saved.title, source);
+    expect(saved.dueTime, '08:53');
+    expect(saved.reminder?['mode'], 'atDeadline');
+  });
+
+  test('跨午夜的倒计时在次日截止和响铃', () async {
+    clock = DateTime(today.year, today.month, today.day, 23, 50);
+    await say('半个小时后提醒我吃饭，提前十分钟闹钟');
+    final dueDay = clock
+        .add(const Duration(days: 1))
+        .toIso8601String()
+        .substring(0, 10);
+    expect(entries().last.text, contains('00:20 吃饭'));
+    expect(entries().last.text, contains('$dueDay 00:10 闹钟响铃'));
+    final todo = c.read(toolServicesProvider).todo;
+    expect(await todo.list(), isEmpty);
+    final id = pendingId();
+    expect(await chat.confirmAndRun(id), isTrue);
+    expect(await chat.confirmAndRun(id), isFalse);
+    final saved = (await todo.list()).single;
+    expect(saved.dueDate, dueDay);
+    expect(saved.dueTime, '00:20');
+    expect(saved.reminder?['offset'], '10m');
+    expect(saved.reminder?['channel'], 'alarm');
+  });
+
+  for (final ai in [false, true]) {
+    test('到提醒时间后拒绝确认待办，旧卡不能重用 · AI $ai', () async {
+      if (ai) await enable();
+      clock = DateTime(today.year, today.month, today.day, 8, 23);
+      await say(wake);
+      final id = pendingId();
+      final todo = c.read(toolServicesProvider).todo;
+      expect(await todo.list(), isEmpty);
+      clock = DateTime(today.year, today.month, today.day, 9, 50);
+      expect(await chat.confirmAndRun(id), isFalse);
+      expect(entries().last.text, contains('提醒时间已经过去了'));
+      expect(await chat.confirmAndRun(id), isFalse);
+      expect(await todo.list(), isEmpty);
+    });
+  }
+
+  test('本机独立闹钟的预览过期后不能保存到日程', () async {
+    clock = DateTime(today.year, today.month, today.day, 8, 23);
+    await say('早上十点设个闹钟');
+    final card = entries().last.id;
+    expect(entries().last.text, contains('CC Helper 闹钟'));
+    final store = c.read(toolServicesProvider).scheduleCommands!.store;
+    expect((await store.loadState()).events, isEmpty);
+    clock = DateTime(today.year, today.month, today.day, 10);
+    await chat.chooseLocal(card, '确认执行');
+    expect(entries().last.text, contains('时间已经过去了'));
+    await chat.chooseLocal(card, '确认执行');
+    expect((await store.loadState()).events, isEmpty);
+  });
+
+  test('待办理解漏掉提前量时先核对，补齐后按提前量出卡', () async {
+    await enable();
+    device.result = '{"待办":"吃饭","倒计时":"半个小时","方式":"闹钟"}';
+    await say(eat);
+    expect(entries().last.text, contains('提前多长时间'));
+    expect(pending(), isEmpty);
+    device.result = '{"提前":"十分钟"}';
+    await say('提前十分钟');
+    expect(pending().single.card!.confirm!.scope, contains('08:43'));
+    expect(pending().single.card!.confirm!.scope, contains('闹钟'));
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('本机无法提取完整的口述新增要求时提示重说，无需分类', () async {
+    await say('帮我加个待办，开完会提醒我交表，提前一些');
+    expect(entries().last.text, contains('请再说一次事项、截止时间'));
+    expect(device.classifications, 0);
+    expect(pending(), isEmpty);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
+  test('事项拆开且响铃时间不明确时停下核对，不交给分类器猜', () async {
+    await configure(AiCapability.intent, local: true);
+    await say('饭半小时后吃，帮我记一下，快到前十分钟响铃');
+    expect(entries().last.text, contains('还没有保存'));
+    expect(device.classifications, 0);
+    expect(device.prompts, isEmpty);
+    expect(remote.requests, isEmpty);
+    expect(pending(), isEmpty);
+    expect(await c.read(toolServicesProvider).todo.list(), isEmpty);
+  });
+
   Future<void> enableAction(
     ActionScope scope, {
     bool local = true,
@@ -997,6 +1260,26 @@ void main() {
       '{"kind":"propose","action":"ledger.add","fields":{"category":"交通","amount":28,"direction":"out","date":"昨天","note":"打车，微信支付"}}';
   const meeting =
       '{"kind":"propose","action":"schedule.add","fields":{"title":"评审","startDate":"明天","startTime":"14:00","durationMinutes":45,"location":"小会议室","note":"带资料","reminderMode":"offset","reminderOffset":"10m"}}';
+
+  test('口述午饭三十二块五改金额，保留微信备注并只保存一笔', () async {
+    await enableAction(ActionScope.ledger);
+    device.result = '{"kind":"propose","action":"ledger.add","fields":{"category":"餐饮","amount":32.5,"direction":"out","note":"午饭，微信付的"}}';
+    await say('午饭三十二块五，微信付的');
+    final old = entries().last.id;
+    expect(entries().last.text, contains('32.50'));
+    device.result = '{"kind":"patch","changes":{"amount":35.5}}';
+    await say('改成三十五块五');
+    final latest = entries().last.id;
+    expect(entries().last.text, contains('35.50'));
+    expect(entries().last.text, contains('微信付的'));
+    await chat.chooseLocal(old, '确认执行');
+    expect(await ledger.list(), isEmpty);
+    await chat.chooseLocal(latest, '确认执行');
+    await chat.chooseLocal(latest, '确认执行');
+    final bill = (await ledger.list()).single;
+    expect(bill.amountCents, 3550);
+    expect(bill.note, '午饭，微信付的');
+  });
 
   test('AI 记账语音定稿改口保留日期分类方向和备注，旧卡失效，重复确认只写一笔', () async {
     await enableAction(ActionScope.ledger);

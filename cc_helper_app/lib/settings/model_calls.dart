@@ -44,7 +44,7 @@ enum ModelCallStatus {
   disabled('未开启'),
 
   /// 指令无需润色。
-  completeCommand('完整指令，跳过润色'),
+  completeCommand('保留原话，跳过润色'),
 
   /// 选中模型不可用。
   unavailable('模型不可用');
@@ -217,6 +217,9 @@ enum TurnStage {
   /// 首张业务卡。
   card('首卡'),
 
+  /// 首次生成可确认的预览。查询结果、追问和普通工具卡不计入。
+  preview('待确认'),
+
   /// 已登记可接续状态。
   ready('可接话'),
 
@@ -310,17 +313,25 @@ class TurnTiming {
   /// 用户阅读时长与保存等待分别计算。
   String get summary {
     final click = this[TurnStage.confirm];
-    final card = this[TurnStage.card];
+    final preview = this[TurnStage.preview];
+    final asr = this[TurnStage.asr];
+    final card = preview ?? this[TurnStage.card];
     final saved = this[TurnStage.saved];
     final polished = this[TurnStage.polished];
     final audio = this[TurnStage.audio];
     return [
+      if (input == TurnInput.voice && preview != null) ...[
+        '松手到待确认 ${preview}ms',
+        if (asr != null && preview >= asr) '转写后到待确认 ${preview - asr}ms',
+      ],
       if (modelLoad != null) '流式模型准备 ${modelLoad!.inMilliseconds}ms（含录音前）',
       if (decoderDrain != null) '解码收尾 ${decoderDrain!.inMilliseconds}ms',
       if (polished != null && audio != null && audio >= polished)
         '回放剩余等待 ${audio - polished}ms',
       for (final m in _marks.entries)
-        if (m.key != TurnStage.confirm && m.key != TurnStage.saved)
+        if (m.key != TurnStage.confirm &&
+            m.key != TurnStage.saved &&
+            m.key != TurnStage.preview)
           '${m.key.label} ${m.value}ms',
       if (click != null && card != null && click >= card)
         '等待确认 ${click - card}ms',

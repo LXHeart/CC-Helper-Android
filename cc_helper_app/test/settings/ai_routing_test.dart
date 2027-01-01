@@ -565,7 +565,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('调用 1 次'), findsOneWidget);
     expect(find.text('1 次有回执 · 共 417 Token'), findsOneWidget);
-    expect(find.text('语音润色 · 完整指令，跳过润色'), findsOneWidget);
+    expect(find.text('语音润色 · 保留原话，跳过润色'), findsOneWidget);
     expect(find.text('云端 · A · 甲 · 417 Token'), findsOneWidget);
     await tester.tap(find.text('清空记录'));
     await tester.pumpAndSettle();

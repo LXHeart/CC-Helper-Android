@@ -194,6 +194,7 @@ import 'local_reminder.dart';
 import 'reminder_draft.dart';
 import 'reminder_request.dart';
 import 'action_routing.dart';
+import 'voice_clean.dart';
 import 'voice_playback_service.dart';
 import 'voice_submission.dart';
 
@@ -673,12 +674,15 @@ class _PendingChatSubmission {
 
   final String id;
   bool ready;
+  final atHead = Completer<void>();
+  void Function()? onMessage;
   final completed = Completer<ChatNavTarget?>();
   final cancelled = Completer<void>();
 
   bool get isCancelled => cancelled.isCompleted;
 
   void cancel() {
+    if (!atHead.isCompleted) atHead.complete();
     if (!cancelled.isCompleted) cancelled.complete();
     if (!completed.isCompleted) completed.complete(null);
   }
@@ -1346,6 +1350,7 @@ class ChatController extends Notifier<ChatState> {
   /// appearance. The same entry/id later enters the ordinary business path.
   Future<ChatNavTarget?> sendVoice(
     VoiceSubmission submission, {
+    void Function()? onMessage,
     List<ChatAttachment> attachments = const <ChatAttachment>[],
   }) async {
     if (_disposed) return null;
@@ -1374,7 +1379,30 @@ class ChatController extends Notifier<ChatState> {
       id,
       ref.read(briefingClockProvider)(),
     );
+    pending.onMessage = onMessage;
     _pendingSends.add(pending);
+    String? localCommand;
+    submission.selectTranscript = (raw, cleaned) async {
+      if (attachments.isNotEmpty ||
+          refusesCloud(raw) ||
+          refusesCloud(cleaned)) {
+        return raw;
+      }
+      final command = _voiceCommand(raw, cleaned);
+      if (command != null && command != cleaned) return localCommand = command;
+      if (_keepTranscript(raw) || _keepTranscript(cleaned)) return raw;
+      if (command != null) return localCommand = command;
+      // 上一条尚在提取字段时，先等到本次轮到处理，再判断是否为补答。
+      unawaited(_drainPendingSends());
+      await pending.atHead.future;
+      if (_disposed ||
+          pending.isCancelled ||
+          _localOnlyTurns.contains(id) ||
+          _currentDraft(before: id) != null) {
+        return raw;
+      }
+      return null;
+    };
     _append(entry);
     _persistVoiceEntry(entry, append: true);
     final playback = ref.read(voicePlaybackServiceProvider);
@@ -1407,16 +1435,22 @@ class ChatController extends Notifier<ChatState> {
     }
     final current = _find(id);
     if (current == null || current.status == ChatStatus.abandoned) return null;
-    final original = result.original;
-    final pool = _submittedPools[id];
+    final original = result.original?.trim();
+    final proposed = result.text.trim();
+    // 即便外部提供了整理稿，也不能让润色产生导航、业务操作或新的资料用途。
     final text =
         original != null &&
-            pool?.hasAiActions == true &&
-            (actionTopic(pool, original) != null ||
-                _draft?.draft != null ||
-                actionTopic(pool, result.text) != null)
-        ? original.trim()
-        : result.text.trim();
+            original != proposed &&
+            (original.runes.length > kMaxInputChars ||
+                attachments.isNotEmpty ||
+                localCommand != proposed &&
+                    (_keepTranscript(original) ||
+                        _keepTranscript(proposed) ||
+                        LocalCommand.transcript(proposed) != null ||
+                        LocalCommand.transcript(cleanVoiceText(original)) !=
+                            null))
+        ? original
+        : proposed;
     if (refusesCloud(text)) _localOnlyTurns.add(id);
     final tooLong = result.tooLong || text.runes.length > kMaxInputChars;
     final reason =
@@ -1520,6 +1554,7 @@ class ChatController extends Notifier<ChatState> {
     try {
       while (_isCurrentLifecycle(generation) && _pendingSends.isNotEmpty) {
         final pending = _pendingSends.first;
+        if (!pending.atHead.isCompleted) pending.atHead.complete();
         if (!pending.ready) break;
         _pendingSends.removeAt(0);
         final entry = _find(pending.id);
@@ -1544,6 +1579,7 @@ class ChatController extends Notifier<ChatState> {
               if (_isCurrentLifecycle(generation)) target = navigation.target;
             } else {
               try {
+                pending.onMessage?.call();
                 modelCalls.timing(entry.id)?.mark(TurnStage.dispatch);
                 await runZoned(
                   () => _dispatchEntry(entry, pending.submittedAt),
@@ -1762,7 +1798,7 @@ class ChatController extends Notifier<ChatState> {
         ? _todoCorrection(text, prior, priorEntry, entry)
         : null;
     final direct = plain && options == null
-        ? ReminderRequest.draft(text)
+        ? ReminderRequest.draft(text)?.startingAt(submittedAt)
         : null;
     if (plain) {
       if (focusedMaterialTask(text) == null &&
@@ -1840,7 +1876,7 @@ class ChatController extends Notifier<ChatState> {
           const {},
           generation,
           null,
-          reminder: reminder,
+          reminder: reminder?.startingAt(submittedAt),
           replacing: replace ? prior?.pendingId : null,
           bill: adjust ? prior : null,
         );
@@ -1887,6 +1923,11 @@ class ChatController extends Notifier<ChatState> {
       if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
       _cleanRuleModeAttachment(id, entry.attachments);
       _displayLocal(LocalAnswer(reason));
+    }
+
+    if (plain && entry.source == RecordSource.voice && direct == null) {
+      final question = ReminderRequest.incompleteVoiceQuestion(text);
+      if (question != null) return stop(question, ModelCallStatus.rules);
     }
 
     // TinyASR 可能把项目名听成金额的一部分，例如午餐三十二被识别为 532。
@@ -3988,6 +4029,7 @@ class ChatController extends Notifier<ChatState> {
     }
     if (result.status == ToolStatus.confirmPending &&
         followUp is ConfirmFollowUp) {
+      modelCalls.timing(userId)?.mark(TurnStage.preview);
       final token = followUp.confirmationId;
       final entryId =
           replaceCardId ??

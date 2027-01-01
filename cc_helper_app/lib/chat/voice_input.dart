@@ -747,7 +747,9 @@ class VoiceInputController extends ChangeNotifier {
     }
     if (_disposed || _cancelled) return;
     modelCalls.timing(_operationId)?.mark(TurnStage.asr);
-    final source = cleanVoiceText(transcript);
+    final raw = transcript.trim();
+    final overLimit = raw.runes.length > kMaxInputChars;
+    final source = overLimit ? raw : cleanVoiceText(raw);
     if (source.isEmpty) {
       _emit(
         const VoiceInputState(
@@ -770,13 +772,21 @@ class VoiceInputController extends ChangeNotifier {
       return;
     }
 
-    // 快捷命令判断只能使用已选模型的最终文本。
-    final quick = actionTopic(_route?.pool, source) != null
+    // 聊天与桌面提交由队列选择。独立听写组件不持有对话上下文。
+    final select = _activeSubmission?.selectTranscript;
+    final quick = overLimit
+        ? raw
+        : select != null
+        ? await select(raw, source)
+        : actionTopic(_route?.pool, source) != null
         ? source
         : refusesCloud(source)
         ? null
         : LocalCommand.transcript(source);
-    if (quick != null) {
+    if (_disposed || _cancelled) return;
+    if (overLimit) {
+      _record(AiCapability.polish, ModelCallStatus.blocked);
+    } else if (quick != null) {
       _record(AiCapability.polish, ModelCallStatus.completeCommand);
     }
     final text = quick ?? await _polishOrFallback(source);
@@ -809,7 +819,7 @@ class VoiceInputController extends ChangeNotifier {
         VoiceSubmissionResult.success(
           text,
           tooLong: _lastTranscriptTooLong,
-          original: source,
+          original: raw,
         ),
       );
     }

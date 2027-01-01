@@ -229,6 +229,12 @@ void main() {
     final id = h.users.single.id;
     final timing = modelCalls.timing(id)!;
     expect(timing[TurnStage.card], isNotNull);
+    final preview = timing[TurnStage.preview]!;
+    expect(timing.summary, contains('松手到待确认 ${preview}ms'));
+    expect(
+      timing.summary,
+      contains('转写后到待确认 ${preview - timing[TurnStage.asr]!}ms'),
+    );
     expect(timing[TurnStage.saved], isNull);
     expect(timing.localExecutions, 0);
     expect(asrClient.callCount, 0);
@@ -254,6 +260,33 @@ void main() {
     expect(timing[TurnStage.saved], isNotNull);
     expect(timing.summary, contains('本机工具执行 1 次'));
     expect(timing.requests, 0);
+  });
+
+  for (final proposal in ['打开设置', '帮我打开设置。', '明天上午十点提醒我开会', '记一笔午餐 35']) {
+    test('整理稿不能把普通原话变成指令 · $proposal', () async {
+      final h = _Harness();
+      addTearDown(h.container.dispose);
+      const raw = '讲一个关于春天的故事。';
+      final result = VoiceSubmissionResult.success(proposal, original: raw);
+      expect(await h.chat.sendVoice(_submission(Future.value(result))), isNull);
+      await _settle();
+      expect(h.users.single.text, raw);
+      final entries = h.container.read(chatControllerProvider).entries;
+      expect(entries.where((e) => e.card != null), isEmpty);
+      expect(h.ledger.additions, isEmpty);
+      expect(await h.container.read(toolServicesProvider).todo.list(), isEmpty);
+    });
+  }
+
+  test('原话超过上限时即使整理稿变短也只保留可编辑原文', () async {
+    final h = _Harness();
+    addTearDown(h.container.dispose);
+    final raw = '长' * 2001;
+    final result = VoiceSubmissionResult.success('打开设置', original: raw);
+    expect(await h.chat.sendVoice(_submission(Future.value(result))), isNull);
+    expect(h.users.single.text, raw);
+    expect(h.users.single.voiceStatus, VoiceMessageStatus.failed);
+    expect(h.llm.callCount, 0);
   });
 
   test('captured audio is cached only after a message ID exists', () async {
@@ -448,11 +481,11 @@ void main() {
     () async {
       final h = _Harness();
       final gate = Completer<void>();
-      final polisher = FakeVoicePolisher(text: '记一笔午餐 35', gate: gate);
+      final polisher = FakeVoicePolisher(text: '春天来了，花开了。', gate: gate);
       final voice = VoiceInputController(
         useCloud: () => true,
         recorder: FakeVoiceRecorder(),
-        asrClient: FakeAsrClient(text: '寄一笔午餐 35'),
+        asrClient: FakeAsrClient(text: '春天来了 花开了'),
         polisher: polisher,
       );
       addTearDown(h.container.dispose);
@@ -472,7 +505,7 @@ void main() {
       await delivery;
       await _settle();
       expect(h.users.single.id, id);
-      expect(h.llm.received, ['记一笔午餐 35']);
+      expect(h.llm.received, ['春天来了，花开了。']);
       expect(polisher.callCount, 1);
     },
   );

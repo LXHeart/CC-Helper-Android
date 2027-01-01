@@ -322,7 +322,7 @@ void main() {
     expect(asrClient.callCount, 0);
     expect(recorder.stopCalls, 1);
     expect(llm.callCount, 0, reason: '明确的定时提醒直接出确认卡');
-    expect(_userEntries(container).single.text, '明天下午三点 提醒我给花浇水');
+    expect(_userEntries(container).single.text, full, reason: '业务定稿保留原始标点');
     final confirmation = container
         .read(chatControllerProvider)
         .entries

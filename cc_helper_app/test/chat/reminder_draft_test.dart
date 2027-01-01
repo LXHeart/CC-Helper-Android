@@ -66,6 +66,31 @@ void main() {
     expect(relative.check(now).args.containsKey('reminderTime'), isFalse);
   });
 
+  test('漏提提前量后可改为到点、关闭，改标题仍须补齐提前量', () {
+    final initial = ReminderDraft.decode(
+      {
+        'kind': 'propose',
+        'action': 'todo.add',
+        'fields': {
+          'title': '吃饭',
+          'delayMinutes': 30,
+          'reminderChannel': 'alarm',
+        },
+      },
+      now,
+      explicitAdvance: true,
+    );
+    expect(initial.check(now).args, isEmpty);
+    expect(patch(initial, {'title': '午饭'}).check(now).args, isEmpty);
+    final atDue = patch(initial, {'reminderMode': 'atDeadline'}).check(now);
+    expect(atDue.remindAt, DateTime(2027, 1, 1, 8, 53));
+    expect(atDue.args['reminderChannel'], 'alarm');
+    final off = patch(initial, {'reminderMode': 'off'}).check(now);
+    expect(off.args['reminderMode'], 'off');
+    expect(off.args.containsKey('reminderChannel'), isFalse);
+    expect(off.remindAt, isNull);
+  });
+
   test('倒计时基准不随改标题重置', () {
     final initial = draft({'delayMinutes': 30, 'reminderMode': 'atDeadline'});
     final changed = patch(initial, {'title': '喝水'});

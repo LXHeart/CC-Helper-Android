@@ -1,6 +1,7 @@
 import '../agent/date_utils.dart';
 import '../agent/tools/date_arg.dart';
 import 'action_draft.dart';
+import 'reminder_request.dart';
 
 /// 待办与独立闹钟的语义协议。模型只见当轮输入，不需要读取历史草稿。
 const String reminderInstruction = '''
@@ -8,7 +9,7 @@ const String reminderInstruction = '''
 新增用 {"kind":"propose","action":"todo.add","fields":{"title":"起床","dueTime":"10:00","reminderMode":"offset","reminderOffset":"10m","reminderChannel":"alarm"}}。
 待办带闹钟仍是 todo.add。只要求叫醒或独立响铃用 alarm.set，仅填 title、dueDate、dueTime、repeat。
 只填明确的信息。title 只含事项，dueDate 用今天、明天、周几或 YYYY-MM-DD，dueTime 为24小时 HH:mm。过几分钟用 delayMinutes 整数。repeat 只支持 daily 或 none。
-待办提醒用 reminderChannel alarm 或 notification。reminderMode 到点 atDeadline、关闭 off、相对提前 offset（reminderOffset 如 10m、1h、1d）、固定时刻 custom（reminderTime 为 HH:mm，另指定日期才给 reminderDate）。不要自行换算日期或响铃时刻。
+待办提醒用 reminderChannel alarm 或 notification。reminderMode 到点 atDeadline、关闭 off、相对提前 offset（reminderOffset 如 10m、1h、1d）、固定时刻 custom（reminderTime 为 HH:mm，另指定日期才给 reminderDate）。明确要求提醒且未指定提前量或固定时刻时填 atDeadline，普通待办未要求提醒时省略。不要自行换算日期或响铃时刻。
 改口、补充用 {"kind":"patch","changes":{"shiftDueMinutes":30}}，只给改动字段，推迟为正、提早为负，原样保留的字段不填。单独回答上午或下午用 period 为 am 或 pm。只给时间、提醒方式、标题等补充时也用 patch。
 歧义用 {"kind":"clarify","action":"todo.add","fields":{},"missing":"period"}，保留已知字段，时段不明时 dueTime 保留12小时的数字。missing 可用 title、dueTime、period、reminderOffset、reminderChannel。
 否定、假设、转述、咨询、无操作返回 {"kind":"none"}。多件事、修改已保存记录、无法完整表达的要求返回 {"kind":"unsupported"}。''';
@@ -63,16 +64,66 @@ class ReminderDraft implements ActionDraft {
     Map<String, dynamic> result,
     DateTime submitted, {
     ReminderDraft? previous,
+    bool explicitReminder = false,
+    bool explicitAdvance = false,
   }) {
     final change = DraftChange.read(result, previous, _questions);
     final action = change.action;
     if (!const {'todo.add', 'alarm.set'}.contains(action)) {
       throw const FormatException();
     }
-    final data = change.values;
+    final data = <String, Object>{...change.values};
+    var missing = change.missing;
+    // 提取漏掉明确的提前量时保留其余字段，等用户补齐。
+    if (explicitAdvance &&
+        action == 'todo.add' &&
+        !change.patch &&
+        (data['reminderMode'] == null ||
+            data['reminderMode'] == 'atDeadline') &&
+        !data.containsKey('reminderOffset')) {
+      data['reminderMode'] = 'offset';
+      missing ??= 'reminderOffset';
+    }
+    // 兼容省略到点标记的旧提议。不能覆盖明确关闭、固定、提前或待澄清的设置。
+    if (explicitReminder &&
+        !explicitAdvance &&
+        action == 'todo.add' &&
+        !change.patch &&
+        !data.keys.any(_options.contains) &&
+        change.missing != 'reminderOffset' &&
+        change.missing != 'reminderChannel') {
+      data['reminderMode'] = 'atDeadline';
+    }
     final patch = change.patch;
-    final missing = change.missing;
     return _merge(action, data, submitted, patch ? previous : null, missing);
+  }
+
+  /// 本机已消除时段歧义的请求与模型提议共用校验、提前量换算和确认复查。
+  static ReminderDraft local(
+    ReminderRequest request,
+    DateTime due,
+    DateTime now, {
+    bool keepAtDeadline = false,
+  }) {
+    final fields = <String, Object>{
+      'title': request.title,
+      'dueDate': todayIso(due),
+      'dueTime': _time(due),
+      if (request.daily) 'repeat': 'daily',
+      if (request.alarm) 'reminderChannel': 'alarm',
+      if (request.minutes > 0) ...{
+        'reminderMode': 'offset',
+        'reminderOffset': '${request.minutes}m',
+      } else if (request.isReminder || request.schedule || keepAtDeadline)
+        'reminderMode': 'atDeadline',
+    };
+    return _merge(
+      request.schedule ? 'schedule.add' : 'todo.add',
+      fields,
+      request.anchor(now),
+      null,
+      null,
+    );
   }
 
   /// 日程和待办共用时刻平移、固定提醒及提前量计算。
@@ -146,6 +197,10 @@ class ReminderDraft implements ActionDraft {
         patch &&
         (data.containsKey(missing) ||
             missing == 'period' && data.containsKey('dueTime') ||
+            missing == 'reminderOffset' &&
+                data.containsKey('reminderMode') &&
+                data['reminderMode'] != 'offset' ||
+            missing == 'reminderChannel' && data['reminderMode'] == 'off' ||
             reminderPeriod &&
                 (data.containsKey('period') ||
                     data.containsKey('reminderTime') ||
@@ -254,7 +309,7 @@ class ReminderDraft implements ActionDraft {
     if (fields.containsKey('dueTime') && due == null) {
       return ask('请核对时间，使用 00:00 到 23:59 之间的时刻。');
     }
-    if (due != null && !due.isAfter(now)) return ask('这个时间已过，要改到什么时候？');
+    if (due != null && !due.isAfter(now)) return ask('这个时间已经过去了，要改到什么时候？');
     if (alarm) {
       if (due == null) return ask(_questions['dueTime']!);
       if (recurring && (date != null || fields.containsKey('delayMinutes'))) {
@@ -328,6 +383,11 @@ class ReminderDraft implements ActionDraft {
           ?.key;
       if (code == null && recurring) return ask('重复事项不支持这个提前量，请调整提醒时间。');
       at = due.subtract(Duration(minutes: minutes));
+      // 普通待办默认提前十分钟。默认时刻已过时沿用直接提醒的规则。
+      if (mode == null && !at.isAfter(anchor)) {
+        at = due;
+        args['reminderMode'] = 'atDeadline';
+      }
       if (code != null && mode != null) {
         args['reminderMode'] = 'offset';
         args['reminderOffset'] = code;

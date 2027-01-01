@@ -35,7 +35,7 @@ final _life = RegExp(
 );
 final _schedule = RegExp('日程|行程|周会|例会|会议|开会|安排一场');
 final _ledger = RegExp(
-  '记账|记个账|记一下账|记一笔|支出|收入|花了|付了|消费了|到账|元钱|块钱|[0-9零一二两三四五六七八九十百千万]元',
+  '记账|记个账|记一下账|记一笔|支出|收入|花了|付了|消费了|到账|元钱|块钱|[0-9零一二两三四五六七八九十百千万]元|(?:午饭|午餐|早饭|早餐|晚饭|晚餐|外卖).{1,10}块.{0,5}(?:微信|支付宝|现金|银行卡)',
 );
 final _reminder = RegExp('待办|代办|闹钟|叫醒|叫我起床|提醒|喊我|响铃|叫我起来');
 final _edit = RegExp('改成|改为|改到|推迟|延后|提前|往后|往前|换成|标题|到点|通知|挪到|地点|备注|时长|延长');
@@ -45,6 +45,27 @@ final _time = RegExp(
 final _bill = RegExp(
   r'^(?:昨天|前天|今天|微信|支付宝|现金|[零一二两三四五六七八九十百千万0-9.点元块钱角毛分 ]+)[。！!]?$',
 );
+
+// 只用于保护原话。混合话题、缺项和未授权用途也不能交给润色模型改写。
+final List<RegExp> _voiceHints = [
+  _scheduled,
+  _kit,
+  _habit,
+  _weight,
+  _sleep,
+  _notes,
+  _expiry,
+  _schedule,
+  _ledger,
+  _reminder,
+  _edit,
+  _recordEdit,
+  RegExp(r'预算|订阅|物品|第[一二三四五六七八九十0-9]+个|删除|取消|清空|撤销|别|不要|不用|不必|禁止|改用|记录|记下'),
+];
+
+/// 仅决定是否保留转写，不授予模型使用权，也不决定执行哪个动作。
+bool preserveVoiceWords(String words) =>
+    _voiceHints.any((hint) => hint.hasMatch(words));
 
 /// 只确定授权用途，不从原话提取参数。新话题不能借上一个用途外发。
 ActionScope? actionTopic(
