@@ -36,6 +36,7 @@ import '../ai/voice_recorder.dart';
 import 'composer_rules.dart' show kMaxInputChars;
 import 'prompts.dart';
 import 'local_command.dart';
+import 'action_routing.dart';
 import 'voice_clean.dart';
 import 'voice_submission.dart';
 
@@ -770,7 +771,11 @@ class VoiceInputController extends ChangeNotifier {
     }
 
     // 快捷命令判断只能使用已选模型的最终文本。
-    final quick = refusesCloud(source) ? null : LocalCommand.transcript(source);
+    final quick = actionTopic(_route?.pool, source) != null
+        ? source
+        : refusesCloud(source)
+        ? null
+        : LocalCommand.transcript(source);
     if (quick != null) {
       _record(AiCapability.polish, ModelCallStatus.completeCommand);
     }
@@ -801,7 +806,11 @@ class VoiceInputController extends ChangeNotifier {
     final completion = _submissionCompletion;
     if (completion != null && !completion.isCompleted) {
       completion.complete(
-        VoiceSubmissionResult.success(text, tooLong: _lastTranscriptTooLong),
+        VoiceSubmissionResult.success(
+          text,
+          tooLong: _lastTranscriptTooLong,
+          original: source,
+        ),
       );
     }
     if (!_submittedImmediately) onRecognized?.call(text);

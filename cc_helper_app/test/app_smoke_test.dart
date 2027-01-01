@@ -11,6 +11,8 @@
 
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_page.dart';
+import 'package:cc_helper_app/chat/nav_intent.dart';
+import 'package:cc_helper_app/tools/extra/extra_tools_pages.dart';
 import 'package:cc_helper_app/tokens/app_tokens.dart';
 import 'package:cc_helper_app/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +23,25 @@ void main() {
   testWidgets('骨架：应用能装载并进入对话页', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: CcHelperApp()));
     expect(find.byType(ChatPage), findsOneWidget);
+  });
+
+  testWidgets('对话导航可打开五个独立工具页面', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: CcHelperApp()));
+    final navigator = Navigator.of(tester.element(find.byType(ChatPage)));
+    for (final item in const {
+      ChatNavTarget.password: ExtraPasswordPage,
+      ChatNavTarget.pomodoro: ExtraPomodoroPage,
+      ChatNavTarget.barrage: ExtraBarragePage,
+      ChatNavTarget.scoreboard: ExtraScoreboardPage,
+      ChatNavTarget.ruler: ExtraRulerPage,
+    }.entries) {
+      final closed = navigator.pushNamed<void>(item.key.route);
+      await tester.pumpAndSettle();
+      expect(find.byType(item.value), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await closed;
+    }
   });
 
   test('令牌：基础表 50 + 身份色表 12 = 62 项，浅深名称集合一致', () {

@@ -175,6 +175,34 @@ void main() {
   });
 
   group('保质期仓储', () {
+    test('按预览版本写入，第二次用旧版本修改不能覆盖已保存的内容', () async {
+      final repo = services.expiry as CheckedExpiryRepository;
+      final first = await services.expiry.add(
+        const ExpiryRecord(
+          id: '',
+          name: '牛奶',
+          categoryId: 'c_food',
+          categoryName: '食品',
+          directExpiryDate: '2027-01-02',
+        ),
+      );
+      final saved = await repo.updateIfCurrent(
+        first.copyWith(directExpiryDate: '2027-01-03'),
+        first,
+      );
+      final disk = store.disk[kMainKey];
+      await expectLater(
+        repo.updateIfCurrent(first.copyWith(name: '冲突'), first),
+        throwsA(isA<ToolWriteException>()),
+      );
+      expect(disk, isNotNull);
+      expect(store.disk[kMainKey], disk);
+      expect(
+        (await services.expiry.find(first.id))!.sameVersion(saved),
+        isTrue,
+      );
+    });
+
     test('新增物品 → 分类自动登记（不留孤儿）', () async {
       final created = await services.expiry.add(
         const ExpiryRecord(
@@ -465,6 +493,36 @@ void main() {
   });
 
   group('体重仓储', () {
+    test('上月最高体重删除在实际提交时复核并列和原文', () async {
+      final repo = services.weight;
+      final checked = repo as CheckedWeightRepository;
+      final a = await repo.add(
+        const WeightEntry(id: '', grams: 65000, dateKey: '2026-11-01'),
+      );
+      Future<WeightPeak> peak() async => WeightPeak.select(
+        await repo.list(),
+        '2026-11',
+      ).singleWhere((p) => p.entry.id == a.id);
+      final first = await peak();
+      final b = await repo.add(
+        const WeightEntry(id: '', grams: 65000, dateKey: '2026-11-02'),
+      );
+      await expectLater(
+        checked.removePeak(a.id, first),
+        throwsA(isA<ToolWriteException>()),
+      );
+      final tied = await peak();
+      await repo.update(a.copyWith(note: '修改后'));
+      final disk = store.disk[kMainKey];
+      await expectLater(
+        checked.removePeak(a.id, tied),
+        throwsA(isA<ToolWriteException>()),
+      );
+      expect(store.disk[kMainKey], disk);
+      expect(await checked.removePeak(a.id, await peak()), isTrue);
+      expect((await repo.list()).single.id, b.id);
+    });
+
     test('新增 / 查询 / 最新一条', () async {
       final created = await services.weight.add(
         const WeightEntry(
@@ -542,8 +600,11 @@ void main() {
       expect(backup.ok, isTrue, reason: backup.reason);
       final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
       expect(payload.containsKey('chat'), isTrue);
-      expect(backup.json!.contains(StorageKeys.chat), isFalse,
-          reason: '备份键名是 `chat`（不是存储键名本身）');
+      expect(
+        backup.json!.contains(StorageKeys.chat),
+        isFalse,
+        reason: '备份键名是 `chat`（不是存储键名本身）',
+      );
       final entries =
           (payload['chat'] as Map<String, dynamic>)['entries'] as List<dynamic>;
       expect(entries, hasLength(1));

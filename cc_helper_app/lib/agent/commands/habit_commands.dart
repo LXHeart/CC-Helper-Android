@@ -29,6 +29,31 @@ const errHabitDayChanged = 'habit_day_changed';
 /// 带量打卡只能在用户核对累计值后清除。
 const errHabitAmountChanged = 'habit_amount_changed';
 
+/// 当天累计喝水上限（毫升；超限拒绝，不落库）。
+const int kWaterDayMaxMl = 10000;
+
+/// 当天累计运动时长上限（分钟；超限拒绝，不落库）。
+const int kExerciseDayMaxMinutes = 1440;
+
+/// 当天累计运动次数上限（次）。
+const int kExerciseDayMaxCount = 99;
+
+/// 饮水累计超限。
+const errWaterLimit = 'water_day_limit';
+
+/// 运动累计超限。
+const errExerciseLimit = 'exercise_day_limit';
+
+/// 预览和写入使用同一份累计上限。写入时在串行事务内按最新记录复核。
+String? habitAmountError(String? kind, int amount, int count) {
+  if (kind == 'water' && amount > kWaterDayMaxMl) return errWaterLimit;
+  if (kind == 'exercise' &&
+      (amount > kExerciseDayMaxMinutes || count > kExerciseDayMaxCount)) {
+    return errExerciseLimit;
+  }
+  return null;
+}
+
 /// 习惯域命令层（唯一落库入口；经 [HabitsStore] 的串行写队列）。
 class HabitsCommands {
   /// 构造习惯命令层。
@@ -209,6 +234,7 @@ class HabitsCommands {
     String habitId, {
     String? expectedDay,
     int? expectedMinute,
+    String? expectedName,
   }) async {
     if (habitId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
@@ -218,6 +244,7 @@ class HabitsCommands {
       if (!habits.any(
         (h) =>
             h.id == habitId &&
+            (expectedName == null || h.name == expectedName) &&
             (expectedMinute == null || h.reminderMinute == expectedMinute),
       )) {
         return null;
@@ -381,17 +408,21 @@ class HabitsCommands {
     var alreadyChecked = false;
     var totalAmount = 0;
     var totalCount = 0;
+    String? failure;
     final result = await _mutateToday(expectedDay, (habits, checkins, today) {
-      if (!habits.any((Habit h) => h.id == habitId)) return null;
+      final habit = habits.where((h) => h.id == habitId).firstOrNull;
+      if (habit == null) return null;
       final idx = checkins.indexWhere(
         (CheckIn c) => c.habitId == habitId && c.dateKey == today,
       );
+      final old = idx >= 0 ? checkins[idx] : null;
+      totalAmount = (old?.amount ?? 0) + (amount ?? 0);
+      totalCount = (old?.count ?? 0) + (count ?? 0);
+      failure = habitAmountError(habit.kind, totalAmount, totalCount);
+      if (failure != null) return null;
       final now = coreNow().millisecondsSinceEpoch;
-      if (idx >= 0) {
+      if (old != null) {
         alreadyChecked = true;
-        final old = checkins[idx];
-        totalAmount = (old.amount ?? 0) + (amount ?? 0);
-        totalCount = (old.count ?? 0) + (count ?? 0);
         final updated = CheckIn(
           habitId: habitId,
           dateKey: today,
@@ -412,8 +443,6 @@ class HabitsCommands {
           ],
         );
       }
-      totalAmount = amount ?? 0;
-      totalCount = count ?? 0;
       final checkin = CheckIn(
         habitId: habitId,
         dateKey: today,
@@ -423,6 +452,7 @@ class HabitsCommands {
       );
       return (habits: habits, checkins: <CheckIn>[...checkins, checkin]);
     });
+    if (failure != null) return CommandOutcome.failOf(failure!);
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {

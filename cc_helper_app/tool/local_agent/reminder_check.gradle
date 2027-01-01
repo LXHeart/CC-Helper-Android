@@ -1,0 +1,5 @@
+gradle.beforeProject { p ->
+    if (p.path == ':app') p.pluginManager.withPlugin('com.android.application') {
+        p.androidComponents.finalizeDsl { dsl -> dsl.buildTypes.debug.applicationIdSuffix = '.actioncheck' }
+    }
+}

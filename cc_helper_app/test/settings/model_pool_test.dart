@@ -13,6 +13,34 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_secure_secret_store.dart';
 
 void main() {
+  test('待办 AI 选择与用途和接收方绑定，撤权后不能自动恢复', () {
+    const cap = AiCapability.intent;
+    final target = 'legacy::${legacyProvider.models.first.id}';
+    final pool = ModelPoolConfig(
+      providers: [legacyProvider],
+      assignments: {cap: target},
+    );
+    expect(pool.withAiReminders(true).aiReminders, isFalse);
+    final permitted = pool.withPermission(cap, true);
+    expect(ModelPoolConfig.decode(permitted.encode()).aiReminders, isFalse);
+    final active = permitted.withAiReminders(true);
+    expect(ModelPoolConfig.decode(active.encode()).aiReminders, isTrue);
+    expect(active.sameTargets(permitted, [cap]), isFalse);
+    expect(
+      active.withPermission(cap, false).withPermission(cap, true).aiReminders,
+      isFalse,
+    );
+    expect(
+      active.copyWith(assignments: {AiCapability.tools: target}).aiReminders,
+      isFalse,
+    );
+    expect(
+      active.copyWith(assignments: {cap: 'local::vl'}).aiReminders,
+      isFalse,
+    );
+    expect(active.copyWith(rulePreferences: true).aiReminders, isTrue);
+  });
+
   test('先创建输入框的识别客户端，再加载和切换模型，使用当次选中的供应商', () async {
     final secrets = FakeSecureSecretStore();
     final container = ProviderContainer(

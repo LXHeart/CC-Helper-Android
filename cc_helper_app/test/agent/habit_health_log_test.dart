@@ -69,7 +69,6 @@ void main() {
     });
   }
 
-
   for (final kind in ['water', 'exercise']) {
     test('CC-0229 $kind 并发初始化原子复用，累计到同一条', () async {
       final commands = services.habitsCommands!;
@@ -93,22 +92,50 @@ void main() {
 
   test('CC-0230 清除前数量变化、无确认、撤销时已有新打卡均不覆盖', () async {
     final commands = services.habitsCommands!;
-    final (habit, _) = await commands.ensureHealthHabit(kind: 'water', name: '水');
+    final (habit, _) = await commands.ensureHealthHabit(
+      kind: 'water',
+      name: '水',
+    );
     final id = habit!.id;
     await commands.checkInWithAmount(id, amount: 725);
     final original = (await commands.store.loadState()).checkins.single;
     expect((await commands.uncheckToday(id)).ok, isFalse);
     expect((await commands.toggleDate(id, original.dateKey)).ok, isFalse);
     await commands.checkInWithAmount(id, amount: 5);
-    expect((await commands.toggleDate(id, original.dateKey, confirmed: original)).ok, isFalse);
+    expect(
+      (await commands.toggleDate(id, original.dateKey, confirmed: original)).ok,
+      isFalse,
+    );
     final current = (await commands.store.loadState()).checkins.single;
     expect(current.amount, 730);
-    expect((await commands.toggleDate(id, current.dateKey, confirmed: current)).ok, isTrue);
-    expect(await commands.restoreCheckIn(current, canRestore: () => false), isFalse);
+    expect(
+      (await commands.toggleDate(id, current.dateKey, confirmed: current)).ok,
+      isTrue,
+    );
+    expect(
+      await commands.restoreCheckIn(current, canRestore: () => false),
+      isFalse,
+    );
     await commands.checkInWithAmount(id, amount: 15);
-    expect(await commands.restoreCheckIn(current, canRestore: () => true), isFalse);
+    expect(
+      await commands.restoreCheckIn(current, canRestore: () => true),
+      isFalse,
+    );
     expect((await commands.store.loadState()).checkins.single.amount, 15);
   });
+
+  for (final water in [true, false]) {
+    test('并发记量在同一事务校验日上限 water=$water', () async {
+      final tool = water ? 'habit.water_log' : 'habit.exercise_log';
+      final args = water ? {'ml': 5000} : {'minutes': 600, 'count': 1};
+      expect((await run(tool, args)).status, ToolStatus.ok);
+      final results = await Future.wait([run(tool, args), run(tool, args)]);
+      expect(results.where((r) => r.status == ToolStatus.ok), hasLength(1));
+      expect(results.where((r) => r.status == ToolStatus.failed), hasLength(1));
+      final state = await services.habitsCommands!.store.loadState();
+      expect(state.checkins.single.amount, water ? 10000 : 1200);
+    });
+  }
 
   group('habit.water_log', () {
     test('按杯记：3 杯 = 750 毫升；再记 1 杯 → 当天累计 1000 毫升', () async {

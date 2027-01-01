@@ -34,6 +34,9 @@ extension _DeviceChat on ChatController {
         _deviceRef.read(privateModeProvider) ||
         words == null ||
         refusesCloud(words) ||
+        pool.hasAiActions &&
+            attachments.isEmpty &&
+            (actionTopic(pool, words) != null || _draft?.draft != null) ||
         !pool.hasCloudModel(_taskFor(words, attachments, pool)) ||
         _deviceRef.read(connectivityProvider) == AgentAvailability.noKey;
     final id =
@@ -79,6 +82,7 @@ extension _DeviceChat on ChatController {
     List<LocalRow>? expensePreview,
     LocalRow? followQuery,
     _Focus? business,
+    _ActionTurnInput? actionInput,
   }) async {
     final id = entry.id;
     final text = entry.text;
@@ -97,6 +101,18 @@ extension _DeviceChat on ChatController {
     _update(id, (e) => e.copyWith(status: ChatStatus.streaming));
     _markProcessing(true);
     try {
+      if (actionInput != null) {
+        remoteCall = actionInput.pool.hasCloudModel(capability);
+        status = ModelCallStatus.success;
+        await _modelAction(
+          entry,
+          actionInput,
+          generation,
+          active,
+          (outcome) => status = outcome,
+        );
+        return;
+      }
       final rule = _deviceRef.read(ruleEngineProvider).respond(text);
       if (rule is RuleSecretRequest) {
         _displayLocal(LocalAnswer(rule.replyText));
@@ -449,6 +465,27 @@ extension _DeviceChat on ChatController {
       }
       if (active()) {
         _dropAgentEntry(id);
+        if (actionInput != null) {
+          final editing = actionInput.editing;
+          if (editing?.pendingId case final old?) {
+            if (_deviceRef.read(confirmationRegistryProvider).byId(old) ==
+                null) {
+              return;
+            }
+            _cancelConfirmation(old);
+          }
+          _appendAgentReply('没能核对这次安排，没有保存。请重新说明或手动设置。', private: true);
+          if (editing != null) {
+            _draft = _Draft(
+              _deviceHistory.last.id,
+              id,
+              draft: editing.draft,
+              candidates: editing.candidates,
+              saved: editing.saved,
+            );
+          }
+          return;
+        }
         _displayLocal(
           LocalAnswer(
             _attachmentFailures[id]?.message ??
@@ -494,6 +531,9 @@ extension _DeviceChat on ChatController {
     Map<String, Object> args,
     bool Function() active, {
     int index = 0,
+    ScheduleEvent? expectedSchedule,
+    _Choice? expectedRecord,
+    void Function(String)? onSaved,
     String? replaceCardId,
   }) async {
     if (!active()) return null;
@@ -504,10 +544,18 @@ extension _DeviceChat on ChatController {
           ToolInvocation(
             toolId: tool,
             args: args,
-            ctx: _toolContext(messageId: key, source: entry.source),
+            ctx: _toolContext(
+              messageId: key,
+              source: entry.source,
+              expectedSchedule: expectedSchedule,
+              expectedRecord: expectedRecord,
+            ),
             scope: ExecutionScope.message(key),
           ),
         );
+    if (result.status == ToolStatus.ok && result.data?['id'] is String) {
+      onSaved?.call(result.data!['id']! as String);
+    }
     modelCalls.timing(entry.id)?.localExecutions++;
     if (active()) {
       _onToolResult(result, userId: entry.id, replaceCardId: replaceCardId);
@@ -832,8 +880,10 @@ extension _DeviceChat on ChatController {
     List<LocalRow> rows,
     int generation, {
     ReminderRequest? task,
+    ActionDraft? draft,
   }) {
     final day = todayIso();
+    final pool = draft == null ? null : _submittedPools[entry.id];
     final total =
         rows.every((r) => r.$1 == 'ledger.add' && r.$2['amountFen'] is int)
         ? rows.fold<int>(0, (sum, row) => sum + (row.$2['amountFen'] as int))
@@ -843,18 +893,66 @@ extension _DeviceChat on ChatController {
         : '，合计 ${(total / 100).toStringAsFixed(2)} 元';
     final date = rows.length > 1 && total != null ? '$day 的 ' : '';
     final answer = LocalAnswer(
-      '请核对 $date${rows.length} 条记录$amount，确认后保存。\n${rows.map((r) => r.$3).join("\n")}',
+      draft is _BudgetDraft && draft.isQuery
+          ? '确认后查询。${rows.single.$3}'
+          : '请核对 $date${rows.length} 条记录$amount，确认后保存。\n${rows.map((r) => r.$3).join("\n")}',
       {
         '确认执行': () async {
+          final latestUser = _deviceHistory
+              .lastWhere((e) => e.role == ChatRole.user)
+              .id;
           bool active() =>
               !_turnCancelled(entry.id, generation: generation) &&
               todayIso() == day;
+          if (draft != null) {
+            final now = _deviceRef.read(briefingClockProvider)();
+            final issue = draft.check(now).question;
+            if (issue != null ||
+                todayIso(draft.anchor) != todayIso(now) ||
+                draft.anchor.timeZoneOffset != now.timeZoneOffset) {
+              return LocalAnswer(issue ?? '日期或时区已变化，请重新核对。');
+            }
+            if (draft is _HealthDraft && !await _healthCurrent(draft)) {
+              return const LocalAnswer('习惯或当天记录已变更，请重新核对。');
+            }
+            if (draft is _RecordDraft && !await _recordCurrent(draft)) {
+              return const LocalAnswer(_recordChanged);
+            }
+            if (draft is ScheduleDraft &&
+                draft.target != null &&
+                !await _sameSchedule(draft.target!)) {
+              return const LocalAnswer(_scheduleChanged);
+            }
+          }
+          if (pool != null &&
+              !pool.sameTargets(_deviceRef.read(modelPoolProvider), [
+                pool.actionCapability,
+              ])) {
+            return const LocalAnswer('模型授权已变化，请重新核对。');
+          }
           final timing = modelCalls.timing(entry.id);
           timing?.mark(TurnStage.confirm);
           var count = 0;
+          String? savedId;
           for (final (tool, args, _) in rows) {
             if (!active() ||
-                await _deviceExecute(entry, tool, args, active, index: count) !=
+                await _deviceExecute(
+                      entry,
+                      tool,
+                      args,
+                      active,
+                      index: count,
+                      expectedRecord: switch (draft) {
+                        _RecordDraft d => d.target,
+                        _HealthDraft d => d.target,
+                        _BudgetDraft d => d.target,
+                        _ => null,
+                      },
+                      onSaved: (id) => savedId = id,
+                      expectedSchedule: draft is ScheduleDraft
+                          ? draft.target
+                          : null,
+                    ) !=
                     ToolStatus.ok) {
               break;
             }
@@ -862,6 +960,21 @@ extension _DeviceChat on ChatController {
           }
           if (count == rows.length) {
             timing?.mark(TurnStage.saved);
+            if (draft is _RecordDraft && savedId != null && active()) {
+              await _rememberRecord(entry, draft, savedId!, active);
+            } else if (draft is _HealthDraft &&
+                active() &&
+                pool != null &&
+                pool.sameTargets(_deviceRef.read(modelPoolProvider), [
+                  pool.actionCapability,
+                ])) {
+              _draft = _Draft(
+                _deviceHistory.last.id,
+                latestUser,
+                draft: draft,
+                saved: true,
+              );
+            }
           } else if (timing != null) {
             timing.failures++;
           }
@@ -872,7 +985,13 @@ extension _DeviceChat on ChatController {
     );
     modelCalls.timing(entry.id)?.mark(TurnStage.card);
     _displayLocal(answer, proposal: true);
-    _draft = _Draft(_deviceHistory.last.id, entry.id, rows: rows, task: task);
+    _draft = _Draft(
+      _deviceHistory.last.id,
+      entry.id,
+      rows: rows,
+      task: task,
+      draft: draft,
+    );
   }
 
   Future<void> _recall(

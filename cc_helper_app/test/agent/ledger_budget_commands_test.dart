@@ -34,6 +34,56 @@ void main() {
   Future<LedgerBudgetReadResult> read() =>
       service.ledgerBudgetStore.loadState();
 
+  test('同一份空预算预览并发提交只有一次有效，旧金额和不同周期都不能覆盖', () async {
+    const key = '2027-01';
+    final results = await Future.wait([
+      for (final amount in [20000, 30000])
+        commands.setBudget(
+          monthKey: key,
+          amountCents: amount,
+          expectedBudget: (key: key, cents: null),
+        ),
+    ]);
+    expect(results.where((r) => r.ok), hasLength(1));
+    expect(results.singleWhere((r) => !r.ok).reason, errLedgerPreviewChanged);
+    final saved = (await read()).budgets.single.amountCents;
+    raw.writeLog.clear();
+    for (final old in [
+      (key: key, cents: saved - 1),
+      (key: '2027-02', cents: saved),
+    ]) {
+      final result = await commands.setBudget(
+        monthKey: key,
+        amountCents: 5000,
+        expectedBudget: old,
+      );
+      expect(result.reason, errLedgerPreviewChanged);
+    }
+    expect(raw.writeLog, isEmpty);
+    expect((await read()).budgets.single.amountCents, saved);
+  });
+
+  test('同一订阅预览重复暂停，写入队列中只有第一笔可生效', () async {
+    await commands.addSubscription(
+      name: '报纸',
+      amountCents: 2000,
+      startMonthKey: '2027-01',
+      dayOfMonth: 5,
+    );
+    final before = (await read()).subscriptions.single;
+    final results = await Future.wait([
+      for (var i = 0; i < 2; i++)
+        commands.setSubscriptionActive(
+          before.id,
+          active: false,
+          expectedSubscription: before,
+        ),
+    ]);
+    expect(results.where((r) => r.ok), hasLength(1));
+    expect(results.singleWhere((r) => !r.ok).reason, errLedgerPreviewChanged);
+    expect((await read()).subscriptions.single.active, isFalse);
+  });
+
   test('周订阅：12 月五个到期点、id 按应扣日唯一、重扫不重复', () async {
     final added = await commands.addSubscription(
       name: '咖啡周卡',
@@ -53,17 +103,16 @@ void main() {
 
     final state = await read();
     final bills = state.bills.toList()
-      ..sort((PendingBill a, PendingBill b) => a.dueDateKey.compareTo(b.dueDateKey));
-    expect(
-      bills.map((PendingBill b) => b.dueDateKey),
-      <String>[
-        '2026-12-01',
-        '2026-12-08',
-        '2026-12-15',
-        '2026-12-22',
-        '2026-12-29',
-      ],
-    );
+      ..sort(
+        (PendingBill a, PendingBill b) => a.dueDateKey.compareTo(b.dueDateKey),
+      );
+    expect(bills.map((PendingBill b) => b.dueDateKey), <String>[
+      '2026-12-01',
+      '2026-12-08',
+      '2026-12-15',
+      '2026-12-22',
+      '2026-12-29',
+    ]);
     expect(bills.map((PendingBill b) => b.id).toSet(), hasLength(5));
     expect(bills.every((PendingBill b) => b.monthKey == '2026-12'), isTrue);
 
@@ -89,7 +138,9 @@ void main() {
       todayIso: '2026-12-31',
     );
     var bills = (await read()).bills.toList()
-      ..sort((PendingBill a, PendingBill b) => a.dueDateKey.compareTo(b.dueDateKey));
+      ..sort(
+        (PendingBill a, PendingBill b) => a.dueDateKey.compareTo(b.dueDateKey),
+      );
     final first = bills[0];
     final second = bills[1];
     final third = bills[2];
@@ -105,7 +156,11 @@ void main() {
     expect(backward.reason, errBillNotPending);
 
     expect((await commands.restoreBill(second.id)).ok, isTrue);
-    expect((await commands.restoreBill(second.id)).ok, isTrue, reason: '重复恢复幂等');
+    expect(
+      (await commands.restoreBill(second.id)).ok,
+      isTrue,
+      reason: '重复恢复幂等',
+    );
 
     // 重扫不把延后 / 已忽略的账单重建出来。
     final again = await commands.ensureBillsForMonth(

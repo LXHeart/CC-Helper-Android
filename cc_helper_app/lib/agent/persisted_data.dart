@@ -462,7 +462,10 @@ class PersistedLedgerRepository extends PersistedRepositoryBase
 ///   物品迁移与分类删除在**同一次 `commit`（同一次 save）**内完成——
 ///   要么全提交、要么全不提交，失败如实抛，不留部分改动。
 class PersistedExpiryRepository extends PersistedRepositoryBase
-    implements BulkExpiryReminderRepository, AtomicExpiryRepository {
+    implements
+        BulkExpiryReminderRepository,
+        AtomicExpiryRepository,
+        CheckedExpiryRepository {
   /// 构造仓储。
   PersistedExpiryRepository({required super.session});
 
@@ -621,7 +624,18 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
   }
 
   @override
-  Future<ExpiryRecord> update(ExpiryRecord record) async {
+  Future<ExpiryRecord> update(ExpiryRecord record) => _updateItem(record, null);
+
+  @override
+  Future<ExpiryRecord> updateIfCurrent(
+    ExpiryRecord record,
+    ExpiryRecord expected,
+  ) => _updateItem(record, expected);
+
+  Future<ExpiryRecord> _updateItem(
+    ExpiryRecord record,
+    ExpiryRecord? expected,
+  ) async {
     await ensureReady();
     if (!recordImagesWritable(record.images)) {
       throw const ToolWriteException('记录图片最多三张，请重新选择。');
@@ -637,6 +651,9 @@ class PersistedExpiryRepository extends PersistedRepositoryBase
         throw const ToolWriteException('这件物品已经不在了，修改没落上。');
       }
       final before = Map<String, dynamic>.from(list[index] as Map);
+      if (expected != null && !_toRecord(before).sameVersion(expected)) {
+        throw const ToolWriteException('物品已变更，请重新核对。');
+      }
       // 历史记录可能保留孤立编号。切换提醒等无关操作允许保留原值，
       // 只有新增或改变归属才检查分类，不补建、不覆盖刚迁移的归属。
       if (_strOf(before['cat']) != record.categoryId) {
@@ -1330,7 +1347,7 @@ class PersistedTodoRepository extends PersistedRepositoryBase
 
 /// 真实体重仓储（记录落主信封的 `weights`；设置落 `weightSettings`）。
 class PersistedWeightRepository extends PersistedRepositoryBase
-    implements WeightRepository {
+    implements WeightRepository, CheckedWeightRepository {
   /// 构造仓储。
   PersistedWeightRepository({required super.session});
 
@@ -1486,11 +1503,24 @@ class PersistedWeightRepository extends PersistedRepositoryBase
   }
 
   @override
-  Future<bool> remove(String id) async {
+  Future<bool> remove(String id) => _removeWeight(id, null);
+
+  @override
+  Future<bool> removePeak(String id, WeightPeak expected) =>
+      _removeWeight(id, expected);
+
+  Future<bool> _removeWeight(String id, WeightPeak? expected) async {
     await ensureReady();
+    ensureReadable(_moduleKey);
     var removed = false;
     await commit((db) {
       final list = mutableListOf(db, 'weights');
+      expected?.verify(
+        list.whereType<Map<Object?, Object?>>().map(
+          (e) => _toRecord(Map<String, dynamic>.from(e)),
+        ),
+        id,
+      );
       for (var i = list.length - 1; i >= 0; i--) {
         final item = list[i];
         if (item is Map && _strOf(item['id']) == id) {
@@ -1689,7 +1719,9 @@ class PersistedSleepRepository extends PersistedRepositoryBase
     final date = sleep_fn.sleepValidateDate(entry.dateKey, _todayIso());
     final note = sleep_fn.sleepValidateNote(entry.note);
     for (final check in [date, note]) {
-      if (check['ok'] != true) throw ToolWriteException(_sleepError(_strOf(check['code'])));
+      if (check['ok'] != true) {
+        throw ToolWriteException(_sleepError(_strOf(check['code'])));
+      }
     }
     late SleepRecord record;
     String? validationError;

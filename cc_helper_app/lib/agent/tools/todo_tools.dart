@@ -364,6 +364,7 @@ class TodoAddTool extends _TodoTool {
     if (alarmError != null) {
       return ToolResult(
         status: ToolStatus.failed,
+        data: const {'alarmBlocked': true},
         card: failureCard(
           module: CardModule.todo,
           summary: '闹钟未保存',
@@ -396,7 +397,8 @@ class TodoAddTool extends _TodoTool {
                 .substring(0, 16);
       final reminderText = reminder['mode'] == 'off'
           ? '不设提醒'
-          : '提醒方式为${todoReminderLabel(reminder)}';
+          : '${reminderArg.reminder == null ? "默认" : ""}提醒方式为${todoReminderLabel(reminder)}'
+                '${reminder["channel"] == "alarm" ? "" : " · 静默通知"}';
       final info = ConfirmInfo(
         confirmationId: confirmationId,
         destructive: false,

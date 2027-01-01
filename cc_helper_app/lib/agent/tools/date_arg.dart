@@ -222,6 +222,16 @@ int? _parseHourText(String text) {
   return (value != null && value >= 1 && value <= 12) ? value : null;
 }
 
+/// 只解析结构化时刻字段中的十二小时制数字，时段由调用方追问。
+String? normalizeUnqualifiedClock(String raw) {
+  final parts = raw.replaceAll('两', '二').split(kDian);
+  if (parts.length != 2) return null;
+  final hour = _parseHourText(parts.first);
+  final minute = _parseMinuteSuffix(parts.last);
+  if (hour == null || hour < 1 || hour > 12 || minute == null) return null;
+  return '${_twoDigits(hour)}:${_twoDigits(minute)}';
+}
+
 /// 时段词 × 小时 → 24 小时制小时；越界组合返回 null（不猜）。
 int? _convertPeriodHour(_DayPeriod period, int hour) {
   switch (period) {

@@ -76,6 +76,8 @@ abstract class _NotesTool extends ToolSpec {
   /// 同值——文案不落后于校验；不出该码的路径走默认，无害）。
   String reasonText(String code, {int maxTags = kNoteMaxTags}) {
     switch (code) {
+      case 'note_conflict':
+        return '笔记已变更，请重新核对。';
       case CommandOutcome.reasonNotFound:
         return '没找到这条笔记，可能已经被删了。';
       case CommandOutcome.reasonReadFailed:
@@ -471,7 +473,11 @@ class NotesAppendTool extends _NotesTool {
     final (note, cardResult) = await resolveTarget(commands, args);
     if (cardResult != null) return cardResult;
     if (note == null) return failOf(CommandOutcome.reasonNotFound);
-    final outcome = await commands.append(note.id, text: text);
+    final outcome = await commands.append(
+      note.id,
+      text: text,
+      expected: ctx.expectedNote,
+    );
     if (!outcome.ok) return failOf(outcome.reason);
     final updated = _viewOfMap(
       _dataOf(outcome)['note']! as Map<String, dynamic>,
@@ -655,6 +661,7 @@ class NotesUpdateTool extends _NotesTool {
     final maxTags = ctx.requireServices().noteMaxTags;
     final outcome = await commands.update(
       note.id,
+      expected: ctx.expectedNote,
       title: hasTitle ? (asString(args['title']) ?? '') : null,
       body: hasBody ? (asString(args['body']) ?? '') : null,
       tags: hasTags ? _stringListOf(args['tags']) : null,

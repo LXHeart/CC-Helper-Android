@@ -340,10 +340,7 @@ class WeightAddTool extends _WeightTool {
     }
     if (rounded) {
       disclosures.add(
-        CardDisclosure(
-          text: weightRoundingLabel(entry.grams),
-          tone: 'hint',
-        ),
+        CardDisclosure(text: weightRoundingLabel(entry.grams), tone: 'hint'),
       );
     }
     return ToolResult(
@@ -619,7 +616,11 @@ class WeightUpdateTool extends _WeightTool {
         status: ToolStatus.ok,
         edited: true,
         disclosures: [
-          if (rounded) CardDisclosure(text: weightRoundingLabel(saved.grams), tone: 'hint'),
+          if (rounded)
+            CardDisclosure(
+              text: weightRoundingLabel(saved.grams),
+              tone: 'hint',
+            ),
         ],
         fields: <CardField>[
           numberField('体重', '${kg.toStringAsFixed(1)} 公斤'),
@@ -708,7 +709,18 @@ class WeightDeleteTool extends _WeightTool {
         data: <String, Object>{'module': 'weight', 'id': record.id},
       );
     }
-    await services.weight.remove(record.id);
+    final expected = ctx.expectedPeak;
+    final repo = services.weight;
+    if (expected != null && repo is! CheckedWeightRepository) {
+      throw const ToolWriteException('无法核对体重版本，请重新选择。');
+    }
+    final removed = expected == null
+        ? await repo.remove(record.id)
+        : await (repo as CheckedWeightRepository).removePeak(
+            record.id,
+            expected,
+          );
+    if (!removed) throw const ToolWriteException('记录已不存在，请重新查询。');
     return ToolResult(
       status: ToolStatus.ok,
       card: CardPayload(

@@ -58,18 +58,20 @@ void main() {
   });
 
   testWidgets('消息流按天插入居中分割行，取代每条气泡的时间戳', (tester) async {
+    final lastYear = DateTime.now().year - 1;
+    final firstLabel = '$lastYear年11月20日 09:12';
     final history = _FakeHistorySource(<ChatHistoryEntry>[
       ChatHistoryEntry(
         id: 'old1',
         role: 'user',
         text: '前天的一条',
-        createdAt: DateTime(2026, 11, 20, 9, 12),
+        createdAt: DateTime(lastYear, 11, 20, 9, 12),
       ),
       ChatHistoryEntry(
         id: 'old2',
         role: 'agent',
         text: '前一天的回复',
-        createdAt: DateTime(2026, 11, 22, 20, 8),
+        createdAt: DateTime(lastYear, 11, 22, 20, 8),
       ),
       ChatHistoryEntry(
         id: 'old3',
@@ -96,8 +98,8 @@ void main() {
     expect(find.text('今天的一条'), findsOneWidget);
 
     // 三条消息跨三天 → 三个分割行；标签按定版语义。
-    expect(find.text('11月20日 09:12'), findsOneWidget);
-    expect(find.text('11月22日 20:08'), findsOneWidget);
+    expect(find.text(firstLabel), findsOneWidget);
+    expect(find.text('$lastYear年11月22日 20:08'), findsOneWidget);
     expect(find.textContaining('今天 '), findsOneWidget);
 
     // 每条气泡下不再有 HH:mm 时间戳（方向 C 只保留分割行）。
@@ -112,7 +114,7 @@ void main() {
     );
 
     // 分割行是浅色次文字（sub 令牌），非正文黑。
-    final divider = tester.widget<Text>(find.text('11月20日 09:12'));
+    final divider = tester.widget<Text>(find.text(firstLabel));
     expect(divider.style!.fontSize, AppFontScale.micro.size);
     expect(divider.style!.color, AppTokens.light.color('sub'));
   });

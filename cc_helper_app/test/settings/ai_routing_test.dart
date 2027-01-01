@@ -205,6 +205,81 @@ void main() {
     expect(c.read(modelPoolProvider).localFor(AiCapability.asr), 'asr');
   });
 
+  testWidgets('待办理解需独立开启，云端未授权不可开启，换模型需重新选择', (tester) async {
+    await prepare();
+    tester.view.physicalSize = const Size(420, 2100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildTheme(AppTokens.light),
+          home: const AiCapabilitiesPage(initial: AiCapability.intent),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.ensureVisible(find.text(label).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    const label = '用 AI 理解待办和闹钟';
+    await tap('云端 · A · 甲');
+    expect(
+      tester
+          .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, label))
+          .onChanged,
+      isNull,
+    );
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tap(label);
+    await tap('用 AI 理解日程');
+    await tap('用 AI 理解笔记');
+    await tap('用 AI 理解物品');
+    await tap('用 AI 理解习惯');
+    await tap('用 AI 理解体重');
+    await tap('用 AI 理解睡眠');
+    await tap('用 AI 理解预算');
+    await tap('用 AI 理解订阅');
+    await tap('用 AI 理解定时任务');
+    await tap('用 AI 理解工具箱');
+    await tap('保存');
+    expect(c.read(modelPoolProvider).aiReminders, isTrue);
+    expect(
+      c.read(modelPoolProvider).allowsAction(ActionScope.schedule),
+      isTrue,
+    );
+    expect(c.read(modelPoolProvider).allowsAction(ActionScope.ledger), isFalse);
+    expect(c.read(modelPoolProvider).allowsAction(ActionScope.notes), isTrue);
+    expect(c.read(modelPoolProvider).allowsAction(ActionScope.expiry), isTrue);
+    for (final item in [
+      ActionScope.habit,
+      ActionScope.weight,
+      ActionScope.sleep,
+      ActionScope.budget,
+      ActionScope.subscription,
+      ActionScope.task,
+      ActionScope.kit,
+    ]) {
+      expect(c.read(modelPoolProvider).allowsAction(item), isTrue);
+    }
+    await tap('意图识别');
+    await tap('云端 · B · 甲');
+    expect(
+      tester
+          .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, label))
+          .value,
+      isFalse,
+    );
+    await tap('保存');
+    expect(c.read(modelPoolProvider).aiReminders, isFalse);
+  });
+
   testWidgets('只保存云端分类不代表许可，授权后更换模型会重新确认', (tester) async {
     await prepare();
     tester.view.physicalSize = const Size(420, 2100);

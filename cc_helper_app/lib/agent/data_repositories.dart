@@ -30,7 +30,7 @@ import 'commands/schedule_commands.dart';
 import 'commands/scheduled_task_commands.dart';
 import 'commands/todo_commands.dart';
 import 'domain_models.dart';
-import 'json_utils.dart' show fingerprint;
+import 'json_utils.dart' show canonicalJson, fingerprint;
 
 /// 写盘失败（工具层统一捕获 → 失败卡片）。
 class ToolWriteException implements Exception {
@@ -163,6 +163,15 @@ abstract class LedgerRepository {
   Future<void> clear();
 }
 
+/// 支持在同一次写入中核对预览时的物品。
+abstract interface class CheckedExpiryRepository {
+  /// 已变更、已删除时拒绝覆盖。
+  Future<ExpiryRecord> updateIfCurrent(
+    ExpiryRecord record,
+    ExpiryRecord expected,
+  );
+}
+
 /// 保质期仓储（工具层端口）。
 abstract class ExpiryRepository {
   /// 列物品（可按状态 / 分类 / 关键词 / 到期窗口过滤）。
@@ -286,6 +295,59 @@ abstract class SleepRepository {
 
   /// 删除一条；成功返回 true。
   Future<bool> remove(String id);
+}
+
+/// 按自然月查出的最高记录。确认时必须仍是同一条，且并列名单不变。
+class WeightPeak {
+  WeightPeak._(this.entry, this.tiedIds)
+    : version = canonicalJson([
+        entry.dateKey,
+        entry.grams,
+        entry.note,
+        entry.createdAt,
+        entry.edited,
+        entry.source.name,
+        entry.unit,
+      ]);
+
+  /// 仅供本机展示和写入核对。
+  final WeightEntry entry;
+
+  /// 记录内容和并列编号的快照。并列项共享同一份名单。
+  final String version, tiedIds;
+
+  /// 先在完整月份中求最大值，再返回所有并列项。
+  static List<WeightPeak> select(Iterable<WeightEntry> rows, String month) {
+    final hits = <WeightEntry>[];
+    for (final row in rows) {
+      if (!row.dateKey.startsWith('$month-')) continue;
+      if (hits.isNotEmpty && row.grams < hits.first.grams) continue;
+      if (hits.isNotEmpty && row.grams > hits.first.grams) hits.clear();
+      hits.add(row);
+    }
+    final ids = canonicalJson(hits.map((v) => v.id).toList()..sort());
+    return [for (final v in hits) WeightPeak._(v, ids)];
+  }
+
+  /// 在同一次删除中复核，避免确认后被并发增改的记录替换。
+  void verify(Iterable<WeightEntry> rows, String id) {
+    final all = rows.toList();
+    final current = select(all, entry.dateKey.substring(0, 7));
+    if (id != entry.id ||
+        all.where((v) => v.id == id).length != 1 ||
+        !current.any(
+          (p) =>
+              p.entry.id == id && p.version == version && p.tiedIds == tiedIds,
+        )) {
+      throw const ToolWriteException('体重记录或并列结果已变更，请重新查询。');
+    }
+  }
+}
+
+/// 支持删除时原子核对上月最高记录。
+abstract interface class CheckedWeightRepository {
+  /// 版本或并列名单改变时拒绝删除。
+  Future<bool> removePeak(String id, WeightPeak expected);
 }
 
 /// 体重仓储（工具层端口）。

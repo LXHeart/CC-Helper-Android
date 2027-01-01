@@ -1322,12 +1322,14 @@ class _BlockingHabitsCommands extends HabitsCommands {
     String habitId, {
     String? expectedDay,
     int? expectedMinute,
+    String? expectedName,
   }) async {
     await gate.future;
     return super.checkIn(
       habitId,
       expectedDay: expectedDay,
       expectedMinute: expectedMinute,
+      expectedName: expectedName,
     );
   }
 }

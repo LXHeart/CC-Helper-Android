@@ -691,14 +691,14 @@ class ExpiryUpdateTool extends _ExpiryTool {
     }
     final categoryArg = asString(args['category']);
     if (categoryArg != null && categoryArg.isNotEmpty) {
-      for (final item in await services.expiry.categories()) {
-        if (item.name == categoryArg) {
-          updated = updated.copyWith(
-            categoryId: item.id,
-            categoryName: item.name,
-          );
-        }
-      }
+      final category = (await services.expiry.categories())
+          .where((c) => c.name == categoryArg)
+          .firstOrNull;
+      if (category == null) throw const ToolWriteException('物品分类已变化，请重新选择。');
+      updated = updated.copyWith(
+        categoryId: category.id,
+        categoryName: category.name,
+      );
     }
     // ⚠️ D00b：相对词客户端换算；给了日期但认不出 → 追问一次，不改库（TOOL-AC-26）。
     final productionDate = _updateDateArg(args['productionDate'], ctx);
@@ -772,7 +772,20 @@ class ExpiryUpdateTool extends _ExpiryTool {
       updated = updated.copyWith(clearAckAt: true, clearHandledAt: true);
       resetAlertState = true;
     }
-    final saved = await services.expiry.update(updated);
+    final expected = ctx.expectedItem;
+    final repo = services.expiry;
+    final ExpiryRecord saved;
+    if (expected == null) {
+      saved = await repo.update(updated);
+    } else if (repo is CheckedExpiryRepository) {
+      saved = await (repo as CheckedExpiryRepository).updateIfCurrent(
+        updated,
+        expected,
+      );
+    } else {
+      throw const ToolWriteException('当前存储无法核对物品版本，请重新选择。');
+    }
+
     // ⚠️ **批 6 / client-notify-b6**：物品变更 → **取消该物品的准点预排**
     //   （改了日期还弹旧提醒 = 过期内容；见 notify/notify_hooks.dart）。
     await cancelScheduledFor(saved.id);
@@ -1197,7 +1210,10 @@ class ExpiryHandleTool extends _ExpiryTool {
           field('分类', saved.categoryName),
         ],
         disclosures: const <CardDisclosure>[
-          CardDisclosure(text: '它已经退出统计卡和提醒。可从物品页的「已处理」列表打开详情，点「恢复管理」。', tone: 'hint'),
+          CardDisclosure(
+            text: '它已经退出统计卡和提醒。可从物品页的「已处理」列表打开详情，点「恢复管理」。',
+            tone: 'hint',
+          ),
         ],
       ),
       data: <String, Object>{'module': 'expiry', 'id': saved.id},
@@ -1515,10 +1531,10 @@ class ExpiryCategoryDeleteTool extends _ExpiryTool {
         outcome.reason == 'category_delete_rolled_back'
             ? '分类删除失败，已回滚本次改动。'
             : outcome.reason == 'category_delete_rollback_incomplete'
-                ? '分类删除失败，回滚未完整完成，请检查数据。'
-                : outcome.reason == 'category_delete_failed'
-                    ? '这个分类没能删掉。'
-                : '分类删除失败，请稍后重试。',
+            ? '分类删除失败，回滚未完整完成，请检查数据。'
+            : outcome.reason == 'category_delete_failed'
+            ? '这个分类没能删掉。'
+            : '分类删除失败，请稍后重试。',
       );
     }
     final clearedCount = outcome.data is Map

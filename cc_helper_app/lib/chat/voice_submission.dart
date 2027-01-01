@@ -59,13 +59,20 @@ class VoiceSubmission {
 /// Recognition/polishing outcome. A failure never becomes a business command.
 class VoiceSubmissionResult {
   /// A transcript, possibly too long to execute without the user's editing.
-  const VoiceSubmissionResult.success(this.text, {this.tooLong = false})
-    : failureReason = null;
+  const VoiceSubmissionResult.success(
+    this.text, {
+    this.tooLong = false,
+    this.original,
+  }) : failureReason = null;
 
   /// A failed submission; no placeholder text is executable.
   const VoiceSubmissionResult.failure(this.failureReason)
     : text = '',
+      original = null,
       tooLong = false;
+
+  /// 识别定稿，不受可选润色影响。
+  final String? original;
 
   /// Final validated transcript, or an empty string on recognition failure.
   final String text;

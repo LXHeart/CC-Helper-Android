@@ -3,6 +3,11 @@ project(cc_local LANGUAGES C CXX)
 if(ANDROID AND NOT ANDROID_ABI STREQUAL "arm64-v8a")
     return()
 endif()
+# Flutter can append -DCMAKE_BUILD_TYPE=debug after Gradle's Release flag.
+# Keep the CPU inference kernels optimized even in a debuggable Android app.
+if(ANDROID)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(FetchContent)

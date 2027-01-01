@@ -112,7 +112,7 @@ class ChatRuleEngine implements RuleFallback {
     if (text.isEmpty) {
       return const RuleNotUnderstood(_notUnderstood);
     }
-    if (_matchesSecret(text)) {
+    if (matchesSecret(text)) {
       return const RuleSecretRequest(_secret);
     }
     final amount = _singleLedgerAmount(text);
@@ -326,7 +326,7 @@ class ChatRuleEngine implements RuleFallback {
   }
 
   /// 密钥相关请求（CHAT-AC-17）。
-  bool _matchesSecret(String text) {
+  static bool matchesSecret(String text) {
     if (RegExp(r'密钥|key|api[_\- ]?key', caseSensitive: false).hasMatch(text)) {
       return true;
     }

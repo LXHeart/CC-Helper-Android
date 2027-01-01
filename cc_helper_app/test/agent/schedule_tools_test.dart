@@ -552,6 +552,29 @@ void main() {
   });
 
   group('schedule.update', () {
+    test('确认的版本经执行器传到写入点，不能覆盖较新的修改', () async {
+      final commands = services.scheduleCommands!;
+      await commands.add(
+        title: '周会',
+        startDate: '2026-11-27',
+        startTime: '11:00',
+      );
+      final selected = (await commands.store.loadState()).events.single;
+      await commands.update(selected.id, note: '后来修改');
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'schedule.update',
+          args: {'id': selected.id, 'startTime': '12:00'},
+          ctx: ctx().copyWith(expectedSchedule: selected),
+          scope: ExecutionScope.message('m1'),
+        ),
+      );
+      expect(result.status, ToolStatus.failed);
+      final latest = (await commands.store.loadState()).events.single;
+      expect(latest.startTime, '11:00');
+      expect(latest.note, '后来修改');
+    });
+
     test('按关键词定位改标题与地点；未提及的开始/结束时刻原样保留', () async {
       await run('schedule.add', <String, Object>{
         'title': '开会',

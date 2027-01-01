@@ -127,7 +127,7 @@ class ReminderRequest {
       r'(?:然后|再)?(?:帮我|给我)?(?:给?这[个条])?(?:[待代]办)?(?:设置?|定|换成用?|改成用?|改用|用|开启|开)(?:个|一个)?';
   static final _channel = RegExp(
     '$_channelVerb'
-    r'(?:(闹钟)(?:提醒|响铃)?(?:别用通知|不要通知)?|(通知)(?:栏)?(?:提醒)?(?:别用闹钟|不要闹钟)?)$',
+    r'(?:(闹钟)(?:提醒我?|响铃)?(?:别用通知|不要通知)?|(通知)(?:栏)?(?:提醒我?)?(?:别用闹钟|不要闹钟)?)$',
   );
   static final _advance = RegExp('(?:改成|改为)?提前($_duration)(?:提醒我?)?');
   static final _modifierStart = RegExp('提前|$_channelVerb(?:闹钟|通知)');
@@ -270,6 +270,12 @@ class ReminderRequest {
   static final _rename = RegExp(r'^(?:标题|事项|内容|名字)(?:改成|改为|换成)(.+)$');
   static final _change = RegExp('^不是($_clock)[，, ]*是(.+)\$');
   static final _relativeOnly = RegExp('^(?:改成|改到|改为)?($_relative)\$');
+
+  /// 模型已提取的时长必须完整匹配，不能从混合字段截取一部分。
+  static int? durationMinutes(String value) =>
+      RegExp(_duration).matchAsPrefix(value)?.end == value.length
+          ? _minutes(value)
+          : null;
 
   static int? _minutes(String value) {
     final match = RegExp(_duration).firstMatch(value);

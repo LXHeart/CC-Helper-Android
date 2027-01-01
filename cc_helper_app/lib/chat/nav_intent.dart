@@ -13,7 +13,28 @@ enum ChatNavTarget {
   personalMemory('/personal-memory'),
 
   /// 本机助手只接收显式导航，不附带对话或附件。
-  localAssistant('/local-assistant');
+  localAssistant('/local-assistant'),
+
+  /// 定时任务中心。
+  tasks('/scheduled-tasks'),
+
+  /// 工具箱和仅可在页面交互的五个工具。
+  tools('/tools'),
+
+  /// 随机密码生成。
+  password('/tools/extra_password'),
+
+  /// 番茄时钟。
+  pomodoro('/tools/extra_pomodoro'),
+
+  /// 手持弹幕。
+  barrage('/tools/extra_barrage'),
+
+  /// 记分牌。
+  scoreboard('/tools/extra_scoreboard'),
+
+  /// 屏幕尺子。
+  ruler('/tools/extra_ruler');
 
   /// Creates a target with its route path.
   const ChatNavTarget(this.route);
@@ -94,6 +115,13 @@ NavIntent? parseNavIntent(String raw) {
 const Map<ChatNavTarget, List<String>> _destinations =
     <ChatNavTarget, List<String>>{
       ChatNavTarget.settings: <String>['设置'],
+      ChatNavTarget.tasks: ['定时任务中心'],
+      ChatNavTarget.tools: ['工具箱'],
+      ChatNavTarget.password: ['随机密码生成', '随机密码', '密码生成器'],
+      ChatNavTarget.pomodoro: ['番茄时钟', '番茄钟'],
+      ChatNavTarget.barrage: ['手持弹幕'],
+      ChatNavTarget.scoreboard: ['记分牌', '计分牌'],
+      ChatNavTarget.ruler: ['屏幕尺子'],
       ChatNavTarget.dataCenter: <String>['数据中心'],
       ChatNavTarget.today: <String>['今天', '今日事项', '日常安排'],
       ChatNavTarget.localAssistant: <String>['本机助手', '本地助手'],

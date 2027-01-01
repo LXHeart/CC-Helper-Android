@@ -26,6 +26,9 @@
 //   ⑤ [ToolSpec.isWrite] / [ToolSpec.needsConfirm] —— 写类与不可逆类的显式标记。
 // ============================================================================
 
+import '../core_logic/scheduled_task/scheduled_task.dart'
+    show ScheduledTaskRecord;
+import '../storage/envelope.dart' show ScheduleEvent, Note, Subscription;
 import 'cards.dart';
 import 'data_repositories.dart';
 import 'date_utils.dart';
@@ -65,6 +68,14 @@ class ToolContext {
     this.messageId,
     this.confirmationId,
     this.confirmTodoAdd = false,
+    this.expectedSchedule,
+    this.expectedNote,
+    this.expectedItem,
+    this.expectedPeak,
+    this.expectedHabitName,
+    this.expectedBudget,
+    this.expectedTask,
+    this.expectedSubscription,
   });
 
   /// 受控依赖包（仓储 + kit 计算服务）。
@@ -90,6 +101,30 @@ class ToolContext {
   /// 对话入口是否先确认再新增待办（数据中心直接命令层写入不受影响）。
   final bool confirmTodoAdd;
 
+  /// 用户确认的日程快照，仅经本机上下文传入，不属于模型工具参数。
+  final ScheduleEvent? expectedSchedule;
+
+  /// 笔记写入时核对的本机原文快照。
+  final Note? expectedNote;
+
+  /// 物品写入时核对的本机快照。
+  final ExpiryRecord? expectedItem;
+
+  /// 删除确认时本机绑定的上月最高记录及并列名单。
+  final WeightPeak? expectedPeak;
+
+  /// 打卡时核对预览中选择的习惯名称。
+  final String? expectedHabitName;
+
+  /// 本机预览时的周期和总额。空金额表示当时尚未设置该周期。
+  final ({String key, int? cents})? expectedBudget;
+
+  /// 定时任务确认时的原记录，仅由本机传入。
+  final ScheduledTaskRecord? expectedTask;
+
+  /// 本机选定的订阅，包含状态和扣款规则。
+  final Subscription? expectedSubscription;
+
   /// 设备本地今天（缺省取 [now] / 系统时间）。
   String todayIso() => today ?? dateToday(now);
 
@@ -114,6 +149,7 @@ class ToolContext {
     String? messageId,
     String? confirmationId,
     bool? confirmTodoAdd,
+    ScheduleEvent? expectedSchedule,
   }) {
     return ToolContext(
       services: services ?? this.services,
@@ -123,6 +159,14 @@ class ToolContext {
       messageId: messageId ?? this.messageId,
       confirmationId: confirmationId ?? this.confirmationId,
       confirmTodoAdd: confirmTodoAdd ?? this.confirmTodoAdd,
+      expectedSchedule: expectedSchedule ?? this.expectedSchedule,
+      expectedNote: expectedNote,
+      expectedItem: expectedItem,
+      expectedPeak: expectedPeak,
+      expectedHabitName: expectedHabitName,
+      expectedBudget: expectedBudget,
+      expectedTask: expectedTask,
+      expectedSubscription: expectedSubscription,
     );
   }
 }

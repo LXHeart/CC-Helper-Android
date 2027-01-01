@@ -31,6 +31,7 @@ import '../../core_logic/ledger/budget.dart';
 import '../../core_logic/ledger/ledger.dart'
     show ledgerIsCategory, ledgerTypeExpense;
 import '../../storage/envelope.dart';
+import '../../storage/raw_store.dart' show sameRaw;
 import '../../storage/storage_service.dart';
 import '../subscription_billing_plan.dart';
 import 'command_outcome.dart';
@@ -75,6 +76,7 @@ class LedgerBudgetCommands {
     String periodType = budgetPeriodTypeMonth,
     String periodStart = '',
     String periodEnd = '',
+    ({String key, int? cents})? expectedBudget,
   }) async {
     if (!budgetIsPeriodType(periodType)) {
       return CommandOutcome.failOf(errBudgetPeriodTypeInvalid);
@@ -111,7 +113,7 @@ class LedgerBudgetCommands {
     if (LedgerBudgetStore.isReadError(snapshot.state)) {
       return CommandOutcome.failOf(CommandOutcome.reasonReadFailed);
     }
-    if (_hasOverlappingBudget(
+    if (hasOverlappingBudget(
       snapshot.budgets,
       periodKey: periodKey,
       rangeStart: rangeStart,
@@ -119,22 +121,32 @@ class LedgerBudgetCommands {
     )) {
       return CommandOutcome.failOf(errBudgetPeriodOverlap);
     }
-    var conflict = false;
+    String? conflict;
     final result = await store.mutate((
       List<MonthlyBudget> budgets,
       List<Subscription> subscriptions,
       List<PendingBill> bills,
     ) {
+      if (expectedBudget != null &&
+          (expectedBudget.key != periodKey ||
+              budgets
+                      .where((b) => b.monthKey == periodKey)
+                      .firstOrNull
+                      ?.amountCents !=
+                  expectedBudget.cents)) {
+        conflict = errLedgerPreviewChanged;
+        return null;
+      }
       // ⚠️ 队列临界区内重核（口径同 ensureBillsForMonth）：预检之后到达的
       //   并发写入也不能造成两条重叠预算。
-      if (_hasOverlappingBudget(
+      if (hasOverlappingBudget(
         budgets,
         periodKey: periodKey,
         rangeStart: rangeStart,
         rangeEnd: rangeEnd,
       )) {
-        conflict = true;
-        return (budgets: budgets, subscriptions: subscriptions, bills: bills);
+        conflict = errBudgetPeriodOverlap;
+        return null;
       }
       final next = budgets
           .where((MonthlyBudget b) => b.monthKey != periodKey)
@@ -150,7 +162,7 @@ class LedgerBudgetCommands {
       );
       return (budgets: next, subscriptions: subscriptions, bills: bills);
     });
-    if (conflict) return CommandOutcome.failOf(errBudgetPeriodOverlap);
+    if (conflict != null) return CommandOutcome.failOf(conflict!);
     if (result['ok'] != true) {
       return CommandOutcome.failOf(_saveReasonOf(result['reason'] as String?));
     }
@@ -380,10 +392,12 @@ class LedgerBudgetCommands {
   Future<CommandOutcome> setSubscriptionActive(
     String subscriptionId, {
     required bool active,
+    Subscription? expectedSubscription,
   }) async {
     if (subscriptionId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
+    var changed = false;
     final result = await store.mutate((
       List<MonthlyBudget> budgets,
       List<Subscription> subscriptions,
@@ -394,6 +408,11 @@ class LedgerBudgetCommands {
       );
       if (idx < 0) return null;
       final before = subscriptions[idx];
+      if (expectedSubscription != null &&
+          !sameRaw(before.toMap(), expectedSubscription.toMap())) {
+        changed = true;
+        return null;
+      }
       if (before.active == active) {
         // 无变化 → 原样返回（仍写回同一份内容，与习惯 checkIn 的 no-op 同口径）。
         return (budgets: budgets, subscriptions: subscriptions, bills: bills);
@@ -415,6 +434,7 @@ class LedgerBudgetCommands {
         bills: bills,
       );
     });
+    if (changed) return CommandOutcome.failOf(errLedgerPreviewChanged);
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -778,7 +798,7 @@ bool _isExpenseCategory(String categoryId) =>
 /// 覆盖判定先于重叠判定）。
 ///
 /// 既有条目的周期解析不出来（读侧本应已判损坏）→ 跳过，不替用户猜一条区间。
-bool _hasOverlappingBudget(
+bool hasOverlappingBudget(
   List<MonthlyBudget> budgets, {
   required String periodKey,
   required String rangeStart,
@@ -847,6 +867,9 @@ const String errBudgetPeriodInvalid = 'budget_period_invalid';
 /// 原因码：该周期与既有预算的日期区间重叠（同一时刻至多一条生效）。
 const String errBudgetPeriodOverlap = 'budget_period_overlap';
 
+/// 预览后同周期总额或选中的订阅被改动。
+const String errLedgerPreviewChanged = 'ledger_preview_changed';
+
 /// 原因码：订阅名空白。
 const String errSubscriptionNameEmpty = 'subscription_name_empty';
 
@@ -914,6 +937,8 @@ String ledgerBudgetReasonText(String code) {
       return '没能写进去，可以再试一次。';
     case CommandOutcome.reasonInvalidInput:
       return '这条缺了要填的内容。';
+    case errLedgerPreviewChanged:
+      return '记录已变化，请重新核对后再操作。';
     case errBudgetMonthInvalid:
       return '月份要写成 YYYY-MM 这样的真实月份。';
     case errBudgetAmountInvalid:

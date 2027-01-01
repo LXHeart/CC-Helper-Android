@@ -150,7 +150,8 @@ class InMemoryLedgerRepository implements LedgerRepository {
 }
 
 /// 内存保质期仓储。
-class InMemoryExpiryRepository implements ExpiryRepository {
+class InMemoryExpiryRepository
+    implements ExpiryRepository, CheckedExpiryRepository {
   /// 构造仓储。
   InMemoryExpiryRepository({
     List<ExpiryRecord>? items,
@@ -250,6 +251,18 @@ class InMemoryExpiryRepository implements ExpiryRepository {
         : record;
     _items.add(created);
     return created;
+  }
+
+  @override
+  Future<ExpiryRecord> updateIfCurrent(
+    ExpiryRecord record,
+    ExpiryRecord expected,
+  ) async {
+    final live = _items.where((e) => e.id == record.id).firstOrNull;
+    if (live == null || !live.sameVersion(expected)) {
+      throw const ToolWriteException('物品已变更，请重新核对。');
+    }
+    return update(record);
   }
 
   @override
@@ -514,7 +527,8 @@ class InMemoryTodoRepository implements TodoRepository {
 }
 
 /// 内存体重仓储。
-class InMemoryWeightRepository implements WeightRepository {
+class InMemoryWeightRepository
+    implements WeightRepository, CheckedWeightRepository {
   /// 构造仓储。
   InMemoryWeightRepository({List<WeightEntry>? seed, WeightProfile? profile})
     : _profile = profile ?? const WeightProfile() {
@@ -590,6 +604,12 @@ class InMemoryWeightRepository implements WeightRepository {
     final before = _entries.length;
     _entries.removeWhere((entry) => entry.id == id);
     return _entries.length != before;
+  }
+
+  @override
+  Future<bool> removePeak(String id, WeightPeak expected) async {
+    expected.verify(_entries, id);
+    return remove(id);
   }
 
   @override

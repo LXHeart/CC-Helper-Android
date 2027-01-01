@@ -252,7 +252,7 @@ extension _CapabilityCopy on AiCapability {
     AiCapability.captions => '录音期间实时显示文字。最终转写使用语音识别中选定的模型。',
     AiCapability.polish => '只整理转写文字。完整指令会跳过润色，整理失败时保留基础清理结果。',
     AiCapability.tools => '需要模型规划的操作由它从第一轮处理。仅同一模型可在对话中接收工具结果，写入仍需通过业务确认。',
-    AiCapability.intent => '判断不明确的操作意图，也用于本机助手的办事情。明确的业务指令先由本机规则处理。',
+    AiCapability.intent => '识别业务意图。可让模型理解待办和闹钟，保存前先核对。',
     AiCapability.receipt => '从一张小票提取商家、实付、日期和分类，确认后才记账。',
     AiCapability.document => '读取文本文档内容。多种附件混发需选择同一个兼容模型。',
     AiCapability.pdf => '按页图读取 PDF，每份最多 8 页。本机最多处理 6 张页图。',
@@ -431,6 +431,15 @@ class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
     var selected = pool.assignmentFor(cap);
     var granted = pool.hasCloudModel(cap) && pool.permits(cap);
     var rules = pool.rulePreferences;
+    final allowActions =
+        cap == AiCapability.intent ||
+        cap == AiCapability.tools &&
+            pool.assignmentFor(AiCapability.intent) == null;
+    final initialScopes = {
+      if (cap == pool.actionCapability)
+        ...ActionScope.values.where(pool.allowsAction),
+    };
+    final scopes = {...initialScopes};
     PoolProvider? edit;
     String? focus;
     var install = false;
@@ -472,7 +481,10 @@ class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
                       return;
                     }
                     update(() {
-                      if (selected != entry.key) granted = false;
+                      if (selected != entry.key) {
+                        granted = false;
+                        scopes.clear();
+                      }
                       selected = entry.key;
                     });
                   },
@@ -490,7 +502,10 @@ class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: granted,
-                    onChanged: (v) => update(() => granted = v == true),
+                    onChanged: (v) => update(() {
+                      granted = v == true;
+                      if (!granted) scopes.clear();
+                    }),
                     title: Text(
                       '允许将${cap.label}所需的输入文字发送给${options[selected]?.name}',
                     ),
@@ -500,6 +515,26 @@ class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 12),
                     child: Text('使用此功能时，相关资料会发送给所选云端服务。'),
+                  ),
+              if (allowActions && selected != null)
+                for (final scope in ActionScope.values)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('用 AI 理解${scope.label}'),
+                    subtitle: Text(
+                      selected!.startsWith('local::')
+                          ? '在本机理解本次内容和修改，确认后保存。'
+                          : '将${scope.label}和接续修改的本次文字发送给 ${options[selected]?.name}，包括原来由本机处理的指令，可能产生费用。可选择仅本机处理。',
+                    ),
+                    value: scopes.contains(scope),
+                    onChanged:
+                        !cap.needsPermission ||
+                            selected!.startsWith('local::') ||
+                            granted
+                        ? (v) => update(
+                            () => v ? scopes.add(scope) : scopes.remove(scope),
+                          )
+                        : null,
                   ),
               if (missing.isNotEmpty)
                 ExpansionTile(
@@ -584,6 +619,9 @@ class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
     }
     if (selected == pool.assignmentFor(cap) &&
         rules == pool.rulePreferences &&
+        (!allowActions ||
+            scopes.length == initialScopes.length &&
+                scopes.containsAll(initialScopes)) &&
         (!cap.needsPermission ||
             !pool.hasCloudModel(cap) ||
             granted == pool.permits(cap))) {
@@ -591,13 +629,11 @@ class _CapabilitiesState extends ConsumerState<AiCapabilitiesPage> {
     }
     final assignments = {...pool.assignments}..remove(cap);
     if (selected != null) assignments[cap] = selected!;
-    final saved = await ref
-        .read(modelPoolProvider.notifier)
-        .save(
-          pool
-              .copyWith(assignments: assignments, rulePreferences: rules)
-              .withPermission(cap, granted),
-        );
+    var next = pool
+        .copyWith(assignments: assignments, rulePreferences: rules)
+        .withPermission(cap, granted);
+    if (allowActions) next = next.withActions(scopes);
+    final saved = await ref.read(modelPoolProvider.notifier).save(next);
     if (!saved && context.mounted) _notice(context, '设置未保存，请重试。');
   }
 }

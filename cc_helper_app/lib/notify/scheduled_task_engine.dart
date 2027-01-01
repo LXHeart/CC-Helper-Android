@@ -149,6 +149,7 @@ import '../settings/notification_permission.dart'
     show NotificationPermissionState;
 import '../settings/settings_store.dart' show SettingsPrefs;
 import '../storage/scheduled_task_store.dart';
+import '../storage/raw_store.dart' show sameRaw;
 import '../storage/storage_service.dart' show kScheduledTaskErrorClaimPending;
 import 'missed_reminders.dart';
 import 'scheduled_task_timing.dart';
@@ -828,7 +829,8 @@ class ScheduledTaskEngine {
   /// 依赖束。
   final ScheduledTaskEngineDeps deps;
 
-  ScheduledTaskTiming get _timing => ScheduledTaskTiming(ReminderZoneTaskZone(deps.zone));
+  ScheduledTaskTiming get _timing =>
+      ScheduledTaskTiming(ReminderZoneTaskZone(deps.zone));
   ScheduledTaskResults get _results => ScheduledTaskResults(deps.store);
 
   /// **一次到期检查**（触发源①的前台接线与②③的后台段共用同一个入口）。
@@ -920,7 +922,10 @@ class ScheduledTaskEngine {
   /// 受阻）从此不会再执行：写盘成功后立刻按「暂停期间错过」结清，返回的
   /// `missedCount` 就是结清后的次数（评审 C4：不让那次提醒无痕消失）。
   /// 已经是暂停 → [scheduledTaskChangeAlreadyPaused]（不重置计数、不重写盘）。
-  Future<ScheduledTaskStatusChange> pauseTask({required String taskId}) async {
+  Future<ScheduledTaskStatusChange> pauseTask({
+    required String taskId,
+    ScheduledTaskRecord? expected,
+  }) async {
     final nowMs = deps.nowMs();
     final read = await deps.store.loadState();
     if (ScheduledTaskStore.isReadError(read.state)) {
@@ -954,7 +959,8 @@ class ScheduledTaskEngine {
         return null;
       }
       final current = tasks[idx];
-      if (current.updatedAt != task.updatedAt) {
+      if (current.updatedAt != task.updatedAt ||
+          expected != null && !sameRaw(expected.toMap(), current.toMap())) {
         revisionChanged = true;
         return null;
       }
@@ -1037,6 +1043,7 @@ class ScheduledTaskEngine {
   Future<ScheduledTaskStatusChange> resumeTask({
     required String taskId,
     bool? catchUp,
+    ScheduledTaskRecord? expected,
   }) async {
     final nowMs = deps.nowMs();
     final read = await deps.store.loadState();
@@ -1085,7 +1092,8 @@ class ScheduledTaskEngine {
         return null;
       }
       final current = tasks[idx];
-      if (current.updatedAt != task.updatedAt) {
+      if (current.updatedAt != task.updatedAt ||
+          expected != null && !sameRaw(expected.toMap(), current.toMap())) {
         revisionChanged = true;
         return null;
       }
@@ -1218,6 +1226,7 @@ class ScheduledTaskEngine {
   Future<ScheduledTaskStatusChange> confirmResumeCatchUp({
     required String taskId,
     required String confirmationId,
+    ScheduledTaskRecord? expected,
   }) async {
     final nowMs = deps.nowMs();
     final read = await deps.store.loadState();
@@ -1303,6 +1312,7 @@ class ScheduledTaskEngine {
     }
     final run = await _claimAndRun(
       task: task,
+      expected: expected,
       point: point,
       executionDateKey: ReminderZoneTaskZone(deps.zone).localDateKey(point),
       scanDateKey: deps.zone.decompose(nowMs).dateKey,
@@ -1352,7 +1362,10 @@ class ScheduledTaskEngine {
   /// 动作，本来就可以重复（失败后用户手点重试要能再发，设计 §3.4 :595）；用
   /// 门的 `alreadyConsumed` 拦它会把「重试」永久挡死。并发 / 重入由认领的
   /// 读后复核（`updatedAt` / `lastRunAt`）挡住，不会双发同一次点击。
-  Future<ScheduledTaskDueRun> runTaskNow({required String taskId}) async {
+  Future<ScheduledTaskDueRun> runTaskNow({
+    required String taskId,
+    ScheduledTaskRecord? expected,
+  }) async {
     final nowMs = deps.nowMs();
     final scanDateKey = deps.zone.decompose(nowMs).dateKey;
     ScheduledTaskDueRun refused(String verdict, String reason) =>
@@ -1402,7 +1415,8 @@ class ScheduledTaskEngine {
         return null;
       }
       final current = tasks[idx];
-      if (current.updatedAt != task.updatedAt) {
+      if (current.updatedAt != task.updatedAt ||
+          expected != null && !sameRaw(expected.toMap(), current.toMap())) {
         revisionChanged = true;
         return null;
       }
@@ -1811,6 +1825,7 @@ class ScheduledTaskEngine {
     required String scanDateKey,
     required int nowMs,
     bool unconsumedOnly = false,
+    ScheduledTaskRecord? expected,
   }) async {
     ScheduledTaskDueRun skip(String reason) => ScheduledTaskDueRun(
       taskId: task.id,
@@ -1843,7 +1858,8 @@ class ScheduledTaskEngine {
         alreadyClaimed = true;
         return null;
       }
-      if (current.updatedAt != task.updatedAt) {
+      if (current.updatedAt != task.updatedAt ||
+          expected != null && !sameRaw(expected.toMap(), current.toMap())) {
         // 读后被人改过（触发规则 / 标题 / 状态）→ 本计划的执行点作废。
         revisionChanged = true;
         return null;

@@ -14,6 +14,23 @@ class _CompletedRecorder extends FakeVoiceRecorder
 
 void main() {
   final now = DateTime(2026, 12, 29, 10, 1);
+  test('提醒方式后带提醒我，保留待办标题、截止时间和提前量', () {
+    final start = DateTime(2027, 1, 1, 8, 23);
+    for (final sample in {
+      '帮我设置待办：早上十点起床，提前十分钟用闹钟提醒我。': true,
+      '帮我设置待办 早上十点起床 提前十分钟用闹钟提醒我': true,
+      '设置待办早上10点起床，用闹钟提醒我，提前10分钟': true,
+      '设置待办早上十点起床，提前十分钟用通知栏提醒我': false,
+    }.entries) {
+      final task = ReminderRequest.parse(sample.key);
+      expect(task?.title, '起床', reason: sample.key);
+      expect(task!.schedule, isFalse);
+      expect(task.dueAt(start), DateTime(2027, 1, 1, 10));
+      expect(task.minutes, 10);
+      expect(task.alarm, sample.value);
+    }
+  });
+
   test('同一句话提及待办和提前闹钟，方式和时间顺序可交换', () {
     for (final text in [
       '设置待办，今天下午四点领取物品，提前十分钟用闹钟',
@@ -40,6 +57,8 @@ void main() {
       '别设置待办，提前十分钟用闹钟',
       '今天下午四点不用领取物品',
       '提醒我下午四点领取物品，别用闹钟',
+      '设置待办早上十点起床，别用闹钟提醒我',
+      '设置待办早上十点起床，提前十分钟用闹钟提醒我去开会',
       '今天下午四点去取快递或者五点开会',
       '设置待办领取物品然后记一笔午餐十元',
       '明天下午四点领取物品，提前十分钟或半小时',
@@ -249,6 +268,7 @@ void main() {
   test('完整常用命令和短补充使用指定的整段模型定稿，只跳过润色', () async {
     for (final text in [
       '十分钟后提醒我关火',
+      '帮我设置待办：早上十点起床，提前十分钟用闹钟提醒我。',
       '添加待办买菜',
       '帮我记一笔午餐十五元',
       '早餐十二元打车二十元',

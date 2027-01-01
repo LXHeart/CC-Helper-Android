@@ -804,8 +804,10 @@ class ScheduledTaskAddTool extends _ScheduledTaskTool {
         scheduledTaskActionVersionKey: scheduledTaskCreateScheduleVersion,
     };
 
-    // ── ⑥ 草稿（**只进进程内内存**；同一句话重复解析 → 同一个 id）──────────
+    // 同一消息重试复用草稿。改口或取消后重建时，旧卡不能确认新的请求。
     final intent = <String, Object?>{
+      'messageId': ?ctx.messageId,
+      'onceDate': ?onceDate,
       'title': title,
       'repeat': repeat,
       'time': time,
@@ -1217,7 +1219,7 @@ class ScheduledTaskPauseTool extends _ScheduledTaskTool {
     if (cardResult != null) return cardResult;
     final target = task!;
 
-    final change = await commands.pause(target.id);
+    final change = await commands.pause(target.id, expected: ctx.expectedTask);
     if (!change.ok) {
       return fail(change.reason ?? CommandOutcome.reasonSaveFailed);
     }
@@ -1297,7 +1299,11 @@ class ScheduledTaskResumeTool extends _ScheduledTaskTool {
 
     // ── 确认卡回来 → 按确认卡执行**补跑那一次**（凭证复核在引擎里）──────────
     if (confirmed) {
-      final change = await commands.confirmResume(target.id, confirmationId);
+      final change = await commands.confirmResume(
+        target.id,
+        confirmationId,
+        expected: ctx.expectedTask,
+      );
       if (change.state == scheduledTaskChangeCatchUpAlreadyDone) {
         return _okCard(
           target,
@@ -1320,7 +1326,7 @@ class ScheduledTaskResumeTool extends _ScheduledTaskTool {
     }
 
     // ── 首轮：恢复（有错过 → 引擎签发补跑确认单 → 出确认卡，恰一次）────────
-    final change = await commands.resume(target.id);
+    final change = await commands.resume(target.id, expected: ctx.expectedTask);
     if (!change.ok) {
       return fail(change.reason ?? CommandOutcome.reasonSaveFailed);
     }
@@ -1460,7 +1466,7 @@ class ScheduledTaskRunTool extends _ScheduledTaskTool {
     if (cardResult != null) return cardResult;
     final target = task!;
 
-    final change = await commands.runNow(target.id);
+    final change = await commands.runNow(target.id, expected: ctx.expectedTask);
     if (!change.ok) {
       // 执行失败 / 拒绝：**无成功文案**，原因如实透出（不自动重试，§3.4 :595）。
       return fail(change.reason ?? CommandOutcome.reasonSaveFailed);

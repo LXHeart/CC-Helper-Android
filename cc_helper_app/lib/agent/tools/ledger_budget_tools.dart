@@ -369,6 +369,7 @@ class LedgerBudgetSetTool extends _LedgerBudgetTool {
       }
     }
     final outcome = await commands.setBudget(
+      expectedBudget: ctx.expectedBudget,
       amountCents: amount.fen,
       monthKey: month ?? '',
       periodType: periodType,
@@ -1758,6 +1759,7 @@ class LedgerSubscriptionSetActiveTool extends _LedgerBudgetTool {
     }
     final outcome = await commands.setSubscriptionActive(
       subscription.id,
+      expectedSubscription: ctx.expectedSubscription,
       active: active,
     );
     if (!outcome.ok) return failOf(outcome.reason, summary: '这项订阅没改上');

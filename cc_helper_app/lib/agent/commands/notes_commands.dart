@@ -22,6 +22,7 @@
 
 import '../../core_logic/core/core.dart';
 import '../../storage/envelope.dart';
+import '../../storage/raw_store.dart' show sameRaw;
 import '../../storage/storage_service.dart';
 import 'command_outcome.dart';
 
@@ -63,7 +64,7 @@ class NotesCommands {
     String source = 'manual',
     int maxTags = kNoteMaxTags,
   }) async {
-    final failure = _validateNote(
+    final failure = validateNote(
       title: title,
       body: body,
       tags: tags,
@@ -93,15 +94,24 @@ class NotesCommands {
   /// 正文追加（**对话 2000 输入受限时的续写路径**；更新时间推进）。
   ///
   /// ⚠️ 追加后整篇仍受 5000 码点上限（超限整次拒绝、原文不动）。
-  Future<CommandOutcome> append(String noteId, {required String text}) async {
+  Future<CommandOutcome> append(
+    String noteId, {
+    required String text,
+    Note? expected,
+  }) async {
     if (noteId.isEmpty) {
       return CommandOutcome.failOf(CommandOutcome.reasonNotFound);
     }
     if (noteIsBlank(text)) return CommandOutcome.failOf(errNoteBodyEmpty);
+    var changed = false;
     final result = await _mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
       final before = notes[idx];
+      if (expected != null && !sameRaw(before.toMap(), expected.toMap())) {
+        changed = true;
+        return null;
+      }
       final merged = '${before.body}$text';
       if (noteCodePoints(merged) > kNoteBodyMaxCodePoints) {
         return null;
@@ -118,6 +128,7 @@ class NotesCommands {
       );
       return <Note>[...notes.sublist(0, idx), next, ...notes.sublist(idx + 1)];
     });
+    if (changed) return CommandOutcome.failOf('note_conflict');
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -150,6 +161,7 @@ class NotesCommands {
   /// 用户设置值——Q2 拍板「上限由用户在设置里自选」，PA-0B-gap）。
   Future<CommandOutcome> update(
     String noteId, {
+    Note? expected,
     String? title,
     String? body,
     List<String>? tags,
@@ -164,7 +176,7 @@ class NotesCommands {
     if (!wantsBody && !wantsTitle && !wantsTags) {
       return CommandOutcome.failOf(CommandOutcome.reasonInvalidInput);
     }
-    final failure = _validateNote(
+    final failure = validateNote(
       title: wantsTitle ? title : null,
       body: body,
       tags: tags,
@@ -174,10 +186,15 @@ class NotesCommands {
       // ⚠️ 未提及正文时「正文空」校验不适用（正文保持原样）。
       return CommandOutcome.failOf(failure);
     }
+    var changed = false;
     final result = await _mutate((List<Note> notes) {
       final idx = notes.indexWhere((Note n) => n.id == noteId);
       if (idx < 0) return null;
       final before = notes[idx];
+      if (expected != null && !sameRaw(before.toMap(), expected.toMap())) {
+        changed = true;
+        return null;
+      }
       final next = Note(
         id: before.id,
         title: wantsTitle ? (noteIsBlank(title) ? null : title) : before.title,
@@ -190,6 +207,7 @@ class NotesCommands {
       );
       return <Note>[...notes.sublist(0, idx), next, ...notes.sublist(idx + 1)];
     });
+    if (changed) return CommandOutcome.failOf('note_conflict');
     if (result['ok'] != true) {
       final reason = result['reason'] as String?;
       if (reason == 'notFound') {
@@ -248,9 +266,12 @@ class NotesCommands {
       return [
         for (final note in notes)
           if (note.tags.contains(oldName))
-            _withNote(note, tags: [
-              for (final tag in note.tags) tag == oldName ? newName : tag,
-            ])
+            _withNote(
+              note,
+              tags: [
+                for (final tag in note.tags) tag == oldName ? newName : tag,
+              ],
+            )
           else
             note,
       ];
@@ -373,7 +394,7 @@ class NotesCommands {
   /// `maxTags` 必须经这里穿参给 [_validateTags]：add / update 是共用校验
   /// 入口，只改 `_validateTags` 签名而不穿这里，调用方传的上限会被默认值
   /// 静默吞掉（PA-0B-gap Q2 步骤 7）。
-  String? _validateNote({
+  static String? validateNote({
     String? title,
     String? body,
     List<String>? tags,
@@ -396,7 +417,10 @@ class NotesCommands {
   /// 标签校验（null = 不改；其余逐条 trim 后校验：1–10 码点、不含换行、
   /// 不重名；总数 ≤ [maxTags]（默认 [kNoteMaxTags]，运行时应传用户设置
   /// 值），按原始传入个数计；非法 → 整次拒绝，不静默丢标签）。
-  String? _validateTags(List<String>? tags, {int maxTags = kNoteMaxTags}) {
+  static String? _validateTags(
+    List<String>? tags, {
+    int maxTags = kNoteMaxTags,
+  }) {
     if (tags == null) return null;
     if (tags.length > maxTags) return errNoteTooManyTags;
     final seen = <String>{};

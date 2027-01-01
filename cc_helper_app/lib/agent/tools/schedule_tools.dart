@@ -92,6 +92,8 @@ abstract class _ScheduleTool extends ToolSpec {
   /// 稳定原因码 → 可读文案（两入口同因：数据中心表单按同一码表渲染）。
   String reasonText(String code) {
     switch (code) {
+      case 'plan_conflict':
+        return '日程在确认期间发生变化，请重新核对。';
       case CommandOutcome.reasonNotFound:
         return '没找到这场日程，可能已经被删了。';
       case CommandOutcome.reasonReadFailed:
@@ -840,7 +842,7 @@ class ScheduleAddTool extends _ScheduleTool {
       channel: reminder?['channel'],
       mode: reminder?['mode'],
     );
-    if (alarmError != null)
+    if (alarmError != null) {
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -849,6 +851,7 @@ class ScheduleAddTool extends _ScheduleTool {
           reason: alarmError,
         ),
       );
+    }
     // ⚠️ PA-1A · C1 / T2：预估时长经工具参数直达命令层（同一份 5–480 /
     //   步进 5 校验；非法整次拒绝，不截断、不钳制）。
     final estimated = readEstimatedMinutesArg(args);
@@ -1242,7 +1245,7 @@ class ScheduleUpdateTool extends _ScheduleTool {
       channel: reminder?['channel'],
       mode: reminder?['mode'],
     );
-    if (alarmError != null)
+    if (alarmError != null) {
       return ToolResult(
         status: ToolStatus.failed,
         card: failureCard(
@@ -1251,8 +1254,10 @@ class ScheduleUpdateTool extends _ScheduleTool {
           reason: alarmError,
         ),
       );
+    }
     final outcome = await commands.update(
       event.id,
+      expectedEvent: ctx.expectedSchedule ?? event,
       title: asString(args['title'])?.trim(),
       startDate: startDate,
       startTime: startTime,

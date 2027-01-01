@@ -719,10 +719,15 @@ class ScheduledTaskCommands {
   }
 
   /// 暂停一条任务（到点不执行、只记错过；设计 §3.3 :583、§3.5）。
-  Future<ScheduledTaskChangeResult> pause(String taskId) async {
+  Future<ScheduledTaskChangeResult> pause(
+    String taskId, {
+    ScheduledTaskRecord? expected,
+  }) async {
     final target = await engineOrNull();
     if (target == null) return ScheduledTaskChangeResult.engineMissing(taskId);
-    return _changeResult(await target.pauseTask(taskId: taskId));
+    return _changeResult(
+      await target.pauseTask(taskId: taskId, expected: expected),
+    );
   }
 
   /// 恢复一条任务。
@@ -732,23 +737,30 @@ class ScheduledTaskCommands {
   Future<ScheduledTaskChangeResult> resume(
     String taskId, {
     bool? catchUp,
+    ScheduledTaskRecord? expected,
   }) async {
     final target = await engineOrNull();
     if (target == null) return ScheduledTaskChangeResult.engineMissing(taskId);
     return _changeResult(
-      await target.resumeTask(taskId: taskId, catchUp: catchUp),
+      await target.resumeTask(
+        taskId: taskId,
+        catchUp: catchUp,
+        expected: expected,
+      ),
     );
   }
 
   /// 确认补跑一次（确认卡事件带来的 confirmationId；凭证复核在引擎里）。
   Future<ScheduledTaskChangeResult> confirmResume(
     String taskId,
-    String confirmationId,
-  ) async {
+    String confirmationId, {
+    ScheduledTaskRecord? expected,
+  }) async {
     final target = await engineOrNull();
     if (target == null) return ScheduledTaskChangeResult.engineMissing(taskId);
     return _changeResult(
       await target.confirmResumeCatchUp(
+        expected: expected,
         taskId: taskId,
         confirmationId: confirmationId,
       ),
@@ -758,10 +770,13 @@ class ScheduledTaskCommands {
   /// 手动执行一次（真发提醒 / 真建待办 / 真建日程，并写执行结果）。
   ///
   /// 不改变 `nextRunAt`（读侧投影仍按触发规则算，设计 §3.3 :584）。
-  Future<ScheduledTaskChangeResult> runNow(String taskId) async {
+  Future<ScheduledTaskChangeResult> runNow(
+    String taskId, {
+    ScheduledTaskRecord? expected,
+  }) async {
     final target = await engineOrNull();
     if (target == null) return ScheduledTaskChangeResult.engineMissing(taskId);
-    final run = await target.runTaskNow(taskId: taskId);
+    final run = await target.runTaskNow(taskId: taskId, expected: expected);
     return ScheduledTaskChangeResult(
       ok: run.isExecuted,
       state: run.verdict,

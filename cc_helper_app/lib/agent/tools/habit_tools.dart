@@ -28,6 +28,9 @@ import '../tool_registry.dart';
 import '../commands/command_outcome.dart';
 import '../commands/habit_commands.dart';
 
+export '../commands/habit_commands.dart'
+    show kWaterDayMaxMl, kExerciseDayMaxMinutes, kExerciseDayMaxCount;
+
 /// 习惯工具族（9 项：7 项习惯 + P1-4 喝水 / 运动记量 2 项）。
 class HabitTools {
   /// 构造工具族（无状态）。
@@ -79,6 +82,10 @@ abstract class _HabitTool extends ToolSpec {
         return '习惯数据没能写进去，可以再试一次。';
       case errHabitDayChanged:
         return '日期已变化，本次未写入。请核对今天的日期后重试。';
+      case errWaterLimit:
+        return '今天累计喝水最多记 10000 毫升，这次加上就超了。';
+      case errExerciseLimit:
+        return '今天累计运动最多记 1440 分钟、99 次，这次加上就超了。';
       case errHabitAmountChanged:
         return '请在习惯详情的日历中核对累计用量后再清除。';
       case errHabitNameEmpty:
@@ -360,7 +367,11 @@ class HabitCheckInTool extends _HabitTool {
     final (habit, cardResult) = await resolveTarget(commands, args);
     if (cardResult != null) return cardResult;
     if (habit == null) return failOf(CommandOutcome.reasonNotFound);
-    final outcome = await commands.checkIn(habit.id, expectedDay: today);
+    final outcome = await commands.checkIn(
+      habit.id,
+      expectedDay: today,
+      expectedName: ctx.expectedHabitName,
+    );
     if (!outcome.ok) return failOf(outcome.reason);
     final already = outcome.data! as Map<String, dynamic>;
     final alreadyChecked = already['alreadyChecked'] == true;
@@ -521,9 +532,7 @@ class HabitQueryTool extends _HabitTool {
           for (final habit in shown)
             CardRow(
               title: habit.name,
-              value: progress.todayFor(habit.id) != null
-                  ? '今天已打卡'
-                  : '今天还没打卡',
+              value: progress.todayFor(habit.id) != null ? '今天已打卡' : '今天还没打卡',
               tag: () {
                 final streak = progress.streak(habit);
                 return streak > 0 ? '连续 $streak 天' : null;
@@ -782,20 +791,11 @@ const int kWaterMlPerCup = 250;
 /// 单次记水上限（毫升；5000 ml = 20 杯）。
 const int kWaterSingleMaxMl = 5000;
 
-/// 当天累计喝水上限（毫升；超限拒绝，不落库）。
-const int kWaterDayMaxMl = 10000;
-
 /// 单次运动时长上限（分钟）。
 const int kExerciseSingleMaxMinutes = 600;
 
-/// 当天累计运动时长上限（分钟；超限拒绝，不落库）。
-const int kExerciseDayMaxMinutes = 1440;
-
 /// 单次运动次数上限（次）。
 const int kExerciseSingleMaxCount = 10;
-
-/// 当天累计运动次数上限（次）。
-const int kExerciseDayMaxCount = 99;
 
 /// 毫升 → 杯数展示（1 位小数；**只展示，不另存**）。
 String waterCupsLabel(int ml) =>
@@ -869,22 +869,14 @@ class HabitWaterLogTool extends _HabitTool {
     if (habit == null) {
       return failOf(readFailure ?? CommandOutcome.reasonReadFailed);
     }
-    final (_, checkins) = await readAll(commands);
-    final todayBefore = _todayCheckIn(habit.id, checkins, today);
-    final beforeMl = todayBefore?.amount ?? 0;
-    if (beforeMl + ml > kWaterDayMaxMl) {
-      return ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.habits,
-          summary: '这条没记上',
-          reason: '今天累计喝水最多记 10000 毫升，这次加上就超了。',
-        ),
-      );
-    }
-    final outcome = await commands.checkInWithAmount(habit.id, expectedDay: today, amount: ml);
+    final outcome = await commands.checkInWithAmount(
+      habit.id,
+      expectedDay: today,
+      amount: ml,
+    );
     if (!outcome.ok) return failOf(outcome.reason);
-    final totalMl = (outcome.data! as Map<String, dynamic>)['totalAmount'] as int;
+    final totalMl =
+        (outcome.data! as Map<String, dynamic>)['totalAmount'] as int;
     final (_, checkinsAfter) = await readAll(commands);
     final streak = HabitProgress(
       checkinsAfter.where((c) => c.habitId == habit.id),
@@ -1002,21 +994,6 @@ class HabitExerciseLogTool extends _HabitTool {
     );
     if (habit == null) {
       return failOf(readFailure ?? CommandOutcome.reasonReadFailed);
-    }
-    final (_, checkins) = await readAll(commands);
-    final todayBefore = _todayCheckIn(habit.id, checkins, today);
-    final beforeMinutes = todayBefore?.amount ?? 0;
-    final beforeCount = todayBefore?.count ?? 0;
-    if (beforeMinutes + minutes > kExerciseDayMaxMinutes ||
-        beforeCount + count > kExerciseDayMaxCount) {
-      return ToolResult(
-        status: ToolStatus.failed,
-        card: failureCard(
-          module: CardModule.habits,
-          summary: '这条没记上',
-          reason: '今天累计运动最多记 1440 分钟、99 次，这次加上就超了。',
-        ),
-      );
     }
     final outcome = await commands.checkInWithAmount(
       habit.id,

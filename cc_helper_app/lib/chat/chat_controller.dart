@@ -69,6 +69,9 @@ import '../agent/agent_loop.dart';
 import '../agent/briefing.dart';
 import '../agent/cards.dart';
 import '../agent/commands/scheduled_task_commands.dart';
+import '../agent/tools/scheduled_task_tools.dart'
+    show scheduledTaskActionLabel, scheduledTaskTriggerLabel;
+import '../core_logic/scheduled_task/scheduled_task.dart';
 import '../agent/ledger_budget_briefing.dart';
 import '../agent/personal_memory_context.dart';
 import '../memory/personal_memory.dart';
@@ -111,10 +114,25 @@ import '../agent/serial_send_queue.dart';
 import '../agent/tool_executor.dart';
 import '../agent/tool_policy.dart';
 import '../agent/tool_registry.dart';
-import '../agent/tools/ledger_tools.dart' show parseLedgerAmountFen;
-import '../agent/tools/notes_tools.dart' show NotesNoteView, NotesQueryTool;
+import '../agent/tools/ledger_tools.dart'
+    show parseLedgerAmountFen, formatMoney;
+import '../agent/tools/ledger_budget_tools.dart'
+    show subscriptionIdentityLabel, subscriptionPeriodLabel;
+import '../agent/commands/ledger_budget_commands.dart'
+    show validateSubscriptionName, ledgerBudgetReasonText, hasOverlappingBudget;
+import '../core_logic/ledger/budget.dart' as budget_rules;
+import '../agent/tools/notes_tools.dart'
+    show NotesNoteView, NotesQueryTool, NotesAddTool;
 import '../agent/tools/schedule_tools.dart' show ScheduleQueryTool;
-import '../storage/envelope.dart' show ScheduleEvent;
+import '../storage/envelope.dart' show ScheduleEvent, Note, Habit, Subscription;
+import '../agent/commands/habit_commands.dart'
+    show validateHabitName, habitAmountError;
+import '../agent/tools/habit_tools.dart' as habit_tools;
+import '../agent/tools/weight_tools.dart'
+    show normalizeWeightGrams, weightUnitLabel;
+import '../core_logic/weight/weight.dart' show weightValidateNote;
+import '../core_logic/sleep/sleep.dart' as sleep_rules;
+import '../agent/commands/notes_commands.dart' show NotesCommands;
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/memory/preference_candidate_rules.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
@@ -142,6 +160,7 @@ import '../notify/review_runtime.dart';
 import '../notify/outreach_runtime.dart';
 import '../outreach/conversation.dart';
 import '../storage/change_signal.dart';
+import '../storage/raw_store.dart' show sameRaw;
 
 import 'package:outreach_android/outreach_android.dart';
 
@@ -169,7 +188,12 @@ import 'local_weekday_reply.dart';
 import 'local_command.dart';
 import 'notes_egress_prefs.dart';
 import 'prompts.dart';
+import 'action_draft.dart';
+import 'schedule_draft.dart';
+import 'local_reminder.dart';
+import 'reminder_draft.dart';
 import 'reminder_request.dart';
+import 'action_routing.dart';
 import 'voice_playback_service.dart';
 import 'voice_submission.dart';
 
@@ -181,6 +205,13 @@ export '../storage/storage_session.dart' show storageSessionProvider;
 import 'action_constraints.dart';
 
 part 'device_chat.dart';
+part 'action_turn.dart';
+part 'action_preview.dart';
+part 'record_actions.dart';
+part 'health_actions.dart';
+part 'budget_actions.dart';
+part 'task_actions.dart';
+part 'kit_actions.dart';
 part 'business_follow_up.dart';
 part 'turn_models.dart';
 part 'special_models.dart';
@@ -192,6 +223,10 @@ class _Draft {
     this.replyId,
     this.userId, {
     this.task,
+    this.draft,
+    this.candidates,
+    this.saved = false,
+    this.replacingCard,
     this.rows,
     this.item,
     this.pendingId,
@@ -199,15 +234,26 @@ class _Draft {
     this.focus,
   });
   final _Focus? focus;
+  final bool saved;
   final LocalRow? query;
   final String replyId, userId;
   final ReminderRequest? task;
+  final ActionDraft? draft;
+  final List<_Choice>? candidates;
+  ActionScope? get scope => ActionScope.values
+      .where((s) => s.actions.contains(draft?.action))
+      .firstOrNull;
+  final String? replacingCard;
   final List<LocalRow>? rows;
   final String? item, pendingId;
   _Draft withUser(String id) => _Draft(
     replyId,
     id,
     task: task,
+    draft: draft,
+    candidates: candidates,
+    saved: saved,
+    replacingCard: replacingCard,
     rows: rows,
     item: item,
     pendingId: pendingId,
@@ -621,7 +667,9 @@ class AlertFocusNotifier extends Notifier<String?> {
 }
 
 class _PendingChatSubmission {
-  _PendingChatSubmission(this.id, {this.ready = false});
+  _PendingChatSubmission(this.id, this.submittedAt, {this.ready = false});
+
+  final DateTime submittedAt;
 
   final String id;
   bool ready;
@@ -649,6 +697,8 @@ class ChatController extends Notifier<ChatState> {
   String? _deviceTurn;
   final _deviceVectors = MemoryVectors();
   _Draft? _draft;
+  final _reminderGuards = <String, ActionDraft>{};
+  String? _editingReminder;
 
   // 排队发送时，上一轮回复可能出现在下一条用户气泡之后，以处理顺序绑定。
   final _businessGuards = <String, _Focus>{};
@@ -775,6 +825,7 @@ class ChatController extends Notifier<ChatState> {
         text.trim() == '今天') {
       final current = _currentDraft(before: before);
       if (current?.task != null ||
+          current?.draft != null ||
           current?.query?.$1 == 'todo.query' ||
           current?.query?.$1 == 'schedule.query') {
         return null;
@@ -987,6 +1038,8 @@ class ChatController extends Notifier<ChatState> {
     _deviceProposal = null;
     _businessGuards.clear();
     _submittedPools.clear();
+    _reminderGuards.clear();
+    _editingReminder = null;
     _localOnlyTurns.clear();
     _voicePreviewTurns.clear();
     _dispatchTasks.clear();
@@ -1278,7 +1331,13 @@ class ChatController extends Notifier<ChatState> {
     );
     state = state.copyWith(draft: '');
 
-    _pendingSends.add(_PendingChatSubmission(id, ready: true));
+    _pendingSends.add(
+      _PendingChatSubmission(
+        id,
+        ref.read(briefingClockProvider)(),
+        ready: true,
+      ),
+    );
     unawaited(_drainPendingSends());
     return null;
   }
@@ -1311,7 +1370,10 @@ class ChatController extends Notifier<ChatState> {
       voiceDuration: submission.duration,
       voiceStatus: VoiceMessageStatus.processing,
     );
-    final pending = _PendingChatSubmission(id);
+    final pending = _PendingChatSubmission(
+      id,
+      ref.read(briefingClockProvider)(),
+    );
     _pendingSends.add(pending);
     _append(entry);
     _persistVoiceEntry(entry, append: true);
@@ -1345,7 +1407,16 @@ class ChatController extends Notifier<ChatState> {
     }
     final current = _find(id);
     if (current == null || current.status == ChatStatus.abandoned) return null;
-    final text = result.text.trim();
+    final original = result.original;
+    final pool = _submittedPools[id];
+    final text =
+        original != null &&
+            pool?.hasAiActions == true &&
+            (actionTopic(pool, original) != null ||
+                _draft?.draft != null ||
+                actionTopic(pool, result.text) != null)
+        ? original.trim()
+        : result.text.trim();
     if (refusesCloud(text)) _localOnlyTurns.add(id);
     final tooLong = result.tooLong || text.runes.length > kMaxInputChars;
     final reason =
@@ -1475,7 +1546,7 @@ class ChatController extends Notifier<ChatState> {
               try {
                 modelCalls.timing(entry.id)?.mark(TurnStage.dispatch);
                 await runZoned(
-                  () => _dispatchEntry(entry),
+                  () => _dispatchEntry(entry, pending.submittedAt),
                   zoneValues: {TurnTiming: modelCalls.timing(entry.id)},
                 );
               } finally {
@@ -1515,7 +1586,7 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  Future<void> _dispatchEntry(ChatEntry entry) async {
+  Future<void> _dispatchEntry(ChatEntry entry, DateTime submittedAt) async {
     if (_disposed) return;
     final generation = _lifecycleGeneration;
     final id = entry.id;
@@ -1523,6 +1594,20 @@ class ChatController extends Notifier<ChatState> {
     if (_actionDone != null) await _actionDone!.future;
     if (_turnCancelled(id, generation: generation)) return;
     final prior = entry.attachments.isEmpty ? _currentDraft(before: id) : null;
+    if (prior?.candidates != null &&
+        await _selectCandidate(entry, prior!, generation)) {
+      return;
+    }
+    final scope = _actionScope(entry, prior);
+    if (scope != null) {
+      if (prior != null &&
+          _localOnlyTurns.contains(prior.userId) &&
+          (prior.draft != null || prior.task != null)) {
+        _localOnlyTurns.add(id);
+      }
+      await _startActionTurn(entry, prior, generation, submittedAt, scope);
+      return;
+    }
     if (entry.attachments.isEmpty &&
         focusedMaterialTask(text) == null &&
         !NotesIntentGate.detect(text).authorized) {
@@ -1550,7 +1635,7 @@ class ChatController extends Notifier<ChatState> {
       if (entry.voiceStatus != null) _persistVoiceEntry(_find(id)!);
       if (LocalCommand.cancel(text)) {
         if (prior.pendingId != null) _cancelConfirmation(prior.pendingId!);
-        if (prior.focus?.saved == true) {
+        if (prior.saved || prior.focus?.saved == true) {
           _appendAgentReply('已结束接续，之前保存的记录保留。', private: true);
           return;
         }
@@ -4013,7 +4098,7 @@ class ChatController extends Notifier<ChatState> {
         final id = action.payload['confirmationId'];
         if (id is! String ||
             _currentDraft()?.pendingId != id ||
-            _draft?.task == null) {
+            _draft?.task == null && _draft?.draft == null) {
           _appendAgentReply('请核对此卡。为避免改错，复杂或已过期的待办请取消后重新添加。', private: true);
           return;
         }
@@ -4220,7 +4305,10 @@ class ChatController extends Notifier<ChatState> {
   /// 执行已登记的确认单。仅成功提交的单条删除可以提供撤销。
   Future<bool> confirmAndRun(String confirmationId) async {
     final generation = _lifecycleGeneration;
-    if (!_confirmationInFlight.add(confirmationId)) return false;
+    if (_editingReminder == confirmationId ||
+        !_confirmationInFlight.add(confirmationId)) {
+      return false;
+    }
     try {
       final registry = ref.read(confirmationRegistryProvider);
       final pending = registry.byId(confirmationId);
@@ -4233,6 +4321,19 @@ class ChatController extends Notifier<ChatState> {
                 (e) => e.role == ChatRole.user && e.status == ChatStatus.queued,
               )) {
         return false;
+      }
+      final reminder = _reminderGuards[confirmationId];
+      if (reminder != null) {
+        final now = ref.read(briefingClockProvider)();
+        final issue = reminder.check(now).question;
+        if (issue != null ||
+            reminder.anchor.timeZoneOffset != now.timeZoneOffset ||
+            todayIso(reminder.anchor) != todayIso(now)) {
+          _confirmationInFlight.remove(confirmationId);
+          _cancelConfirmation(confirmationId);
+          _appendAgentReply(issue ?? '日期或时区已变化，请重新核对时间。', private: true);
+          return false;
+        }
       }
       final guard = _businessGuards[confirmationId];
       if (guard != null) {
@@ -4266,6 +4367,14 @@ class ChatController extends Notifier<ChatState> {
       final ctx = _toolContext(
         messageId: pending.messageId.isEmpty ? _nextId() : pending.messageId,
         source: _find(pending.messageId)?.source ?? RecordSource.manual,
+        expectedRecord:
+            guard?.kind == _Kind.task &&
+                pending.toolId == 'scheduled_task.resume'
+            ? guard!.items.single
+            : null,
+        expectedPeak: guard?.kind == _Kind.weight
+            ? guard!.items.single.peak
+            : null,
         confirmationId: confirmationId,
       );
       final result = await ref
@@ -4283,6 +4392,23 @@ class ChatController extends Notifier<ChatState> {
         timing?.mark(TurnStage.saved);
       } else if (timing != null) {
         timing.failures++;
+      }
+      _reminderGuards.remove(confirmationId);
+      // 失败卡替换确认卡后，旧凭证不能在权限恢复后再次生效。
+      if (pending.toolId == 'todo.add' && result.status == ToolStatus.failed) {
+        final draft = _draft;
+        registry.consume(confirmationId);
+        if (result.data?['alarmBlocked'] == true &&
+            draft != null &&
+            draft.pendingId == confirmationId &&
+            draft.draft is ReminderDraft) {
+          _draft = _Draft(
+            draft.replyId,
+            draft.userId,
+            draft: draft.draft,
+            replacingCard: draft.replyId,
+          );
+        }
       }
       _onToolResult(result, confirmationId: confirmationId);
       if (guard != null &&
@@ -4304,8 +4430,15 @@ class ChatController extends Notifier<ChatState> {
     if (_confirmationInFlight.contains(confirmationId)) return;
     final registry = ref.read(confirmationRegistryProvider);
     final pending = registry.byId(confirmationId);
+    _reminderGuards.remove(confirmationId);
     if (pending == null) return;
     _businessGuards.remove(confirmationId);
+    if (pending.toolId == 'scheduled_task.add') {
+      ref
+          .read(toolServicesProvider)
+          .scheduledTaskCommands
+          ?.dropDraft(confirmationId);
+    }
     registry.consume(confirmationId);
     final executor = ref.read(toolExecutorProvider);
     final spec = executor.registry.byId(pending.toolId);
@@ -4514,6 +4647,9 @@ class ChatController extends Notifier<ChatState> {
 
   /// 构造工具执行上下文（受控依赖 + 录入来源 + 设备本地日）。
   ToolContext _toolContext({
+    ScheduleEvent? expectedSchedule,
+    _Choice? expectedRecord,
+    WeightPeak? expectedPeak,
     required String messageId,
     required RecordSource source,
     String? confirmationId,
@@ -4525,6 +4661,14 @@ class ChatController extends Notifier<ChatState> {
       messageId: messageId,
       confirmationId: confirmationId,
       confirmTodoAdd: true,
+      expectedSchedule: expectedSchedule,
+      expectedNote: expectedRecord?.note,
+      expectedItem: expectedRecord?.item,
+      expectedPeak: expectedPeak,
+      expectedHabitName: expectedRecord?.habit?.name,
+      expectedSubscription: expectedRecord?.subscription,
+      expectedBudget: expectedRecord?.budget,
+      expectedTask: expectedRecord?.task,
     );
   }
 

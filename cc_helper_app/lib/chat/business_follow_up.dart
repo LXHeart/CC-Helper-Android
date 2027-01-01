@@ -19,12 +19,28 @@ class _Choice {
     this.label,
     Object value, {
     this.event,
+    this.note,
+    this.item,
+    this.peak,
+    this.habit,
+    this.subscription,
+    this.task,
+    this.budget,
     this.minutes,
+    this.night,
     this.mixed = false,
   }) : version = jsonEncode(value);
   final String id, label, version;
   final ScheduleEvent? event;
+  final Note? note;
+  final ExpiryRecord? item;
+  final WeightPeak? peak;
+  final Habit? habit;
+  final Subscription? subscription;
+  final ScheduledTaskRecord? task;
+  final ({String key, int? cents})? budget;
   final int? minutes;
+  final DateTime? night;
   final bool mixed;
 }
 
@@ -215,12 +231,7 @@ extension _BusinessChat on ChatController {
         }
         return [
           for (final s in state.subscriptions)
-            if (s.name == f.term)
-              _Choice(
-                s.id,
-                '${s.name} · ${(s.amountCents / 100).toStringAsFixed(2)} 元 · ${s.active ? "启用中" : "已暂停"}',
-                s.toMap(),
-              ),
+            if (s.name == f.term) _subscriptionChoice(s),
         ];
       case _Kind.expiry:
         final items = await db.expiry.list(
@@ -252,62 +263,17 @@ extension _BusinessChat on ChatController {
         if (!result.ok) throw const FormatException();
         return [
           for (final v in result.tasks)
-            if (v.id == f.term) _Choice(v.id, v.title, v.toMap()),
+            if (v.id == f.term) _taskChoice(v),
         ];
       case _Kind.weight:
         final month = todayIso(DateTime(now.year, now.month - 1))
             .substring(0, 7);
-        final rows = (await db.weight.list()).where(
-          (w) => w.dateKey.startsWith('$month-'),
-        );
-        final high = rows.fold<int>(0, (m, w) => math.max(m, w.grams));
-        final tied =
-            rows.where((v) => v.grams == high).map((v) => v.id).toList()
-              ..sort();
         return [
-          for (final w in rows)
-            if (w.grams == high)
-              _Choice(w.id, '${w.dateKey} · ${w.grams / 1000} 千克', [
-                tied,
-                w.dateKey,
-                w.grams,
-                w.note,
-                w.createdAt,
-                w.edited,
-                w.source.name,
-                w.unit,
-              ]),
+          for (final p in WeightPeak.select(await db.weight.list(), month))
+            _Choice(p.entry.id, _weightLabel(p.entry), p.version, peak: p),
         ];
       case _Kind.sleep:
-        final hits = <_Choice>[];
-        var max = -1;
-        for (final v in await db.sleep!.list()) {
-          final wake = parseIsoDate(v.dateKey)!;
-          final bed = addDays(
-            wake,
-            v.bedtime.compareTo(v.wakeTime) > 0 ? -1 : 0,
-          );
-          final hm = v.bedtime.split(':');
-          final mins = int.parse(hm.first) * 60 + int.parse(hm.last);
-          final night = addDays(bed, mins < 720 ? -1 : 0);
-          final rank = (mins + 720) % 1440;
-          if (night.isBefore(addDays(monday, -7)) ||
-              !night.isBefore(monday) ||
-              rank < max) {
-            continue;
-          }
-          if (rank > max) hits.clear();
-          max = rank;
-          hits.add(
-            _Choice(
-              v.id,
-              '${todayIso(night)} 夜 · ${todayIso(bed)} ${v.bedtime} 入睡',
-              [v.dateKey, v.bedtime, v.wakeTime, v.minutes],
-              minutes: v.minutes,
-            ),
-          );
-        }
-        return hits;
+        return _latestBedtimes(await db.sleep!.list(), monday);
       default:
         return [];
     }
@@ -317,7 +283,12 @@ extension _BusinessChat on ChatController {
     if (f.items.isEmpty) return true;
     final old = f.items.single;
     final current = await _choices(f);
-    return current.any((v) => v.id == old.id && v.version == old.version);
+    return current.any(
+      (v) =>
+          v.id == old.id &&
+          v.version == old.version &&
+          v.peak?.tiedIds == old.peak?.tiedIds,
+    );
   }
 
   Future<void> _rememberTask(String id, _Focus guard, int generation) async {
@@ -333,6 +304,10 @@ extension _BusinessChat on ChatController {
         _draft!.replyId,
         _draft!.userId,
         focus: focus.select(items, saved: true),
+        draft: _draft!.draft is _TaskDraft
+            ? (_draft!.draft as _TaskDraft).bind(items.single)
+            : null,
+        saved: true,
       );
     } on Object {
       // 确认已成功，读回失败仅放弃接续。
@@ -416,7 +391,15 @@ extension _BusinessChat on ChatController {
             if (!valid() || !await _unchanged(original) || !valid()) {
               return const LocalAnswer(changed);
             }
-            final result = await _deviceExecute(entry, tool, args, valid);
+            final result = await _deviceExecute(
+              entry,
+              tool,
+              args,
+              valid,
+              expectedRecord: original.kind == _Kind.subscription
+                  ? original.items.single
+                  : null,
+            );
             if (result == ToolStatus.ok) {
               timing?.mark(TurnStage.saved);
             } else if (result != ToolStatus.confirmPending && timing != null) {

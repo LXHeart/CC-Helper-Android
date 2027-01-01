@@ -344,6 +344,72 @@ class PoolProvider {
   };
 }
 
+/// 每类操作独立授权。只允许模型提议本类动作。
+enum ActionScope {
+  /// 待办和独立闹钟。
+  reminder('待办和闹钟', ['todo.add', 'alarm.set']),
+
+  /// 新建和调整日程。
+  schedule('日程', ['schedule.add', 'schedule.update']),
+
+  /// 单笔收支。
+  ledger('记账', ['ledger.add']),
+
+  /// 笔记存取，不包含根据原文回答问题。
+  notes('笔记', ['notes.query', 'notes.add', 'notes.append', 'notes.update']),
+
+  /// 查询、登记物品及修改期限。
+  expiry('物品', ['expiry.query', 'expiry.add', 'expiry.update']),
+
+  /// 每日习惯及当日打卡和记量。
+  habit('习惯', [
+    'habit.add',
+    'habit.query',
+    'habit.check_in',
+    'habit.water_log',
+    'habit.exercise_log',
+  ]),
+
+  /// 查询、记录体重及经确认删除上月最高记录。
+  weight('体重', ['weight.add', 'weight.query', 'weight.delete']),
+
+  /// 查询睡眠和记录起止时间。
+  sleep('睡眠', ['sleep.add', 'sleep.query']),
+
+  /// 周期总预算的设置和查询。
+  budget('预算', ['ledger.budget.set', 'ledger.budget.query']),
+
+  /// 登记、查询与暂停或恢复订阅，不含账单操作。
+  subscription('订阅', [
+    'ledger.subscription.add',
+    'ledger.subscription.query',
+    'ledger.subscription.setActive',
+  ]),
+
+  /// 到点执行的本机任务，补跑另行确认。
+  task('定时任务', [
+    'scheduled_task.add',
+    'scheduled_task.query',
+    'scheduled_task.pause',
+    'scheduled_task.resume',
+    'scheduled_task.run',
+  ]),
+
+  /// 仅允许本机工具箱中的计算和查询。
+  kit('工具箱', ['kit.calc', 'kit.finance', 'kit.text', 'kit.life']);
+
+  const ActionScope(this.label, this.actions);
+
+  /// 设置页展示名称。
+  final String label;
+
+  /// 本用途允许提议的工具编号。
+  final List<String> actions;
+
+  /// 沿用旧版待办的 reminderTarget，新增用途各自保存。
+  String get key => '${name}Target';
+}
+
 /// 某一时刻的模型目录与任务分配。发送期间必须保持同一快照。
 class ModelPoolConfig {
   /// 空配置没有任何云端授权。
@@ -352,6 +418,7 @@ class ModelPoolConfig {
     this.assignments = const {},
     this.needsLegacyChoice = false,
     this.rulePreferences = false,
+    this._actionScopes = const {},
     this._permissions = const {},
     this._revisions = const {},
   });
@@ -462,6 +529,13 @@ class ModelPoolConfig {
       return ModelPoolConfig(
         providers: pool.providers,
         assignments: pool.assignments,
+        actionScopes: Set.unmodifiable({
+          for (final scope in ActionScope.values)
+            if (version == 4 &&
+                pool._actionBinding != null &&
+                json[scope.key] == pool._actionBinding)
+              scope,
+        }),
         rulePreferences: version < 4
             ? choices.containsKey(AiCapability.preference)
             : json['rulePreferences'] == true,
@@ -511,6 +585,51 @@ class ModelPoolConfig {
 
   /// 明确的偏好可只由本机规则识别，无需分配模型。
   final bool rulePreferences;
+  final Set<ActionScope> _actionScopes;
+
+  /// 优先使用专门分配的意图模型。未分配时才使用工具模型。
+  AiCapability get actionCapability =>
+      assignmentFor(AiCapability.intent) != null
+      ? AiCapability.intent
+      : AiCapability.tools;
+
+  String? get _actionBinding {
+    final cap = actionCapability;
+    final target = assignmentFor(cap);
+    final provider = providerFor(cap);
+    return target == null
+        ? null
+        : jsonEncode([
+            cap.name,
+            target,
+            provider?.baseUrl,
+            provider?.protocol.name,
+          ]);
+  }
+
+  /// 仅在用户为当前接收方明确开启后，才将原先本机处理的指令交给模型。
+  bool allowsAction(ActionScope scope) =>
+      _actionScopes.contains(scope) && permits(actionCapability);
+
+  /// 是否授权当前模型理解待办与闹钟。
+  bool get aiReminders => allowsAction(ActionScope.reminder);
+
+  /// 是否开启任一业务草稿。
+  bool get hasAiActions =>
+      _actionScopes.isNotEmpty && permits(actionCapability);
+
+  /// 单独设置待办和闹钟，保留其他用途。
+  ModelPoolConfig withAiReminders(bool enabled) => withActions({
+    ..._actionScopes.where((s) => s != ActionScope.reminder),
+    if (enabled) ActionScope.reminder,
+  });
+
+  /// 完整替换本接收方的草稿授权。
+  ModelPoolConfig withActions(Set<ActionScope> scopes) => _copy(
+    actionScopes: permits(actionCapability)
+        ? Set.unmodifiable(scopes)
+        : const {},
+  );
   final Map<AiCapability, String> _permissions;
   final Map<AiCapability, int> _revisions;
 
@@ -538,7 +657,10 @@ class ModelPoolConfig {
     final permissions = {..._permissions}..remove(cap);
     final key = _recipient(cap);
     if (granted && key != null) permissions[cap] = key;
-    return _copy(permissions: Map.unmodifiable(permissions));
+    final next = _copy(permissions: Map.unmodifiable(permissions));
+    return cap == actionCapability && !next.permits(cap)
+        ? next.withActions(const {})
+        : next;
   }
 
   /// 创建独立的新配置，接收方改变时清除原授权。
@@ -553,8 +675,11 @@ class ModelPoolConfig {
       rulePreferences: rulePreferences ?? this.rulePreferences,
       revisions: _revisions,
     );
-    if (_permissions.isEmpty) return next;
+
     return next._copy(
+      actionScopes: _actionBinding == next._actionBinding
+          ? _actionScopes
+          : const {},
       permissions: Map.unmodifiable({
         for (final entry in _permissions.entries)
           if (entry.value == next._recipient(entry.key)) entry.key: entry.value,
@@ -563,12 +688,14 @@ class ModelPoolConfig {
   }
 
   ModelPoolConfig _copy({
+    Set<ActionScope>? actionScopes,
     Map<AiCapability, String>? permissions,
     Map<AiCapability, int>? revisions,
   }) => ModelPoolConfig(
     providers: providers,
     assignments: assignments,
     rulePreferences: rulePreferences,
+    actionScopes: actionScopes ?? _actionScopes,
     permissions: permissions ?? _permissions,
     revisions: revisions ?? _revisions,
   );
@@ -585,6 +712,9 @@ class ModelPoolConfig {
       cap == AiCapability.asr ? null : provider?.compressionThreshold,
       permits(cap),
       cap == AiCapability.preference && rulePreferences,
+      cap == actionCapability
+          ? ActionScope.values.where(allowsAction).join(',')
+          : '',
     );
   }
 
@@ -729,6 +859,8 @@ class ModelPoolConfig {
   Map<String, Object?> toJson() => {
     'routingVersion': 4,
     'rulePreferences': rulePreferences,
+    for (final scope in ActionScope.values)
+      if (allowsAction(scope)) scope.key: _actionBinding,
     'permissions': {
       for (final e in _permissions.entries)
         if (e.value == _recipient(e.key)) e.key.name: e.value,

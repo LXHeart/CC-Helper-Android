@@ -39,6 +39,8 @@ import 'today/today_page.dart';
 import 'today/daily_plan_page.dart';
 import 'today/scheduled_task_center_page.dart';
 import 'tools/local_tools_page.dart';
+import 'tools/local_tool_registry.dart' show registerLocalTools;
+import 'chat/nav_intent.dart' show ChatNavTarget;
 import 'memory/personal_memory_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_preferences.dart';
@@ -159,6 +161,11 @@ final _islandRoutes = <String, WidgetBuilder>{
   IslandDestination.today.route: (_) => const TodayPage(),
   IslandDestination.plan.route: (_) => const DailyPlanPage(),
   IslandDestination.tools.route: (_) => const LocalToolsPage(),
+  for (final item in registerLocalTools())
+    if (ChatNavTarget.values.any(
+      (target) => target.route == '/tools/${item.id}',
+    ))
+      '/tools/${item.id}': item.builder,
   IslandDestination.tasks.route: (_) => const ScheduledTaskCenterPage(),
   '/budget': (_) => budgetPage,
   for (final destination in islandDefaultOrder)

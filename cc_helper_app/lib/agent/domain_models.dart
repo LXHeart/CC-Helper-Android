@@ -1,4 +1,5 @@
 import '../core_logic/sleep/device_timing.dart';
+
 // ============================================================================
 // agent/domain_models.dart —— 工具层领域模型
 // ----------------------------------------------------------------------------
@@ -202,6 +203,27 @@ class ExpiryRecord {
 
   /// 本机记录图片引用（最多三张；只存应用私有文件名）。
   final List<String> images;
+
+  /// 对照用户选择时的物品版本，日期、归属、处理状态或图片变化均须重新核对。
+  bool sameVersion(ExpiryRecord other) =>
+      id == other.id &&
+      name == other.name &&
+      categoryId == other.categoryId &&
+      categoryName == other.categoryName &&
+      productionDate == other.productionDate &&
+      shelfLifeValue == other.shelfLifeValue &&
+      shelfLifeUnit == other.shelfLifeUnit &&
+      openDate == other.openDate &&
+      openLifeValue == other.openLifeValue &&
+      openLifeUnit == other.openLifeUnit &&
+      directExpiryDate == other.directExpiryDate &&
+      ackAt == other.ackAt &&
+      handledAt == other.handledAt &&
+      createdAt == other.createdAt &&
+      images.length == other.images.length &&
+      images.asMap().entries.every(
+        (entry) => other.images[entry.key] == entry.value,
+      );
 
   /// 复制一份并替换给定字段。
   ExpiryRecord copyWith({
