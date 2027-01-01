@@ -52,6 +52,25 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     });
 
+    test('餐费和补充的付款方式均按语音定稿直接交付，不调用润色', () async {
+      final delivered = <String>[];
+      final words = ['昨天下午吃饭花了二十块钱 你帮我记一下', '微信支付的'];
+      final ctrl = VoiceInputController(
+        recorder: FakeVoiceRecorder(),
+        asrClient: FakeAsrClient(),
+        routing: () => container.read(voiceRoutingProvider),
+        localRecognition: (_) async => words[delivered.length],
+        localPolisher: () => fail('完整的记账指令不应再润色'),
+      )..onRecognized = delivered.add;
+      addTearDown(ctrl.dispose);
+      for (final _ in words) {
+        await ctrl.press();
+        await ctrl.release();
+      }
+      expect(delivered, words);
+      expect(calls, isEmpty);
+    });
+
     test('使用短文本接口，限制输出并转义转写中的模板', () async {
       final local = container.read(localVoicePolisherProvider)!;
       result.complete(utf8.encode('今天很冷。'));

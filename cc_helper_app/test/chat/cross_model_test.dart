@@ -688,6 +688,56 @@ void main() {
   }
 
   const meal = '今天下午吃饭花了二十块钱，帮我记一下。';
+  const yesterdayMeal = '昨天下午吃饭花了二十块钱 你帮我记一下';
+  test('口述昨天餐费后补充微信支付的，更新同一笔，只有新卡可保存', () async {
+    await prepare();
+    final repo = c.read(toolServicesProvider).ledger;
+    final first = await speak(yesterdayMeal);
+    final yesterday = todayIso(addDays(first.createdAt, -1));
+    expect(first.localAnswer?.actions, contains('确认执行'));
+    expect(first.text, contains(yesterday));
+    expect(first.text, contains('20.00'));
+    final updated = await speak('微信支付的');
+    expect(updated.localAnswer?.actions, contains('确认执行'));
+    expect(updated.text, contains('下午吃饭 · 微信支付'));
+    expect(updated.text, contains(yesterday));
+    await chat.chooseLocal(first.id, '确认执行');
+    expect(await repo.list(), isEmpty);
+    await chat.chooseLocal(updated.id, '确认执行');
+    await chat.chooseLocal(updated.id, '确认执行');
+    final record = (await repo.list()).single;
+    expect(record.dateKey, yesterday);
+    expect(record.amountCents, 2000);
+    expect(record.direction, LedgerDirection.out);
+    expect(record.categoryName, '餐饮');
+    expect(record.note, '下午吃饭 · 微信支付');
+    expect(record.source, RecordSource.voice);
+    expect(requests, isEmpty);
+  });
+
+  test('口述支付方式只替换当前餐费的付款备注，拒绝否定和其他任务', () {
+    final first = LocalCommand.meal(meal, DateTime(2027, 1, 1))!;
+    final next = LocalCommand.followMeal([first], '微信支付的')!;
+    expect(next.$2['note'], '下午吃饭 · 微信支付');
+    final edited = LocalCommand.followMeal([next], '是用支付宝支付的。')!;
+    expect(edited.$2['note'], '下午吃饭 · 支付宝支付');
+    for (final text in ['不是微信支付的', '微信支付的吗', '微信支付的 再记一笔打车十元']) {
+      expect(LocalCommand.followMeal([first], text), isNull, reason: text);
+    }
+    expect(LocalCommand.followMeal([first, first], '微信支付的'), isNull);
+  });
+
+  test('一口气说完付款方式和记账指令，跨年与分两次说得到相同的账目', () {
+    final now = DateTime(2027, 1, 1);
+    final text = cleanVoiceText('昨天下午吃饭花了二十块钱，微信支付的，你帮我记一下。');
+    expect(LocalCommand.transcript(text), text);
+    final combined = LocalCommand.meal(text, now)!;
+    final first = LocalCommand.meal(yesterdayMeal, now)!;
+    expect(combined.$2, LocalCommand.followMeal([first], '微信支付的')!.$2);
+    expect(combined.$2['date'], '2026-12-31');
+    expect(combined.$2['note'], '下午吃饭 · 微信支付');
+  });
+
   for (final extra in [false, true]) {
     test('口述餐费一次出卡，核对后仅记一笔，补充支付方式和分类=$extra', () async {
       await prepare();
@@ -725,7 +775,7 @@ void main() {
     final card = await speak(meal);
     await speak('取消');
     await chat.chooseLocal(card.id, '确认执行');
-    for (final text in ['微信', '餐饮分类下']) {
+    for (final text in ['微信', '微信支付的', '餐饮分类下']) {
       expect((await send(text)).last.localAnswer, isNull);
     }
     expect(await c.read(toolServicesProvider).ledger.list(), isEmpty);
@@ -735,12 +785,15 @@ void main() {
     final row = LocalCommand.meal('昨天下午吃饭花了 20.59 元，帮我记一下。', now)!;
     expect(row.$2['amountFen'], 2059);
     expect(row.$2['date'], '2026-12-31');
+    expect(LocalCommand.meal(yesterdayMeal, now)?.$2['date'], '2026-12-31');
     for (final (words, cents) in [
       ('帮我记一笔，下午吃饭花了二十块钱', 2000),
       ('记个账，午饭二十块五毛', 2050),
       ('我今天中午吃饭花了 20.59 元，给我记账', 2059),
       ('吃个饭花了32块五帮我记一下', 3250),
       ('吃饭花了十五元，帮我记一笔', 1500),
+      ('请你帮我记一下，昨天下午吃饭花了二十块钱', 2000),
+      ('昨天 下午吃饭花了20元，你 帮我 记一下', 2000),
     ]) {
       final text = cleanVoiceText(words);
       expect(LocalCommand.transcript(text), text, reason: words);
@@ -753,6 +806,10 @@ void main() {
     for (final words in [
       '不要记今天下午吃饭花了二十块钱',
       '今天下午吃饭花了二十块钱别帮我记一下',
+      '昨天下午吃饭花了二十块钱 你别帮我记一下',
+      '昨天下午吃饭花了二十块钱 你帮我记一下吗',
+      '昨天下午吃饭花了二十块钱 不是微信支付的 你帮我记一下',
+      '昨天下午吃饭花了二十块钱 微信支付的 打车十元 你帮我记一下',
       '假如今天下午吃饭花了二十块钱，帮我记一下',
       '今天下午吃饭花了二十块钱吗',
       '今天下午吃饭花了二十块钱，打车十元，帮我记一下',
@@ -775,7 +832,7 @@ void main() {
   test('句尾记账同样支持交通等已有项目，不能漏掉第二笔', () async {
     await prepare();
     final repo = c.read(toolServicesProvider).ledger;
-    final ride = await speak('打车花了二十块钱，帮我记一下');
+    final ride = await speak('打车花了二十块钱，你帮我记一下');
     expect(ride.localAnswer?.actions, contains('确认执行'));
     expect(await repo.list(), isEmpty);
     await chat.chooseLocal(ride.id, '确认执行');

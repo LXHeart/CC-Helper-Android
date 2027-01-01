@@ -12,15 +12,23 @@ typedef LocalRow = (String, Map<String, Object>, String);
 
 /// 语音和对话共用同一组确定性操作。识别成功不代表已经授权写入。
 abstract final class LocalCommand {
+  // 餐费和其他消费共用请求用语。只在指令位置识别，保留原话里的否定和金额。
+  static const _askForMe = r'(?:(?:请|麻烦) *)?(?:你 *)?(?:帮我|给我) *';
+  static const _record = r'记一下账?|记一笔|记个账|记账|记下来|记录一下';
+  static const _payment = '微信|支付宝|现金|银行卡';
+  static const _paymentPhrase =
+      '(?:支付方式是?|是)? *(?:用 *)?(?<payment>$_payment) *(?:支付的?|付的|付款的?)?';
+
   // 只匹配整句，金额和记账动词之间允许有语音转写留下的空格或逗号。
   static final _meal = RegExp(
-    r'^(?:请|麻烦你)?(?:帮我|给我|我)?(?:把|(?<prefix>记一笔|记一下|记账|记个账|记录一下))?[，, ]*'
+    '^(?:$_askForMe|(?:请|麻烦你)?我?)(?:把|(?<prefix>$_record))?[，, ]*'
     r'(?<day>昨晚|昨天|今天|今晚)? *(?<period>早上|上午|中午|下午|晚上)? *(?:我)?'
     r'(?<item>吃个?饭|(?:吃了?)?(?:火锅|烧烤|晚餐|晚饭|午餐|午饭|早餐|早饭|外卖))'
     r'(?:的钱)?(?:记一下|记一笔)?[，, ]*(?<spent>花了?|付了?|用了?|消费了?)? *'
     r'(?:(?<amount>\d{1,7}(?:\.\d{1,2})?|[一二两三四五六七八九十百零]{1,5}) *'
-    r'(?<unit>[元块](?:钱|(?<jiao>[0-9零一二两三四五六七八九])(?:毛|角)?)?)?)?'
-    r'(?:[，,。 ]*(?:请|麻烦你)?(?:帮我|给我)?(?<suffix>记一下账?|记一笔|记个账|记账|记下来|记录一下))?[。！!]*$',
+    r'(?<unit>[元块](?:钱|(?<jiao>[0-9零一二两三四五六七八九])(?:毛|角)?)?)?'
+    '(?:[，,。 ]*$_paymentPhrase)?)?'
+    '(?:[，,。 ]*(?:$_askForMe|请|麻烦你)?(?<suffix>$_record))?[。！!]*\$',
   );
 
   static ({String? day, String item, String? amount})? _matchMeal(String text) {
@@ -47,9 +55,11 @@ abstract final class LocalCommand {
       if (amount == null || amount.contains('.')) return null;
       amount = '$amount.${coreCnToNum(jiao)}';
     }
+    final payment = m.namedGroup('payment');
+    final item = '${period ?? ""}${m.namedGroup("item")}';
     return (
       day: day,
-      item: '${period ?? ""}${m.namedGroup("item")}',
+      item: payment == null ? item : '$item · $payment支付',
       amount: amount,
     );
   }
@@ -92,7 +102,7 @@ abstract final class LocalCommand {
   );
 
   static final _mealDetail = RegExp(
-    r'^(?:(?:用|支付方式是?)?(微信|支付宝|现金|银行卡)(?:支付|付的)?|(?:记在|记到)?餐饮(?:分类)?下?)[。！!]*$',
+    '^(?:$_paymentPhrase|(?:记在|记到)?餐饮(?:分类)?下?)[。！!]*\$',
   );
 
   /// 只能补充当前单笔餐费预览。支付方式没有专属字段，随备注展示并保存。
@@ -107,10 +117,10 @@ abstract final class LocalCommand {
     }
     final detail = _mealDetail.firstMatch(text);
     if (detail == null) return null;
-    final payment = detail[1];
+    final payment = detail.namedGroup('payment');
     if (payment == null) return rows.single;
     final note = (args['note'] as String).replaceFirst(
-      RegExp(r' · (?:微信|支付宝|现金|银行卡)支付$'),
+      RegExp(' · (?:$_payment)支付\$'),
       '',
     );
     return _mealRow({...args, 'note': '$note · $payment支付'});
@@ -341,9 +351,7 @@ abstract final class LocalCommand {
     return null;
   }
 
-  static final _requestSuffix = RegExp(
-    r'(?:请|麻烦你)?(?:帮我|给我)(?:记一下账?|记一笔|记个账|记账|记下来|记录一下)[。！!]*$',
-  );
+  static final _requestSuffix = RegExp('$_askForMe(?:$_record)[。！!]*\$');
 
   /// 只有明确指令才能让原本走对话的消费描述直接进入核对。
   static bool requestsExpense(String text) => _requestSuffix.hasMatch(text);

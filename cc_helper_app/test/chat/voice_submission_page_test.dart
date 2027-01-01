@@ -95,6 +95,27 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  testWidgets('两次按住说话补全餐费，点聊天页唯一的确认按钮后可读回账目', (tester) async {
+    final recorder = FakeVoiceRecorder();
+    final (container, llm) = await _pumpApp(tester, recorder, FakeAsrClient());
+    final ledger = container.read(toolServicesProvider).ledger;
+    for (final words in ['昨天下午吃饭花了二十块钱 你帮我记一下', '微信支付的']) {
+      final gesture = await _hold(tester);
+      recorder.emitTranscript!(words);
+      await tester.pump(const Duration(seconds: 2));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text('确认执行'), findsOneWidget);
+      expect(await ledger.list(), isEmpty);
+    }
+    await tester.tap(find.text('确认执行'));
+    await tester.pumpAndSettle();
+    final record = (await ledger.list()).single;
+    expect(record.note, '下午吃饭 · 微信支付');
+    expect(record.amountCents, 2000);
+    expect(llm.requests, isEmpty);
+  });
+
   testWidgets('桌面语音只在完整定稿后打开设置，返回时不再录音', (tester) async {
     final recorder = FakeVoiceRecorder();
     final (container, llm) = await _pumpApp(tester, recorder, FakeAsrClient());
